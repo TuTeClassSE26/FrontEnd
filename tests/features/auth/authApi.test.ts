@@ -1,9 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { getCurrentSession, login, logout } from './authApi';
+import { describe, expect, it } from 'vitest';
+import { getCurrentSession, login, logout } from '../../../src/features/auth/services/authApi';
 
 describe('mock auth adapter', () => {
-  beforeEach(() => window.sessionStorage.clear());
-
   it('creates and clears a mock session for valid credentials', async () => {
     const user = await login({ email: 'teacher@example.com', password: 'Password1!' });
     expect(user.role).toBe('teacher');

@@ -22,12 +22,18 @@ npm run dev
 ```powershell
 npm run lint
 npm run typecheck
+npm run test:typecheck
 npm test
+npm run test:watch
 npm run build
 npm run check:api
 ```
 
 `npm run build` tạo thư mục `dist/`. Lệnh `generate:api:local` sinh lại kiểu TypeScript từ `openapi/openapi.json`; chỉ chạy nó khi API schema thay đổi.
+
+## Cấu trúc test
+
+Tất cả test FE nằm trong `tests/`. Unit test feature được nhóm theo `tests/features/<feature>/`; test trang được đặt theo vai trò ở `tests/pages/<public|student|teacher|admin>/`. Dùng `tests/fixtures` cho dữ liệu mẫu, `tests/mocks` cho HTTP mock bằng MSW và `tests/test-utils/render.tsx` để render component có router, theme và React Query.
 
 ## Docker production
 

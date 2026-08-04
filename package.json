@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "test": "vitest run",
+    "test:watch": "vitest",
+    "test:typecheck": "tsc --project tsconfig.test.json",
     "preview": "vite preview",
     "generate:api": "openapi-typescript http://localhost:8080/swagger/v1/swagger.json -o src/shared/api/generated/schema.d.ts",
     "generate:api:local": "openapi-typescript openapi/openapi.json -o src/shared/api/generated/schema.d.ts",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.3",
     "@types/react": "^18.3.31",

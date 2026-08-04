@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   getNotificationPreferences,
   getNotifications,
@@ -6,11 +6,9 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   updateNotificationPreferences,
-} from './notificationsApi';
+} from '../../../src/features/notifications/services/notificationsApi';
 
 describe('mock notification adapter', () => {
-  beforeEach(() => window.sessionStorage.clear());
-
   it('filters notifications and updates unread state', async () => {
     const unread = await getNotifications('student', { readState: 'unread' });
     expect(unread.length).toBeGreaterThan(0);
