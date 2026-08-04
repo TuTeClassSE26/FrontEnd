@@ -1,0 +1,11 @@
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-mock}
+        VITE_NOTIFICATION_MODE: ${VITE_NOTIFICATION_MODE:-mock}
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    restart: unless-stopped

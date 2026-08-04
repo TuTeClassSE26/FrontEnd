@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+.git/
+.github/
+coverage/
+.eslintcache
+.idea/
+.vscode/
+*.log
+README.md
