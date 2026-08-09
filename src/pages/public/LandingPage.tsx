@@ -74,14 +74,14 @@ export function LandingPage() {
         {/* SECTION 1 — HERO */}
         <section className="snap-section hero is-visible" id="s-hero">
           <div className="hero-shell">
-            <img className="lam-decor lam-decor--1" src="/assets/lam/sticker/img3.png" alt="" aria-hidden="true" />
-            <img className="lam-decor lam-decor--2" src="/assets/lam/sticker/img9.png" alt="" aria-hidden="true" />
+            <img className="lam-decor lam-decor--1" src="/assets/sticker/img3.png" alt="" aria-hidden="true" />
+            <img className="lam-decor lam-decor--2" src="/assets/sticker/img9.png" alt="" aria-hidden="true" />
 
             <div className="hero-grid">
               <div className="hero-copy">
                 <div className="hero-badge-row lam-rise lam-rise-d1">
                   <div className="hero-badge">✦ Dành riêng cho giáo viên dạy thêm</div>
-                  <img className="hero-badge-sticker float-soft" src="/assets/lam/sticker/img1.png" alt="" aria-hidden="true" style={{ animationDelay: '0.5s' }} />
+                  <img className="hero-badge-sticker float-soft" src="/assets/sticker/img1.png" alt="" aria-hidden="true" style={{ animationDelay: '0.5s' }} />
                 </div>
                 <h1 className="lam-rise lam-rise-d2">
                   <span className="lam-line">Dạy dễ dàng.</span>
@@ -103,7 +103,7 @@ export function LandingPage() {
                   <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Không cần thẻ tín dụng</span>
                   <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 11h3a2 2 0 0 0 2-2V6a2 2 0 0 1 2-2h3"/><path d="M21 11h-3a2 2 0 0 1-2-2V6a2 2 0 0 0-2-2h-3"/><path d="M7 21v-4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4"/></svg> Hỗ trợ mọi lúc</span>
                 </div>
-                <img className="hero-sticker-bottom lam-rise lam-rise-d6" src="/assets/lam/sticker/img2.png" alt="" aria-hidden="true" />
+                <img className="hero-sticker-bottom lam-rise lam-rise-d6" src="/assets/sticker/img2.png" alt="" aria-hidden="true" />
               </div>
 
               <div className="lam-orbit-wrap lam-rise lam-rise-d2">

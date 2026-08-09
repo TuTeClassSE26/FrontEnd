@@ -401,7 +401,7 @@ export function ProfilePage() {
                   <div className="my-profile-avatar-wrapper">
                     <div className="my-profile-avatar-circle">
                       <img
-                        src={previewAvatarUrl || user?.avatarUrl || '/assets/lam/sticker/img9.png'}
+                        src={previewAvatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
                         alt="Avatar"
                       />
                     </div>
@@ -665,7 +665,7 @@ export function ProfilePage() {
             <div className="avatar-modal-left">
               <div className="avatar-modal-circle">
                 <img
-                  src={previewAvatarUrl || user?.avatarUrl || '/assets/lam/sticker/img9.png'}
+                  src={previewAvatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
                   alt="Avatar Preview"
                 />
                 <button

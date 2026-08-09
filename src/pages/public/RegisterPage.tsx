@@ -17,7 +17,7 @@ export function RegisterPage() {
             </p>
 
             <img
-              src="/assets/lam/sticker/img3.png"
+              src="/assets/sticker/img3.png"
               alt="TuteClass Classroom"
               className="auth-left-illustration"
             />

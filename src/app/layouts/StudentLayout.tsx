@@ -1,15 +1,15 @@
 import { Outlet } from 'react-router-dom';
-import { HomeOutlined, CalendarOutlined, FormOutlined, FolderOutlined, MessageOutlined } from '@ant-design/icons';
+import { HomeOutlined, CalendarOutlined, CheckSquareOutlined, BookOutlined, MessageOutlined } from '@ant-design/icons';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { SessionControls } from '../../features/auth/components/SessionControls';
 import { PublicHeader } from '../../shared/components/navigation/PublicHeader';
 
 const studentLinks = [
-  { to: '/student/overview', label: 'Tổng quan', icon: <HomeOutlined /> },
-  { to: '/student/schedule', label: 'Lịch học', icon: <CalendarOutlined /> },
-  { to: '/student/assignments', label: 'Bài tập', icon: <FormOutlined /> },
-  { to: '/student/resources', label: 'Tài liệu', icon: <FolderOutlined /> },
-  { to: '/student/discussion', label: 'Trao đổi', icon: <MessageOutlined /> },
+  { to: '/student/profile', label: 'Tổng quan', icon: <HomeOutlined /> },
+  { to: '/student/profile', label: 'Lịch học', icon: <CalendarOutlined /> },
+  { to: '/student/profile', label: 'Bài tập', icon: <CheckSquareOutlined /> },
+  { to: '/student/profile', label: 'Tài liệu', icon: <BookOutlined /> },
+  { to: '/student/profile', label: 'Trao đổi', icon: <MessageOutlined /> },
 ];
 
 export function StudentLayout() {

@@ -194,7 +194,7 @@ h1 {
 }
 
 .role-shell--student {
-  background: #e8f0ff;
+  background: var(--tc-color-paper);
 }
 
 .role-shell--teacher {

@@ -17,7 +17,7 @@ export function LoginPage() {
             </p>
 
             <img
-              src="/assets/lam/sticker/img9.png"
+              src="/assets/sticker/img9.png"
               alt="TuteClass Learning"
               className="auth-left-illustration"
             />

@@ -36,7 +36,7 @@ export function PublicHeader({ onScrollToSection, links, actions, brandTitle }: 
         <nav className="nav-links">
           {links ? (
             links.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end} className="nav-link-item">
+              <NavLink key={`${link.to}-${link.label}`} to={link.to} end={link.end} className="nav-link-item">
                 {link.icon && <span className="nav-link-icon">{link.icon}</span>}
                 <span className="nav-link-label">{link.label}</span>
               </NavLink>

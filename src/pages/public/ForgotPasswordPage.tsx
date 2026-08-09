@@ -44,7 +44,7 @@ export function ForgotPasswordPage() {
 
             <div className="auth-illustration-wrap">
               <img
-                src="/assets/lam/sticker/img9.png"
+                src="/assets/sticker/img9.png"
                 alt="Forgot Password Illustration"
                 className="auth-illustration-img"
               />
