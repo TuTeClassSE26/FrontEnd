@@ -3,7 +3,7 @@ import { UserOutlined } from '@ant-design/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import { register, startGoogleAuth } from '../services/authApi';
-import type { RegisterInput, UserRole } from '../types';
+import type { RegisterInput } from '../types';
 
 interface RegisterFormValues extends RegisterInput {
   confirmPassword: string;
@@ -142,8 +142,8 @@ export function RegisterForm() {
               !value || passwordPolicy.test(value)
                 ? Promise.resolve()
                 : Promise.reject(
-                    new Error('Mật khẩu cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.')
-                  ),
+                  new Error('Mật khẩu cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.')
+                ),
           },
         ]}
       >
@@ -176,8 +176,8 @@ export function RegisterForm() {
               value
                 ? Promise.resolve()
                 : Promise.reject(
-                    new Error('Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.')
-                  ),
+                  new Error('Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.')
+                ),
           },
         ]}
       >

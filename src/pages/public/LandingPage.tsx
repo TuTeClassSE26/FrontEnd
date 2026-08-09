@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PublicHeader } from '../../shared/components/navigation/PublicHeader';
 import './LandingPage.css';
 
 export function LandingPage() {

@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { Input, message } from 'antd';
 import { MailOutlined, ArrowLeftOutlined, SafetyCertificateOutlined, CustomerServiceOutlined } from '@ant-design/icons';
-import { Link, useNavigate } from 'react-router-dom';
-import { PublicHeader } from '../../shared/components/navigation/PublicHeader';
+import { Link } from 'react-router-dom';
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [messageApi, contextHolder] = message.useMessage();
-  const navigate = useNavigate();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
