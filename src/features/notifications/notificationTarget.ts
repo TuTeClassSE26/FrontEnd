@@ -6,13 +6,13 @@ export function getNotificationTarget(notification: AppNotification, role: UserR
 
   const rolePrefix = role === 'teacher' ? '/teacher' : '/student';
   const targetByType: Record<AppNotification['targetType'], string | null> = {
-    overview: `${rolePrefix}/notifications`,
-    schedule: `${rolePrefix}/notifications`,
-    attendance: `${rolePrefix}/notifications`,
-    assignment: `${rolePrefix}/notifications`,
-    material: `${rolePrefix}/notifications`,
-    tuition: role === 'teacher' ? '/teacher/tuition' : `${rolePrefix}/notifications`,
-    discussion: `${rolePrefix}/notifications`,
+    overview: `${rolePrefix}/overview`,
+    schedule: role === 'teacher' ? '/teacher/calendar' : '/student/schedule',
+    attendance: role === 'teacher' ? '/teacher/calendar' : '/student/schedule',
+    assignment: role === 'teacher' ? '/teacher/homework' : '/student/assignments',
+    material: role === 'teacher' ? '/teacher/materials' : '/student/resources',
+    tuition: role === 'teacher' ? '/teacher/tuition' : null,
+    discussion: role === 'teacher' ? '/teacher/messages' : '/student/discussion',
   };
 
   return targetByType[notification.targetType];
