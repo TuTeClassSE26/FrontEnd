@@ -9,8 +9,8 @@ function AuthLoading() {
 }
 
 function dashboardPath(role: UserRole) {
-  if (role === 'teacher') return '/teacher/overview';
-  if (role === 'student') return '/student/overview';
+  if (role === 'teacher') return '/teacher/profile';
+  if (role === 'student') return '/student/profile';
   return '/admin';
 }
 
