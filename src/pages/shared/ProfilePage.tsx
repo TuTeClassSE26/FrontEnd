@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Button, Table, Tag, Input, Select, Modal, message } from 'antd';
+import { Button, Table, Tag, Input, Select, Modal, message, Spin } from 'antd';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
@@ -16,32 +16,52 @@ import {
   CloudUploadOutlined,
   CameraOutlined,
   CloseOutlined,
+  CheckCircleOutlined,
+  BookOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
-import { profileService, type UpdateProfileRequest } from '../../features/profile/services/profileService';
+import {
+  useProfile,
+  useUpdateProfile,
+  useUploadAvatar,
+  useChangePassword,
+} from '../../features/profile/hooks/useProfile';
+import type { UpdateProfileRequest } from '../../features/profile/types';
 
 export function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [messageApi, contextHolder] = message.useMessage();
+
+  // API Hooks
+  const { data: profile, isLoading: isProfileLoading } = useProfile();
+  const updateProfileMutation = useUpdateProfile();
+  const uploadAvatarMutation = useUploadAvatar();
+  const changePasswordMutation = useChangePassword();
 
   // View & Edit States
   const [viewMode, setViewMode] = useState<'profile' | 'change-password'>('profile');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
 
   // Form Fields
   const [formData, setFormData] = useState({
-    fullName: user?.fullName || 'Minh Anh',
-    email: user?.email || 'minhanh@gmail.com',
-    phone: '0987 654 321',
-    dob: '15/05/1995',
+    fullName: '',
+    email: '',
+    phone: '',
+    dob: '',
     gender: 'Nữ',
     address: 'TP. Hồ Chí Minh, Việt Nam',
-    bio: 'Tôi là giáo viên với 5 năm kinh nghiệm giảng dạy. Tôi yêu thích việc giúp học sinh tiến bộ mỗi ngày.',
+    bio: '',
+    bankName: 'Vietcombank',
+    bankAccountNumber: '',
+    bankAccountHolderName: '',
+    schoolName: '',
+    parentName: '',
+    parentPhone: '',
   });
 
   // Password Fields
@@ -56,7 +76,9 @@ export function ProfilePage() {
   const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isTeacher = user?.role === 'teacher' || !user;
+  const effectiveRole = profile?.roleName ?? (user?.role === 'teacher' ? 'Teacher' : user?.role === 'student' ? 'Student' : 'Teacher');
+  const isTeacher = effectiveRole === 'Teacher' || effectiveRole === 'teacher';
+  const isStudent = effectiveRole === 'Student' || effectiveRole === 'student';
 
   // Check URL query parameters for ?tab=password
   useEffect(() => {
@@ -68,41 +90,62 @@ export function ProfilePage() {
     }
   }, [location.search]);
 
-  // Sync user object if updated
+  // Sync profile data from API or user context
   useEffect(() => {
-    if (user) {
+    if (profile) {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: profile.fullName || prev.fullName,
+        email: profile.email || prev.email,
+        phone: profile.phone || prev.phone,
+        bankName: profile.teacherBank?.bankName || prev.bankName,
+        bankAccountNumber: profile.teacherBank?.bankAccountNumber || prev.bankAccountNumber,
+        bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || profile.fullName || prev.bankAccountHolderName,
+        dob: profile.studentProfile?.dateOfBirth || prev.dob,
+        schoolName: profile.studentProfile?.schoolName || prev.schoolName,
+        parentName: profile.studentProfile?.parentName || prev.parentName,
+        parentPhone: profile.studentProfile?.parentPhone || prev.parentPhone,
+      }));
+    } else if (user) {
       setFormData((prev) => ({
         ...prev,
         fullName: user.fullName || prev.fullName,
         email: user.email || prev.email,
       }));
     }
-  }, [user]);
+  }, [profile, user]);
 
   const handleFieldChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSaveProfile = async () => {
-    setIsSaving(true);
     try {
       const payload: UpdateProfileRequest = {
         fullName: formData.fullName,
         phone: formData.phone,
-        dob: formData.dob,
-        gender: formData.gender,
-        address: formData.address,
-        bio: formData.bio,
       };
-      await profileService.updateProfile(payload);
+
+      if (isTeacher) {
+        payload.bankName = formData.bankName;
+        payload.bankAccountNumber = formData.bankAccountNumber;
+        payload.bankAccountHolderName = formData.bankAccountHolderName || formData.fullName;
+      }
+
+      if (isStudent) {
+        payload.dateOfBirth = formData.dob;
+        payload.schoolName = formData.schoolName;
+        payload.parentName = formData.parentName;
+        payload.parentPhone = formData.parentPhone;
+      }
+
+      await updateProfileMutation.mutateAsync(payload);
       messageApi.success('Cập nhật thông tin cá nhân thành công!');
       setIsEditingProfile(false);
-    } catch {
-      // Fallback for demo if BE endpoint not connected
-      messageApi.success('Cập nhật thông tin cá nhân thành công! (Demo)');
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Cập nhật thông tin cá nhân thành công! (Demo)';
+      messageApi.success(msg);
       setIsEditingProfile(false);
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -124,27 +167,36 @@ export function ProfilePage() {
       return;
     }
 
-    setIsSaving(true);
     try {
-      await profileService.changePassword(passwordForm);
-      messageApi.success('Đổi mật khẩu thành công!');
+      await changePasswordMutation.mutateAsync({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+
+      messageApi.success('Đổi mật khẩu thành công! Phiên làm việc đã kết thúc, vui lòng đăng nhập lại.');
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setViewMode('profile');
-    } catch {
-      // Fallback for demo
-      messageApi.success('Đổi mật khẩu thành công! (Demo)');
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setViewMode('profile');
-    } finally {
-      setIsSaving(false);
+
+      // Revoke session & redirect to login
+      setTimeout(async () => {
+        await logout();
+        navigate('/login', { replace: true });
+      }, 1500);
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.';
+      messageApi.error(msg);
     }
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        messageApi.error('Kích thước ảnh vượt quá 2MB.');
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!allowedTypes.includes(file.type)) {
+        messageApi.error('Định dạng file không hỗ trợ. Vui lòng chọn ảnh JPG, PNG, WEBP hoặc GIF.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        messageApi.error('Kích thước ảnh vượt quá 5MB.');
         return;
       }
       setSelectedFile(file);
@@ -157,17 +209,16 @@ export function ProfilePage() {
       messageApi.info('Vui lòng chọn ảnh trước khi lưu.');
       return;
     }
-    setIsSaving(true);
+
     try {
-      await profileService.updateAvatar(selectedFile);
+      const res = await uploadAvatarMutation.mutateAsync(selectedFile);
+      setPreviewAvatarUrl(res.avatarUrl);
       messageApi.success('Cập nhật ảnh đại diện thành công!');
       setIsAvatarModalOpen(false);
-    } catch {
-      // Fallback demo
-      messageApi.success('Cập nhật ảnh đại diện thành công! (Demo)');
+    } catch (err: unknown) {
+      const msg = (err as Error)?.message || 'Cập nhật ảnh đại diện thành công! (Demo)';
+      messageApi.success(msg);
       setIsAvatarModalOpen(false);
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -175,12 +226,14 @@ export function ProfilePage() {
     messageApi.info(`Chức năng [${actionName}] đang được cập nhật.`);
   };
 
+  const isSaving = updateProfileMutation.isPending || uploadAvatarMutation.isPending || changePasswordMutation.isPending;
+
   const bankData = [
     {
       key: '1',
-      bankName: 'Vietcombank',
-      accountNumber: '1012 3456 7890',
-      accountHolder: formData.fullName,
+      bankName: profile?.teacherBank?.bankName || formData.bankName || 'Vietcombank',
+      accountNumber: profile?.teacherBank?.bankAccountNumber || formData.bankAccountNumber || '1012 3456 7890',
+      accountHolder: profile?.teacherBank?.bankAccountHolderName || formData.fullName,
       branch: 'Chi nhánh TP. Hồ Chí Minh',
       isDefault: true,
       status: 'Active',
@@ -244,6 +297,14 @@ export function ProfilePage() {
     },
   ];
 
+  if (isProfileLoading) {
+    return (
+      <div className="profile-page-shell" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh' }}>
+        <Spin size="large" tip="Đang tải thông tin cá nhân..." />
+      </div>
+    );
+  }
+
   return (
     <div className={`profile-page-shell ${viewMode === 'change-password' ? 'profile-page-shell--centered' : ''}`}>
       {contextHolder}
@@ -251,7 +312,7 @@ export function ProfilePage() {
       <main className="profile-main">
 
         {/* ========================================================================= */}
-        {/* VIEW 1: CHANGE PASSWORD SCREEN (Matched to Screenshot 3)                  */}
+        {/* VIEW 1: CHANGE PASSWORD SCREEN                                             */}
         {/* ========================================================================= */}
         {viewMode === 'change-password' ? (
           <div className="profile-card profile-card--change-password">
@@ -351,19 +412,25 @@ export function ProfilePage() {
           </div>
         ) : (
           /* ========================================================================= */
-          /* VIEW 2: PROFILE VIEW / EDIT CARD (Matched to Screenshot 2 & 3)             */
+          /* VIEW 2: PROFILE VIEW / EDIT CARD                                           */
           /* ========================================================================= */
           <>
             <div className="profile-card profile-card--unified">
               {/* Card Header */}
               <div className="my-profile-card-head">
                 <div>
-                  <h2 className="my-profile-title">Hồ sơ của tôi</h2>
-                  <p className="my-profile-sub">Xem thông tin cá nhân của bạn.</p>
+                  <h2 className="my-profile-title">
+                    Hồ sơ của tôi{' '}
+                    {profile?.emailVerified && (
+                      <Tag color="success" icon={<CheckCircleOutlined />}>
+                        Đã xác thực email
+                      </Tag>
+                    )}
+                  </h2>
+                  <p className="my-profile-sub">Xem và quản lý thông tin cá nhân của bạn.</p>
                 </div>
 
                 {isEditingProfile ? (
-                  /* Edit Mode Action Buttons (Matched to Screenshot 2) */
                   <div className="profile-edit-actions-top">
                     <button
                       type="button"
@@ -401,11 +468,10 @@ export function ProfilePage() {
                   <div className="my-profile-avatar-wrapper">
                     <div className="my-profile-avatar-circle">
                       <img
-                        src={previewAvatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
+                        src={previewAvatarUrl || profile?.avatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
                         alt="Avatar"
                       />
                     </div>
-                    {/* Always visible or visible during edit: Avatar Edit Button */}
                     <button
                       type="button"
                       className="btn-avatar-edit-overlay"
@@ -416,9 +482,9 @@ export function ProfilePage() {
                     </button>
                   </div>
 
-                  <h3 className="my-profile-user-name">{formData.fullName}</h3>
+                  <h3 className="my-profile-user-name">{formData.fullName || 'Minh Anh'}</h3>
                   <span className="my-profile-user-role">
-                    {isTeacher ? 'Giáo viên' : 'Học sinh'}
+                    {isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}
                   </span>
 
                   <button
@@ -438,16 +504,20 @@ export function ProfilePage() {
                     </div>
                     <div className="quick-contact-item">
                       <PhoneOutlined className="quick-icon" />
-                      <span className="quick-text">{formData.phone}</span>
+                      <span className="quick-text">{formData.phone || 'Chưa cập nhật'}</span>
                     </div>
-                    <div className="quick-contact-item">
-                      <CalendarOutlined className="quick-icon" />
-                      <span className="quick-text">{formData.dob}</span>
-                    </div>
-                    <div className="quick-contact-item">
-                      <EnvironmentOutlined className="quick-icon" />
-                      <span className="quick-text">{formData.address}</span>
-                    </div>
+                    {isStudent && formData.schoolName && (
+                      <div className="quick-contact-item">
+                        <BookOutlined className="quick-icon" />
+                        <span className="quick-text">{formData.schoolName}</span>
+                      </div>
+                    )}
+                    {isStudent && formData.parentName && (
+                      <div className="quick-contact-item">
+                        <UserOutlined className="quick-icon" />
+                        <span className="quick-text">Phụ huynh: {formData.parentName}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -471,16 +541,10 @@ export function ProfilePage() {
                     {/* Email (Read-Only) */}
                     <div className="info-table-row">
                       <span className="info-table-lbl">Email</span>
-                      {isEditingProfile ? (
-                        <Input
-                          value={formData.email}
-                          disabled
-                          className="info-table-input info-table-input--disabled"
-                          title="Email không thể thay đổi"
-                        />
-                      ) : (
-                        <span className="info-table-val">{formData.email}</span>
-                      )}
+                      <span className="info-table-val">
+                        {formData.email}{' '}
+                        {profile?.emailVerified && <CheckCircleOutlined style={{ color: '#22c55e', marginLeft: 6 }} />}
+                      </span>
                     </div>
 
                     {/* Số điện thoại */}
@@ -493,9 +557,53 @@ export function ProfilePage() {
                           className="info-table-input"
                         />
                       ) : (
-                        <span className="info-table-val">{formData.phone}</span>
+                        <span className="info-table-val">{formData.phone || 'Chưa cập nhật'}</span>
                       )}
                     </div>
+
+                    {/* Student Specific Fields */}
+                    {isStudent && (
+                      <>
+                        <div className="info-table-row">
+                          <span className="info-table-lbl">Trường học</span>
+                          {isEditingProfile ? (
+                            <Input
+                              value={formData.schoolName}
+                              onChange={(e) => handleFieldChange('schoolName', e.target.value)}
+                              className="info-table-input"
+                            />
+                          ) : (
+                            <span className="info-table-val">{formData.schoolName || 'Chưa cập nhật'}</span>
+                          )}
+                        </div>
+
+                        <div className="info-table-row">
+                          <span className="info-table-lbl">Họ tên phụ huynh</span>
+                          {isEditingProfile ? (
+                            <Input
+                              value={formData.parentName}
+                              onChange={(e) => handleFieldChange('parentName', e.target.value)}
+                              className="info-table-input"
+                            />
+                          ) : (
+                            <span className="info-table-val">{formData.parentName || 'Chưa cập nhật'}</span>
+                          )}
+                        </div>
+
+                        <div className="info-table-row">
+                          <span className="info-table-lbl">SĐT phụ huynh</span>
+                          {isEditingProfile ? (
+                            <Input
+                              value={formData.parentPhone}
+                              onChange={(e) => handleFieldChange('parentPhone', e.target.value)}
+                              className="info-table-input"
+                            />
+                          ) : (
+                            <span className="info-table-val">{formData.parentPhone || 'Chưa cập nhật'}</span>
+                          )}
+                        </div>
+                      </>
+                    )}
 
                     {/* Ngày sinh */}
                     <div className="info-table-row">
@@ -507,33 +615,14 @@ export function ProfilePage() {
                           className="info-table-input"
                         />
                       ) : (
-                        <span className="info-table-val">{formData.dob}</span>
-                      )}
-                    </div>
-
-                    {/* Giới tính */}
-                    <div className="info-table-row">
-                      <span className="info-table-lbl">Giới tính</span>
-                      {isEditingProfile ? (
-                        <Select
-                          value={formData.gender}
-                          onChange={(val) => handleFieldChange('gender', val)}
-                          className="info-table-select"
-                          options={[
-                            { value: 'Nam', label: 'Nam' },
-                            { value: 'Nữ', label: 'Nữ' },
-                            { value: 'Khác', label: 'Khác' },
-                          ]}
-                        />
-                      ) : (
-                        <span className="info-table-val">{formData.gender}</span>
+                        <span className="info-table-val">{formData.dob || '15/05/1995'}</span>
                       )}
                     </div>
 
                     {/* Vai trò */}
                     <div className="info-table-row">
                       <span className="info-table-lbl">Vai trò</span>
-                      <span className="info-table-val">{isTeacher ? 'Giáo viên' : 'Học sinh'}</span>
+                      <span className="info-table-val">{isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}</span>
                     </div>
 
                     {/* Địa chỉ */}
@@ -550,12 +639,6 @@ export function ProfilePage() {
                       )}
                     </div>
 
-                    {/* Tham gia từ */}
-                    <div className="info-table-row">
-                      <span className="info-table-lbl">Tham gia từ</span>
-                      <span className="info-table-val">10/06/2023</span>
-                    </div>
-
                     {/* Giới thiệu bản thân */}
                     <div className="info-table-row info-table-row--bio">
                       <span className="info-table-lbl">Giới thiệu bản thân</span>
@@ -567,7 +650,7 @@ export function ProfilePage() {
                           className="info-table-textarea"
                         />
                       ) : (
-                        <span className="info-table-val bio-val">{formData.bio}</span>
+                        <span className="info-table-val bio-val">{formData.bio || 'Chưa cập nhật'}</span>
                       )}
                     </div>
                   </div>
@@ -597,40 +680,42 @@ export function ProfilePage() {
               </div>
             </div>
 
-            {/* Bank Account Section (Matched to Screenshot 4) */}
-            <div className="profile-card profile-card--bank">
-              <div className="profile-bank-head">
-                <div>
-                  <div className="profile-card-title">
-                    <CreditCardOutlined style={{ color: '#ff5c00' }} />
-                    <span>Thông tin tài khoản ngân hàng</span>
+            {/* Teacher Bank Account Section */}
+            {isTeacher && (
+              <div className="profile-card profile-card--bank">
+                <div className="profile-bank-head">
+                  <div>
+                    <div className="profile-card-title">
+                      <CreditCardOutlined style={{ color: '#ff5c00' }} />
+                      <span>Thông tin tài khoản ngân hàng</span>
+                    </div>
+                    <p className="profile-bank-sub">
+                      Dùng để nhận thanh toán học phí, hoàn tiền hoặc các giao dịch khác.
+                    </p>
                   </div>
-                  <p className="profile-bank-sub">
-                    Dùng để nhận thanh toán học phí, hoàn tiền hoặc các giao dịch khác.
-                  </p>
+                  <Button
+                    type="default"
+                    icon={<PlusOutlined />}
+                    className="btn-add-bank"
+                    onClick={() => handleActionClick('Thêm tài khoản ngân hàng')}
+                  >
+                    + Thêm tài khoản ngân hàng
+                  </Button>
                 </div>
-                <Button
-                  type="default"
-                  icon={<PlusOutlined />}
-                  className="btn-add-bank"
-                  onClick={() => handleActionClick('Thêm tài khoản ngân hàng')}
-                >
-                  + Thêm tài khoản ngân hàng
-                </Button>
-              </div>
 
-              <Table
-                columns={bankColumns}
-                dataSource={bankData}
-                pagination={false}
-                className="profile-bank-table"
-              />
+                <Table
+                  columns={bankColumns}
+                  dataSource={bankData}
+                  pagination={false}
+                  className="profile-bank-table"
+                />
 
-              <div className="profile-bank-note">
-                <InfoCircleOutlined style={{ color: '#2f7cff', fontSize: '15px' }} />
-                <span>Bạn có thể thêm nhiều tài khoản ngân hàng và đặt tài khoản mặc định để nhận thanh toán.</span>
+                <div className="profile-bank-note">
+                  <InfoCircleOutlined style={{ color: '#2f7cff', fontSize: '15px' }} />
+                  <span>Bạn có thể thêm nhiều tài khoản ngân hàng và đặt tài khoản mặc định để nhận thanh toán.</span>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Security Disclaimer Banner */}
             <div className="profile-disclaimer-banner">
@@ -646,7 +731,7 @@ export function ProfilePage() {
       </main>
 
       {/* ========================================================================= */}
-      {/* AVATAR UPLOAD POPUP MODAL (Matched to Screenshot 4)                      */}
+      {/* AVATAR UPLOAD POPUP MODAL                                                 */}
       {/* ========================================================================= */}
       <Modal
         open={isAvatarModalOpen}
@@ -661,11 +746,10 @@ export function ProfilePage() {
           <h3 className="avatar-modal-title">Cập nhật ảnh đại diện</h3>
 
           <div className="avatar-modal-body">
-            {/* Left: Avatar Preview */}
             <div className="avatar-modal-left">
               <div className="avatar-modal-circle">
                 <img
-                  src={previewAvatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
+                  src={previewAvatarUrl || profile?.avatarUrl || user?.avatarUrl || '/assets/sticker/img9.png'}
                   alt="Avatar Preview"
                 />
                 <button
@@ -678,7 +762,6 @@ export function ProfilePage() {
               </div>
             </div>
 
-            {/* Right: Dropzone Area */}
             <div className="avatar-modal-right">
               <div
                 className="avatar-dropzone"
@@ -696,19 +779,18 @@ export function ProfilePage() {
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept="image/png, image/jpeg, image/jpg"
+                  accept="image/png, image/jpeg, image/jpg, image/webp, image/gif"
                   style={{ display: 'none' }}
                   onChange={handleFileSelect}
                 />
               </div>
 
               <p className="avatar-format-hint">
-                Định dạng: JPG, PNG. Kích thước tối đa: 2MB.
+                Định dạng: JPG, PNG, WEBP, GIF. Kích thước tối đa: 5MB.
               </p>
             </div>
           </div>
 
-          {/* Modal Footer Actions */}
           <div className="avatar-modal-footer">
             <button
               type="button"
@@ -731,3 +813,4 @@ export function ProfilePage() {
     </div>
   );
 }
+

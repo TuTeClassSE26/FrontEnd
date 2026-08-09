@@ -62,10 +62,7 @@ export function PublicHeader({ onScrollToSection, links, actions, brandTitle }: 
           ) : (
             <>
               <Link to="/login" className="nav-login">
-                Học sinh
-              </Link>
-              <Link to="/login" className="nav-login">
-                Giáo viên
+                Đăng nhập
               </Link>
               <Link to="/register" className="nav-register">
                 Bắt đầu miễn phí
