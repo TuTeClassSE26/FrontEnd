@@ -4,7 +4,7 @@ import { RegisterForm } from '../../features/auth/components/RegisterForm';
 export function RegisterPage() {
   return (
     <main className="auth-page">
-      <div className="auth-card-split">
+      <div className="auth-card-split auth-card-split--register">
         {/* LEFT SIDE — Illustration & 3 Badges Grid */}
         <div className="auth-card-left">
           <div className="auth-left-content">
@@ -17,8 +17,8 @@ export function RegisterPage() {
             </p>
 
             <img
-              src="/assets/sticker/img3.png"
-              alt="TuteClass Classroom"
+              src="/assets/auth/register-illustration.png"
+              alt="Giáo viên và học sinh cùng học tập với thiết bị số"
               className="auth-left-illustration"
             />
 
@@ -45,24 +45,6 @@ export function RegisterPage() {
               </div>
             </div>
 
-            {/* Trust Stats Counter Banner */}
-            <div className="auth-left-trust-banner">
-              <div className="auth-trust-stat">
-                <span className="auth-trust-num">1,000+</span>
-                <span className="auth-trust-lbl">Giáo viên tin dùng</span>
-              </div>
-              <div className="auth-trust-divider"></div>
-              <div className="auth-trust-stat">
-                <span className="auth-trust-num">98%</span>
-                <span className="auth-trust-lbl">Đánh giá hài lòng</span>
-              </div>
-            </div>
-
-            {/* Guarantee Pills */}
-            <div className="auth-left-guarantees">
-              <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4 10-10"/></svg> Dùng thử 14 ngày</span>
-              <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4 10-10"/></svg> Không cần thẻ tín dụng</span>
-            </div>
           </div>
 
           <div className="auth-left-footer">
