@@ -108,7 +108,50 @@ export type AuthErrorCode =
   | 'VERIFICATION_RESEND_COOLDOWN'
   | 'OAUTH_FAILED'
   | 'RATE_LIMITED'
+  | 'INVALID_OTP'
+  | 'EXPIRED_OTP'
+  | 'INVALID_RESET_TOKEN'
+  | 'EXPIRED_RESET_TOKEN'
   | 'UNKNOWN';
+
+export interface SendOtpInput {
+  email: string;
+}
+
+export interface SendOtpResult {
+  message: string;
+  expiresIn: number;
+  resendAvailableAt?: string;
+}
+
+export interface VerifyOtpInput {
+  email: string;
+  otp: string;
+}
+
+export interface VerifyOtpResult {
+  message: string;
+  resetToken: string;
+}
+
+export interface ResetPasswordInput {
+  resetToken: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResult {
+  message: string;
+}
+
+export interface ResendOtpInput {
+  email: string;
+}
+
+export interface ResendOtpResult {
+  message: string;
+  expiresIn: number;
+  resendAvailableAt?: string;
+}
 
 export class AuthApiError extends Error {
   constructor(
