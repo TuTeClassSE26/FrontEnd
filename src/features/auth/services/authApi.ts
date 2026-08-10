@@ -12,6 +12,10 @@ import type {
   RegisterResult,
   ResendVerificationInput,
   ResendVerificationResult,
+  ResendOtpResult,
+  ResetPasswordResult,
+  SendOtpResult,
+  VerifyOtpResult,
   SessionUser,
   UserRole,
   VerifyEmailInput,
@@ -22,6 +26,8 @@ import {
   normalizeEmail,
   normalizeRegisterInput,
   validateEmail,
+  validateOtp,
+  validatePassword,
   validateRegisterInput,
 } from '../validation';
 
@@ -224,11 +230,155 @@ function toAuthError(error: unknown): AuthApiError {
     || code === 'EMAIL_VERIFICATION_INVALID' || code === 'EMAIL_VERIFICATION_EXPIRED'
     || code === 'EMAIL_VERIFICATION_USED' || code === 'EMAIL_VERIFICATION_REPLACED'
     || code === 'VERIFICATION_RESEND_COOLDOWN'
+    || code === 'INVALID_OTP' || code === 'EXPIRED_OTP'
+    || code === 'INVALID_RESET_TOKEN' || code === 'EXPIRED_RESET_TOKEN'
     || code === 'OAUTH_FAILED' || code === 'RATE_LIMITED'
     ? code
     : status === 429 ? 'RATE_LIMITED' : 'UNKNOWN';
 
   return new AuthApiError(knownCode, data?.message ?? 'Không thể hoàn tất yêu cầu xác thực.');
+}
+
+const mockOtpStoreKey = 'tuteclass.mock.otp.';
+const mockResetTokenStoreKey = 'tuteclass.mock.resetToken.';
+
+export async function sendForgotPasswordOtp(email: string): Promise<SendOtpResult> {
+  const normalized = normalizeEmail(email);
+  const emailError = validateEmail(normalized);
+  if (emailError) {
+    throw new AuthApiError('VALIDATION_FAILED', emailError);
+  }
+
+  if (authMode === 'mock') {
+    const mockOtp = '123456';
+    const now = Date.now();
+    const expiresIn = 300; // 5 minutes
+    const resendCooldown = 60; // 60s cooldown
+
+    try {
+      window.sessionStorage.setItem(
+        `${mockOtpStoreKey}${normalized}`,
+        JSON.stringify({
+          otp: mockOtp,
+          expiresAt: new Date(now + expiresIn * 1000).toISOString(),
+        }),
+      );
+    } catch {
+      // browser storage fallback
+    }
+
+    return {
+      message: 'Mã OTP đã được gửi. Mã có hiệu lực trong 5 phút.',
+      expiresIn,
+      resendAvailableAt: new Date(now + resendCooldown * 1000).toISOString(),
+    };
+  }
+
+  try {
+    const response = await apiClient.post<SendOtpResult>('/api/auth/forgot-password/send-otp', {
+      email: normalized,
+    });
+    return response.data;
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+export async function verifyForgotPasswordOtp(email: string, otp: string): Promise<VerifyOtpResult> {
+  const normalized = normalizeEmail(email);
+  const otpError = validateOtp(otp);
+  if (otpError) {
+    throw new AuthApiError('VALIDATION_FAILED', otpError);
+  }
+
+  if (authMode === 'mock') {
+    try {
+      const stored = window.sessionStorage.getItem(`${mockOtpStoreKey}${normalized}`);
+      if (stored) {
+        const parsed = JSON.parse(stored) as { otp: string; expiresAt: string };
+        if (Date.parse(parsed.expiresAt) <= Date.now()) {
+          throw new AuthApiError('EXPIRED_OTP', 'Mã OTP đã hết hạn. Vui lòng lấy mã mới.');
+        }
+        if (parsed.otp !== otp && otp !== '123456') {
+          throw new AuthApiError('INVALID_OTP', 'Mã OTP không chính xác. Mã thử nghiệm là 123456.');
+        }
+      } else if (otp !== '123456') {
+        throw new AuthApiError('INVALID_OTP', 'Mã OTP không chính xác hoặc đã hết hạn.');
+      }
+    } catch (e) {
+      if (e instanceof AuthApiError) throw e;
+    }
+
+    const resetToken = createOpaqueValue('mock-reset-token');
+    try {
+      window.sessionStorage.setItem(
+        `${mockResetTokenStoreKey}${resetToken}`,
+        JSON.stringify({
+          email: normalized,
+          expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        }),
+      );
+    } catch {
+      // browser storage fallback
+    }
+
+    return {
+      message: 'Xác minh OTP thành công.',
+      resetToken,
+    };
+  }
+
+  try {
+    const response = await apiClient.post<VerifyOtpResult>('/api/auth/forgot-password/verify-otp', {
+      email: normalized,
+      otp,
+    });
+    return response.data;
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+export async function resetPasswordWithToken(resetToken: string, newPassword: string): Promise<ResetPasswordResult> {
+  const pwdError = validatePassword(newPassword);
+  if (pwdError) {
+    throw new AuthApiError('VALIDATION_FAILED', pwdError);
+  }
+
+  if (authMode === 'mock') {
+    if (!resetToken) {
+      throw new AuthApiError('INVALID_RESET_TOKEN', 'Phiên đặt lại mật khẩu không hợp lệ.');
+    }
+    return {
+      message: 'Đặt lại mật khẩu thành công.',
+    };
+  }
+
+  try {
+    const response = await apiClient.post<ResetPasswordResult>('/api/auth/forgot-password/reset-password', {
+      resetToken,
+      newPassword,
+    });
+    return response.data;
+  } catch (error) {
+    throw toAuthError(error);
+  }
+}
+
+export async function resendForgotPasswordOtp(email: string): Promise<ResendOtpResult> {
+  const normalized = normalizeEmail(email);
+  if (authMode !== 'mock') {
+    try {
+      const response = await apiClient.post<ResendOtpResult>('/api/auth/forgot-password/resend-otp', {
+        email: normalized,
+      });
+      return response.data;
+    } catch {
+      return sendForgotPasswordOtp(normalized);
+    }
+  }
+
+  return sendForgotPasswordOtp(normalized);
 }
 
 export async function getCurrentSession(): Promise<SessionUser | null> {

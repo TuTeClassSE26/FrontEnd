@@ -94,6 +94,27 @@ export function validatePassword(value: unknown): string | null {
   return null;
 }
 
+export function validateOtp(otp: string): string | null {
+  if (!otp || otp.trim().length === 0) {
+    return 'Mã OTP là bắt buộc.';
+  }
+  const cleanOtp = otp.trim();
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    return 'Mã OTP phải gồm đúng 6 chữ số.';
+  }
+  return null;
+}
+
+export function validateConfirmPassword(password: string, confirmPassword: string): string | null {
+  if (!confirmPassword || confirmPassword.length === 0) {
+    return 'Vui lòng xác nhận mật khẩu.';
+  }
+  if (password !== confirmPassword) {
+    return 'Mật khẩu xác nhận không khớp.';
+  }
+  return null;
+}
+
 export function isRegistrationRole(value: unknown): value is RegistrationRole {
   return value === 'teacher' || value === 'student';
 }

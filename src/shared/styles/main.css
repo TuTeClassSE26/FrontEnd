@@ -2345,6 +2345,141 @@ body::-webkit-scrollbar {
   text-decoration: underline !important;
 }
 
+/* Enlarged & Spacious Layout for Forgot Password Flow */
+.auth-card-split--forgot {
+  width: min(960px, 95%) !important;
+  min-height: 550px !important;
+}
+
+.auth-eyebrow-orange {
+  color: #e65100 !important;
+  font-weight: 800 !important;
+  font-size: 13px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.8px !important;
+  margin-bottom: 4px !important;
+  text-align: left !important;
+}
+
+.auth-card-sub-highlight {
+  color: #e65100 !important;
+  font-weight: 800 !important;
+  display: block !important;
+  margin-top: 2px !important;
+}
+
+/* Green Success Alert Banner */
+.auth-alert-banner {
+  background: #e8f7ef !important;
+  border: 1px solid #a3e2c4 !important;
+  color: #157e4e !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 16px !important;
+  text-align: left !important;
+}
+
+.auth-alert-banner__icon {
+  font-size: 16px !important;
+  color: #20a66a !important;
+  flex-shrink: 0 !important;
+}
+
+/* OTP 6-Digit Box Inputs */
+.otp-input-container {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: 4px !important;
+}
+
+.otp-input-box {
+  width: 44px !important;
+  height: 48px !important;
+  text-align: center !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #0b2f66 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  outline: none !important;
+  transition: all 0.18s ease !important;
+}
+
+.otp-input-box:focus {
+  border-color: #0b2f66 !important;
+  box-shadow: 0 0 0 2px rgba(11, 47, 102, 0.12) !important;
+}
+
+.otp-input-box--filled {
+  border-color: #0b2f66 !important;
+  background: #f8fafc !important;
+}
+
+/* Orange Submit Button */
+.auth-submit-btn-orange {
+  width: 100% !important;
+  height: 48px !important;
+  background: #e65100 !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  border: none !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 14px rgba(230, 81, 0, 0.3) !important;
+  transition: all 0.18s ease !important;
+  margin-top: 6px !important;
+}
+
+.auth-submit-btn-orange:hover:not(:disabled) {
+  background: #cf4700 !important;
+  box-shadow: 0 6px 18px rgba(230, 81, 0, 0.38) !important;
+}
+
+.auth-submit-btn-orange:disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+}
+
+/* Resend OTP Section */
+.auth-resend-wrap {
+  text-align: center !important;
+  margin-top: 16px !important;
+  font-size: 13.5px !important;
+  color: #64748b !important;
+}
+
+.auth-resend-btn {
+  color: #e65100 !important;
+  font-weight: 700 !important;
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  font-size: 13.5px !important;
+  text-decoration: none !important;
+  transition: color 0.18s ease !important;
+}
+
+.auth-resend-btn:hover:not(:disabled) {
+  text-decoration: underline !important;
+  color: #cf4700 !important;
+}
+
+.auth-resend-btn:disabled {
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+}
+
 @media (max-width: 768px) {
   .change-pwd-body,
   .avatar-modal-body {
