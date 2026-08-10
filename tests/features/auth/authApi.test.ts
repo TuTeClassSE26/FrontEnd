@@ -1,7 +1,47 @@
-import { describe, expect, it } from 'vitest';
-import { getCurrentSession, login, logout } from '../../../src/features/auth/services/authApi';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildGoogleOAuthApiUrl,
+  completeMockGoogleLogin,
+  getCurrentSession,
+  getMockVerificationEmails,
+  getMockGoogleAccounts,
+  getPendingGoogleOAuthRequest,
+  getPendingVerificationContext,
+  isSafeReturnTo,
+  login,
+  logout,
+  previewMockGoogleOAuthResult,
+  register,
+  resendVerificationEmail,
+  verifyEmail,
+  EMAIL_VERIFICATION_TTL_MS,
+  VERIFICATION_RESEND_COOLDOWN_MS,
+} from '../../../src/features/auth/services/authApi';
+import type { GoogleOAuthRequestPayload } from '../../../src/features/auth/types';
+
+function oauthRequest(overrides: Partial<GoogleOAuthRequestPayload> = {}): GoogleOAuthRequestPayload {
+  return {
+    intent: 'login',
+    returnUrl: `${window.location.origin}/auth/callback`,
+    ...overrides,
+  };
+}
+
+const manualRegistration = {
+  role: 'student' as const,
+  fullName: 'Học sinh mới',
+  email: 'new.student@example.com',
+  password: 'Password1!',
+  termsAccepted: true,
+};
+
+function latestVerificationToken() {
+  const message = getMockVerificationEmails()[0];
+  return new URL(message.verificationUrl, window.location.origin).searchParams.get('token') ?? '';
+}
 
 describe('mock auth adapter', () => {
+  afterEach(() => vi.useRealTimers());
   it('creates and clears a mock session for valid credentials', async () => {
     const user = await login({ email: 'teacher@example.com', password: 'Password1!' });
     expect(user.role).toBe('teacher');
@@ -16,5 +56,166 @@ describe('mock auth adapter', () => {
       code: 'INVALID_CREDENTIALS',
     });
     await expect(getCurrentSession()).resolves.toBeNull();
+  });
+
+  it('keeps email/password registration pending verification and rejects duplicate email', async () => {
+    await expect(register(manualRegistration)).resolves.toMatchObject({
+      status: 'pending_verification',
+      email: 'new.student@example.com',
+      resendAvailableAt: expect.any(String),
+    });
+
+    await expect(register({
+      role: 'teacher',
+      fullName: 'Giáo viên Demo',
+      email: 'teacher@example.com',
+      password: 'Password1!',
+      termsAccepted: true,
+    })).rejects.toMatchObject({ code: 'EMAIL_ALREADY_REGISTERED' });
+  });
+
+  it('previews Teacher, Student and Admin sessions for Google login', () => {
+    const accounts = getMockGoogleAccounts('login');
+    expect(accounts.map((account) => account.existingRole)).toEqual(['teacher', 'student', 'admin']);
+
+    for (const account of accounts) {
+      const result = previewMockGoogleOAuthResult(oauthRequest(), account.id);
+      expect(result.provider).toBe('google');
+      expect(result.user.role).toBe(account.existingRole);
+      expect(JSON.stringify(result)).not.toMatch(/password|token/i);
+    }
+  });
+
+  it('uses the role selected on Register for a new Google account', async () => {
+    const request = oauthRequest({ intent: 'register', role: 'student', termsAccepted: true });
+    const account = getMockGoogleAccounts('register')[0];
+    const preview = previewMockGoogleOAuthResult(request, account.id);
+    expect(preview.isNewAccount).toBe(true);
+    expect(preview.user.role).toBe('student');
+
+    await expect(completeMockGoogleLogin(account.id, request)).resolves.toMatchObject({ role: 'student' });
+    await expect(getCurrentSession()).resolves.toMatchObject({ role: 'student', email: account.email });
+  });
+
+  it('rejects a missing mock account and malformed OAuth state', () => {
+    expect(() => previewMockGoogleOAuthResult(oauthRequest(), 'missing-account')).toThrow(
+      'Tài khoản Google mock không tồn tại.',
+    );
+
+    window.sessionStorage.setItem('tuteclass.oauth.request', JSON.stringify({
+      intent: 'register',
+      role: 'teacher',
+      termsAccepted: false,
+      returnUrl: `${window.location.origin}/auth/callback`,
+    }));
+    expect(getPendingGoogleOAuthRequest()).toBeNull();
+  });
+
+  it('accepts only local return paths and builds the BE OAuth URL contract', () => {
+    expect(isSafeReturnTo('/teacher/profile?tab=security')).toBe(true);
+    expect(isSafeReturnTo('//evil.example/path')).toBe(false);
+    expect(isSafeReturnTo('https://evil.example/path')).toBe(false);
+
+    const url = buildGoogleOAuthApiUrl(oauthRequest({ intent: 'register', role: 'teacher' }));
+    expect(url).toContain('/api/auth/google?');
+    expect(url).toContain('intent=register');
+    expect(url).toContain('role=teacher');
+    expect(url).toContain(encodeURIComponent(`${window.location.origin}/auth/callback`));
+  });
+
+  it('keeps manual registration pending without a session and blocks login until verification', async () => {
+    await register(manualRegistration);
+
+    await expect(getCurrentSession()).resolves.toBeNull();
+    expect(getPendingVerificationContext()).toMatchObject({ email: manualRegistration.email });
+    expect(getMockVerificationEmails()).toHaveLength(1);
+    await expect(login({ email: manualRegistration.email, password: 'wrong' })).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+    });
+    await expect(login({ email: manualRegistration.email, password: manualRegistration.password }))
+      .rejects.toMatchObject({ code: 'ACCOUNT_UNVERIFIED' });
+
+    const storedValues = Array.from({ length: window.sessionStorage.length }, (_, index) => {
+      const key = window.sessionStorage.key(index);
+      return key ? window.sessionStorage.getItem(key) : '';
+    }).join('');
+    expect(storedValues).not.toContain(manualRegistration.password);
+  });
+
+  it('verifies a one-time token, creates the role session and rejects token reuse', async () => {
+    await register(manualRegistration);
+    const token = latestVerificationToken();
+
+    await expect(verifyEmail({ token })).resolves.toMatchObject({
+      status: 'verified',
+      user: { role: 'student', email: manualRegistration.email },
+    });
+    await expect(getCurrentSession()).resolves.toMatchObject({ role: 'student' });
+    expect(getPendingVerificationContext()).toBeNull();
+    await expect(verifyEmail({ token })).rejects.toMatchObject({ code: 'EMAIL_VERIFICATION_USED' });
+
+    await logout();
+    await expect(login({ email: 'NEW.STUDENT@EXAMPLE.COM', password: manualRegistration.password }))
+      .resolves.toMatchObject({ role: 'student', email: manualRegistration.email });
+  });
+
+  it('returns the same pending account for duplicate case-insensitive registration', async () => {
+    const first = await register(manualRegistration);
+    const second = await register({ ...manualRegistration, email: 'NEW.STUDENT@EXAMPLE.COM' });
+    expect(second).toEqual(first);
+    expect(getMockVerificationEmails()).toHaveLength(1);
+  });
+
+  it('replaces the old token after cooldown and keeps only the newest mock email active', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-10T00:00:00.000Z'));
+    await register(manualRegistration);
+    const oldToken = latestVerificationToken();
+
+    vi.advanceTimersByTime(VERIFICATION_RESEND_COOLDOWN_MS + 1);
+    await resendVerificationEmail({ email: manualRegistration.email });
+    const newToken = latestVerificationToken();
+    expect(newToken).not.toBe(oldToken);
+    expect(getMockVerificationEmails()).toHaveLength(1);
+    await expect(verifyEmail({ token: oldToken })).rejects.toMatchObject({
+      code: 'EMAIL_VERIFICATION_REPLACED',
+    });
+    await expect(verifyEmail({ token: newToken })).resolves.toMatchObject({ status: 'verified' });
+  });
+
+  it('rejects expired verification tokens', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-10T00:00:00.000Z'));
+    await register(manualRegistration);
+    const token = latestVerificationToken();
+    vi.advanceTimersByTime(EMAIL_VERIFICATION_TTL_MS + 1);
+    await expect(verifyEmail({ token })).rejects.toMatchObject({ code: 'EMAIL_VERIFICATION_EXPIRED' });
+  });
+
+  it('enforces resend cooldown and a maximum of five resends per hour', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-10T00:00:00.000Z'));
+    await register(manualRegistration);
+
+    await expect(resendVerificationEmail({ email: manualRegistration.email })).rejects.toMatchObject({
+      code: 'VERIFICATION_RESEND_COOLDOWN',
+    });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      vi.advanceTimersByTime(VERIFICATION_RESEND_COOLDOWN_MS + 1);
+      await resendVerificationEmail({ email: manualRegistration.email });
+    }
+    vi.advanceTimersByTime(VERIFICATION_RESEND_COOLDOWN_MS + 1);
+    await expect(resendVerificationEmail({ email: manualRegistration.email })).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+  });
+
+  it('rejects runtime-tampered role and terms before calling any adapter', async () => {
+    await expect(register({ ...manualRegistration, role: 'admin' as 'student' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(register({ ...manualRegistration, termsAccepted: false })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
   });
 });

@@ -15,6 +15,11 @@ import { LoginPage } from '../pages/public/LoginPage';
 import { RegisterPage } from '../pages/public/RegisterPage';
 import { ResetPasswordPage } from '../pages/public/ResetPasswordPage';
 import { AuthCallbackPage } from '../pages/public/AuthCallbackPage';
+import { MockGoogleOAuthPage } from '../pages/public/MockGoogleOAuthPage';
+import { LegalPlaceholderPage } from '../pages/public/LegalPlaceholderPage';
+import { CheckEmailPage } from '../pages/public/CheckEmailPage';
+import { MockEmailInboxPage } from '../pages/public/MockEmailInboxPage';
+import { VerifyEmailPage } from '../pages/public/VerifyEmailPage';
 import { ForbiddenPage } from '../pages/public/ForbiddenPage';
 import { StudentNotificationsPage } from '../pages/student/StudentNotificationsPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
@@ -32,10 +37,16 @@ export function AppRouter() {
           <Route index element={<LandingPage />} />
           <Route path="login" element={<RequireGuest><LoginPage /></RequireGuest>} />
           <Route path="register" element={<RequireGuest><RegisterPage /></RequireGuest>} />
+          <Route path="register/check-email" element={<RequireGuest><CheckEmailPage /></RequireGuest>} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="health" element={<HealthPage />} />
           <Route path="auth/callback" element={<AuthCallbackPage />} />
+          <Route path="auth/google/mock" element={<MockGoogleOAuthPage />} />
+          <Route path="auth/email/mock" element={<RequireGuest><MockEmailInboxPage /></RequireGuest>} />
+          <Route path="verify-email" element={<VerifyEmailPage />} />
+          <Route path="terms" element={<LegalPlaceholderPage title="Điều khoản sử dụng" />} />
+          <Route path="privacy" element={<LegalPlaceholderPage title="Chính sách bảo mật" />} />
           <Route path="forbidden" element={<ForbiddenPage />} />
         </Route>
 
