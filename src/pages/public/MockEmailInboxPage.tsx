@@ -29,14 +29,14 @@ export function MockEmailInboxPage() {
               <h1>Mock Email Inbox</h1>
               <span className="oauth-dev-badge">Development only</span>
             </div>
-            <p>Hộp thư nội bộ để kiểm thử link xác minh. Không có email thật nào được gửi.</p>
+            <p>Hộp thư nội bộ để kiểm thử email xác minh và OTP khôi phục. Không có email thật nào được gửi.</p>
           </div>
         </header>
 
         <Alert
           type="warning"
           showIcon
-          message="Token chỉ xuất hiện bên trong URL của nút xác minh mock và không được đưa vào payload inspector."
+          message="Token xác minh chỉ xuất hiện trong URL mock; OTP khôi phục chỉ dùng cho môi trường development."
         />
 
         <div className="email-message-list">
@@ -74,13 +74,14 @@ export function MockEmailInboxPage() {
                   <small>Gửi tới {message.email}</small>
                 </div>
               </div>
-              <p>Mở liên kết bên dưới để đặt mật khẩu mới. Liên kết chỉ dùng được một lần.</p>
+              <p>Dùng mã OTP bên dưới tại trang đặt lại mật khẩu. Mã chỉ dùng được một lần.</p>
+              <Alert type="info" showIcon message={`OTP: ${message.otp}`} />
               <dl className="email-message__times">
                 <div><dt>Đã gửi</dt><dd>{formatTime(message.sentAt)}</dd></div>
                 <div><dt>Hết hạn</dt><dd>{formatTime(message.expiresAt)}</dd></div>
               </dl>
-              <Link to={message.resetUrl}>
-                <Button type="primary" className="auth-btn-submit">Đặt lại mật khẩu</Button>
+              <Link to="/reset-password">
+                <Button type="primary" className="auth-btn-submit">Nhập OTP đặt lại mật khẩu</Button>
               </Link>
             </article>
           ))}

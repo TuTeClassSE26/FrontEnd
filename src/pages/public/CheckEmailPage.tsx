@@ -16,6 +16,12 @@ function secondsUntil(value: string, now: number) {
   return Math.max(0, Math.ceil((Date.parse(value) - now) / 1000));
 }
 
+function formatCountdown(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+  const seconds = Math.max(0, totalSeconds % 60).toString().padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
+
 export function CheckEmailPage() {
   const [emailForm] = Form.useForm<{ email: string }>();
   const [context, setContext] = useState<PendingVerificationContext | null>(
@@ -36,7 +42,11 @@ export function CheckEmailPage() {
     setIsSending(true);
     try {
       const result = await resendVerificationEmail({ email: normalizeEmail(email) });
-      setContext({ email: result.email, resendAvailableAt: result.resendAvailableAt });
+      setContext({
+        email: result.email,
+        resendAvailableAt: result.resendAvailableAt,
+        emailVerificationExpiresAt: result.tokenExpiresAt,
+      });
       setNow(Date.now());
       setNotice('Nếu email đang chờ xác minh, một thư mới đã được gửi.');
     } catch (reason) {
@@ -90,6 +100,9 @@ export function CheckEmailPage() {
   }
 
   const remainingSeconds = secondsUntil(context.resendAvailableAt, now);
+  const verificationRemainingSeconds = context.emailVerificationExpiresAt
+    ? secondsUntil(context.emailVerificationExpiresAt, now)
+    : undefined;
 
   const resend = async () => {
     if (remainingSeconds > 0 || isSending) return;
@@ -98,7 +111,11 @@ export function CheckEmailPage() {
     setIsSending(true);
     try {
       const result = await resendVerificationEmail({ email: context.email });
-      setContext({ email: result.email, resendAvailableAt: result.resendAvailableAt });
+      setContext({
+        email: result.email,
+        resendAvailableAt: result.resendAvailableAt,
+        emailVerificationExpiresAt: result.tokenExpiresAt,
+      });
       setNow(Date.now());
       setNotice('Email xác minh mới đã được gửi. Link cũ không còn hiệu lực.');
     } catch (reason) {
@@ -121,7 +138,12 @@ export function CheckEmailPage() {
 
         <div className="email-auth-hint">
           <SafetyCertificateOutlined />
-          <span>Link có hiệu lực 1 giờ. Hãy kiểm tra cả thư mục Spam hoặc Quảng cáo.</span>
+          <span>
+            {verificationRemainingSeconds !== undefined
+              ? `Link còn hiệu lực trong ${formatCountdown(verificationRemainingSeconds)}.`
+              : 'Link có hiệu lực 1 giờ.'}
+            {' '}Hãy kiểm tra cả thư mục Spam hoặc Quảng cáo.
+          </span>
         </div>
 
         {context.deliveryWarning && <Alert type="warning" showIcon message={context.deliveryWarning} />}

@@ -26,6 +26,7 @@ export interface RegisterResult {
   status: 'pending_verification';
   email: string;
   resendAvailableAt: string;
+  emailVerificationExpiresAt?: string;
   deliveryWarning?: string;
 }
 
@@ -46,11 +47,14 @@ export interface ResendVerificationResult {
   status: 'sent';
   email: string;
   resendAvailableAt: string;
+  tokenExpiresInMinutes?: number;
+  tokenExpiresAt?: string;
 }
 
 export interface PendingVerificationContext {
   email: string;
   resendAvailableAt: string;
+  emailVerificationExpiresAt?: string;
   deliveryWarning?: string;
 }
 
@@ -68,7 +72,7 @@ export interface MockPasswordResetEmail {
   email: string;
   sentAt: string;
   expiresAt: string;
-  resetUrl: string;
+  otp: string;
 }
 
 export type OAuthIntent = 'login' | 'register';
@@ -79,6 +83,11 @@ export interface GoogleOAuthStartInput {
   role?: RegistrationRole;
   termsAccepted?: boolean;
   returnTo?: string;
+}
+
+export interface GoogleLoginInput {
+  idToken: string;
+  role?: RegistrationRole;
 }
 
 export interface GoogleOAuthRequestPayload {
@@ -123,8 +132,32 @@ export type AuthErrorCode =
   | 'UNKNOWN';
 
 export interface ResetPasswordInput {
-  token: string;
+  otp: string;
   newPassword: string;
+}
+export interface BackendForgotPasswordResponse {
+  otpExpiresInMinutes: number;
+  otpExpiresAt: string;
+  resendAvailableAt: string;
+}
+
+export interface PasswordResetRequestResult {
+  message: string;
+  otpExpiresInMinutes?: number;
+  otpExpiresAt?: string;
+  resendAvailableAt?: string;
+}
+
+export interface PendingPasswordResetContext {
+  email: string;
+  otpExpiresAt: string;
+  resendAvailableAt?: string;
+}
+
+export interface BackendEmailVerificationResponse {
+  tokenExpiresInMinutes: number;
+  tokenExpiresAt: string;
+  resendAvailableAt: string;
 }
 
 export interface ResetPasswordResult {
@@ -152,6 +185,9 @@ export interface BackendRegisterResponse {
   email: string;
   roleName: string;
   createdAt: string;
+  emailVerified: boolean;
+  emailVerificationExpiresAt: string;
+  resendAvailableAt: string;
 }
 
 export interface BackendProblemDetails {

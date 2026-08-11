@@ -2,19 +2,25 @@ import { apiClient } from '../../../shared/services/apiClient';
 import { clearAuthTokens, readAuthTokens, writeAuthTokens } from '../../../shared/services/authTokenStorage';
 import type {
   AuthResponse,
+  BackendEmailVerificationResponse,
+  BackendForgotPasswordResponse,
   BackendProblemDetails,
   BackendRegisterResponse,
   GoogleOAuthRequestPayload,
   GoogleOAuthStartInput,
+  GoogleLoginInput,
   LoginInput,
   MockGoogleAccount,
   MockGoogleOAuthResult,
   MockPasswordResetEmail,
+  PasswordResetRequestResult,
   MockVerificationEmail,
   OAuthIntent,
+  PendingPasswordResetContext,
   PendingVerificationContext,
   RegisterInput,
   RegisterResult,
+  RegistrationRole,
   ResendVerificationInput,
   ResendVerificationResult,
   ResetPasswordResult,
@@ -36,8 +42,10 @@ const authMode = import.meta.env.VITE_AUTH_MODE ?? 'api';
 const mockSessionKey = 'tuteclass.mock.session';
 const oauthRequestKey = 'tuteclass.oauth.request';
 const pendingVerificationKey = 'tuteclass.email.pending.current';
+const pendingPasswordResetKey = 'tuteclass.password-reset.pending.current';
 const mockRegisteredAccountsKey = 'tuteclass.mock.registered.accounts';
 const mockPasswordResetEmailsKey = 'tuteclass.mock.password-reset.emails';
+const mockPasswordOverridesKey = 'tuteclass.mock.password-overrides';
 
 export const EMAIL_VERIFICATION_TTL_MS = 60 * 60 * 1000;
 export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
@@ -76,6 +84,13 @@ interface MockRegisteredAccount {
 interface StoredMockPasswordResetEmail extends MockPasswordResetEmail {
   token: string;
   usedAt?: string;
+}
+
+interface MockPasswordOverride {
+  email: string;
+  passwordSalt: string;
+  passwordVerifier: string;
+  updatedAt: string;
 }
 
 const mockGoogleLoginAccounts: MockGoogleAccount[] = [
@@ -161,6 +176,45 @@ function writeMockRegisteredAccounts(accounts: MockRegisteredAccount[]) {
   }
 }
 
+function readMockPasswordOverrides(): MockPasswordOverride[] {
+  try {
+    const value = window.sessionStorage.getItem(mockPasswordOverridesKey);
+    if (!value) return [];
+    const parsed = JSON.parse(value) as unknown;
+    return Array.isArray(parsed) ? parsed as MockPasswordOverride[] : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMockPasswordOverrides(overrides: MockPasswordOverride[]) {
+  try {
+    window.sessionStorage.setItem(mockPasswordOverridesKey, JSON.stringify(overrides));
+  } catch {
+    // Browser storage can be unavailable in preview contexts.
+  }
+}
+
+async function setMockPasswordOverride(email: string, newPassword: string) {
+  const normalizedEmail = normalizeEmail(email);
+  const salt = createOpaqueValue('salt');
+  const overrides = readMockPasswordOverrides().filter((override) => override.email !== normalizedEmail);
+  overrides.push({
+    email: normalizedEmail,
+    passwordSalt: salt,
+    passwordVerifier: await createPasswordVerifier(newPassword, salt),
+    updatedAt: new Date().toISOString(),
+  });
+  writeMockPasswordOverrides(overrides);
+}
+
+async function verifyMockPasswordOverride(email: string, password: string) {
+  const override = readMockPasswordOverrides().find((candidate) => candidate.email === normalizeEmail(email));
+  if (!override) return undefined;
+  const verifier = await createPasswordVerifier(password, override.passwordSalt);
+  return verifier === override.passwordVerifier;
+}
+
 function writePendingVerificationContext(context: PendingVerificationContext | null) {
   try {
     if (context) {
@@ -173,12 +227,33 @@ function writePendingVerificationContext(context: PendingVerificationContext | n
   }
 }
 
+function writePendingPasswordResetContext(context: PendingPasswordResetContext | null) {
+  try {
+    if (context) {
+      window.sessionStorage.setItem(pendingPasswordResetKey, JSON.stringify(context));
+    } else {
+      window.sessionStorage.removeItem(pendingPasswordResetKey);
+    }
+  } catch {
+    // Browser storage can be unavailable in preview contexts.
+  }
+}
+
+function pendingPasswordResetContext(
+  email: string,
+  otpExpiresAt: string,
+  resendAvailableAt?: string,
+): PendingPasswordResetContext {
+  return { email: normalizeEmail(email), otpExpiresAt, resendAvailableAt };
+}
+
 function pendingContext(
   email: string,
   resendAvailableAt: string,
+  emailVerificationExpiresAt?: string,
   deliveryWarning?: string,
 ): PendingVerificationContext {
-  return { email: normalizeEmail(email), resendAvailableAt, deliveryWarning };
+  return { email: normalizeEmail(email), resendAvailableAt, emailVerificationExpiresAt, deliveryWarning };
 }
 
 function currentActiveToken(account: MockRegisteredAccount) {
@@ -343,7 +418,7 @@ function writeMockPasswordResetEmails(messages: StoredMockPasswordResetEmail[]) 
   }
 }
 
-export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+export async function requestPasswordReset(email: string): Promise<PasswordResetRequestResult> {
   const normalized = normalizeEmail(email);
   const emailError = validateEmail(normalized);
   if (emailError) {
@@ -352,31 +427,60 @@ export async function requestPasswordReset(email: string): Promise<{ message: st
 
   if (authMode === 'mock') {
     const now = Date.now();
-    const token = createOpaqueValue('mock-reset');
+    const hasMockAccount = mockAccounts.some((account) => account.email === normalized)
+      || readMockRegisteredAccounts().some((account) => account.email === normalized);
+    if (!hasMockAccount) {
+      return { message: 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.' };
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(now + 5 * 60 * 1000).toISOString();
+    const resendAvailableAt = new Date(now + VERIFICATION_RESEND_COOLDOWN_MS).toISOString();
     const messages = readMockPasswordResetEmails().filter((message) => message.email !== normalized);
     messages.push({
       id: createOpaqueValue('reset-email'),
       email: normalized,
-      token,
+      token: otp,
       sentAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + 30 * 60 * 1000).toISOString(),
-      resetUrl: `/reset-password?token=${encodeURIComponent(token)}`,
+      expiresAt,
+      otp,
     });
     writeMockPasswordResetEmails(messages);
-    return { message: 'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.' };
+    writePendingPasswordResetContext(pendingPasswordResetContext(normalized, expiresAt, resendAvailableAt));
+    return {
+      message: 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
+      otpExpiresInMinutes: 5,
+      otpExpiresAt: expiresAt,
+      resendAvailableAt,
+    };
   }
 
   try {
-    await apiClient.post('/api/auth/forgot-password', {
+    const response = await apiClient.post<BackendForgotPasswordResponse>('/api/auth/forgot-password', {
       email: normalized,
     });
-    return { message: 'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.' };
+    writePendingPasswordResetContext(pendingPasswordResetContext(
+      normalized,
+      response.data.otpExpiresAt,
+      response.data.resendAvailableAt,
+    ));
+    return {
+      message: 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
+      otpExpiresInMinutes: response.data.otpExpiresInMinutes,
+      otpExpiresAt: response.data.otpExpiresAt,
+      resendAvailableAt: response.data.resendAvailableAt,
+    };
   } catch (error) {
     throw toAuthError(error);
   }
 }
 
-export async function resetPasswordWithToken(token: string, newPassword: string): Promise<ResetPasswordResult> {
+export async function resetPasswordWithOtp(otp: string, newPassword: string): Promise<ResetPasswordResult> {
+  const normalizedOtp = otp.trim();
+  if (!normalizedOtp) {
+    throw new AuthApiError('INVALID_RESET_TOKEN', 'Mã OTP đặt lại mật khẩu là bắt buộc.');
+  }
+
   const pwdError = validatePassword(newPassword);
   if (pwdError) {
     throw new AuthApiError('VALIDATION_FAILED', pwdError);
@@ -384,12 +488,24 @@ export async function resetPasswordWithToken(token: string, newPassword: string)
 
   if (authMode === 'mock') {
     const messages = readMockPasswordResetEmails();
-    const message = messages.find((candidate) => candidate.token === token);
+    const message = messages.find((candidate) => candidate.token === normalizedOtp);
     if (!message || message.usedAt || Date.parse(message.expiresAt) <= Date.now()) {
-      throw new AuthApiError('INVALID_RESET_TOKEN', 'Phiên đặt lại mật khẩu không hợp lệ.');
+      throw new AuthApiError('INVALID_RESET_TOKEN', 'Mã OTP đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
     }
     message.usedAt = new Date().toISOString();
+
+    const registeredAccounts = readMockRegisteredAccounts();
+    const registeredAccount = registeredAccounts.find((account) => account.email === message.email);
+    if (registeredAccount) {
+      registeredAccount.passwordSalt = createOpaqueValue('salt');
+      registeredAccount.passwordVerifier = await createPasswordVerifier(newPassword, registeredAccount.passwordSalt);
+      writeMockRegisteredAccounts(registeredAccounts);
+    } else {
+      await setMockPasswordOverride(message.email, newPassword);
+    }
+
     writeMockPasswordResetEmails(messages);
+    clearPendingPasswordResetContext();
     return {
       message: 'Đặt lại mật khẩu thành công.',
     };
@@ -397,17 +513,20 @@ export async function resetPasswordWithToken(token: string, newPassword: string)
 
   try {
     await apiClient.post('/api/auth/reset-password', {
-      token,
+      otp: normalizedOtp,
       newPassword,
     });
+    clearPendingPasswordResetContext();
     return { message: 'Đặt lại mật khẩu thành công.' };
   } catch (error) {
     if ((error as { response?: { status?: number } }).response?.status === 400) {
-      throw new AuthApiError('INVALID_RESET_TOKEN', 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+      throw new AuthApiError('INVALID_RESET_TOKEN', 'Mã OTP đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
     }
     throw toAuthError(error);
   }
 }
+
+export const resetPasswordWithToken = resetPasswordWithOtp;
 
 export function getMockPasswordResetEmails(): MockPasswordResetEmail[] {
   if (authMode !== 'mock') return [];
@@ -418,7 +537,7 @@ export function getMockPasswordResetEmails(): MockPasswordResetEmail[] {
       email: message.email,
       sentAt: message.sentAt,
       expiresAt: message.expiresAt,
-      resetUrl: message.resetUrl,
+      otp: message.otp,
     }))
     .sort((left, right) => Date.parse(right.sentAt) - Date.parse(left.sentAt));
 }
@@ -453,7 +572,8 @@ export async function login(input: LoginInput): Promise<SessionUser> {
   const normalizedEmail = normalizeEmail(input.email);
   if (authMode === 'mock') {
     const account = mockAccounts.find((candidate) => candidate.email === normalizedEmail);
-    if (!account || account.password !== input.password) {
+    const overrideMatches = account ? await verifyMockPasswordOverride(account.email, input.password) : undefined;
+    if (!account || (overrideMatches === undefined ? account.password !== input.password : !overrideMatches)) {
       const registeredAccount = readMockRegisteredAccounts()
         .find((candidate) => candidate.email === normalizedEmail);
       if (!registeredAccount) {
@@ -513,12 +633,18 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
       throw new AuthApiError('EMAIL_ALREADY_REGISTERED', 'Email này đã được đăng ký.');
     }
     if (existingAccount) {
+      const activeToken = currentActiveToken(existingAccount);
       const result: RegisterResult = {
         status: 'pending_verification',
         email: existingAccount.email,
         resendAvailableAt: existingAccount.resendAvailableAt,
+        emailVerificationExpiresAt: activeToken?.expiresAt,
       };
-      writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+      writePendingVerificationContext(pendingContext(
+        result.email,
+        result.resendAvailableAt,
+        result.emailVerificationExpiresAt,
+      ));
       return result;
     }
 
@@ -543,8 +669,9 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
       status: 'pending_verification',
       email: account.email,
       resendAvailableAt: account.resendAvailableAt,
+      emailVerificationExpiresAt: account.tokens[0].expiresAt,
     };
-    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt, result.emailVerificationExpiresAt));
     return result;
   }
 
@@ -556,21 +683,13 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
       role: normalizedInput.role === 'teacher' ? 'Teacher' : 'Student',
     });
     const email = normalizeEmail(response.data.email);
-    let resendAvailableAt = new Date(Date.now() + VERIFICATION_RESEND_COOLDOWN_MS).toISOString();
-    let deliveryWarning: string | undefined;
-    try {
-      await apiClient.post('/api/auth/email-verification', { email });
-    } catch {
-      deliveryWarning = 'Tài khoản đã được tạo nhưng chưa thể gửi email xác minh. Hãy dùng nút gửi lại.';
-      resendAvailableAt = new Date().toISOString();
-    }
     const result: RegisterResult = {
       status: 'pending_verification',
       email,
-      resendAvailableAt,
-      deliveryWarning,
+      resendAvailableAt: response.data.resendAvailableAt,
+      emailVerificationExpiresAt: response.data.emailVerificationExpiresAt,
     };
-    writePendingVerificationContext(pendingContext(email, resendAvailableAt, deliveryWarning));
+    writePendingVerificationContext(pendingContext(email, result.resendAvailableAt, result.emailVerificationExpiresAt));
     return result;
   } catch (error) {
     throw toAuthError(error);
@@ -586,9 +705,14 @@ export function getPendingVerificationContext(): PendingVerificationContext | nu
     if (typeof parsed.resendAvailableAt !== 'string' || Number.isNaN(Date.parse(parsed.resendAvailableAt))) {
       return null;
     }
+    const emailVerificationExpiresAt = typeof parsed.emailVerificationExpiresAt === 'string'
+      && !Number.isNaN(Date.parse(parsed.emailVerificationExpiresAt))
+      ? parsed.emailVerificationExpiresAt
+      : undefined;
     return pendingContext(
       parsed.email,
       parsed.resendAvailableAt,
+      emailVerificationExpiresAt,
       typeof parsed.deliveryWarning === 'string' ? parsed.deliveryWarning : undefined,
     );
   } catch {
@@ -598,6 +722,27 @@ export function getPendingVerificationContext(): PendingVerificationContext | nu
 
 export function clearPendingVerificationContext() {
   writePendingVerificationContext(null);
+}
+
+export function getPendingPasswordResetContext(): PendingPasswordResetContext | null {
+  try {
+    const value = window.sessionStorage.getItem(pendingPasswordResetKey);
+    if (!value) return null;
+    const parsed = JSON.parse(value) as Partial<PendingPasswordResetContext>;
+    if (typeof parsed.email !== 'string' || validateEmail(parsed.email)) return null;
+    if (typeof parsed.otpExpiresAt !== 'string' || Number.isNaN(Date.parse(parsed.otpExpiresAt))) return null;
+    const resendAvailableAt = typeof parsed.resendAvailableAt === 'string'
+      && !Number.isNaN(Date.parse(parsed.resendAvailableAt))
+      ? parsed.resendAvailableAt
+      : undefined;
+    return pendingPasswordResetContext(parsed.email, parsed.otpExpiresAt, resendAvailableAt);
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingPasswordResetContext() {
+  writePendingPasswordResetContext(null);
 }
 
 export function maskEmail(email: string) {
@@ -628,8 +773,10 @@ export async function resendVerificationEmail(
         status: 'sent',
         email,
         resendAvailableAt: new Date(now + VERIFICATION_RESEND_COOLDOWN_MS).toISOString(),
+        tokenExpiresInMinutes: 60,
+        tokenExpiresAt: new Date(now + EMAIL_VERIFICATION_TTL_MS).toISOString(),
       };
-      writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+      writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt, result.tokenExpiresAt));
       return result;
     }
 
@@ -649,7 +796,8 @@ export async function resendVerificationEmail(
 
     const activeToken = currentActiveToken(account);
     if (activeToken) activeToken.status = 'replaced';
-    account.tokens.push(createMockEmailToken(now));
+    const newToken = createMockEmailToken(now);
+    account.tokens.push(newToken);
     account.resendAttempts = [...recentAttempts, new Date(now).toISOString()];
     account.resendAvailableAt = new Date(now + VERIFICATION_RESEND_COOLDOWN_MS).toISOString();
     writeMockRegisteredAccounts(accounts);
@@ -658,19 +806,23 @@ export async function resendVerificationEmail(
       status: 'sent',
       email: account.email,
       resendAvailableAt: account.resendAvailableAt,
+      tokenExpiresInMinutes: 60,
+      tokenExpiresAt: newToken.expiresAt,
     };
-    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt, result.tokenExpiresAt));
     return result;
   }
 
   try {
-    await apiClient.post('/api/auth/email-verification', { email });
+    const response = await apiClient.post<BackendEmailVerificationResponse>('/api/auth/email-verification', { email });
     const result: ResendVerificationResult = {
       status: 'sent',
       email,
-      resendAvailableAt: new Date(Date.now() + VERIFICATION_RESEND_COOLDOWN_MS).toISOString(),
+      resendAvailableAt: response.data.resendAvailableAt,
+      tokenExpiresInMinutes: response.data.tokenExpiresInMinutes,
+      tokenExpiresAt: response.data.tokenExpiresAt,
     };
-    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt, result.tokenExpiresAt));
     return result;
   } catch (error) {
     throw toAuthError(error);
@@ -753,16 +905,28 @@ export async function logout(): Promise<void> {
   }
 }
 
-export async function loginWithGoogleIdToken(idToken: string): Promise<SessionUser> {
-  if (!idToken.trim()) {
+function mapGoogleRole(role: RegistrationRole | undefined) {
+  return role === 'teacher' ? 'Teacher' : role === 'student' ? 'Student' : undefined;
+}
+
+export async function loginWithGoogle(input: GoogleLoginInput): Promise<SessionUser> {
+  const idToken = input.idToken.trim();
+  if (!idToken) {
     throw new AuthApiError('OAUTH_FAILED', 'Google không trả về ID token hợp lệ.');
   }
   try {
-    const response = await apiClient.post<AuthResponse>('/api/auth/google', { idToken });
+    const response = await apiClient.post<AuthResponse>('/api/auth/google', {
+      idToken,
+      role: mapGoogleRole(input.role),
+    });
     return storeAuthResponse(response.data);
   } catch (error) {
     throw toAuthError(error);
   }
+}
+
+export function loginWithGoogleIdToken(idToken: string): Promise<SessionUser> {
+  return loginWithGoogle({ idToken });
 }
 
 export function startGoogleAuth(input: GoogleOAuthStartInput) {
@@ -770,12 +934,6 @@ export function startGoogleAuth(input: GoogleOAuthStartInput) {
     throw new AuthApiError(
       'OAUTH_FAILED',
       'Hãy chọn vai trò và đồng ý Điều khoản sử dụng trước khi đăng ký với Google.',
-    );
-  }
-  if (input.intent === 'register' && input.role !== 'student') {
-    throw new AuthApiError(
-      'OAUTH_FAILED',
-      'Backend hiện chỉ hỗ trợ tạo tài khoản Google mới với vai trò Học sinh.',
     );
   }
 
@@ -802,7 +960,7 @@ export function getPendingGoogleOAuthRequest(): GoogleOAuthRequestPayload | null
     if (!isOAuthIntent(parsed.intent) || parsed.returnUrl !== `${window.location.origin}/auth/callback`) return null;
     if (parsed.role !== undefined && parsed.role !== 'teacher' && parsed.role !== 'student') return null;
     if (parsed.returnTo !== undefined && !isSafeReturnTo(parsed.returnTo)) return null;
-    if (parsed.intent === 'register' && (parsed.role !== 'student' || parsed.termsAccepted !== true)) return null;
+    if (parsed.intent === 'register' && (!parsed.role || parsed.termsAccepted !== true)) return null;
     return {
       intent: parsed.intent,
       role: parsed.role,
@@ -833,7 +991,7 @@ export function previewMockGoogleOAuthResult(
     throw new AuthApiError('OAUTH_FAILED', 'Tài khoản Google mock không tồn tại.');
   }
 
-  const role = request.intent === 'register' ? 'student' : account.existingRole;
+  const role = request.intent === 'register' ? request.role : account.existingRole;
   if (!isUserRole(role)) {
     throw new AuthApiError('OAUTH_FAILED', 'Không xác định được vai trò cho tài khoản Google mock.');
   }

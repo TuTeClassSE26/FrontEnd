@@ -42,15 +42,15 @@ interface AuthResponse {
 
 | Chức năng | Method và endpoint | Body FE gửi | Response FE nhận |
 |---|---|---|---|
-| Đăng ký | `POST /api/auth/register` | `fullName`, `email`, `password`, `role` | `201 RegisterResponseDto` |
+| Đăng ký | `POST /api/auth/register` | `fullName`, `email`, `password`, `role` | `201 RegisterResponseDto` gồm `emailVerificationExpiresAt`, `resendAvailableAt` |
 | Đăng nhập | `POST /api/auth/login` | `email`, `password` | `200 AuthResponse` |
 | Làm mới token | `POST /api/auth/refresh` | `refreshToken` | `200 AuthResponse` |
 | Đăng xuất | `POST /api/auth/logout` | `refreshToken` | `204` |
-| Gửi email xác minh | `POST /api/auth/email-verification` | `email` | `204` |
+| Gửi email xác minh | `POST /api/auth/email-verification` | `email` | `200 { tokenExpiresInMinutes, tokenExpiresAt, resendAvailableAt }` |
 | Xác minh email | `POST /api/auth/verify-email` | `token` | `204` |
-| Quên mật khẩu | `POST /api/auth/forgot-password` | `email` | `204` |
-| Đặt lại mật khẩu | `POST /api/auth/reset-password` | `token`, `newPassword` | `204` |
-| Google | `POST /api/auth/google` | `idToken` | `200 AuthResponse` |
+| Quên mật khẩu | `POST /api/auth/forgot-password` | `email` | `200 { otpExpiresInMinutes, otpExpiresAt, resendAvailableAt }` |
+| Đặt lại mật khẩu | `POST /api/auth/reset-password` | `otp`, `newPassword` | `204` |
+| Google | `POST /api/auth/google` | `idToken`, `role?` | `200 AuthResponse` |
 | Lấy hồ sơ/session | `GET /api/users/me` | Không có body, có Bearer | `200 UserProfileDto` |
 
 ## Luồng đăng ký thủ công
@@ -59,7 +59,7 @@ interface AuthResponse {
 /register
   → FE validation role/fullName/email/password/terms
   → POST /api/auth/register
-  → POST /api/auth/email-verification
+  → nhận emailVerificationExpiresAt
   → /register/check-email
   → người dùng mở /verify-email?token=...
   → POST /api/auth/verify-email
@@ -70,16 +70,17 @@ interface AuthResponse {
 - FE chỉ gửi role `Student` hoặc `Teacher`.
 - `termsAccepted` và `confirmPassword` chỉ dùng ở FE.
 - Verify email không tạo session; người dùng phải đăng nhập sau khi verify.
-- Token xác minh hiện có thời hạn 1 giờ theo BE.
-- Gửi lại email vẫn gọi `/api/auth/email-verification`; countdown 60 giây là UX phía FE.
+- Token xác minh trả thời hạn qua `tokenExpiresInMinutes` và `tokenExpiresAt`.
+- Countdown gửi lại dùng `resendAvailableAt` do Backend trả để tránh spam request.
 
 ## Google
 
 - FE dùng Google Identity Services để lấy ID token.
-- FE chỉ gửi `{ "idToken": "..." }`; không gửi role hoặc intent.
-- Google account mới luôn được BE tạo với role Student.
-- Vì vậy Register chỉ bật nút Google khi chọn Student và đã đồng ý điều khoản.
-- Teacher đăng ký thủ công; Google login của tài khoản Teacher đã tồn tại vẫn hoạt động và giữ role BE trả về.
+- UI dùng nút Google custom của FE và gọi `google.accounts.id.prompt()` khi người dùng bấm nút; không phụ thuộc iframe `renderButton` của Google.
+- FE gửi `{ "idToken": "...", "role": "Student" | "Teacher" }` cho Google login/register khi user chọn role.
+- BE chỉ dùng `role` nếu Google account chưa tồn tại; nếu user đã tồn tại, BE dùng role đang lưu trong DB.
+- API mode cần `VITE_GOOGLE_CLIENT_ID` thuộc OAuth Client loại Web application và origin frontend phải nằm trong Authorized JavaScript origins.
+- Register chỉ bật nút Google khi đã chọn role và đồng ý điều khoản; Login có selector role nhỏ cho trường hợp Google account lần đầu.
 - `/auth/google/mock` và `/auth/callback` chỉ hoạt động trong mock mode.
 
 ## Logout
@@ -101,7 +102,8 @@ FE ưu tiên `errors`, sau đó `title`. Các ánh xạ chính:
 - `409` register: email đã tồn tại.
 - `401` login có nội dung yêu cầu verify: tài khoản chưa xác minh.
 - `401` refresh/profile: phiên hết hạn.
-- `400` verify/reset: token sai hoặc hết hạn.
+- `400` verify: token sai hoặc hết hạn.
+- `400` reset: OTP sai hoặc hết hạn.
 
 ## Route FE
 
@@ -111,8 +113,8 @@ FE ưu tiên `errors`, sau đó `title`. Các ánh xạ chính:
 | `/register` | Đăng ký Student/Teacher |
 | `/register/check-email` | Chờ và gửi lại email xác minh |
 | `/verify-email` | Nhận token xác minh |
-| `/forgot-password` | Yêu cầu liên kết reset |
-| `/reset-password` | Đặt mật khẩu mới bằng token |
+| `/forgot-password` | Yêu cầu mã OTP reset rồi tự chuyển sang reset |
+| `/reset-password` | Đặt mật khẩu mới bằng OTP và gửi lại OTP theo cooldown |
 | `/auth/google/mock` | Chọn Google account giả lập |
 | `/auth/callback` | Hoàn tất Google mock |
 | `/auth/email/mock` | Hộp thư development |

@@ -14,7 +14,7 @@ import {
   requestPasswordReset,
   register,
   resendVerificationEmail,
-  resetPasswordWithToken,
+  resetPasswordWithOtp,
   verifyEmail,
   EMAIL_VERIFICATION_TTL_MS,
   VERIFICATION_RESEND_COOLDOWN_MS,
@@ -89,14 +89,14 @@ describe('mock auth adapter', () => {
   });
 
   it('uses the role selected on Register for a new Google account', async () => {
-    const request = oauthRequest({ intent: 'register', role: 'student', termsAccepted: true });
+    const request = oauthRequest({ intent: 'register', role: 'teacher', termsAccepted: true });
     const account = getMockGoogleAccounts('register')[0];
     const preview = previewMockGoogleOAuthResult(request, account.id);
     expect(preview.isNewAccount).toBe(true);
-    expect(preview.user.role).toBe('student');
+    expect(preview.user.role).toBe('teacher');
 
-    await expect(completeMockGoogleLogin(account.id, request)).resolves.toMatchObject({ role: 'student' });
-    await expect(getCurrentSession()).resolves.toMatchObject({ role: 'student', email: account.email });
+    await expect(completeMockGoogleLogin(account.id, request)).resolves.toMatchObject({ role: 'teacher' });
+    await expect(getCurrentSession()).resolves.toMatchObject({ role: 'teacher', email: account.email });
   });
 
   it('rejects a missing mock account and malformed OAuth state', () => {
@@ -215,19 +215,41 @@ describe('mock auth adapter', () => {
     });
   });
 
-  it('mô phỏng quên mật khẩu bằng link token thay cho OTP', async () => {
+  it('mô phỏng quên mật khẩu bằng OTP', async () => {
     await requestPasswordReset('student@example.com');
     const message = getMockPasswordResetEmails()[0];
-    expect(message.resetUrl).toMatch(/^\/reset-password\?token=/);
+    expect(message.otp).toMatch(/^\d{6}$/);
     expect(message).not.toHaveProperty('password');
-    expect(message).not.toHaveProperty('token');
+    expect(message).not.toHaveProperty('resetUrl');
 
-    const token = new URL(message.resetUrl, window.location.origin).searchParams.get('token') ?? '';
-    await expect(resetPasswordWithToken(token, 'NewPassword1!')).resolves.toMatchObject({
+    await expect(resetPasswordWithOtp(message.otp, 'NewPassword1!')).resolves.toMatchObject({
       message: 'Đặt lại mật khẩu thành công.',
     });
-    await expect(resetPasswordWithToken(token, 'NewPassword1!')).rejects.toMatchObject({
+    await expect(login({ email: 'student@example.com', password: 'Password1!' })).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+    });
+    await expect(login({ email: 'student@example.com', password: 'NewPassword1!' })).resolves.toMatchObject({
+      email: 'student@example.com',
+    });
+    await expect(resetPasswordWithOtp(message.otp, 'NewPassword1!')).rejects.toMatchObject({
       code: 'INVALID_RESET_TOKEN',
     });
+  });
+
+  it('mô phỏng reset mật khẩu cho tài khoản đã đăng ký', async () => {
+    await register(manualRegistration);
+    const verificationToken = new URL(
+      getMockVerificationEmails()[0].verificationUrl,
+      window.location.origin,
+    ).searchParams.get('token') ?? '';
+    await verifyEmail({ token: verificationToken });
+
+    await requestPasswordReset(manualRegistration.email);
+    await resetPasswordWithOtp(getMockPasswordResetEmails()[0].otp, 'NewPassword1!');
+
+    await expect(login({ email: manualRegistration.email, password: manualRegistration.password }))
+      .rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    await expect(login({ email: manualRegistration.email, password: 'NewPassword1!' }))
+      .resolves.toMatchObject({ email: manualRegistration.email });
   });
 });
