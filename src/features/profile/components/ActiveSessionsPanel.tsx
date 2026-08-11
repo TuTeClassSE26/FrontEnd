@@ -10,7 +10,7 @@ import {
   useRevokeOtherSessions,
   useRevokeSession,
   useSessions,
-} from '../hooks/useProfile';
+} from '../hooks/useSessions';
 import type { UserSession } from '../types';
 
 function formatDateTime(value: string) {

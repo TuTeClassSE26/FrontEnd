@@ -1,4 +1,5 @@
 import { apiClient } from '../../../shared/services/apiClient';
+import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
 import type {
   ForgotPasswordRequestDto,
   ForgotPasswordResponseDto,
@@ -18,7 +19,7 @@ export async function requestPasswordReset(emailValue: string): Promise<Password
   if (validationError) throw new AuthApiError('VALIDATION_FAILED', validationError);
   const payload = { email } satisfies ForgotPasswordRequestDto;
   try {
-    const response = await apiClient.post<ForgotPasswordResponseDto>('/api/auth/forgot-password', payload);
+    const response = await apiClient.post<ForgotPasswordResponseDto>(AUTH_ENDPOINTS.forgotPassword, payload);
     const message = 'Dữ liệu đặt lại mật khẩu không hợp lệ.';
     const result: PasswordResetRequestResult = {
       message: 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
@@ -40,7 +41,7 @@ export async function resetPasswordWithOtp(otpValue: string, newPassword: string
   if (passwordError) throw new AuthApiError('VALIDATION_FAILED', passwordError);
   const payload = { otp, newPassword } satisfies ResetPasswordRequestDto;
   try {
-    await apiClient.post('/api/auth/reset-password', payload);
+    await apiClient.post(AUTH_ENDPOINTS.resetPassword, payload);
     clearPendingPasswordResetContext();
     return { message: 'Đặt lại mật khẩu thành công.' };
   } catch (error) {

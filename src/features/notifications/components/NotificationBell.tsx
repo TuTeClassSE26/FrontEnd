@@ -5,7 +5,8 @@ import { useAuth } from '../../../app/providers/AuthProvider';
 import type { AppNotification, NotificationRecipientRole } from '../types';
 import { getNotificationTarget } from '../notificationTarget';
 import { NotificationList } from './NotificationList';
-import { useMarkNotificationRead, useNotifications, useNotificationStream, useUnreadNotificationCount } from '../hooks/useNotifications';
+import { useMarkNotificationRead, useNotifications, useUnreadNotificationCount } from '../hooks/useNotificationList';
+import { useNotificationStream } from '../hooks/useNotificationStream';
 
 export function NotificationBell() {
   const { user } = useAuth();

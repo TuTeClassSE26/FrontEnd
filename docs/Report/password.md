@@ -2,6 +2,13 @@
 
 **Trạng thái:** FE đã đồng bộ contract với Backend JWT đang chạy.
 
+Luồng source hiện hành:
+
+```text
+Page → Form → useForgotPassword/useResetPassword → authPasswordService
+     → password-recovery.dto.ts → AUTH_ENDPOINTS → apiClient → Backend
+```
+
 ## Luồng quên mật khẩu
 
 1. Người dùng nhập email tại `/forgot-password`.
@@ -52,3 +59,5 @@ Hành vi session:
 Backend vẫn phải validation độc lập và chỉ lưu password hash.
 
 Auth chỉ gọi Backend thật. OTP không được hiển thị hoặc ghi log ở Frontend; người dùng nhận OTP qua kênh email do Backend cấu hình.
+
+Đổi mật khẩu khi đã đăng nhập đi qua `useChangePassword → changePasswordService → change-password.dto.ts → USER_ENDPOINTS.changePassword`. Kết quả verification chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md).

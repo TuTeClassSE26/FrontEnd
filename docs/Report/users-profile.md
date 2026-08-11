@@ -1,111 +1,50 @@
 # Users Profile API Integration
 
-**Developer:** Frontend Team  
-**Date:** 2026-08-11  
-**Status:** Done (Backend API + JWT Bearer)
+**Date:** 2026-08-12
+**Status:** Done
 
----
+## Kiến trúc
 
-## 1. Task Summary
+```text
+ProfilePage → ProfileScreen/Profile sections → use-case hook → use-case service
+            → types/dto/<use-case>.dto.ts → USER_ENDPOINTS → apiClient → Backend
+```
 
-Hoàn thiện màn **Users Profile** theo contract `/api/users/me*` và checklist task.md: xem/sửa hồ sơ, form ngân hàng riêng (Teacher), avatar, đổi mật khẩu, quản lý phiên đăng nhập. FE gắn `Authorization: Bearer` từ token đã lưu sau login.
+`ProfilePage` chỉ render `ProfileScreen`. UI được chia semantic component cho profile details, teacher bank, password, avatar và active sessions.
 
----
-
-## 2. Đã Thực Hiện (Implementation Checklist)
-
-| # | Hạng mục | Trạng thái | Mô tả |
+| Use case | Hook | Service | DTO |
 |---|---|---|---|
-| 1 | Profile view | **Done** | `GET /api/users/me` qua React Query; loading/error thật; empty → “Chưa cập nhật” |
-| 2 | Edit profile | **Done** | `PUT /api/users/me` — Teacher: fullName+phone; Student: + DOB/school/parent |
-| 3 | Edit bank (Teacher) | **Done** | Form riêng `PUT /api/users/me/bank` — một bộ STK, không multi-bank giả |
-| 4 | Avatar | **Done** | `POST /api/users/me/avatar` field `file`; validate 5MB; lỗi hiện error (không Demo) |
-| 5 | Change password | **Done** | `POST .../change-password` + `currentRefreshToken`; validate giống tạo MK; revoke others, **giữ** phiên hiện tại; ẩn form nếu `provider !== local` |
-| 6 | Active sessions | **Done** | GET + `X-Refresh-Token`; DELETE một phiên; POST revoke-others với `currentRefreshToken` |
-| 7 | JWT bridge | **Done** | Dùng auth đã merge: Bearer interceptor + refresh; không cookie |
+| Xem/sửa hồ sơ | `useProfile`, `useUpdateProfile` | `profileDetailsService` | `profile-details.dto.ts` |
+| Ngân hàng Teacher | `useUpdateTeacherBank` | `teacherBankService` | `teacher-bank.dto.ts` |
+| Avatar | `useUploadAvatar` | `avatarService` | `avatar.dto.ts` |
+| Đổi mật khẩu | `useChangePassword` | `changePasswordService` | `change-password.dto.ts` |
+| Sessions | `useSessions`, revoke hooks | `sessionsService` | `sessions.dto.ts` |
 
----
+`profileService.ts` và `useProfile.ts` giữ compatibility exports; source mới import module use case trực tiếp.
 
-## 3. Cấu Trúc Module
+## Endpoint và mapping
 
-```text
-src/features/profile/
-├── components/
-│   └── ActiveSessionsPanel.tsx
-├── hooks/
-│   └── useProfile.ts
-├── services/
-│   └── profileService.ts
-└── types.ts
-```
-
----
-
-## 4. Danh Sách Files Thay Đổi
-
-### Created
-- `src/features/profile/components/ActiveSessionsPanel.tsx`
-- `tests/features/profile/profileService.test.ts` (bổ sung sessions)
-
-### Modified
-- `src/features/profile/types.ts`
-- `src/features/profile/services/profileService.ts`
-- `src/features/profile/hooks/useProfile.ts`
-- `src/pages/shared/ProfilePage.tsx`
-- `src/features/auth/components/SessionControls.tsx`
-- `src/shared/styles/main.css`
-- `docs/Report/users-profile.md`
-
----
-
-## 5. Kiến Trúc & Luồng Dữ Liệu
-
-```text
-ProfilePage / ActiveSessionsPanel
-  -> useProfile / useUpdateProfile / useUpdateTeacherBank / useSessions / ...
-  -> profileService (Axios apiClient + Bearer)
-  -> Backend /api/users/me*
-```
-
-Sessions:
-
-- List: header `X-Refresh-Token` lấy từ `readAuthTokens().refreshToken`
-- Revoke others: body `{ currentRefreshToken }`
-
----
-
-## 6. API Endpoints
-
-| Method | Endpoint | FE |
+| Method | Endpoint constant | Hành vi |
 |---|---|---|
-| GET | `/api/users/me` | `getProfile` |
-| PUT | `/api/users/me` | `updateProfile` |
-| PUT | `/api/users/me/bank` | `updateTeacherBank` |
-| POST | `/api/users/me/avatar` | `uploadAvatar` |
-| POST | `/api/users/me/change-password` | `changePassword` |
-| GET | `/api/users/me/sessions` | `getSessions` |
-| DELETE | `/api/users/me/sessions/{id}` | `revokeSession` |
-| POST | `/api/users/me/sessions/revoke-others` | `revokeOtherSessions` |
+| GET/PUT | `USER_ENDPOINTS.me` | Map `UserProfileDto` sang `UserProfile`; ngày sinh gửi UTC date-time |
+| PUT | `USER_ENDPOINTS.bank` | Cập nhật một bộ ngân hàng Teacher |
+| POST | `USER_ENDPOINTS.avatar` | Multipart `file`, kiểm tra type/5MB, chuẩn hóa URL tương đối |
+| POST | `USER_ENDPOINTS.changePassword` | Gửi refresh token hiện tại để giữ session hiện tại |
+| GET | `USER_ENDPOINTS.sessions` | Gửi `X-Refresh-Token`, map `UserSessionDto[]` |
+| DELETE | `USER_ENDPOINTS.revokeSession(id)` | Encode session ID và revoke một session |
+| POST | `USER_ENDPOINTS.revokeOtherSessions` | Revoke các session khác |
 
-### Env
+Service kiểm tra các field bắt buộc/nullable trước khi trả model. Backend `ProblemDetails` được map thành `ProfileApiError`.
 
-| Biến | Giá trị |
-|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:8080` (Docker) hoặc `http://localhost:5261` (`dotnet run`) |
-| FE origin | `http://localhost:3000` (khớp `AuthLinks:FrontendBaseUrl`) |
+## Logging
 
----
+Profile mutation ghi operation ID, action, field names và success/failure. Password, refresh token, full name và PII không được ghi.
 
-## 7. Verification Results
+## Verification
 
-- **Typecheck:** PASS (`npm run typecheck`)
-- **Tests:** PASS (`104` tests, including profile sessions contract)
-- **Build:** PASS (`npm run build`)
+Contract tests giữ payload, mapping, avatar URL, UTC date, session headers và revoke behavior. ProfileScreen có integration test qua AuthProvider/React Query/MSW. Kết quả chung: [Frontend architecture refactor](./frontend-architecture-refactor.md).
 
----
+## Limitations
 
-## 8. Limitations & Blockers
-
-- Avatar URL phụ thuộc host API / `LocalFileStorage:PublicBaseUrl` nếu deploy sau proxy.
-- Tài khoản Google không đổi mật khẩu local (BE 400) — FE ẩn form.
-- Forgot-password OTP path FE có thể lệch BE token-link; ngoài phạm vi Users Profile.
+- Avatar public URL phụ thuộc cấu hình host Backend khi deploy sau proxy.
+- Tài khoản Google không có local password nên UI không hiển thị form đổi mật khẩu.

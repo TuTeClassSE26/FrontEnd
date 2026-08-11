@@ -1,6 +1,6 @@
 import { Button, Spin } from 'antd';
 import { Link } from 'react-router-dom';
-import { useVerifyEmail } from '../hooks/useEmailVerification';
+import { useVerifyEmail } from '../hooks/useVerifyEmail';
 
 export function VerifyEmailFlow() {
   const auth = useVerifyEmail();

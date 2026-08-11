@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { ArrowLeftOutlined, MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useForgotPassword } from '../hooks/usePasswordRecovery';
+import { useForgotPassword } from '../hooks/useForgotPassword';
 import { normalizeEmail, validateEmail } from '../validation';
 
 export function ForgotPasswordForm() {

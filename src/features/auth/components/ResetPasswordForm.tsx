@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { KeyOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useResetPassword } from '../hooks/usePasswordRecovery';
+import { useResetPassword } from '../hooks/useResetPassword';
 import { validateConfirmPassword, validatePassword } from '../validation';
 
 interface ResetFormValues {

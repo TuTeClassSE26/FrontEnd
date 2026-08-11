@@ -1,8 +1,8 @@
 import { Alert, Button, Input, Select } from 'antd';
 import { ExperimentOutlined } from '@ant-design/icons';
 import type { CreateClassInput, MockCreateClassScenario } from '../types';
-import type { CreateClassValidationErrors } from '../validation';
-import { mockSubjects } from '../validation';
+import type { CreateClassValidationErrors } from '../utils/classValidation';
+import { mockSubjects } from '../utils/classValidation';
 
 const { TextArea } = Input;
 

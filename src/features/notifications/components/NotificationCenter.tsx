@@ -9,10 +9,9 @@ import { NotificationList } from './NotificationList';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
-  useNotificationPreferences,
   useNotifications,
-  useUpdateNotificationPreferences,
-} from '../hooks/useNotifications';
+} from '../hooks/useNotificationList';
+import { useNotificationPreferences, useUpdateNotificationPreferences } from '../hooks/useNotificationPreferences';
 
 interface NotificationCenterProps {
   role: NotificationRecipientRole;

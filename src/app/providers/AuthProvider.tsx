@@ -1,11 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  getCurrentSession,
-  login as loginRequest,
-  logout as logoutRequest,
-} from '../../features/auth/services/authService';
+import { login as loginRequest } from '../../features/auth/services/authLoginService';
+import { getCurrentSession, logout as logoutRequest } from '../../features/auth/services/authSessionService';
 import type { LoginInput, SessionUser } from '../../features/auth/types';
 
 interface AuthContextValue {

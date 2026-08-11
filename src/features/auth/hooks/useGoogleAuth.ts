@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { dashboardPath } from '../../../app/guards/RouteGuards';
+import { dashboardPath } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../shared/services/logger';
 import { googleIdentityService } from '../services/googleIdentityService';
 import type { GoogleCredentialResponse } from '../services/googleIdentityService';
-import { isSafeReturnTo, loginWithGoogle } from '../services/authService';
+import { loginWithGoogle } from '../services/authGoogleService';
+import { isSafeReturnTo } from '../services/authMappers';
 import type { GoogleOAuthStartInput } from '../types';
 
 interface UseGoogleAuthOptions extends GoogleOAuthStartInput {

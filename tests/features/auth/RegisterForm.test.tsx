@@ -11,7 +11,7 @@ const { registerMock } = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock('../../../src/features/auth/services/authService', () => {
+vi.mock('../../../src/features/auth/services/authRegistrationService', () => {
   return { register: registerMock };
 });
 

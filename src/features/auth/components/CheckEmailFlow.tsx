@@ -1,8 +1,8 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useCheckEmail, secondsUntil } from '../hooks/useEmailVerification';
-import { maskEmail } from '../services/authService';
+import { useCheckEmail, secondsUntil } from '../hooks/useCheckEmail';
+import { maskEmail } from '../services/authMappers';
 import { normalizeEmail, validateEmail } from '../validation';
 
 function formatCountdown(totalSeconds: number) {

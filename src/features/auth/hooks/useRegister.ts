@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createLogger, createOperationId } from '../../../shared/services/logger';
-import { register } from '../services/authService';
+import { register } from '../services/authRegistrationService';
 import type { RegisterInput, RegistrationRole } from '../types';
 import { normalizeEmail, normalizeFullName } from '../validation';
 

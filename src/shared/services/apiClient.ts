@@ -2,15 +2,10 @@ import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { clearAuthTokens, readAuthTokens, writeAuthTokens } from './authTokenStorage';
 import { createLogger, createOperationId, safeRequestPath } from './logger';
-import type { PingResponse } from '../api/generated/health.schema';
 import type { AuthResponseDto } from '../api/generated/auth.schema';
+import { AUTH_ENDPOINTS } from '../constants/endpoints';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
-
-export interface ApiHealth {
-  message: string;
-  timestampUtc: string;
-}
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _authRetry?: boolean;
@@ -23,17 +18,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 const apiLogger = createLogger('ApiClient');
 const sessionLogger = createLogger('AuthSession');
 
-const authRefreshExcludedPaths = [
-  '/api/auth/login',
-  '/api/auth/register',
-  '/api/auth/refresh',
-  '/api/auth/logout',
-  '/api/auth/google',
-  '/api/auth/email-verification',
-  '/api/auth/verify-email',
-  '/api/auth/forgot-password',
-  '/api/auth/reset-password',
-];
+const authRefreshExcludedPaths = Object.values(AUTH_ENDPOINTS);
 
 const refreshClient = axios.create({
   baseURL: API_BASE_URL,
@@ -60,7 +45,7 @@ async function refreshAccessToken() {
   sessionLogger.info('refresh.started', undefined, operationId);
 
   refreshPromise = refreshClient
-    .post<AuthResponseDto>('/api/auth/refresh', { refreshToken: tokens.refreshToken })
+    .post<AuthResponseDto>(AUTH_ENDPOINTS.refresh, { refreshToken: tokens.refreshToken })
     .then(({ data }) => {
       const accessToken = requireRefreshString(data.accessToken, 'accessToken');
       const refreshToken = requireRefreshString(data.refreshToken, 'refreshToken');
@@ -161,17 +146,6 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   },
 );
-
-export async function getApiHealth(signal?: AbortSignal): Promise<ApiHealth> {
-  const response = await apiClient.get<PingResponse>('/api/Health/ping', { signal });
-  if (typeof response.data.message !== 'string' || typeof response.data.timestampUtc !== 'string') {
-    throw new Error('Phản hồi health check không hợp lệ.');
-  }
-  return {
-    message: response.data.message,
-    timestampUtc: response.data.timestampUtc,
-  };
-}
 
 function requireRefreshString(value: string | null | undefined, field: string) {
   if (typeof value !== 'string' || !value) throw new Error(`Invalid refresh response field: ${field}.`);

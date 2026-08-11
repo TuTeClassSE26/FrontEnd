@@ -1,0 +1,16 @@
+import type { UserRole } from '../../features/auth/types';
+
+export const APP_ROUTES = {
+  home: '/',
+  login: '/login',
+  forbidden: '/forbidden',
+  adminDashboard: '/admin',
+  studentProfile: '/student/profile',
+  teacherProfile: '/teacher/profile',
+} as const;
+
+export function dashboardPath(role: UserRole) {
+  if (role === 'teacher') return APP_ROUTES.teacherProfile;
+  if (role === 'student') return APP_ROUTES.studentProfile;
+  return APP_ROUTES.adminDashboard;
+}
