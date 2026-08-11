@@ -1,5 +1,12 @@
 import { Dropdown, message } from 'antd';
-import { DownOutlined, LogoutOutlined, LockOutlined, BellOutlined, UserOutlined } from '@ant-design/icons';
+import {
+  BellOutlined,
+  DesktopOutlined,
+  DownOutlined,
+  LockOutlined,
+  LogoutOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../../../app/providers/AuthProvider';
@@ -17,9 +24,16 @@ export function SessionControls() {
     user.role === 'teacher' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : 'Quản trị viên';
 
   const profilePath =
-    user.role === 'teacher' ? '/teacher/profile' : user.role === 'student' ? '/student/profile' : '/admin';
+    user.role === 'teacher' ? '/teacher/profile' : user.role === 'student' ? '/student/profile' : '/admin/profile';
 
-  const isProfileActive = location.pathname.includes('/profile');
+  const notificationsPath =
+    user.role === 'teacher'
+      ? '/teacher/notifications'
+      : user.role === 'student'
+        ? '/student/notifications'
+        : '/admin';
+
+  const isProfileActive = location.pathname.includes('/profile') && !location.search.includes('tab=');
 
   const initials = user.fullName
     ? user.fullName
@@ -37,7 +51,7 @@ export function SessionControls() {
       navigate('/', { replace: true });
     } catch (error) {
       messageApi.error(
-        error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.'
+        error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.',
       );
     } finally {
       setIsPending(false);
@@ -67,11 +81,20 @@ export function SessionControls() {
       ),
     },
     {
+      key: 'sessions',
+      label: (
+        <div className="user-menu-item" onClick={() => navigate(`${profilePath}?tab=sessions`)}>
+          <DesktopOutlined className="user-menu-icon" />
+          <span>Phiên đăng nhập</span>
+        </div>
+      ),
+    },
+    {
       key: 'notifications',
       label: (
-        <div className="user-menu-item" onClick={() => navigate(`${profilePath}?tab=notifications`)}>
+        <div className="user-menu-item" onClick={() => navigate(notificationsPath)}>
           <BellOutlined className="user-menu-icon" />
-          <span>Cài đặt thông báo</span>
+          <span>Thông báo</span>
         </div>
       ),
     },

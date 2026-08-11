@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { profileService } from '../../../src/features/profile/services/profileService';
+import { writeAuthTokens, clearAuthTokens } from '../../../src/shared/services/authTokenStorage';
 import { server } from '../../mocks/server';
 
 const profile = {
@@ -16,7 +17,28 @@ const profile = {
   studentProfile: null,
 };
 
+const sessions = [
+  {
+    sessionId: 'sess-current',
+    createdAt: '2026-08-11T01:00:00.000Z',
+    expiresAt: '2026-08-18T01:00:00.000Z',
+    createdByIp: '127.0.0.1',
+    isCurrent: true,
+  },
+  {
+    sessionId: 'sess-other',
+    createdAt: '2026-08-10T01:00:00.000Z',
+    expiresAt: '2026-08-17T01:00:00.000Z',
+    createdByIp: '10.0.0.2',
+    isCurrent: false,
+  },
+];
+
 describe('profileService contract', () => {
+  beforeEach(() => {
+    clearAuthTokens();
+  });
+
   it('gửi profile chung và ngân hàng Teacher qua hai endpoint riêng', async () => {
     const requests: Array<{ path: string; body: unknown }> = [];
     server.use(
@@ -60,5 +82,87 @@ describe('profileService contract', () => {
 
     await profileService.updateProfile({ fullName: profile.fullName, dateOfBirth: '2005-01-01' });
     expect(requestBody).toMatchObject({ dateOfBirth: '2005-01-01T00:00:00.000Z' });
+  });
+
+  it('GET sessions gửi X-Refresh-Token và trả danh sách phiên', async () => {
+    writeAuthTokens({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token-xyz',
+      accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
+      refreshTokenExpiresAt: '2099-01-08T00:00:00.000Z',
+    });
+
+    let refreshHeader: string | null = null;
+    server.use(
+      http.get('http://localhost:8080/api/users/me/sessions', ({ request }) => {
+        refreshHeader = request.headers.get('X-Refresh-Token');
+        return HttpResponse.json(sessions);
+      }),
+    );
+
+    await expect(profileService.getSessions()).resolves.toEqual(sessions);
+    expect(refreshHeader).toBe('refresh-token-xyz');
+  });
+
+  it('revoke session gọi DELETE theo sessionId', async () => {
+    let deletedPath = '';
+    server.use(
+      http.delete('http://localhost:8080/api/users/me/sessions/:sessionId', ({ request }) => {
+        deletedPath = new URL(request.url).pathname;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await profileService.revokeSession('sess-other');
+    expect(deletedPath).toBe('/api/users/me/sessions/sess-other');
+  });
+
+  it('revoke-others gửi currentRefreshToken trong body', async () => {
+    writeAuthTokens({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token-xyz',
+      accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
+      refreshTokenExpiresAt: '2099-01-08T00:00:00.000Z',
+    });
+
+    let body: unknown;
+    server.use(
+      http.post('http://localhost:8080/api/users/me/sessions/revoke-others', async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await profileService.revokeOtherSessions();
+    expect(body).toEqual({ currentRefreshToken: 'refresh-token-xyz' });
+  });
+
+  it('change-password gửi currentRefreshToken để giữ phiên hiện tại', async () => {
+    writeAuthTokens({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token-xyz',
+      accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
+      refreshTokenExpiresAt: '2099-01-08T00:00:00.000Z',
+    });
+
+    let body: unknown;
+    server.use(
+      http.post('http://localhost:8080/api/users/me/change-password', async ({ request }) => {
+        body = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    await profileService.changePassword({
+      currentPassword: 'OldPassword1!',
+      newPassword: 'NewPassword1!',
+      currentRefreshToken: 'refresh-token-xyz',
+    });
+
+    expect(body).toEqual({
+      currentPassword: 'OldPassword1!',
+      newPassword: 'NewPassword1!',
+      currentRefreshToken: 'refresh-token-xyz',
+    });
   });
 });
