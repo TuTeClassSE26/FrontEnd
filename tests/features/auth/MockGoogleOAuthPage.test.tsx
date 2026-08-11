@@ -7,7 +7,7 @@ import { renderWithProviders } from '../../test-utils/render';
 function storeRequest(intent: 'login' | 'register' = 'login') {
   window.sessionStorage.setItem('tuteclass.oauth.request', JSON.stringify({
     intent,
-    role: intent === 'register' ? 'teacher' : undefined,
+    role: intent === 'register' ? 'student' : undefined,
     termsAccepted: intent === 'register' ? true : undefined,
     returnUrl: `${window.location.origin}/auth/callback`,
     returnTo: intent === 'login' ? '/student/profile' : undefined,

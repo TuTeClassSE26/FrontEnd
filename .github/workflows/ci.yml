@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [develop]
   pull_request:
-    branches: [main]
+    branches: [develop]
 
 permissions:
   contents: read
@@ -39,3 +39,5 @@ jobs:
           push: false
           build-args: |
             VITE_API_BASE_URL=http://localhost:8080
+            VITE_AUTH_MODE=api
+            VITE_NOTIFICATION_MODE=mock

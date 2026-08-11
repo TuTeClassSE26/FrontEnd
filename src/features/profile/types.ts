@@ -27,15 +27,16 @@ export interface UserProfile {
 export interface UpdateProfileRequest {
   fullName: string;
   phone?: string;
-  // Teacher fields
-  bankAccountNumber?: string;
-  bankName?: string;
-  bankAccountHolderName?: string;
-  // Student fields
   dateOfBirth?: string;
   schoolName?: string;
   parentName?: string;
   parentPhone?: string;
+}
+
+export interface UpdateTeacherBankRequest {
+  bankAccountNumber?: string;
+  bankName?: string;
+  bankAccountHolderName?: string;
 }
 
 export interface UploadAvatarResponse {

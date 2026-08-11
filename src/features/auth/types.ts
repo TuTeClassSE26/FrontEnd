@@ -26,6 +26,7 @@ export interface RegisterResult {
   status: 'pending_verification';
   email: string;
   resendAvailableAt: string;
+  deliveryWarning?: string;
 }
 
 export interface VerifyEmailInput {
@@ -34,7 +35,7 @@ export interface VerifyEmailInput {
 
 export interface VerifyEmailResult {
   status: 'verified';
-  user: SessionUser;
+  user?: SessionUser;
 }
 
 export interface ResendVerificationInput {
@@ -50,6 +51,7 @@ export interface ResendVerificationResult {
 export interface PendingVerificationContext {
   email: string;
   resendAvailableAt: string;
+  deliveryWarning?: string;
 }
 
 export interface MockVerificationEmail {
@@ -59,6 +61,14 @@ export interface MockVerificationEmail {
   sentAt: string;
   expiresAt: string;
   verificationUrl: string;
+}
+
+export interface MockPasswordResetEmail {
+  id: string;
+  email: string;
+  sentAt: string;
+  expiresAt: string;
+  resetUrl: string;
 }
 
 export type OAuthIntent = 'login' | 'register';
@@ -108,34 +118,12 @@ export type AuthErrorCode =
   | 'VERIFICATION_RESEND_COOLDOWN'
   | 'OAUTH_FAILED'
   | 'RATE_LIMITED'
-  | 'INVALID_OTP'
-  | 'EXPIRED_OTP'
   | 'INVALID_RESET_TOKEN'
   | 'EXPIRED_RESET_TOKEN'
   | 'UNKNOWN';
 
-export interface SendOtpInput {
-  email: string;
-}
-
-export interface SendOtpResult {
-  message: string;
-  expiresIn: number;
-  resendAvailableAt?: string;
-}
-
-export interface VerifyOtpInput {
-  email: string;
-  otp: string;
-}
-
-export interface VerifyOtpResult {
-  message: string;
-  resetToken: string;
-}
-
 export interface ResetPasswordInput {
-  resetToken: string;
+  token: string;
   newPassword: string;
 }
 
@@ -143,14 +131,33 @@ export interface ResetPasswordResult {
   message: string;
 }
 
-export interface ResendOtpInput {
+export interface BackendAuthUser {
+  userId: string;
+  fullName: string;
   email: string;
+  roleName: string;
 }
 
-export interface ResendOtpResult {
-  message: string;
-  expiresIn: number;
-  resendAvailableAt?: string;
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt: string;
+  refreshTokenExpiresAt: string;
+  user: BackendAuthUser;
+}
+
+export interface BackendRegisterResponse {
+  userId: string;
+  fullName: string;
+  email: string;
+  roleName: string;
+  createdAt: string;
+}
+
+export interface BackendProblemDetails {
+  status?: number;
+  title?: string;
+  errors?: Record<string, string[]> | null;
 }
 
 export class AuthApiError extends Error {

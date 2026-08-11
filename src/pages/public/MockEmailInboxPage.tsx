@@ -3,6 +3,7 @@ import { MailOutlined } from '@ant-design/icons';
 import { Link, Navigate } from 'react-router-dom';
 import {
   getMockVerificationEmails,
+  getMockPasswordResetEmails,
   isMockAuthMode,
 } from '../../features/auth/services/authApi';
 
@@ -17,6 +18,7 @@ export function MockEmailInboxPage() {
   if (!isMockAuthMode()) return <Navigate to="/login" replace />;
 
   const messages = getMockVerificationEmails();
+  const resetMessages = getMockPasswordResetEmails();
   return (
     <main className="oauth-page">
       <section className="oauth-shell email-inbox">
@@ -38,7 +40,7 @@ export function MockEmailInboxPage() {
         />
 
         <div className="email-message-list">
-          {messages.length === 0 && (
+          {messages.length === 0 && resetMessages.length === 0 && (
             <div className="email-message-empty">
               <MailOutlined />
               <p>Chưa có email xác minh nào.</p>
@@ -60,6 +62,25 @@ export function MockEmailInboxPage() {
               </dl>
               <Link to={message.verificationUrl}>
                 <Button type="primary" className="auth-btn-submit">Xác minh email này</Button>
+              </Link>
+            </article>
+          ))}
+          {resetMessages.map((message) => (
+            <article className="email-message" key={message.id}>
+              <div className="email-message__meta">
+                <span className="email-message__avatar">K</span>
+                <div>
+                  <strong>Khôi phục mật khẩu TuteClass</strong>
+                  <small>Gửi tới {message.email}</small>
+                </div>
+              </div>
+              <p>Mở liên kết bên dưới để đặt mật khẩu mới. Liên kết chỉ dùng được một lần.</p>
+              <dl className="email-message__times">
+                <div><dt>Đã gửi</dt><dd>{formatTime(message.sentAt)}</dd></div>
+                <div><dt>Hết hạn</dt><dd>{formatTime(message.expiresAt)}</dd></div>
+              </dl>
+              <Link to={message.resetUrl}>
+                <Button type="primary" className="auth-btn-submit">Đặt lại mật khẩu</Button>
               </Link>
             </article>
           ))}

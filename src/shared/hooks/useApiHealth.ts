@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { getSystemInfo } from '../services/apiClient';
+import { getApiHealth } from '../services/apiClient';
 
 export function useApiHealth() {
   const query = useQuery({
-    queryKey: ['system-info'],
-    queryFn: ({ signal }) => getSystemInfo(signal),
+    queryKey: ['api-health'],
+    queryFn: ({ signal }) => getApiHealth(signal),
   });
 
   return {

@@ -59,7 +59,7 @@ describe('manual email verification pages', () => {
     expect(document.body.textContent).not.toContain(registration.password);
   });
 
-  it('verifies the email under StrictMode and redirects to the role profile', async () => {
+  it('verifies the email under StrictMode and redirects to Login without a session', async () => {
     await register(registration);
     const verificationUrl = getMockVerificationEmails()[0].verificationUrl;
 
@@ -68,7 +68,7 @@ describe('manual email verification pages', () => {
         <AuthProvider>
           <Routes>
             <Route path="verify-email" element={<VerifyEmailPage />} />
-            <Route path="teacher/profile" element={<div>Teacher profile destination</div>} />
+            <Route path="login" element={<div>Login destination</div>} />
           </Routes>
         </AuthProvider>
       </StrictMode>,
@@ -76,7 +76,7 @@ describe('manual email verification pages', () => {
     );
 
     expect(await screen.findByText('Email đã được xác minh')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('Teacher profile destination')).toBeInTheDocument(), {
+    await waitFor(() => expect(screen.getByText('Login destination')).toBeInTheDocument(), {
       timeout: 2000,
     });
   });

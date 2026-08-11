@@ -27,3 +27,6 @@ Thumbs.db
 # Tooling caches
 .eslintcache
 *.tsbuildinfo
+
+# Local Backend reference (maintained in a separate repository)
+BackEnd/

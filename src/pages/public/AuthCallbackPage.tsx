@@ -31,6 +31,9 @@ export function AuthCallbackPage() {
 
     const finish = async (): Promise<string> => {
       try {
+        if (!isMockAuthMode()) {
+          throw new Error('Route callback chỉ được sử dụng trong Google OAuth mock.');
+        }
         const providerError = params.get('error_description') ?? params.get('error');
         if (providerError) {
           throw new Error(providerError === 'access_denied'
@@ -38,16 +41,14 @@ export function AuthCallbackPage() {
             : providerError);
         }
 
-        if (isMockAuthMode()) {
-          const accountId = params.get('mockAccountId');
-          if (!requestRef.current) {
-            throw new Error('State Google OAuth mock bị thiếu hoặc không hợp lệ.');
-          }
-          if (!accountId) {
-            throw new Error('Chưa có tài khoản Google mock được chọn.');
-          }
-          await completeMockGoogleLogin(accountId, requestRef.current);
+        const accountId = params.get('mockAccountId');
+        if (!requestRef.current) {
+          throw new Error('State Google OAuth mock bị thiếu hoặc không hợp lệ.');
         }
+        if (!accountId) {
+          throw new Error('Chưa có tài khoản Google mock được chọn.');
+        }
+        await completeMockGoogleLogin(accountId, requestRef.current);
 
         const user = await refreshSession();
         if (!user) {

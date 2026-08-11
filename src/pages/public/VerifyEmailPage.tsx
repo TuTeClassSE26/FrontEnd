@@ -1,8 +1,6 @@
 import { Button, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { dashboardPath } from '../../app/guards/RouteGuards';
-import { useAuth } from '../../app/providers/AuthProvider';
 import { verifyEmail } from '../../features/auth/services/authApi';
 import { AuthApiError } from '../../features/auth/types';
 import type { AuthErrorCode } from '../../features/auth/types';
@@ -12,7 +10,6 @@ type VerificationStage = 'loading' | 'success' | 'error';
 export function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { refreshSession } = useAuth();
   const tokenRef = useRef(new URLSearchParams(location.search).get('token') ?? '');
   const completionRef = useRef<Promise<string> | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
@@ -29,10 +26,8 @@ export function VerifyEmailPage() {
     let active = true;
 
     const complete = async () => {
-      const result = await verifyEmail({ token: tokenRef.current });
-      const sessionUser = await refreshSession();
-      if (!sessionUser) throw new Error('Không thể khởi tạo phiên đăng nhập sau khi xác minh email.');
-      return dashboardPath(sessionUser.role ?? result.user.role);
+      await verifyEmail({ token: tokenRef.current });
+      return '/login';
     };
 
     completionRef.current ??= complete();
@@ -53,7 +48,7 @@ export function VerifyEmailPage() {
       active = false;
       if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
     };
-  }, [attempt, navigate, refreshSession]);
+  }, [attempt, navigate]);
 
   const retry = () => {
     completionRef.current = null;
@@ -72,14 +67,14 @@ export function VerifyEmailPage() {
           <>
             <Spin size="large" />
             <h1>Đang xác minh email</h1>
-            <p>Chúng tôi đang kiểm tra link và chuẩn bị phiên đăng nhập của bạn.</p>
+            <p>Chúng tôi đang kiểm tra link xác minh với máy chủ.</p>
           </>
         )}
         {stage === 'success' && (
           <>
             <span className="oauth-status-icon oauth-status-icon--success">✓</span>
             <h1>Email đã được xác minh</h1>
-            <p>Tài khoản đã được kích hoạt. Bạn đang được chuyển tới profile.</p>
+            <p>Tài khoản đã được kích hoạt. Bạn đang được chuyển tới trang đăng nhập.</p>
           </>
         )}
         {stage === 'error' && (

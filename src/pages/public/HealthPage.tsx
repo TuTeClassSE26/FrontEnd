@@ -24,18 +24,14 @@ export function HealthPage() {
           </article>
 
           <article className="panel">
-            <span className="panel__label">System Info</span>
+            <span className="panel__label">API Health</span>
             {status === 'loading' && <p>Checking API connection...</p>}
             {status === 'error' && <p className="error-text">{error?.message}</p>}
             {status === 'ready' && data && (
               <dl className="system-info">
                 <div>
-                  <dt>Name</dt>
-                  <dd>{data.name}</dd>
-                </div>
-                <div>
-                  <dt>Environment</dt>
-                  <dd>{data.environment}</dd>
+                  <dt>Trạng thái</dt>
+                  <dd>{data.message}</dd>
                 </div>
                 <div>
                   <dt>Timestamp UTC</dt>

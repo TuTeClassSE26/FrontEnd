@@ -132,4 +132,4 @@ Page Component (ProfilePage.tsx)
 
 ## 8. Limitations & Blockers
 
-- **Backend JWT Authentication Status**: Nhánh xác thực JWT phía Backend đang chờ merge. Frontend đã hoàn thành 100% đúng contract API và sẵn sàng hoạt động ngay khi Backend bật JWT.
+- **Backend JWT Authentication Status**: Backend JWT đã hoạt động. Frontend gửi Bearer access token, tự refresh bằng refresh token và gọi riêng `PUT /api/users/me/bank` cho thông tin ngân hàng Teacher.
