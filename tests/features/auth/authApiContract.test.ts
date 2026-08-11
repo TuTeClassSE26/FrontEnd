@@ -55,12 +55,11 @@ describe('Auth API contract với Backend thật', () => {
           fullName: authResponse.user.fullName,
           email: authResponse.user.email,
           roleName: 'Teacher',
+          emailVerified: false,
+          emailVerificationExpiresAt: '2026-08-11T11:00:00.000Z',
+          resendAvailableAt: '2026-08-11T10:01:00.000Z',
           createdAt: '2026-08-11T10:00:00.000Z',
         }, { status: 201 });
-      }),
-      http.post('http://localhost:8080/api/auth/email-verification', async ({ request }) => {
-        requests.push({ path: '/api/auth/email-verification', body: await request.json() });
-        return new HttpResponse(null, { status: 204 });
       }),
     );
     const { authApi, tokenStorage } = await loadApiMode();
@@ -71,7 +70,12 @@ describe('Auth API contract với Backend thật', () => {
       email: 'minh.an@example.com',
       password: 'Password1!',
       termsAccepted: true,
-    })).resolves.toMatchObject({ status: 'pending_verification', email: authResponse.user.email });
+    })).resolves.toMatchObject({
+      status: 'pending_verification',
+      email: authResponse.user.email,
+      emailVerificationExpiresAt: '2026-08-11T11:00:00.000Z',
+      resendAvailableAt: '2026-08-11T10:01:00.000Z',
+    });
 
     expect(requests).toEqual([
       {
@@ -83,24 +87,22 @@ describe('Auth API contract với Backend thật', () => {
           role: 'Teacher',
         },
       },
-      { path: '/api/auth/email-verification', body: { email: 'minh.an@example.com' } },
     ]);
     expect(tokenStorage.readAuthTokens()).toBeNull();
   });
 
-  it('vẫn giữ trạng thái pending nếu tài khoản đã tạo nhưng gửi email thất bại', async () => {
+  it('đăng ký giữ trạng thái pending theo hạn verify BE trả về', async () => {
     server.use(
       http.post('http://localhost:8080/api/auth/register', () => HttpResponse.json({
         userId: authResponse.user.userId,
         fullName: authResponse.user.fullName,
         email: authResponse.user.email,
         roleName: 'Student',
+        emailVerified: false,
+        emailVerificationExpiresAt: '2026-08-11T11:00:00.000Z',
+        resendAvailableAt: '2026-08-11T10:01:00.000Z',
         createdAt: '2026-08-11T10:00:00.000Z',
       }, { status: 201 })),
-      http.post('http://localhost:8080/api/auth/email-verification', () => HttpResponse.json({
-        status: 503,
-        title: 'Email service unavailable',
-      }, { status: 503 })),
     );
     const { authApi } = await loadApiMode();
 
@@ -112,7 +114,8 @@ describe('Auth API contract với Backend thật', () => {
       termsAccepted: true,
     })).resolves.toMatchObject({
       status: 'pending_verification',
-      deliveryWarning: expect.stringContaining('Tài khoản đã được tạo'),
+      emailVerificationExpiresAt: '2026-08-11T11:00:00.000Z',
+      resendAvailableAt: '2026-08-11T10:01:00.000Z',
     });
   });
 
@@ -133,21 +136,35 @@ describe('Auth API contract với Backend thật', () => {
     let requestBody: unknown;
     server.use(http.post('http://localhost:8080/api/auth/email-verification', async ({ request }) => {
       requestBody = await request.json();
-      return new HttpResponse(null, { status: 204 });
+      return HttpResponse.json({
+        tokenExpiresInMinutes: 60,
+        tokenExpiresAt: '2026-08-11T11:00:00.000Z',
+        resendAvailableAt: '2026-08-11T10:01:00.000Z',
+      });
     }));
     const { authApi } = await loadApiMode();
 
     await expect(authApi.resendVerificationEmail({ email: ' MINH.AN@EXAMPLE.COM ' }))
-      .resolves.toMatchObject({ status: 'sent', email: 'minh.an@example.com' });
+      .resolves.toMatchObject({
+        status: 'sent',
+        email: 'minh.an@example.com',
+        tokenExpiresInMinutes: 60,
+        tokenExpiresAt: '2026-08-11T11:00:00.000Z',
+        resendAvailableAt: '2026-08-11T10:01:00.000Z',
+      });
     expect(requestBody).toEqual({ email: 'minh.an@example.com' });
   });
 
-  it('quên và đặt lại mật khẩu dùng link token, không dùng OTP', async () => {
+  it('quên và đặt lại mật khẩu dùng OTP', async () => {
     const requests: Array<{ path: string; body: unknown }> = [];
     server.use(
       http.post('http://localhost:8080/api/auth/forgot-password', async ({ request }) => {
         requests.push({ path: '/api/auth/forgot-password', body: await request.json() });
-        return new HttpResponse(null, { status: 204 });
+        return HttpResponse.json({
+          otpExpiresInMinutes: 10,
+          otpExpiresAt: '2026-08-11T12:10:00.000Z',
+          resendAvailableAt: '2026-08-11T12:01:00.000Z',
+        });
       }),
       http.post('http://localhost:8080/api/auth/reset-password', async ({ request }) => {
         requests.push({ path: '/api/auth/reset-password', body: await request.json() });
@@ -156,11 +173,15 @@ describe('Auth API contract với Backend thật', () => {
     );
     const { authApi } = await loadApiMode();
 
-    await authApi.requestPasswordReset('minh.an@example.com');
-    await authApi.resetPasswordWithToken('opaque-reset-token', 'NewPassword1!');
+    await expect(authApi.requestPasswordReset('minh.an@example.com')).resolves.toMatchObject({
+      otpExpiresInMinutes: 10,
+      otpExpiresAt: '2026-08-11T12:10:00.000Z',
+      resendAvailableAt: '2026-08-11T12:01:00.000Z',
+    });
+    await authApi.resetPasswordWithOtp('123456', 'NewPassword1!');
     expect(requests).toEqual([
       { path: '/api/auth/forgot-password', body: { email: 'minh.an@example.com' } },
-      { path: '/api/auth/reset-password', body: { token: 'opaque-reset-token', newPassword: 'NewPassword1!' } },
+      { path: '/api/auth/reset-password', body: { otp: '123456', newPassword: 'NewPassword1!' } },
     ]);
   });
 
@@ -282,7 +303,7 @@ describe('Auth API contract với Backend thật', () => {
     expect(tokenStorage.readAuthTokens()).toBeNull();
   });
 
-  it('Google chỉ gửi idToken và ánh xạ AuthResponse', async () => {
+  it('Google login chỉ gửi idToken và ánh xạ AuthResponse', async () => {
     let requestBody: unknown;
     server.use(http.post('http://localhost:8080/api/auth/google', async ({ request }) => {
       requestBody = await request.json();
@@ -293,5 +314,31 @@ describe('Auth API contract với Backend thật', () => {
     await expect(authApi.loginWithGoogleIdToken('google-id-token-test'))
       .resolves.toMatchObject({ role: 'student' });
     expect(requestBody).toEqual({ idToken: 'google-id-token-test' });
+  });
+
+  it('Google register gửi role để BE dùng khi tài khoản chưa tồn tại', async () => {
+    let requestBody: unknown;
+    server.use(http.post('http://localhost:8080/api/auth/google', async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json({ ...authResponse, user: { ...authResponse.user, roleName: 'Teacher' } });
+    }));
+    const { authApi } = await loadApiMode();
+
+    await expect(authApi.loginWithGoogle({ idToken: 'google-id-token-test', role: 'teacher' }))
+      .resolves.toMatchObject({ role: 'teacher' });
+    expect(requestBody).toEqual({ idToken: 'google-id-token-test', role: 'Teacher' });
+  });
+
+  it('Google login lần đầu có thể gửi role để BE tạo tài khoản mới', async () => {
+    let requestBody: unknown;
+    server.use(http.post('http://localhost:8080/api/auth/google', async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json({ ...authResponse, user: { ...authResponse.user, roleName: 'Teacher' } });
+    }));
+    const { authApi } = await loadApiMode();
+
+    await expect(authApi.loginWithGoogle({ idToken: 'google-id-token-test', role: 'teacher' }))
+      .resolves.toMatchObject({ role: 'teacher' });
+    expect(requestBody).toEqual({ idToken: 'google-id-token-test', role: 'Teacher' });
   });
 });

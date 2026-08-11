@@ -1,11 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { Button, Table, Tag, Input, Modal, message, Spin } from 'antd';
+import { Button, Input, Modal, message, Spin, Tag } from 'antd';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
-  PlusOutlined,
-  StarFilled,
-  DeleteOutlined,
   InfoCircleOutlined,
   MailOutlined,
   PhoneOutlined,
@@ -26,86 +23,102 @@ import {
   useUploadAvatar,
   useChangePassword,
   useUpdateTeacherBank,
+  profileSessionsQueryKey,
 } from '../../features/profile/hooks/useProfile';
+import { ActiveSessionsPanel } from '../../features/profile/components/ActiveSessionsPanel';
 import type { UpdateProfileRequest } from '../../features/profile/types';
+import { validateConfirmPassword, validatePassword } from '../../features/auth/validation';
+import { useQueryClient } from '@tanstack/react-query';
+import { readAuthTokens } from '../../shared/services/authTokenStorage';
+
+type ProfileViewMode = 'profile' | 'change-password' | 'sessions';
+
+function displayOrEmpty(value?: string | null) {
+  return value?.trim() ? value : 'Chưa cập nhật';
+}
 
 export function ProfilePage() {
-  const { user, logout } = useAuth();
+  const { user, refreshSession } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [messageApi, contextHolder] = message.useMessage();
 
-  // API Hooks
-  const { data: profile, isLoading: isProfileLoading } = useProfile();
+  const { data: profile, isLoading: isProfileLoading, isError: isProfileError, error: profileError, refetch } = useProfile();
   const updateProfileMutation = useUpdateProfile();
   const uploadAvatarMutation = useUploadAvatar();
   const changePasswordMutation = useChangePassword();
   const updateTeacherBankMutation = useUpdateTeacherBank();
 
-  // View & Edit States
-  const [viewMode, setViewMode] = useState<'profile' | 'change-password'>('profile');
+  const [viewMode, setViewMode] = useState<ProfileViewMode>('profile');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isEditingBank, setIsEditingBank] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
-  // Form Fields
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phone: '',
     dob: '',
-    gender: 'Nữ',
-    address: 'TP. Hồ Chí Minh, Việt Nam',
-    bio: '',
-    bankName: 'Vietcombank',
-    bankAccountNumber: '',
-    bankAccountHolderName: '',
     schoolName: '',
     parentName: '',
     parentPhone: '',
   });
 
-  // Password Fields
+  const [bankForm, setBankForm] = useState({
+    bankName: '',
+    bankAccountNumber: '',
+    bankAccountHolderName: '',
+  });
+
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
 
-  // Avatar Upload File
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const effectiveRole = profile?.roleName ?? (user?.role === 'teacher' ? 'Teacher' : user?.role === 'student' ? 'Student' : 'Teacher');
+  const effectiveRole = profile?.roleName
+    ?? (user?.role === 'teacher' ? 'Teacher' : user?.role === 'student' ? 'Student' : 'Teacher');
   const isTeacher = effectiveRole === 'Teacher' || effectiveRole === 'teacher';
   const isStudent = effectiveRole === 'Student' || effectiveRole === 'student';
+  const provider = (profile?.provider ?? 'local').toLowerCase();
+  const canChangePassword = provider === 'local';
 
-  // Check URL query parameters for ?tab=password
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-    if (searchParams.get('tab') === 'password') {
+    const tab = searchParams.get('tab');
+    if (tab === 'password') {
       setViewMode('change-password');
+    } else if (tab === 'sessions') {
+      setViewMode('sessions');
     } else {
       setViewMode('profile');
     }
   }, [location.search]);
 
-  // Sync profile data from API or user context
   useEffect(() => {
     if (profile) {
-      setFormData((prev) => ({
-        ...prev,
-        fullName: profile.fullName || prev.fullName,
-        email: profile.email || prev.email,
-        phone: profile.phone || prev.phone,
-        bankName: profile.teacherBank?.bankName || prev.bankName,
-        bankAccountNumber: profile.teacherBank?.bankAccountNumber || prev.bankAccountNumber,
-        bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || profile.fullName || prev.bankAccountHolderName,
-        dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || prev.dob,
-        schoolName: profile.studentProfile?.schoolName || prev.schoolName,
-        parentName: profile.studentProfile?.parentName || prev.parentName,
-        parentPhone: profile.studentProfile?.parentPhone || prev.parentPhone,
-      }));
+      setFormData({
+        fullName: profile.fullName || '',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || '',
+        schoolName: profile.studentProfile?.schoolName || '',
+        parentName: profile.studentProfile?.parentName || '',
+        parentPhone: profile.studentProfile?.parentPhone || '',
+      });
+      setBankForm({
+        bankName: profile.teacherBank?.bankName || '',
+        bankAccountNumber: profile.teacherBank?.bankAccountNumber || '',
+        bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || '',
+      });
+      if (profile.avatarUrl) {
+        setPreviewAvatarUrl(profile.avatarUrl);
+      }
     } else if (user) {
       setFormData((prev) => ({
         ...prev,
@@ -119,57 +132,99 @@ export function ProfilePage() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const resetProfileFormFromSource = () => {
+    if (!profile) return;
+    setFormData({
+      fullName: profile.fullName || '',
+      email: profile.email || '',
+      phone: profile.phone || '',
+      dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || '',
+      schoolName: profile.studentProfile?.schoolName || '',
+      parentName: profile.studentProfile?.parentName || '',
+      parentPhone: profile.studentProfile?.parentPhone || '',
+    });
+  };
+
+  const resetBankFormFromSource = () => {
+    setBankForm({
+      bankName: profile?.teacherBank?.bankName || '',
+      bankAccountNumber: profile?.teacherBank?.bankAccountNumber || '',
+      bankAccountHolderName: profile?.teacherBank?.bankAccountHolderName || '',
+    });
+  };
+
+  const navigateToProfileRoot = () => {
+    setViewMode('profile');
+    navigate(location.pathname);
+  };
+
   const handleSaveProfile = async () => {
+    if (!formData.fullName.trim()) {
+      messageApi.warning('Họ và tên là bắt buộc.');
+      return;
+    }
+
     try {
       const payload: UpdateProfileRequest = {
-        fullName: formData.fullName,
-        phone: formData.phone,
+        fullName: formData.fullName.trim(),
+        phone: formData.phone.trim() || undefined,
       };
 
       if (isStudent) {
-        payload.dateOfBirth = formData.dob;
-        payload.schoolName = formData.schoolName;
-        payload.parentName = formData.parentName;
-        payload.parentPhone = formData.parentPhone;
+        payload.dateOfBirth = formData.dob || undefined;
+        payload.schoolName = formData.schoolName.trim() || undefined;
+        payload.parentName = formData.parentName.trim() || undefined;
+        payload.parentPhone = formData.parentPhone.trim() || undefined;
       }
 
       await updateProfileMutation.mutateAsync(payload);
-      if (isTeacher) {
-        try {
-          await updateTeacherBankMutation.mutateAsync({
-            bankName: formData.bankName,
-            bankAccountNumber: formData.bankAccountNumber,
-            bankAccountHolderName: formData.bankAccountHolderName || formData.fullName,
-          });
-        } catch {
-          messageApi.warning('Thông tin cá nhân đã lưu nhưng thông tin ngân hàng chưa thể cập nhật. Dữ liệu đang được tải lại.');
-          setIsEditingProfile(false);
-          return;
-        }
-      }
+      await refreshSession();
       messageApi.success('Cập nhật thông tin cá nhân thành công!');
       setIsEditingProfile(false);
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Không thể cập nhật thông tin cá nhân.';
-      messageApi.error(msg);
+      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật thông tin cá nhân.');
     }
   };
 
-  const handleCancelProfileEdit = () => {
-    setIsEditingProfile(false);
+  const handleSaveBank = async () => {
+    try {
+      await updateTeacherBankMutation.mutateAsync({
+        bankName: bankForm.bankName.trim() || null,
+        bankAccountNumber: bankForm.bankAccountNumber.trim() || null,
+        bankAccountHolderName: bankForm.bankAccountHolderName.trim() || null,
+      });
+      messageApi.success('Cập nhật thông tin ngân hàng thành công!');
+      setIsEditingBank(false);
+    } catch (err: unknown) {
+      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật thông tin ngân hàng.');
+    }
   };
 
   const handleChangePasswordSubmit = async () => {
+    if (!canChangePassword) {
+      messageApi.warning('Tài khoản đăng nhập bằng Google không hỗ trợ đổi mật khẩu tại đây.');
+      return;
+    }
     if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
       messageApi.warning('Vui lòng điền đầy đủ các thông tin mật khẩu.');
       return;
     }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      messageApi.error('Mật khẩu mới và xác nhận mật khẩu không trùng khớp.');
+
+    const passwordError = validatePassword(passwordForm.newPassword);
+    if (passwordError) {
+      messageApi.error(passwordError);
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      messageApi.warning('Mật khẩu mới phải có ít nhất 8 ký tự.');
+
+    const confirmError = validateConfirmPassword(passwordForm.newPassword, passwordForm.confirmPassword);
+    if (confirmError) {
+      messageApi.error(confirmError);
+      return;
+    }
+
+    const refreshToken = readAuthTokens()?.refreshToken;
+    if (!refreshToken) {
+      messageApi.error('Không tìm thấy phiên hiện tại. Vui lòng đăng nhập lại.');
       return;
     }
 
@@ -177,19 +232,19 @@ export function ProfilePage() {
       await changePasswordMutation.mutateAsync({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        currentRefreshToken: refreshToken,
       });
 
-      messageApi.success('Đổi mật khẩu thành công! Phiên làm việc đã kết thúc, vui lòng đăng nhập lại.');
+      messageApi.success('Đổi mật khẩu thành công. Các phiên đăng nhập khác đã bị thu hồi.');
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-
-      // Revoke session & redirect to login
-      setTimeout(async () => {
-        await logout();
-        navigate('/login', { replace: true });
-      }, 1500);
+      void queryClient.invalidateQueries({ queryKey: profileSessionsQueryKey });
+      navigateToProfileRoot();
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.';
-      messageApi.error(msg);
+      messageApi.error(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.',
+      );
     }
   };
 
@@ -219,92 +274,19 @@ export function ProfilePage() {
     try {
       const res = await uploadAvatarMutation.mutateAsync(selectedFile);
       setPreviewAvatarUrl(res.avatarUrl);
+      await refreshSession();
       messageApi.success('Cập nhật ảnh đại diện thành công!');
       setIsAvatarModalOpen(false);
+      setSelectedFile(null);
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Cập nhật ảnh đại diện thành công! (Demo)';
-      messageApi.success(msg);
-      setIsAvatarModalOpen(false);
+      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật ảnh đại diện.');
     }
-  };
-
-  const handleActionClick = (actionName: string) => {
-    messageApi.info(`Chức năng [${actionName}] đang được cập nhật.`);
   };
 
   const isSaving = updateProfileMutation.isPending
     || updateTeacherBankMutation.isPending
     || uploadAvatarMutation.isPending
     || changePasswordMutation.isPending;
-
-  const bankData = [
-    {
-      key: '1',
-      bankName: profile?.teacherBank?.bankName || formData.bankName || 'Vietcombank',
-      accountNumber: profile?.teacherBank?.bankAccountNumber || formData.bankAccountNumber || '1012 3456 7890',
-      accountHolder: profile?.teacherBank?.bankAccountHolderName || formData.fullName,
-      branch: 'Chi nhánh TP. Hồ Chí Minh',
-      isDefault: true,
-      status: 'Active',
-    },
-  ];
-
-  const bankColumns = [
-    {
-      title: 'Ngân hàng',
-      dataIndex: 'bankName',
-      key: 'bankName',
-      render: (text: string) => (
-        <div className="bank-cell-name">
-          <span className="bank-logo-v">V</span>
-          {text}
-        </div>
-      ),
-    },
-    {
-      title: 'Số tài khoản',
-      dataIndex: 'accountNumber',
-      key: 'accountNumber',
-      render: (text: string) => <span className="bank-acc-num">{text}</span>,
-    },
-    {
-      title: 'Chủ tài khoản',
-      dataIndex: 'accountHolder',
-      key: 'accountHolder',
-    },
-    {
-      title: 'Chi nhánh',
-      dataIndex: 'branch',
-      key: 'branch',
-    },
-    {
-      title: 'Mặc định',
-      dataIndex: 'isDefault',
-      key: 'isDefault',
-      render: (isDefault: boolean) =>
-        isDefault ? <StarFilled style={{ color: '#ff5c00', fontSize: '17px' }} /> : null,
-    },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: string) => <Tag className="tag-status-active">{status}</Tag>,
-    },
-    {
-      title: 'Thao tác',
-      key: 'action',
-      render: () => (
-        <div className="bank-action-btns">
-          <button type="button" className="btn-bank-icon edit" onClick={() => handleActionClick('Sửa tài khoản ngân hàng')}>
-            <EditOutlined />
-          </button>
-          <button type="button" className="btn-bank-icon delete" onClick={() => handleActionClick('Xóa tài khoản ngân hàng')}>
-            <DeleteOutlined />
-          </button>
-        </div>
-      ),
-    },
-  ];
 
   if (isProfileLoading) {
     return (
@@ -314,15 +296,22 @@ export function ProfilePage() {
     );
   }
 
+  if (isProfileError && !profile) {
+    return (
+      <div className="profile-page-shell" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh', gap: 16 }}>
+        <p>{profileError instanceof Error ? profileError.message : 'Không thể tải hồ sơ cá nhân.'}</p>
+        <button type="button" className="btn-navy-primary" onClick={() => void refetch()}>
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className={`profile-page-shell ${viewMode === 'change-password' ? 'profile-page-shell--centered' : ''}`}>
+    <div className={`profile-page-shell ${viewMode !== 'profile' ? 'profile-page-shell--centered' : ''}`}>
       {contextHolder}
 
       <main className="profile-main">
-
-        {/* ========================================================================= */}
-        {/* VIEW 1: CHANGE PASSWORD SCREEN                                             */}
-        {/* ========================================================================= */}
         {viewMode === 'change-password' ? (
           <div className="profile-card profile-card--change-password">
             <div className="change-pwd-head">
@@ -334,98 +323,94 @@ export function ProfilePage() {
                 type="default"
                 icon={<ArrowLeftOutlined />}
                 className="btn-white-cancel"
-                onClick={() => {
-                  setViewMode('profile');
-                  navigate(location.pathname);
-                }}
+                onClick={navigateToProfileRoot}
               >
                 Quay lại
               </Button>
             </div>
 
-            <div className="change-pwd-body">
-              {/* Left Column: Shield Illustration */}
-              <div className="change-pwd-left-col">
-                <div className="pwd-shield-illustration">
-                  <div className="pwd-shield-ring">
-                    <SafetyCertificateOutlined className="pwd-shield-icon" />
+            {!canChangePassword ? (
+              <div className="pwd-provider-notice">
+                <InfoCircleOutlined />
+                <span>
+                  Tài khoản đăng nhập bằng {profile?.provider || 'Google'} không có mật khẩu nội bộ.
+                  Vui lòng quản lý mật khẩu tại nhà cung cấp đăng nhập.
+                </span>
+              </div>
+            ) : (
+              <div className="change-pwd-body">
+                <div className="change-pwd-left-col">
+                  <div className="pwd-shield-illustration">
+                    <div className="pwd-shield-ring">
+                      <SafetyCertificateOutlined className="pwd-shield-icon" />
+                    </div>
+                    <div className="pwd-dots-badge">••••••••</div>
                   </div>
-                  <div className="pwd-dots-badge">••••••••</div>
+
+                  <div className="pwd-info-callout">
+                    <InfoCircleOutlined className="pwd-info-icon" />
+                    <span>
+                      Mật khẩu nên có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                    </span>
+                  </div>
                 </div>
 
-                <div className="pwd-info-callout">
-                  <InfoCircleOutlined className="pwd-info-icon" />
-                  <span>
-                    Mật khẩu nên có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
-                  </span>
+                <div className="change-pwd-right-col">
+                  <div className="pwd-form-group">
+                    <label className="pwd-form-label">Mật khẩu hiện tại <span className="req">*</span></label>
+                    <Input.Password
+                      size="large"
+                      placeholder="••••••••"
+                      value={passwordForm.currentPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="pwd-form-group">
+                    <label className="pwd-form-label">Mật khẩu mới <span className="req">*</span></label>
+                    <Input.Password
+                      size="large"
+                      placeholder="••••••••"
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                    />
+                    <span className="pwd-form-hint">
+                      Ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                    </span>
+                  </div>
+
+                  <div className="pwd-form-group">
+                    <label className="pwd-form-label">Xác nhận mật khẩu mới <span className="req">*</span></label>
+                    <Input.Password
+                      size="large"
+                      placeholder="••••••••"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="pwd-action-footer">
+                    <button type="button" className="btn-white-cancel" onClick={navigateToProfileRoot}>
+                      Hủy
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-navy-primary"
+                      disabled={isSaving}
+                      onClick={() => void handleChangePasswordSubmit()}
+                    >
+                      {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              {/* Right Column: Password Form */}
-              <div className="change-pwd-right-col">
-                <div className="pwd-form-group">
-                  <label className="pwd-form-label">Mật khẩu hiện tại <span className="req">*</span></label>
-                  <Input.Password
-                    size="large"
-                    placeholder="••••••••"
-                    value={passwordForm.currentPassword}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                  />
-                </div>
-
-                <div className="pwd-form-group">
-                  <label className="pwd-form-label">Mật khẩu mới <span className="req">*</span></label>
-                  <Input.Password
-                    size="large"
-                    placeholder="••••••••"
-                    value={passwordForm.newPassword}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                  />
-                  <span className="pwd-form-hint">
-                    Ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
-                  </span>
-                </div>
-
-                <div className="pwd-form-group">
-                  <label className="pwd-form-label">Xác nhận mật khẩu mới <span className="req">*</span></label>
-                  <Input.Password
-                    size="large"
-                    placeholder="••••••••"
-                    value={passwordForm.confirmPassword}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                  />
-                </div>
-
-                <div className="pwd-action-footer">
-                  <button
-                    type="button"
-                    className="btn-white-cancel"
-                    onClick={() => {
-                      setViewMode('profile');
-                      navigate(location.pathname);
-                    }}
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-navy-primary"
-                    disabled={isSaving}
-                    onClick={() => void handleChangePasswordSubmit()}
-                  >
-                    {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
-                  </button>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
+        ) : viewMode === 'sessions' ? (
+          <ActiveSessionsPanel onBack={navigateToProfileRoot} />
         ) : (
-          /* ========================================================================= */
-          /* VIEW 2: PROFILE VIEW / EDIT CARD                                           */
-          /* ========================================================================= */
           <>
             <div className="profile-card profile-card--unified">
-              {/* Card Header */}
               <div className="my-profile-card-head">
                 <div>
                   <h2 className="my-profile-title">
@@ -444,7 +429,10 @@ export function ProfilePage() {
                     <button
                       type="button"
                       className="btn-white-cancel"
-                      onClick={handleCancelProfileEdit}
+                      onClick={() => {
+                        resetProfileFormFromSource();
+                        setIsEditingProfile(false);
+                      }}
                     >
                       Hủy
                     </button>
@@ -469,10 +457,7 @@ export function ProfilePage() {
                 )}
               </div>
 
-              {/* Card Body Split */}
               <div className="my-profile-card-body">
-
-                {/* LEFT COLUMN: Avatar, Name, Role, Quick Contacts */}
                 <div className="my-profile-left-col">
                   <div className="my-profile-avatar-wrapper">
                     <div className="my-profile-avatar-circle">
@@ -491,7 +476,7 @@ export function ProfilePage() {
                     </button>
                   </div>
 
-                  <h3 className="my-profile-user-name">{formData.fullName || 'Minh Anh'}</h3>
+                  <h3 className="my-profile-user-name">{displayOrEmpty(formData.fullName)}</h3>
                   <span className="my-profile-user-role">
                     {isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}
                   </span>
@@ -501,7 +486,7 @@ export function ProfilePage() {
                     className="btn-change-avatar-text"
                     onClick={() => setIsAvatarModalOpen(true)}
                   >
-                    📷 Đổi ảnh đại diện
+                    Đổi ảnh đại diện
                   </button>
 
                   <div className="my-profile-col-divider" />
@@ -509,16 +494,16 @@ export function ProfilePage() {
                   <div className="my-profile-quick-contacts">
                     <div className="quick-contact-item">
                       <MailOutlined className="quick-icon" />
-                      <span className="quick-text">{formData.email}</span>
+                      <span className="quick-text">{displayOrEmpty(formData.email)}</span>
                     </div>
                     <div className="quick-contact-item">
                       <PhoneOutlined className="quick-icon" />
-                      <span className="quick-text">{formData.phone || 'Chưa cập nhật'}</span>
+                      <span className="quick-text">{displayOrEmpty(formData.phone)}</span>
                     </div>
-                    {isStudent && formData.schoolName && (
+                    {isStudent && (
                       <div className="quick-contact-item">
                         <BookOutlined className="quick-icon" />
-                        <span className="quick-text">{formData.schoolName}</span>
+                        <span className="quick-text">{displayOrEmpty(formData.schoolName)}</span>
                       </div>
                     )}
                     {isStudent && formData.parentName && (
@@ -530,10 +515,8 @@ export function ProfilePage() {
                   </div>
                 </div>
 
-                {/* RIGHT COLUMN: Full Info Table (View vs Edit Inputs) */}
                 <div className="my-profile-right-col">
                   <div className="my-profile-info-table">
-                    {/* Họ và tên */}
                     <div className="info-table-row">
                       <span className="info-table-lbl">Họ và tên</span>
                       {isEditingProfile ? (
@@ -543,20 +526,20 @@ export function ProfilePage() {
                           className="info-table-input"
                         />
                       ) : (
-                        <span className="info-table-val">{formData.fullName}</span>
+                        <span className="info-table-val">{displayOrEmpty(formData.fullName)}</span>
                       )}
                     </div>
 
-                    {/* Email (Read-Only) */}
                     <div className="info-table-row">
                       <span className="info-table-lbl">Email</span>
                       <span className="info-table-val">
-                        {formData.email}{' '}
-                        {profile?.emailVerified && <CheckCircleOutlined style={{ color: '#22c55e', marginLeft: 6 }} />}
+                        {displayOrEmpty(formData.email)}{' '}
+                        {profile?.emailVerified && (
+                          <CheckCircleOutlined style={{ color: '#22c55e', marginLeft: 6 }} />
+                        )}
                       </span>
                     </div>
 
-                    {/* Số điện thoại */}
                     <div className="info-table-row">
                       <span className="info-table-lbl">Số điện thoại</span>
                       {isEditingProfile ? (
@@ -566,13 +549,33 @@ export function ProfilePage() {
                           className="info-table-input"
                         />
                       ) : (
-                        <span className="info-table-val">{formData.phone || 'Chưa cập nhật'}</span>
+                        <span className="info-table-val">{displayOrEmpty(formData.phone)}</span>
                       )}
                     </div>
 
-                    {/* Student Specific Fields */}
+                    <div className="info-table-row">
+                      <span className="info-table-lbl">Vai trò</span>
+                      <span className="info-table-val">
+                        {isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}
+                      </span>
+                    </div>
+
                     {isStudent && (
                       <>
+                        <div className="info-table-row">
+                          <span className="info-table-lbl">Ngày sinh</span>
+                          {isEditingProfile ? (
+                            <Input
+                              type="date"
+                              value={formData.dob}
+                              onChange={(e) => handleFieldChange('dob', e.target.value)}
+                              className="info-table-input"
+                            />
+                          ) : (
+                            <span className="info-table-val">{displayOrEmpty(formData.dob)}</span>
+                          )}
+                        </div>
+
                         <div className="info-table-row">
                           <span className="info-table-lbl">Trường học</span>
                           {isEditingProfile ? (
@@ -582,7 +585,7 @@ export function ProfilePage() {
                               className="info-table-input"
                             />
                           ) : (
-                            <span className="info-table-val">{formData.schoolName || 'Chưa cập nhật'}</span>
+                            <span className="info-table-val">{displayOrEmpty(formData.schoolName)}</span>
                           )}
                         </div>
 
@@ -595,7 +598,7 @@ export function ProfilePage() {
                               className="info-table-input"
                             />
                           ) : (
-                            <span className="info-table-val">{formData.parentName || 'Chưa cập nhật'}</span>
+                            <span className="info-table-val">{displayOrEmpty(formData.parentName)}</span>
                           )}
                         </div>
 
@@ -608,69 +611,22 @@ export function ProfilePage() {
                               className="info-table-input"
                             />
                           ) : (
-                            <span className="info-table-val">{formData.parentPhone || 'Chưa cập nhật'}</span>
+                            <span className="info-table-val">{displayOrEmpty(formData.parentPhone)}</span>
                           )}
                         </div>
                       </>
                     )}
-
-                    {/* Ngày sinh */}
-                    <div className="info-table-row">
-                      <span className="info-table-lbl">Ngày sinh</span>
-                      {isEditingProfile ? (
-                        <Input
-                          value={formData.dob}
-                          onChange={(e) => handleFieldChange('dob', e.target.value)}
-                          className="info-table-input"
-                        />
-                      ) : (
-                        <span className="info-table-val">{formData.dob || '15/05/1995'}</span>
-                      )}
-                    </div>
-
-                    {/* Vai trò */}
-                    <div className="info-table-row">
-                      <span className="info-table-lbl">Vai trò</span>
-                      <span className="info-table-val">{isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}</span>
-                    </div>
-
-                    {/* Địa chỉ */}
-                    <div className="info-table-row">
-                      <span className="info-table-lbl">Địa chỉ</span>
-                      {isEditingProfile ? (
-                        <Input
-                          value={formData.address}
-                          onChange={(e) => handleFieldChange('address', e.target.value)}
-                          className="info-table-input"
-                        />
-                      ) : (
-                        <span className="info-table-val">{formData.address}</span>
-                      )}
-                    </div>
-
-                    {/* Giới thiệu bản thân */}
-                    <div className="info-table-row info-table-row--bio">
-                      <span className="info-table-lbl">Giới thiệu bản thân</span>
-                      {isEditingProfile ? (
-                        <Input.TextArea
-                          rows={3}
-                          value={formData.bio}
-                          onChange={(e) => handleFieldChange('bio', e.target.value)}
-                          className="info-table-textarea"
-                        />
-                      ) : (
-                        <span className="info-table-val bio-val">{formData.bio || 'Chưa cập nhật'}</span>
-                      )}
-                    </div>
                   </div>
 
-                  {/* Bottom Actions if Editing Profile */}
                   {isEditingProfile && (
                     <div className="profile-edit-actions-bottom">
                       <button
                         type="button"
                         className="btn-white-cancel"
-                        onClick={handleCancelProfileEdit}
+                        onClick={() => {
+                          resetProfileFormFromSource();
+                          setIsEditingProfile(false);
+                        }}
                       >
                         Hủy
                       </button>
@@ -685,11 +641,9 @@ export function ProfilePage() {
                     </div>
                   )}
                 </div>
-
               </div>
             </div>
 
-            {/* Teacher Bank Account Section */}
             {isTeacher && (
               <div className="profile-card profile-card--bank">
                 <div className="profile-bank-head">
@@ -702,31 +656,85 @@ export function ProfilePage() {
                       Dùng để nhận thanh toán học phí, hoàn tiền hoặc các giao dịch khác.
                     </p>
                   </div>
-                  <Button
-                    type="default"
-                    icon={<PlusOutlined />}
-                    className="btn-add-bank"
-                    onClick={() => handleActionClick('Thêm tài khoản ngân hàng')}
-                  >
-                    + Thêm tài khoản ngân hàng
-                  </Button>
+                  {isEditingBank ? (
+                    <div className="profile-edit-actions-top">
+                      <button
+                        type="button"
+                        className="btn-white-cancel"
+                        onClick={() => {
+                          resetBankFormFromSource();
+                          setIsEditingBank(false);
+                        }}
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-navy-primary"
+                        disabled={isSaving}
+                        onClick={() => void handleSaveBank()}
+                      >
+                        {updateTeacherBankMutation.isPending ? 'Đang lưu...' : 'Lưu ngân hàng'}
+                      </button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="default"
+                      icon={<EditOutlined />}
+                      className="btn-edit-profile-blue"
+                      onClick={() => setIsEditingBank(true)}
+                    >
+                      Chỉnh sửa
+                    </Button>
+                  )}
                 </div>
 
-                <Table
-                  columns={bankColumns}
-                  dataSource={bankData}
-                  pagination={false}
-                  className="profile-bank-table"
-                />
+                <div className="bank-form-grid">
+                  <div className="bank-form-field">
+                    <label>Ngân hàng</label>
+                    {isEditingBank ? (
+                      <Input
+                        value={bankForm.bankName}
+                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankName: e.target.value }))}
+                        placeholder="Ví dụ: Vietcombank"
+                      />
+                    ) : (
+                      <span>{displayOrEmpty(bankForm.bankName)}</span>
+                    )}
+                  </div>
+                  <div className="bank-form-field">
+                    <label>Số tài khoản</label>
+                    {isEditingBank ? (
+                      <Input
+                        value={bankForm.bankAccountNumber}
+                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankAccountNumber: e.target.value }))}
+                        placeholder="Nhập số tài khoản"
+                      />
+                    ) : (
+                      <span>{displayOrEmpty(bankForm.bankAccountNumber)}</span>
+                    )}
+                  </div>
+                  <div className="bank-form-field">
+                    <label>Chủ tài khoản</label>
+                    {isEditingBank ? (
+                      <Input
+                        value={bankForm.bankAccountHolderName}
+                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankAccountHolderName: e.target.value }))}
+                        placeholder="Họ tên chủ tài khoản"
+                      />
+                    ) : (
+                      <span>{displayOrEmpty(bankForm.bankAccountHolderName)}</span>
+                    )}
+                  </div>
+                </div>
 
                 <div className="profile-bank-note">
                   <InfoCircleOutlined style={{ color: '#2f7cff', fontSize: '15px' }} />
-                  <span>Bạn có thể thêm nhiều tài khoản ngân hàng và đặt tài khoản mặc định để nhận thanh toán.</span>
+                  <span>Mỗi giáo viên chỉ có một bộ thông tin ngân hàng để nhận thanh toán.</span>
                 </div>
               </div>
             )}
 
-            {/* Security Disclaimer Banner */}
             <div className="profile-disclaimer-banner">
               <SafetyCertificateOutlined className="disclaimer-icon" />
               <div>
@@ -736,15 +744,15 @@ export function ProfilePage() {
             </div>
           </>
         )}
-
       </main>
 
-      {/* ========================================================================= */}
-      {/* AVATAR UPLOAD POPUP MODAL                                                 */}
-      {/* ========================================================================= */}
       <Modal
         open={isAvatarModalOpen}
-        onCancel={() => setIsAvatarModalOpen(false)}
+        onCancel={() => {
+          setIsAvatarModalOpen(false);
+          setSelectedFile(null);
+          setPreviewAvatarUrl(profile?.avatarUrl || user?.avatarUrl || null);
+        }}
         footer={null}
         closeIcon={<CloseOutlined style={{ fontSize: '16px', color: '#64748b' }} />}
         width={560}
@@ -772,13 +780,11 @@ export function ProfilePage() {
             </div>
 
             <div className="avatar-modal-right">
-              <div
-                className="avatar-dropzone"
-                onClick={() => fileInputRef.current?.click()}
-              >
+              <div className="avatar-dropzone" onClick={() => fileInputRef.current?.click()}>
                 <CloudUploadOutlined className="dropzone-cloud-icon" />
                 <p className="dropzone-text">
-                  Kéo thả ảnh vào đây<br />
+                  Kéo thả ảnh vào đây
+                  <br />
                   <span>hoặc</span>
                 </p>
                 <button type="button" className="btn-dropzone-select">
@@ -804,7 +810,11 @@ export function ProfilePage() {
             <button
               type="button"
               className="btn-white-cancel"
-              onClick={() => setIsAvatarModalOpen(false)}
+              onClick={() => {
+                setIsAvatarModalOpen(false);
+                setSelectedFile(null);
+                setPreviewAvatarUrl(profile?.avatarUrl || user?.avatarUrl || null);
+              }}
             >
               Hủy
             </button>
@@ -822,4 +832,3 @@ export function ProfilePage() {
     </div>
   );
 }
-

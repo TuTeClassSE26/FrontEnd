@@ -32,6 +32,17 @@ describe('GoogleAuthButton', () => {
     });
   });
 
+  it('passes the selected role for first-time Google login', () => {
+    render(<GoogleAuthButton intent="login" role="teacher" returnTo="/teacher/profile" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập với Google' }));
+    expect(startGoogleAuthMock).toHaveBeenCalledWith({
+      intent: 'login',
+      role: 'teacher',
+      termsAccepted: undefined,
+      returnTo: '/teacher/profile',
+    });
+  });
+
   it('disables registration when terms have not been accepted', () => {
     const onError = vi.fn();
     render(<GoogleAuthButton intent="register" role="student" termsAccepted={false} onError={onError} />);
@@ -39,10 +50,14 @@ describe('GoogleAuthButton', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('disables Google registration for Teacher because BE creates new Google users as Student', () => {
+  it('allows Google registration for Teacher when terms are accepted', () => {
     render(<GoogleAuthButton intent="register" role="teacher" termsAccepted />);
-    expect(screen.getByRole('button', { name: 'Đăng ký với Google' })).toBeDisabled();
-    expect(startGoogleAuthMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký với Google' }));
+    expect(startGoogleAuthMock).toHaveBeenCalledWith(expect.objectContaining({
+      intent: 'register',
+      role: 'teacher',
+      termsAccepted: true,
+    }));
   });
 
   it('sends role and terms for Google registration', () => {
