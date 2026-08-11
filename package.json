@@ -12,9 +12,9 @@
     "test:watch": "vitest",
     "test:typecheck": "tsc --project tsconfig.test.json",
     "preview": "vite preview",
-    "generate:api": "openapi-typescript http://localhost:8080/swagger/v1/swagger.json -o src/shared/api/generated/schema.d.ts",
-    "generate:api:local": "openapi-typescript openapi/openapi.json -o src/shared/api/generated/schema.d.ts",
-    "check:api": "openapi-typescript openapi/openapi.json -o src/shared/api/generated/schema.d.ts --check"
+    "generate:api": "node scripts/generate-api-by-domain.mjs http://localhost:8080/swagger/v1/swagger.json --snapshot openapi/openapi.json",
+    "generate:api:local": "node scripts/generate-api-by-domain.mjs openapi/openapi.json",
+    "check:api": "node scripts/generate-api-by-domain.mjs openapi/openapi.json --check"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",

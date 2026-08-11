@@ -51,6 +51,4 @@ Hành vi session:
 
 Backend vẫn phải validation độc lập và chỉ lưu password hash.
 
-## Mock mode
-
-Khi `VITE_AUTH_MODE=mock`, FE tạo một mã OTP development trong `/auth/email/mock`. Mock không lưu password thô.
+Auth chỉ gọi Backend thật. OTP không được hiển thị hoặc ghi log ở Frontend; người dùng nhận OTP qua kênh email do Backend cấu hình.

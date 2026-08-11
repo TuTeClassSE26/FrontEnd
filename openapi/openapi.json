@@ -305,8 +305,25 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerificationResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerificationResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerificationResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -407,8 +424,25 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponseDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -1263,6 +1297,24 @@
         },
         "additionalProperties": false
       },
+      "EmailVerificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "tokenExpiresInMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "ForgotPasswordRequest": {
         "type": "object",
         "properties": {
@@ -1273,10 +1325,32 @@
         },
         "additionalProperties": false
       },
+      "ForgotPasswordResponseDto": {
+        "type": "object",
+        "properties": {
+          "otpExpiresInMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "otpExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "GoogleLoginRequest": {
         "type": "object",
         "properties": {
           "idToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
             "type": "string",
             "nullable": true
           }
@@ -1346,7 +1420,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": { }
+        "additionalProperties": {}
       },
       "RefreshTokenRequest": {
         "type": "object",
@@ -1399,6 +1473,17 @@
             "type": "string",
             "nullable": true
           },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "emailVerificationExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendAvailableAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1419,15 +1504,11 @@
       "ResetPasswordRequest": {
         "type": "object",
         "properties": {
-          "token": {
+          "otp": {
             "type": "string",
             "nullable": true
           },
           "newPassword": {
-            "type": "string",
-            "nullable": true
-          },
-          "resetToken": {
             "type": "string",
             "nullable": true
           }
@@ -1624,7 +1705,7 @@
   },
   "security": [
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ]
 }

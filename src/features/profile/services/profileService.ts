@@ -11,6 +11,16 @@ import type {
   BackendProblemDetails,
 } from '../types';
 import { ProfileApiError } from '../types';
+import type {
+  ChangeAvatarResultDto,
+  ChangePasswordRequestDto,
+  RevokeOtherSessionsRequestDto,
+  UpdateMyProfileRequestDto,
+  UpdateTeacherBankRequestDto,
+  UserProblemDetailsDto,
+  UserProfileDto,
+  UserSessionDto,
+} from '../dto';
 
 export * from '../types';
 
@@ -24,7 +34,7 @@ export function toProfileError(error: unknown, fallback = 'Không thể hoàn t�
 
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
-    const data = error.response?.data as BackendProblemDetails | undefined;
+    const data = error.response?.data as (UserProblemDetailsDto & BackendProblemDetails) | undefined;
     const validationMessage = data?.errors
       ? Object.values(data.errors).flat().find(Boolean)
       : undefined;
@@ -49,7 +59,7 @@ export const profileService = {
   /** GET /api/users/me - View Current User Profile */
   async getProfile(): Promise<UserProfile> {
     return withProfileError(async () => {
-      const response = await apiClient.get<UserProfile>('/api/users/me');
+      const response = await apiClient.get<UserProfileDto>('/api/users/me');
       return normalizeProfile(response.data);
     }, 'Không thể tải hồ sơ cá nhân.');
   },
@@ -57,10 +67,11 @@ export const profileService = {
   /** PUT /api/users/me - Update User Profile */
   async updateProfile(payload: UpdateProfileRequest): Promise<UserProfile> {
     return withProfileError(async () => {
-      const response = await apiClient.put<UserProfile>('/api/users/me', {
+      const request = {
         ...payload,
         dateOfBirth: toUtcDateTime(payload.dateOfBirth),
-      });
+      } satisfies UpdateMyProfileRequestDto;
+      const response = await apiClient.put<UserProfileDto>('/api/users/me', request);
       return normalizeProfile(response.data);
     }, 'Không thể cập nhật thông tin cá nhân.');
   },
@@ -68,7 +79,8 @@ export const profileService = {
   /** PUT /api/users/me/bank - Update Teacher Bank */
   async updateTeacherBank(payload: UpdateTeacherBankRequest): Promise<UserProfile> {
     return withProfileError(async () => {
-      const response = await apiClient.put<UserProfile>('/api/users/me/bank', payload);
+      const request = { ...payload } satisfies UpdateTeacherBankRequestDto;
+      const response = await apiClient.put<UserProfileDto>('/api/users/me/bank', request);
       return normalizeProfile(response.data);
     }, 'Không thể cập nhật thông tin ngân hàng.');
   },
@@ -90,13 +102,13 @@ export const profileService = {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await apiClient.post<UploadAvatarResponse>('/api/users/me/avatar', formData, {
+      const response = await apiClient.post<ChangeAvatarResultDto>('/api/users/me/avatar', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
       return {
-        avatarUrl: absoluteApiUrl(response.data.avatarUrl),
+        avatarUrl: absoluteApiUrl(requiredString(response.data.avatarUrl, 'avatarUrl')),
       };
     }, 'Không thể cập nhật ảnh đại diện.');
   },
@@ -108,11 +120,12 @@ export const profileService = {
       if (!refreshToken) {
         throw new ProfileApiError('Không tìm thấy phiên hiện tại. Vui lòng đăng nhập lại.');
       }
-      await apiClient.post('/api/users/me/change-password', {
+      const request = {
         currentPassword: payload.currentPassword,
         newPassword: payload.newPassword,
         currentRefreshToken: refreshToken,
-      });
+      } satisfies ChangePasswordRequestDto;
+      await apiClient.post('/api/users/me/change-password', request);
     }, 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.');
   },
 
@@ -120,10 +133,10 @@ export const profileService = {
   async getSessions(): Promise<UserSession[]> {
     return withProfileError(async () => {
       const refreshToken = readAuthTokens()?.refreshToken;
-      const response = await apiClient.get<UserSession[]>('/api/users/me/sessions', {
+      const response = await apiClient.get<UserSessionDto[]>('/api/users/me/sessions', {
         headers: refreshToken ? { 'X-Refresh-Token': refreshToken } : undefined,
       });
-      return Array.isArray(response.data) ? response.data : [];
+      return Array.isArray(response.data) ? response.data.map(mapSession) : [];
     }, 'Không thể tải danh sách phiên đăng nhập.');
   },
 
@@ -141,9 +154,10 @@ export const profileService = {
       if (!refreshToken) {
         throw new ProfileApiError('Không tìm thấy phiên hiện tại. Vui lòng đăng nhập lại.');
       }
-      await apiClient.post('/api/users/me/sessions/revoke-others', {
+      const request = {
         currentRefreshToken: refreshToken,
-      });
+      } satisfies RevokeOtherSessionsRequestDto;
+      await apiClient.post('/api/users/me/sessions/revoke-others', request);
     }, 'Không thể thu hồi các phiên đăng nhập khác.');
   },
 };
@@ -155,10 +169,39 @@ function absoluteApiUrl(value: string) {
   return `${API_BASE_URL.replace(/\/$/, '')}/${value.replace(/^\//, '')}`;
 }
 
-function normalizeProfile(profile: UserProfile): UserProfile {
+function requiredString(value: string | null | undefined, field: string) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new ProfileApiError(`Phản hồi máy chủ thiếu trường ${field}.`);
+  }
+  return value;
+}
+
+function normalizeProfile(profile: UserProfileDto): UserProfile {
   return {
-    ...profile,
+    userId: requiredString(profile.userId, 'userId'),
+    fullName: requiredString(profile.fullName, 'fullName'),
+    email: requiredString(profile.email, 'email'),
+    roleName: requiredString(profile.roleName, 'roleName'),
+    provider: requiredString(profile.provider, 'provider'),
+    emailVerified: profile.emailVerified === true,
+    phone: profile.phone,
     avatarUrl: profile.avatarUrl ? absoluteApiUrl(profile.avatarUrl) : undefined,
+    teacherBank: profile.teacherBank ? {
+      bankAccountNumber: profile.teacherBank.bankAccountNumber ?? null,
+      bankName: profile.teacherBank.bankName ?? null,
+      bankAccountHolderName: profile.teacherBank.bankAccountHolderName ?? null,
+    } : profile.teacherBank,
+    studentProfile: profile.studentProfile,
+  };
+}
+
+function mapSession(session: UserSessionDto): UserSession {
+  return {
+    sessionId: requiredString(session.sessionId, 'sessionId'),
+    createdAt: requiredString(session.createdAt, 'createdAt'),
+    expiresAt: requiredString(session.expiresAt, 'expiresAt'),
+    createdByIp: session.createdByIp ?? null,
+    isCurrent: session.isCurrent === true,
   };
 }
 

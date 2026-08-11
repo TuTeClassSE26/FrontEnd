@@ -1,122 +1,10 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { dashboardPath } from '../../../app/guards/RouteGuards';
-import {
-  isMockAuthMode,
-  isSafeReturnTo,
-  loginWithGoogle,
-  startGoogleAuth,
-} from '../services/authApi';
+import { useId } from 'react';
 import type { GoogleOAuthStartInput } from '../types';
+import { useGoogleAuth } from '../hooks/useGoogleAuth';
 
 interface GoogleAuthButtonProps extends GoogleOAuthStartInput {
   disabled?: boolean;
   onError?: (message: string) => void;
-}
-
-interface GoogleCredentialResponse {
-  credential?: string;
-  select_by?: string;
-}
-
-interface GoogleAccountsIdApi {
-  initialize: (configuration: {
-    client_id: string;
-    callback: (response: GoogleCredentialResponse) => void;
-  }) => void;
-  renderButton: (
-    parent: HTMLElement,
-    options: {
-      theme?: 'outline' | 'filled_blue' | 'filled_black';
-      size?: 'large' | 'medium' | 'small';
-      type?: 'standard' | 'icon';
-      shape?: 'rectangular' | 'pill' | 'circle' | 'square';
-      text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
-      width?: number;
-    },
-  ) => void;
-}
-
-declare global {
-  interface Window {
-    google?: { accounts: { id: GoogleAccountsIdApi } };
-  }
-}
-
-let googleScriptPromise: Promise<void> | null = null;
-
-type GoogleAuthLogLevel = 'info' | 'warn' | 'error';
-
-function googleAuthLog(
-  event: string,
-  details: Record<string, unknown> = {},
-  level: GoogleAuthLogLevel = 'info',
-) {
-  console[level](`[GoogleAuth] ${event}`, {
-    at: new Date().toISOString(),
-    ...details,
-  });
-}
-
-function getSafeErrorDetails(reason: unknown) {
-  if (reason instanceof Error) {
-    const code = (reason as Error & { code?: unknown }).code;
-    return {
-      name: reason.name,
-      message: reason.message,
-      code: typeof code === 'string' ? code : undefined,
-    };
-  }
-
-  return {
-    name: 'UnknownError',
-    message: typeof reason === 'string' ? reason : 'Unknown error value.',
-    valueType: typeof reason,
-  };
-}
-
-function loadGoogleIdentityServices() {
-  if (window.google?.accounts.id) {
-    googleAuthLog('sdk.already_available');
-    return Promise.resolve();
-  }
-  if (googleScriptPromise) {
-    googleAuthLog('sdk.load_in_progress');
-    return googleScriptPromise;
-  }
-
-  googleScriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[data-tuteclass-google-identity]');
-    if (existing) {
-      googleAuthLog('sdk.existing_script_found', { src: existing.src });
-      existing.addEventListener('load', () => {
-        googleAuthLog('sdk.loaded', { reusedScript: true, apiAvailable: Boolean(window.google?.accounts.id) });
-        resolve();
-      }, { once: true });
-      existing.addEventListener('error', (event) => {
-        googleAuthLog('sdk.load_failed', { reusedScript: true, eventType: event.type }, 'error');
-        reject(new Error('Không thể tải Google Identity Services.'));
-      }, { once: true });
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.dataset.tuteclassGoogleIdentity = 'true';
-    script.addEventListener('load', () => {
-      googleAuthLog('sdk.loaded', { reusedScript: false, apiAvailable: Boolean(window.google?.accounts.id) });
-      resolve();
-    }, { once: true });
-    script.addEventListener('error', (event) => {
-      googleAuthLog('sdk.load_failed', { reusedScript: false, eventType: event.type }, 'error');
-      reject(new Error('Không thể tải Google Identity Services.'));
-    }, { once: true });
-    googleAuthLog('sdk.load_started', { src: script.src });
-    document.head.appendChild(script);
-  });
-
-  return googleScriptPromise;
 }
 
 export function GoogleMark() {
@@ -130,219 +18,35 @@ export function GoogleMark() {
   );
 }
 
-export function GoogleAuthButton({
-  intent,
-  role,
-  termsAccepted,
-  returnTo,
-  disabled,
-  onError,
-}: GoogleAuthButtonProps) {
-  const initializedRef = useRef(false);
-  const renderedButtonRef = useRef(false);
-  const officialButtonContainerRef = useRef<HTMLDivElement>(null);
-  const googleRoleRef = useRef(role);
-  const returnToRef = useRef(returnTo);
-  const onErrorRef = useRef(onError);
+export function GoogleAuthButton(props: GoogleAuthButtonProps) {
   const statusId = useId();
-  const [isGoogleButtonReady, setIsGoogleButtonReady] = useState(false);
-  const mockMode = isMockAuthMode();
-  const effectiveDisabled = Boolean(disabled || (intent === 'register' && (!role || termsAccepted !== true)));
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
-  const googleRole = role;
+  const { clientIdMissing, containerRef, effectiveDisabled, isReady } = useGoogleAuth(props);
+  const label = props.intent === 'register' ? 'Đăng ký với Google' : 'Đăng nhập với Google';
 
-  useEffect(() => {
-    googleRoleRef.current = googleRole;
-    returnToRef.current = returnTo;
-    onErrorRef.current = onError;
-  }, [googleRole, onError, returnTo]);
-
-  const handleGoogleCredential = useCallback((response: GoogleCredentialResponse) => {
-    googleAuthLog('credential.received', {
-      hasCredential: Boolean(response.credential),
-      credentialLength: response.credential?.length ?? 0,
-      selectBy: response.select_by,
-      role: googleRoleRef.current,
-    });
-    if (!response.credential) {
-      googleAuthLog('credential.missing', { selectBy: response.select_by }, 'error');
-      onErrorRef.current?.('Google không trả về ID token hợp lệ.');
-      return;
-    }
-
-    googleAuthLog('backend.login_started', { role: googleRoleRef.current });
-    void loginWithGoogle({ idToken: response.credential, role: googleRoleRef.current })
-      .then((user) => {
-        const target = isSafeReturnTo(returnToRef.current) ? returnToRef.current : dashboardPath(user.role);
-        googleAuthLog('backend.login_succeeded', { role: user.role, redirectTarget: target });
-        window.location.assign(target);
-      })
-      .catch((reason: unknown) => {
-        googleAuthLog('backend.login_failed', getSafeErrorDetails(reason), 'error');
-        onErrorRef.current?.(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng Google.');
-      });
-  }, []);
-
-  useEffect(() => {
-    googleAuthLog('configuration', {
-      origin: window.location.origin,
-      pathname: window.location.pathname,
-      clientIdConfigured: Boolean(clientId),
-      authMode: mockMode ? 'mock' : 'api',
-      intent,
-      effectiveDisabled,
-      isSecureContext: window.isSecureContext,
-      cookieEnabled: navigator.cookieEnabled,
-      online: navigator.onLine,
-      referrerPolicy: (document as Document & { referrerPolicy?: string }).referrerPolicy || '(browser default)',
-    });
-
-    if (mockMode || effectiveDisabled || !clientId) {
-      googleAuthLog('initialization.skipped', {
-        reason: mockMode ? 'mock_mode' : effectiveDisabled ? 'button_disabled' : 'missing_client_id',
-      }, 'warn');
-      return;
-    }
-    let active = true;
-
-    void loadGoogleIdentityServices()
-      .then(() => {
-        if (!active) {
-          googleAuthLog('initialization.skipped', { reason: 'component_unmounted' }, 'warn');
-          return;
-        }
-        if (!window.google) {
-          googleAuthLog('initialization.failed', { reason: 'google_api_unavailable_after_script_load' }, 'error');
-          return;
-        }
-        if (initializedRef.current) {
-          googleAuthLog('initialization.skipped', { reason: 'already_initialized' });
-          return;
-        }
-
-        googleAuthLog('initialization.started', { origin: window.location.origin });
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: handleGoogleCredential,
-        });
-        initializedRef.current = true;
-        googleAuthLog('initialization.completed');
-      })
-      .catch((reason: unknown) => {
-        googleAuthLog('initialization.failed', getSafeErrorDetails(reason), 'error');
-        if (active) onErrorRef.current?.(reason instanceof Error ? reason.message : 'Không thể tải Google Identity Services.');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [clientId, effectiveDisabled, handleGoogleCredential, intent, mockMode]);
-
-  useEffect(() => {
-    if (mockMode || effectiveDisabled || !clientId) return;
-    let active = true;
-
-    void loadGoogleIdentityServices()
-      .then(() => {
-        if (!active) {
-          googleAuthLog('render_button.skipped', { reason: 'component_unmounted' }, 'warn');
-          return;
-        }
-        if (!window.google) {
-          googleAuthLog('render_button.failed', { reason: 'google_api_unavailable_after_script_load' }, 'error');
-          return;
-        }
-        if (!officialButtonContainerRef.current) {
-          googleAuthLog('render_button.skipped', { reason: 'container_missing' }, 'warn');
-          return;
-        }
-        if (!initializedRef.current) {
-          googleAuthLog('initialization.started_from_render_button', { origin: window.location.origin });
-          window.google.accounts.id.initialize({
-            client_id: clientId,
-            callback: handleGoogleCredential,
-          });
-          initializedRef.current = true;
-          googleAuthLog('initialization.completed_from_render_button');
-        }
-        if (renderedButtonRef.current) {
-          googleAuthLog('render_button.skipped', { reason: 'already_rendered' });
-          return;
-        }
-
-        officialButtonContainerRef.current.replaceChildren();
-        googleAuthLog('render_button.started', { intent });
-        window.google.accounts.id.renderButton(officialButtonContainerRef.current, {
-          theme: 'outline',
-          size: 'large',
-          type: 'standard',
-          shape: 'pill',
-          text: intent === 'register' ? 'signup_with' : 'signin_with',
-          width: officialButtonContainerRef.current.offsetWidth || 360,
-        });
-        renderedButtonRef.current = true;
-        setIsGoogleButtonReady(true);
-        googleAuthLog('render_button.completed', { intent });
-      })
-      .catch((reason: unknown) => {
-        googleAuthLog('render_button.failed', getSafeErrorDetails(reason), 'error');
-        if (active) onErrorRef.current?.(reason instanceof Error ? reason.message : 'Không thể tải Google Identity Services.');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [clientId, effectiveDisabled, handleGoogleCredential, intent, mockMode]);
-
-  if (mockMode) {
+  if (effectiveDisabled || clientIdMissing) {
     return (
-      <button
-        type="button"
-        className="auth-btn-google"
-        disabled={effectiveDisabled}
-        onClick={() => {
-          try {
-            startGoogleAuth({ intent, role, termsAccepted, returnTo });
-          } catch (reason) {
-            onError?.(reason instanceof Error ? reason.message : 'Không thể bắt đầu Google OAuth mock.');
-          }
-        }}
-      >
+      <button type="button" className="auth-btn-google" disabled title={clientIdMissing ? 'Thiếu VITE_GOOGLE_CLIENT_ID.' : undefined}>
         <GoogleMark />
-        {intent === 'register' ? 'Đăng ký với Google' : 'Đăng nhập với Google'}
-      </button>
-    );
-  }
-
-  if (effectiveDisabled || !clientId) {
-    return (
-      <button
-        type="button"
-        className="auth-btn-google"
-        disabled
-        title={!clientId ? 'Thiếu VITE_GOOGLE_CLIENT_ID.' : undefined}
-      >
-        <GoogleMark />
-        {intent === 'register' ? 'Đăng ký với Google' : 'Đăng nhập với Google'}
+        {label}
       </button>
     );
   }
 
   return (
     <div
-      className={`auth-google-official ${isGoogleButtonReady ? 'auth-google-official--ready' : ''}`}
-      aria-busy={!isGoogleButtonReady}
+      className={`auth-google-official ${isReady ? 'auth-google-official--ready' : ''}`}
+      aria-busy={!isReady}
       aria-describedby={statusId}
     >
-      <div ref={officialButtonContainerRef} className="auth-google-official__button" />
-      {!isGoogleButtonReady && (
+      <div ref={containerRef} className="auth-google-official__button" />
+      {!isReady && (
         <button type="button" className="auth-btn-google" disabled>
           <GoogleMark />
-          {intent === 'register' ? 'Đang tải Google...' : 'Đang tải Google...'}
+          Đang tải Google...
         </button>
       )}
       <span id={statusId} className="auth-google-official__status">
-        {isGoogleButtonReady ? 'Google button ready' : 'Loading Google button'}
+        {isReady ? 'Google button ready' : 'Loading Google button'}
       </span>
     </div>
   );

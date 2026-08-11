@@ -1,139 +1,157 @@
-# Xác thực Frontend ↔ Backend
+# Refactor Auth và nền API Frontend
 
-**Nguồn contract:** Swagger live `http://localhost:8080/swagger/v1/swagger.json`.
+**Date:** 2026-08-12
+**Status:** Done
 
-## Kiến trúc
+## 1. Task Summary
+
+Auth đã được chuyển sang kiến trúc `page → component → hook → service → types → API client`. Frontend chỉ sử dụng Backend thật, không còn Auth mock, mock Google chooser, mock inbox, callback mock hoặc `VITE_AUTH_MODE`.
+
+Nguồn contract là Swagger live `http://localhost:8080/swagger/v1/swagger.json`; snapshot được lưu tại `openapi/openapi.json` để generate và kiểm tra drift ổn định.
+
+## 2. Implementation Checklist
+
+- [x] Page Auth chỉ lắp ghép feature component.
+- [x] Hook quản lý state, mutation, điều hướng, validation event và lỗi theo use case.
+- [x] Service gọi endpoint, chuẩn hóa request và kiểm tra response optional/nullable trước khi tạo model hoặc lưu token.
+- [x] Tách `types/` thành DTO generated, domain model và Auth error.
+- [x] Google Identity Services dùng SDK chính thức với `initialize()` và `renderButton()`.
+- [x] Xóa Auth mock, mock routes, mock storage/types và mock-only tests.
+- [x] Sinh OpenAPI types riêng cho Auth, Users và Health; xóa schema tổng.
+- [x] Thêm logger development-only, operation ID và redaction dữ liệu nhạy cảm.
+- [x] Cập nhật contract, generator, logger và API lifecycle tests.
+
+## 3. Cấu trúc và luồng dữ liệu
 
 ```text
-Page/Form
-  → src/features/auth/services/authApi.ts
+src/pages/public/*Page.tsx
+  → src/features/auth/components/*
+  → src/features/auth/hooks/use*.ts
+  → src/features/auth/services/authService.ts
+  → src/features/auth/types/
   → src/shared/services/apiClient.ts
-  → Backend /api/auth hoặc /api/users
-  → AuthProvider + route guard
+  → Backend
 ```
-
-API mode là mặc định bằng `VITE_AUTH_MODE=api`. Mock mode chỉ dùng cho phát triển offline.
-
-## Cơ chế phiên đăng nhập
-
-- BE trả access token và refresh token trong JSON.
-- FE lưu token trong `sessionStorage`, không dùng cookie session.
-- Axios gắn `Authorization: Bearer <accessToken>`.
-- Khi request bảo vệ trả `401`, FE gọi `/api/auth/refresh`, lưu cặp token đã rotation rồi retry một lần.
-- Refresh thất bại làm sạch token, AuthProvider và React Query cache.
-- Password và token không được ghi vào log hoặc payload inspector.
-
-```ts
-interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpiresAt: string;
-  refreshTokenExpiresAt: string;
-  user: {
-    userId: string;
-    fullName: string;
-    email: string;
-    roleName: string;
-  };
-}
-```
-
-## Endpoint và payload
-
-| Chức năng | Method và endpoint | Body FE gửi | Response FE nhận |
-|---|---|---|---|
-| Đăng ký | `POST /api/auth/register` | `fullName`, `email`, `password`, `role` | `201 RegisterResponseDto` gồm `emailVerificationExpiresAt`, `resendAvailableAt` |
-| Đăng nhập | `POST /api/auth/login` | `email`, `password` | `200 AuthResponse` |
-| Làm mới token | `POST /api/auth/refresh` | `refreshToken` | `200 AuthResponse` |
-| Đăng xuất | `POST /api/auth/logout` | `refreshToken` | `204` |
-| Gửi email xác minh | `POST /api/auth/email-verification` | `email` | `200 { tokenExpiresInMinutes, tokenExpiresAt, resendAvailableAt }` |
-| Xác minh email | `POST /api/auth/verify-email` | `token` | `204` |
-| Quên mật khẩu | `POST /api/auth/forgot-password` | `email` | `200 { otpExpiresInMinutes, otpExpiresAt, resendAvailableAt }` |
-| Đặt lại mật khẩu | `POST /api/auth/reset-password` | `otp`, `newPassword` | `204` |
-| Google | `POST /api/auth/google` | `idToken`, `role?` | `200 AuthResponse` |
-| Lấy hồ sơ/session | `GET /api/users/me` | Không có body, có Bearer | `200 UserProfileDto` |
-
-## Luồng đăng ký thủ công
 
 ```text
-/register
-  → FE validation role/fullName/email/password/terms
-  → POST /api/auth/register
-  → nhận emailVerificationExpiresAt
-  → /register/check-email
-  → người dùng mở /verify-email?token=...
-  → POST /api/auth/verify-email
-  → 204
-  → /login
+src/features/auth/
+├── components/
+│   ├── LoginForm.tsx
+│   ├── RegisterForm.tsx
+│   ├── CheckEmailFlow.tsx
+│   ├── VerifyEmailFlow.tsx
+│   ├── ForgotPasswordForm.tsx
+│   ├── ResetPasswordForm.tsx
+│   └── GoogleAuthButton.tsx
+├── hooks/
+│   ├── useLogin.ts
+│   ├── useRegister.ts
+│   ├── useEmailVerification.ts
+│   ├── usePasswordRecovery.ts
+│   └── useGoogleAuth.ts
+├── services/
+│   ├── authService.ts
+│   ├── authStorage.ts
+│   ├── authErrorMapper.ts
+│   └── googleIdentityService.ts
+└── types/
+    ├── dto.ts
+    ├── models.ts
+    ├── errors.ts
+    └── index.ts
 ```
 
-- FE chỉ gửi role `Student` hoặc `Teacher`.
-- `termsAccepted` và `confirmPassword` chỉ dùng ở FE.
-- Verify email không tạo session; người dùng phải đăng nhập sau khi verify.
-- Token xác minh trả thời hạn qua `tokenExpiresInMinutes` và `tokenExpiresAt`.
-- Countdown gửi lại dùng `resendAvailableAt` do Backend trả để tránh spam request.
+`AuthProvider` phục hồi session qua `GET /api/users/me`. Axios gắn Bearer token, thực hiện một refresh rotation khi request bảo vệ trả `401`, rồi retry request. Refresh thất bại sẽ xóa token, phát sự kiện unauthorized và xóa React Query cache.
 
-## Google
+## 4. OpenAPI theo domain
 
-- FE dùng Google Identity Services để lấy ID token.
-- UI dùng nút Google custom của FE và gọi `google.accounts.id.prompt()` khi người dùng bấm nút; không phụ thuộc iframe `renderButton` của Google.
-- FE gửi `{ "idToken": "...", "role": "Student" | "Teacher" }` cho Google login/register khi user chọn role.
-- BE chỉ dùng `role` nếu Google account chưa tồn tại; nếu user đã tồn tại, BE dùng role đang lưu trong DB.
-- API mode cần `VITE_GOOGLE_CLIENT_ID` thuộc OAuth Client loại Web application và origin frontend phải nằm trong Authorized JavaScript origins.
-- Register chỉ bật nút Google khi đã chọn role và đồng ý điều khoản; Login có selector role nhỏ cho trường hợp Google account lần đầu.
-- `/auth/google/mock` và `/auth/callback` chỉ hoạt động trong mock mode.
+`scripts/generate-api-by-domain.mjs` lọc operation theo tag, giữ đệ quy toàn bộ `$ref` cần thiết rồi chỉ sinh `components.schemas` và named DTO aliases. Mỗi generated file có header liệt kê operation nguồn; type `paths`/`operations` được để rỗng vì Axios client hiện gọi endpoint bằng string:
 
-## Logout
+- `src/shared/api/generated/auth.schema.d.ts`: Auth request/response.
+- `src/shared/api/generated/users.schema.d.ts`: session/profile DTO.
+- `src/shared/api/generated/health.schema.d.ts`: health DTO.
 
-FE gửi refresh token hiện tại để BE revoke. Dù request thất bại do mạng, FE vẫn xóa token/session/cache cục bộ và báo cảnh báo về phiên phía server.
+Các lệnh:
 
-## Lỗi Backend
-
-```ts
-interface BackendProblemDetails {
-  status?: number;
-  title?: string;
-  errors?: Record<string, string[]> | null;
-}
+```powershell
+npm run generate:api        # Swagger live và cập nhật snapshot
+npm run generate:api:local  # snapshot local
+npm run check:api           # chỉ so sánh, không ghi file
 ```
 
-FE ưu tiên `errors`, sau đó `title`. Các ánh xạ chính:
+Auth dùng alias generated trong `types/dto.ts`; domain command/result nằm trong `types/models.ts`. Profile service nhận Users DTO rồi map sang model UI. Health service nhận Health DTO rồi kiểm tra field bắt buộc. Schema tổng `src/shared/api/generated/schema.d.ts` đã bị xóa.
 
-- `409` register: email đã tồn tại.
-- `401` login có nội dung yêu cầu verify: tài khoản chưa xác minh.
-- `401` refresh/profile: phiên hết hạn.
-- `400` verify: token sai hoặc hết hạn.
-- `400` reset: OTP sai hoặc hết hạn.
+Snapshot `openapi/openapi.json` vẫn giữ nguyên contract đầy đủ và định dạng dễ diff; không minify hoặc chỉnh thủ công. `.gitattributes` đánh dấu snapshot và các schema là generated để GitHub tự thu gọn khi review. Sau tối ưu, Auth schema còn 135 dòng, Users schema 110 dòng và Health schema 29 dòng.
 
-## Route FE
+## 5. Endpoint và hành vi giữ nguyên
 
-| Route | Mục đích |
+| Chức năng | Endpoint | Kết quả |
+|---|---|---|
+| Đăng ký | `POST /api/auth/register` | Lưu pending verification context, chuyển `/register/check-email` |
+| Đăng nhập | `POST /api/auth/login` | Kiểm tra Auth DTO, lưu cặp token, chuyển dashboard/`returnTo` an toàn |
+| Refresh | `POST /api/auth/refresh` | Kiểm tra token/date, lưu token rotation, retry request |
+| Đăng xuất | `POST /api/auth/logout` | Revoke refresh token; luôn xóa session local |
+| Gửi/xác minh email | `POST /api/auth/email-verification`, `POST /api/auth/verify-email` | Dùng cooldown/expiry từ BE; verify xong về login |
+| Quên/reset mật khẩu | `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` | Lưu pending email/expiry, reset bằng OTP |
+| Google | `POST /api/auth/google` | GIS credential → BE; role chỉ gửi khi có lựa chọn |
+| Session | `GET /api/users/me` | Map Users DTO sang `SessionUser` |
+
+Các route mock `/auth/google/mock`, `/auth/callback`, `/auth/email/mock` đã bị xóa. Notifications và Classes vẫn dùng mock vì nằm ngoài phạm vi Auth.
+
+## 6. Logging và bảo vệ dữ liệu
+
+`src/shared/services/logger.ts` chỉ bật khi `DEV=true` và mode không phải `test`. Event có `scope`, `event`, `timestamp`, `operationId` và metadata an toàn.
+
+- Axios chỉ log method, path đã bỏ query, status và duration; không log body/header.
+- Password, OTP, authorization, access/refresh token, Google ID token và verification token bị redacted.
+- Email được mask; full name bị loại khỏi metadata.
+- Error log chỉ giữ tên/code/status, không giữ error message có khả năng chứa secret.
+- Auth hooks log submit, tên field validation lỗi, success/failure và navigation.
+- Google log đủ mốc SDK load, initialize, render button, credential và Backend login.
+
+## 7. Files thay đổi chính
+
+### Created
+
+- `scripts/generate-api-by-domain.mjs`
+- `src/features/auth/components/{CheckEmailFlow,ForgotPasswordForm,ResetPasswordForm,VerifyEmailFlow}.tsx`
+- `src/features/auth/hooks/{useLogin,useRegister,useEmailVerification,usePasswordRecovery,useGoogleAuth}.ts`
+- `src/features/auth/services/{authService,authStorage,authErrorMapper,googleIdentityService}.ts`
+- `src/features/auth/services/{authMappers,authSessionService,authRegistrationService,authPasswordService}.ts`
+- `src/features/auth/types/{dto,models,errors,index}.ts`
+- `src/features/profile/dto.ts`
+- `src/shared/api/generated/{auth,users,health}.schema.d.ts`
+- `src/shared/services/logger.ts`
+- `tests/shared/{logger,apiClientLogging,apiGenerator}.test.ts`
+
+### Modified
+
+- Auth forms, AuthProvider, public Auth pages và router.
+- `src/shared/services/apiClient.ts`, profile service và health mapping.
+- OpenAPI snapshot, package scripts, Docker/Compose/env declarations.
+- Auth contract/UI tests và tài liệu dự án.
+
+### Deleted
+
+- `src/features/auth/services/authApi.ts`, `src/features/auth/types.ts`.
+- Auth callback/mock Google/mock inbox pages và mock-only tests.
+- `src/shared/api/generated/schema.d.ts`.
+
+## 8. Verification Results
+
+| Command | Result |
 |---|---|
-| `/login` | Đăng nhập thủ công hoặc Google |
-| `/register` | Đăng ký Student/Teacher |
-| `/register/check-email` | Chờ và gửi lại email xác minh |
-| `/verify-email` | Nhận token xác minh |
-| `/forgot-password` | Yêu cầu mã OTP reset rồi tự chuyển sang reset |
-| `/reset-password` | Đặt mật khẩu mới bằng OTP và gửi lại OTP theo cooldown |
-| `/auth/google/mock` | Chọn Google account giả lập |
-| `/auth/callback` | Hoàn tất Google mock |
-| `/auth/email/mock` | Hộp thư development |
+| `npm run typecheck` | PASS |
+| `npm run test:typecheck` | PASS |
+| `npm test -- --reporter=dot` | PASS — 17 files, 114 tests |
+| `npm run lint` | PASS — 0 errors; 4 Fast Refresh warnings có sẵn |
+| `npm run check:api` | PASS |
+| `npm run build` | PASS |
+| `docker build --tag tuteclass-fe-auth-refactor:verify .` | PASS |
 
-## Trạng thái tích hợp
+Build vẫn báo warning asset `/solution_background_2.png` resolve lúc runtime và chunk UI lớn hơn 500 kB; không làm build thất bại. Docker `npm ci` báo 3 high-severity dependency advisories; việc nâng dependency nằm ngoài refactor này.
 
-- Auth, Profile và Health: có contract BE thật.
-- Google/email thật: cần cấu hình dịch vụ ngoài để test tương tác hoàn chỉnh.
-- Notifications: tiếp tục mock vì BE chưa có endpoint notification; `/api/communications` mới là skeleton.
+## 9. Limitations
 
-## Kết quả kiểm thử ngày 11/08/2026
-
-| Hạng mục | Kết quả thực tế |
-|---|---|
-| TypeScript FE | `npm run typecheck` và `npm run test:typecheck` đạt |
-| Vitest FE | 14/14 file, 100/100 test đạt |
-| ESLint | Không có lỗi; còn cảnh báo Fast Refresh có sẵn |
-| Production build | `npm run build` đạt |
-| Docker image FE | Build thành công với `VITE_AUTH_MODE=api` |
-| Unit test BE tham chiếu | 50/50 test đạt |
-| Live Docker Auth | Register Student/Teacher, login, profile, refresh rotation, bank và logout đạt |
-| Google/email thật | Chưa xác nhận tương tác vì cần popup Google và quyền truy cập mailbox |
+- Chưa thực hiện thao tác Google/email end-to-end bằng tài khoản và mailbox thật trong lượt verification tự động; contract/API mapping và GIS render đã có test.
+- OAuth Web Client vẫn phải cấu hình đúng `http://localhost:8081` trong Authorized JavaScript origins. Redirect URI không thay thế cho JavaScript origin của GIS button.

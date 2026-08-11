@@ -1,0 +1,3 @@
+# Generated contract artifacts remain reviewable but are collapsed by default on GitHub.
+openapi/openapi.json linguist-generated=true
+src/shared/api/generated/*.schema.d.ts linguist-generated=true

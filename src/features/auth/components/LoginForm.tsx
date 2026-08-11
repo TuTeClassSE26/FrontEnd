@@ -1,49 +1,32 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { useAuth } from '../../../app/providers/AuthProvider';
-import { dashboardPath } from '../../../app/guards/RouteGuards';
-import { isMockAuthMode, isSafeReturnTo } from '../services/authApi';
-import type { LoginInput, RegistrationRole } from '../types';
-import { AuthApiError } from '../types';
+import { Link } from 'react-router-dom';
+import type { LoginInput } from '../types';
 import { GoogleAuthButton } from './GoogleAuthButton';
-import { normalizeEmail } from '../validation';
+import { useLogin } from '../hooks/useLogin';
 
 export function LoginForm() {
   const [form] = Form.useForm<LoginInput>();
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
-  const [googleRole, setGoogleRole] = useState<RegistrationRole>('student');
-  const requestedReturnTo = new URLSearchParams(location.search).get('returnTo');
-  const returnTo = isSafeReturnTo(requestedReturnTo) ? requestedReturnTo : null;
-
-  const onFinish = async (values: LoginInput) => {
-    setError(undefined);
-    setIsPending(true);
-    try {
-      const user = await login({ ...values, email: normalizeEmail(values.email) });
-      navigate(returnTo ?? dashboardPath(user.role), { replace: true });
-    } catch (reason) {
-      if (reason instanceof AuthApiError && reason.code === 'ACCOUNT_UNVERIFIED') {
-        navigate('/register/check-email', { replace: true });
-        return;
-      }
-      setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập. Vui lòng thử lại.');
-    } finally {
-      setIsPending(false);
-    }
-  };
+  const {
+    error,
+    googleRole,
+    isPending,
+    returnTo,
+    setGoogleRole,
+    setExternalError,
+    submit,
+    logValidationFailure,
+  } = useLogin();
 
   return (
-    <Form form={form} layout="vertical" onFinish={(values) => void onFinish(values)} className="auth-form">
+    <Form
+      form={form}
+      layout="vertical"
+      onFinish={(values) => void submit(values)}
+      onFinishFailed={({ errorFields }) => logValidationFailure(errorFields.map(({ name }) => name.join('.')))}
+      className="auth-form"
+    >
       {error && <Alert type="error" showIcon message={error} className="auth-form__alert" />}
-      {isMockAuthMode() && (
-        <Alert type="info" showIcon message="Demo: teacher@example.com hoặc student@example.com / Password1!." className="auth-form__alert" />
-      )}
 
       <Form.Item
         name="email"
@@ -101,7 +84,7 @@ export function LoginForm() {
         role={googleRole}
         returnTo={returnTo ?? undefined}
         disabled={isPending}
-        onError={setError}
+        onError={setExternalError}
       />
     </Form>
   );

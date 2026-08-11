@@ -5,7 +5,7 @@ import {
   getCurrentSession,
   login as loginRequest,
   logout as logoutRequest,
-} from '../../features/auth/services/authApi';
+} from '../../features/auth/services/authService';
 import type { LoginInput, SessionUser } from '../../features/auth/types';
 
 interface AuthContextValue {

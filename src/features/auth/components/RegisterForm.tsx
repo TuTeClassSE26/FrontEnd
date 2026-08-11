@@ -1,10 +1,9 @@
 import { Alert, Button, Checkbox, Form, Input } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useRef, useState } from 'react';
-import { register } from '../services/authApi';
-import type { RegisterInput } from '../types';
+import { Link } from 'react-router-dom';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { useRegister } from '../hooks/useRegister';
+import type { RegisterFormSubmission } from '../hooks/useRegister';
 import {
   normalizeEmail,
   normalizeFullName,
@@ -13,55 +12,30 @@ import {
   validatePassword,
 } from '../validation';
 
-interface RegisterFormValues extends RegisterInput {
+interface RegisterFormValues extends RegisterFormSubmission {
   confirmPassword: string;
 }
 
 export function RegisterForm() {
   const [form] = Form.useForm<RegisterFormValues>();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const submissionLockRef = useRef(false);
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
-
-  const initialRole: 'teacher' | 'student' =
-    searchParams.get('role') === 'student' ? 'student' : 'teacher';
-
-  const [selectedRole, setSelectedRole] = useState<'teacher' | 'student'>(initialRole);
+  const {
+    error,
+    isPending,
+    selectedRole,
+    setSelectedRole,
+    setExternalError,
+    submit,
+    logValidationFailure,
+  } = useRegister();
   const termsAccepted = Form.useWatch('termsAccepted', form);
-
-  const onFinish = async (formValues: RegisterFormValues) => {
-    if (submissionLockRef.current) return;
-    submissionLockRef.current = true;
-    const values: RegisterInput = {
-      role: selectedRole,
-      fullName: normalizeFullName(formValues.fullName),
-      email: normalizeEmail(formValues.email),
-      password: formValues.password,
-      termsAccepted: formValues.termsAccepted,
-    };
-    setError(undefined);
-    setIsPending(true);
-    try {
-      await register(values);
-      navigate('/register/check-email', { replace: true });
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : 'Không thể tạo tài khoản. Vui lòng thử lại.'
-      );
-    } finally {
-      submissionLockRef.current = false;
-      setIsPending(false);
-    }
-  };
 
   return (
     <Form
       form={form}
       initialValues={{ termsAccepted: false }}
       layout="vertical"
-      onFinish={(values) => void onFinish(values)}
+      onFinish={(values) => void submit(values)}
+      onFinishFailed={({ errorFields }) => logValidationFailure(errorFields.map(({ name }) => name.join('.')))}
       className="auth-form"
     >
       {error && <Alert type="error" showIcon message={error} className="auth-form__alert" />}
@@ -207,7 +181,7 @@ export function RegisterForm() {
         termsAccepted={Boolean(termsAccepted)}
         disabled={isPending}
         onError={(message) => {
-          setError(message);
+          setExternalError(message);
           void form.validateFields(['termsAccepted']).catch(() => undefined);
         }}
       />

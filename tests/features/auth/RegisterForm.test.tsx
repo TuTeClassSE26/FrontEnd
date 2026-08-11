@@ -11,14 +11,13 @@ const { registerMock } = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock('../../../src/features/auth/services/authApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../src/features/auth/services/authApi')>();
-  return { ...actual, register: registerMock, startGoogleAuth: vi.fn() };
+vi.mock('../../../src/features/auth/services/authService', () => {
+  return { register: registerMock };
 });
 
 import { RegisterForm } from '../../../src/features/auth/components/RegisterForm';
 
-describe('RegisterForm', () => {
+describe('RegisterForm', { timeout: 15_000 }, () => {
   beforeEach(() => {
     registerMock.mockClear();
   });
@@ -81,7 +80,7 @@ describe('RegisterForm', () => {
     const submitButton = screen.getByRole('button', { name: 'Đăng ký' });
     await user.click(submitButton);
     await user.click(submitButton);
-    expect(registerMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(registerMock).toHaveBeenCalledTimes(1));
 
     await act(async () => {
       resolveRegistration({

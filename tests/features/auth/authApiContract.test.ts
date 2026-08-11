@@ -17,8 +17,7 @@ const authResponse = {
 
 async function loadApiMode() {
   vi.resetModules();
-  vi.stubEnv('VITE_AUTH_MODE', 'api');
-  const authApi = await import('../../../src/features/auth/services/authApi');
+  const authApi = await import('../../../src/features/auth/services/authService');
   const tokenStorage = await import('../../../src/shared/services/authTokenStorage');
   return { authApi, tokenStorage };
 }
@@ -43,6 +42,18 @@ describe('Auth API contract với Backend thật', () => {
       accessToken: authResponse.accessToken,
       refreshToken: authResponse.refreshToken,
     });
+  });
+
+  it('không tạo session khi Auth DTO thiếu field bắt buộc', async () => {
+    server.use(http.post('http://localhost:8080/api/auth/login', () => HttpResponse.json({
+      ...authResponse,
+      refreshToken: null,
+    })));
+    const { authApi, tokenStorage } = await loadApiMode();
+
+    await expect(authApi.login({ email: 'minh.an@example.com', password: 'Password1!' }))
+      .rejects.toMatchObject({ code: 'UNKNOWN' });
+    expect(tokenStorage.readAuthTokens()).toBeNull();
   });
 
   it('đăng ký chỉ gửi DTO của BE rồi yêu cầu email xác minh', async () => {

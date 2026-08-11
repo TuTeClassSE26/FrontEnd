@@ -33,7 +33,7 @@ npm run build
 npm run check:api
 ```
 
-`npm run build` tạo thư mục `dist/`. Lệnh `generate:api:local` sinh lại kiểu TypeScript từ `openapi/openapi.json`; chỉ chạy nó khi API schema thay đổi.
+`npm run build` tạo thư mục `dist/`. `generate:api` lấy Swagger live và cập nhật snapshot; `generate:api:local` sinh DTO-only schema Auth/Users/Health từ `openapi/openapi.json`; `check:api` chỉ kiểm tra contract drift. Snapshot OpenAPI vẫn giữ contract đầy đủ và không được chỉnh thủ công.
 
 ## Cấu trúc test
 
@@ -54,7 +54,6 @@ Frontend được phục vụ bởi Nginx tại `http://localhost:8081`; health 
 | Biến | Mặc định | Mục đích |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `http://localhost:8080` | Base URL của API backend |
-| `VITE_AUTH_MODE` | `api` | Chế độ xác thực (`api` hoặc `mock`) |
 | `VITE_NOTIFICATION_MODE` | `mock` | Chế độ thông báo (`mock` hoặc API thực) |
 | `VITE_GOOGLE_CLIENT_ID` | Không có | OAuth Client ID loại Web application dùng cho Google Identity Services; phải khớp Client ID của Backend |
 | `FRONTEND_PORT` | `8081` | Cổng host của container frontend |

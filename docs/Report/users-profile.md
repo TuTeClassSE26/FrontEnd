@@ -2,13 +2,13 @@
 
 **Developer:** Frontend Team  
 **Date:** 2026-08-11  
-**Status:** Done (API mode + JWT Bearer)
+**Status:** Done (Backend API + JWT Bearer)
 
 ---
 
 ## 1. Task Summary
 
-Hoàn thiện màn **Users Profile** theo contract `/api/users/me*` và checklist task.md: xem/sửa hồ sơ, form ngân hàng riêng (Teacher), avatar, đổi mật khẩu, quản lý phiên đăng nhập. FE chạy với `VITE_AUTH_MODE=api`, gắn `Authorization: Bearer` từ token đã lưu sau login.
+Hoàn thiện màn **Users Profile** theo contract `/api/users/me*` và checklist task.md: xem/sửa hồ sơ, form ngân hàng riêng (Teacher), avatar, đổi mật khẩu, quản lý phiên đăng nhập. FE gắn `Authorization: Bearer` từ token đã lưu sau login.
 
 ---
 
@@ -91,7 +91,6 @@ Sessions:
 
 | Biến | Giá trị |
 |---|---|
-| `VITE_AUTH_MODE` | `api` |
 | `VITE_API_BASE_URL` | `http://localhost:8080` (Docker) hoặc `http://localhost:5261` (`dotnet run`) |
 | FE origin | `http://localhost:3000` (khớp `AuthLinks:FrontendBaseUrl`) |
 
