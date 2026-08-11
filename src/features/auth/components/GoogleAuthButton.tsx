@@ -15,6 +15,18 @@ interface GoogleAuthButtonProps extends GoogleOAuthStartInput {
 
 interface GoogleCredentialResponse {
   credential?: string;
+  select_by?: string;
+}
+
+interface GooglePromptMomentNotification {
+  getMomentType?: () => string;
+  isDisplayed?: () => boolean;
+  isNotDisplayed?: () => boolean;
+  getNotDisplayedReason?: () => string;
+  isSkippedMoment?: () => boolean;
+  getSkippedReason?: () => string;
+  isDismissedMoment?: () => boolean;
+  getDismissedReason?: () => string;
 }
 
 interface GoogleAccountsIdApi {
@@ -22,7 +34,7 @@ interface GoogleAccountsIdApi {
     client_id: string;
     callback: (response: GoogleCredentialResponse) => void;
   }) => void;
-  prompt: () => void;
+  prompt: (momentListener?: (notification: GooglePromptMomentNotification) => void) => void;
 }
 
 declare global {
@@ -33,15 +45,71 @@ declare global {
 
 let googleScriptPromise: Promise<void> | null = null;
 
+type GoogleAuthLogLevel = 'info' | 'warn' | 'error';
+
+function googleAuthLog(
+  event: string,
+  details: Record<string, unknown> = {},
+  level: GoogleAuthLogLevel = 'info',
+) {
+  console[level](`[GoogleAuth] ${event}`, {
+    at: new Date().toISOString(),
+    ...details,
+  });
+}
+
+function getSafeErrorDetails(reason: unknown) {
+  if (reason instanceof Error) {
+    const code = (reason as Error & { code?: unknown }).code;
+    return {
+      name: reason.name,
+      message: reason.message,
+      code: typeof code === 'string' ? code : undefined,
+    };
+  }
+
+  return {
+    name: 'UnknownError',
+    message: typeof reason === 'string' ? reason : 'Unknown error value.',
+    valueType: typeof reason,
+  };
+}
+
+function getPromptMomentDetails(notification: GooglePromptMomentNotification) {
+  return {
+    momentType: notification.getMomentType?.(),
+    displayed: notification.isDisplayed?.(),
+    notDisplayed: notification.isNotDisplayed?.(),
+    notDisplayedReason: notification.getNotDisplayedReason?.(),
+    skipped: notification.isSkippedMoment?.(),
+    skippedReason: notification.getSkippedReason?.(),
+    dismissed: notification.isDismissedMoment?.(),
+    dismissedReason: notification.getDismissedReason?.(),
+  };
+}
+
 function loadGoogleIdentityServices() {
-  if (window.google?.accounts.id) return Promise.resolve();
-  if (googleScriptPromise) return googleScriptPromise;
+  if (window.google?.accounts.id) {
+    googleAuthLog('sdk.already_available');
+    return Promise.resolve();
+  }
+  if (googleScriptPromise) {
+    googleAuthLog('sdk.load_in_progress');
+    return googleScriptPromise;
+  }
 
   googleScriptPromise = new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>('script[data-tuteclass-google-identity]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error('Không thể tải Google Identity Services.')), { once: true });
+      googleAuthLog('sdk.existing_script_found', { src: existing.src });
+      existing.addEventListener('load', () => {
+        googleAuthLog('sdk.loaded', { reusedScript: true, apiAvailable: Boolean(window.google?.accounts.id) });
+        resolve();
+      }, { once: true });
+      existing.addEventListener('error', (event) => {
+        googleAuthLog('sdk.load_failed', { reusedScript: true, eventType: event.type }, 'error');
+        reject(new Error('Không thể tải Google Identity Services.'));
+      }, { once: true });
       return;
     }
 
@@ -50,8 +118,15 @@ function loadGoogleIdentityServices() {
     script.async = true;
     script.defer = true;
     script.dataset.tuteclassGoogleIdentity = 'true';
-    script.addEventListener('load', () => resolve(), { once: true });
-    script.addEventListener('error', () => reject(new Error('Không thể tải Google Identity Services.')), { once: true });
+    script.addEventListener('load', () => {
+      googleAuthLog('sdk.loaded', { reusedScript: false, apiAvailable: Boolean(window.google?.accounts.id) });
+      resolve();
+    }, { once: true });
+    script.addEventListener('error', (event) => {
+      googleAuthLog('sdk.load_failed', { reusedScript: false, eventType: event.type }, 'error');
+      reject(new Error('Không thể tải Google Identity Services.'));
+    }, { once: true });
+    googleAuthLog('sdk.load_started', { src: script.src });
     document.head.appendChild(script);
   });
 
@@ -93,41 +168,85 @@ export function GoogleAuthButton({
   }, [googleRole, onError, returnTo]);
 
   const handleGoogleCredential = useCallback((response: GoogleCredentialResponse) => {
+    googleAuthLog('credential.received', {
+      hasCredential: Boolean(response.credential),
+      credentialLength: response.credential?.length ?? 0,
+      selectBy: response.select_by,
+      role: googleRoleRef.current,
+    });
     if (!response.credential) {
+      googleAuthLog('credential.missing', { selectBy: response.select_by }, 'error');
       onErrorRef.current?.('Google không trả về ID token hợp lệ.');
       return;
     }
+
+    googleAuthLog('backend.login_started', { role: googleRoleRef.current });
     void loginWithGoogle({ idToken: response.credential, role: googleRoleRef.current })
       .then((user) => {
         const target = isSafeReturnTo(returnToRef.current) ? returnToRef.current : dashboardPath(user.role);
+        googleAuthLog('backend.login_succeeded', { role: user.role, redirectTarget: target });
         window.location.assign(target);
       })
       .catch((reason: unknown) => {
+        googleAuthLog('backend.login_failed', getSafeErrorDetails(reason), 'error');
         onErrorRef.current?.(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng Google.');
       });
   }, []);
 
   useEffect(() => {
-    if (mockMode || effectiveDisabled || !clientId) return;
+    googleAuthLog('configuration', {
+      origin: window.location.origin,
+      pathname: window.location.pathname,
+      clientId: clientId || '(missing)',
+      authMode: mockMode ? 'mock' : 'api',
+      intent,
+      effectiveDisabled,
+      isSecureContext: window.isSecureContext,
+      cookieEnabled: navigator.cookieEnabled,
+      online: navigator.onLine,
+      referrerPolicy: (document as Document & { referrerPolicy?: string }).referrerPolicy || '(browser default)',
+    });
+
+    if (mockMode || effectiveDisabled || !clientId) {
+      googleAuthLog('initialization.skipped', {
+        reason: mockMode ? 'mock_mode' : effectiveDisabled ? 'button_disabled' : 'missing_client_id',
+      }, 'warn');
+      return;
+    }
     let active = true;
 
     void loadGoogleIdentityServices()
       .then(() => {
-        if (!active || !window.google || initializedRef.current) return;
+        if (!active) {
+          googleAuthLog('initialization.skipped', { reason: 'component_unmounted' }, 'warn');
+          return;
+        }
+        if (!window.google) {
+          googleAuthLog('initialization.failed', { reason: 'google_api_unavailable_after_script_load' }, 'error');
+          return;
+        }
+        if (initializedRef.current) {
+          googleAuthLog('initialization.skipped', { reason: 'already_initialized' });
+          return;
+        }
+
+        googleAuthLog('initialization.started', { clientId, origin: window.location.origin });
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: handleGoogleCredential,
         });
         initializedRef.current = true;
+        googleAuthLog('initialization.completed', { clientId });
       })
       .catch((reason: unknown) => {
+        googleAuthLog('initialization.failed', getSafeErrorDetails(reason), 'error');
         if (active) onErrorRef.current?.(reason instanceof Error ? reason.message : 'Không thể tải Google Identity Services.');
       });
 
     return () => {
       active = false;
     };
-  }, [clientId, effectiveDisabled, handleGoogleCredential, mockMode]);
+  }, [clientId, effectiveDisabled, handleGoogleCredential, intent, mockMode]);
 
   if (mockMode) {
     return (
@@ -169,19 +288,38 @@ export function GoogleAuthButton({
       className="auth-btn-google"
       disabled={effectiveDisabled}
       onClick={() => {
+        googleAuthLog('button.clicked', {
+          origin: window.location.origin,
+          clientId,
+          initialized: initializedRef.current,
+          intent,
+          role,
+        });
         void loadGoogleIdentityServices()
           .then(() => {
-            if (!window.google) throw new Error('Không thể tải Google Identity Services.');
+            if (!window.google) {
+              googleAuthLog('button.click_failed', { reason: 'google_api_unavailable' }, 'error');
+              throw new Error('Không thể tải Google Identity Services.');
+            }
             if (!initializedRef.current) {
+              googleAuthLog('initialization.started_from_click', { clientId, origin: window.location.origin });
               window.google.accounts.id.initialize({
                 client_id: clientId,
                 callback: handleGoogleCredential,
               });
               initializedRef.current = true;
+              googleAuthLog('initialization.completed_from_click', { clientId });
             }
-            window.google.accounts.id.prompt();
+
+            googleAuthLog('prompt.requested');
+            window.google.accounts.id.prompt((notification) => {
+              const details = getPromptMomentDetails(notification);
+              const level: GoogleAuthLogLevel = details.notDisplayed || details.skipped ? 'warn' : 'info';
+              googleAuthLog('prompt.moment', details, level);
+            });
           })
           .catch((reason: unknown) => {
+            googleAuthLog('button.click_failed', getSafeErrorDetails(reason), 'error');
             onError?.(reason instanceof Error ? reason.message : 'Không thể tải Google Identity Services.');
           });
       }}
