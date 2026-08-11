@@ -5,6 +5,7 @@ import { server } from './mocks/server';
 
 vi.stubEnv('VITE_AUTH_MODE', 'mock');
 vi.stubEnv('VITE_NOTIFICATION_MODE', 'mock');
+vi.stubEnv('VITE_CLASS_MODE', 'mock');
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -19,6 +20,14 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+class ResizeObserverMock {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 

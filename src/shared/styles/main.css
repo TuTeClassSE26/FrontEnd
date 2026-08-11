@@ -46,6 +46,39 @@ body {
   place-items: center;
 }
 
+.teacher-create-class-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--tc-color-ink);
+  box-shadow: 0 10px 24px rgb(11 47 102 / 18%);
+  font-size: 0.86rem;
+  font-weight: 800;
+  transition: 0.18s ease;
+}
+
+.teacher-create-class-cta:hover {
+  color: #fff;
+  background: var(--tc-color-accent);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .teacher-create-class-cta {
+    width: 40px;
+    padding: 8px;
+    justify-content: center;
+  }
+
+  .teacher-create-class-cta span:not(.anticon) {
+    display: none;
+  }
+}
+
 a {
   color: inherit;
   text-decoration: none;

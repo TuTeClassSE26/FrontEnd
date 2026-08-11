@@ -1,5 +1,5 @@
-import { Outlet } from 'react-router-dom';
-import { HomeOutlined, CalendarOutlined, CheckSquareOutlined, BookOutlined, MessageOutlined } from '@ant-design/icons';
+import { Link, Outlet } from 'react-router-dom';
+import { HomeOutlined, CalendarOutlined, CheckSquareOutlined, BookOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { SessionControls } from '../../features/auth/components/SessionControls';
 import { PublicHeader } from '../../shared/components/navigation/PublicHeader';
@@ -19,6 +19,9 @@ export function TeacherLayout() {
         links={teacherLinks}
         actions={
           <>
+            <Link className="teacher-create-class-cta" to="/teacher/classes/new">
+              <PlusOutlined /> <span>Tạo lớp</span>
+            </Link>
             <NotificationBell />
             <SessionControls />
           </>

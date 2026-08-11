@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'src/shared/api/generated/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      'src/shared/api/generated/**',
+      'BackEnd/**',
+      'KietTuteClassFE/**',
+    ],
   },
   {
     files: ['**/*.{ts,tsx}'],
