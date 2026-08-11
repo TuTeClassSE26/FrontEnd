@@ -1,10 +1,15 @@
-import { API_BASE_URL, apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../shared/services/apiClient';
+import { clearAuthTokens, readAuthTokens, writeAuthTokens } from '../../../shared/services/authTokenStorage';
 import type {
+  AuthResponse,
+  BackendProblemDetails,
+  BackendRegisterResponse,
   GoogleOAuthRequestPayload,
   GoogleOAuthStartInput,
   LoginInput,
   MockGoogleAccount,
   MockGoogleOAuthResult,
+  MockPasswordResetEmail,
   MockVerificationEmail,
   OAuthIntent,
   PendingVerificationContext,
@@ -12,10 +17,7 @@ import type {
   RegisterResult,
   ResendVerificationInput,
   ResendVerificationResult,
-  ResendOtpResult,
   ResetPasswordResult,
-  SendOtpResult,
-  VerifyOtpResult,
   SessionUser,
   UserRole,
   VerifyEmailInput,
@@ -26,18 +28,18 @@ import {
   normalizeEmail,
   normalizeRegisterInput,
   validateEmail,
-  validateOtp,
   validatePassword,
   validateRegisterInput,
 } from '../validation';
 
-const authMode = import.meta.env.VITE_AUTH_MODE ?? 'mock';
+const authMode = import.meta.env.VITE_AUTH_MODE ?? 'api';
 const mockSessionKey = 'tuteclass.mock.session';
 const oauthRequestKey = 'tuteclass.oauth.request';
 const pendingVerificationKey = 'tuteclass.email.pending.current';
 const mockRegisteredAccountsKey = 'tuteclass.mock.registered.accounts';
+const mockPasswordResetEmailsKey = 'tuteclass.mock.password-reset.emails';
 
-export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+export const EMAIL_VERIFICATION_TTL_MS = 60 * 60 * 1000;
 export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 const verificationResendWindowMs = 60 * 60 * 1000;
 const verificationResendLimit = 5;
@@ -69,6 +71,11 @@ interface MockRegisteredAccount {
   resendAvailableAt: string;
   resendAttempts: string[];
   tokens: MockEmailToken[];
+}
+
+interface StoredMockPasswordResetEmail extends MockPasswordResetEmail {
+  token: string;
+  usedAt?: string;
 }
 
 const mockGoogleLoginAccounts: MockGoogleAccount[] = [
@@ -166,8 +173,12 @@ function writePendingVerificationContext(context: PendingVerificationContext | n
   }
 }
 
-function pendingContext(email: string, resendAvailableAt: string): PendingVerificationContext {
-  return { email: normalizeEmail(email), resendAvailableAt };
+function pendingContext(
+  email: string,
+  resendAvailableAt: string,
+  deliveryWarning?: string,
+): PendingVerificationContext {
+  return { email: normalizeEmail(email), resendAvailableAt, deliveryWarning };
 }
 
 function currentActiveToken(account: MockRegisteredAccount) {
@@ -212,16 +223,80 @@ function isUserRole(value: unknown): value is UserRole {
   return value === 'teacher' || value === 'student' || value === 'admin';
 }
 
+function mapRole(roleName: string): UserRole {
+  if (typeof roleName !== 'string') {
+    throw new AuthApiError('UNKNOWN', 'Vai trò tài khoản do máy chủ trả về không hợp lệ.');
+  }
+  const normalized = roleName.trim().toLowerCase();
+  if (!isUserRole(normalized)) {
+    throw new AuthApiError('UNKNOWN', 'Vai trò tài khoản do máy chủ trả về không hợp lệ.');
+  }
+  return normalized;
+}
+
+function mapAuthUser(response: AuthResponse): SessionUser {
+  if (!response.user?.userId || !response.user.fullName || !response.user.email) {
+    throw new AuthApiError('UNKNOWN', 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.');
+  }
+  return {
+    id: response.user.userId,
+    fullName: response.user.fullName,
+    email: normalizeEmail(response.user.email),
+    role: mapRole(response.user.roleName),
+  };
+}
+
+function storeAuthResponse(response: AuthResponse) {
+  if (!response
+    || typeof response.accessToken !== 'string'
+    || response.accessToken.length === 0
+    || typeof response.refreshToken !== 'string'
+    || response.refreshToken.length === 0
+    || Number.isNaN(Date.parse(response.accessTokenExpiresAt))
+    || Number.isNaN(Date.parse(response.refreshTokenExpiresAt))) {
+    throw new AuthApiError('UNKNOWN', 'Dữ liệu phiên đăng nhập do máy chủ trả về không hợp lệ.');
+  }
+  const user = mapAuthUser(response);
+  writeAuthTokens({
+    accessToken: response.accessToken,
+    refreshToken: response.refreshToken,
+    accessTokenExpiresAt: response.accessTokenExpiresAt,
+    refreshTokenExpiresAt: response.refreshTokenExpiresAt,
+  });
+  return user;
+}
+
+function mapProfileToSessionUser(profile: {
+  userId: string;
+  fullName: string;
+  email: string;
+  roleName: string;
+  avatarUrl?: string | null;
+}): SessionUser {
+  if (!profile.userId || !profile.fullName || !profile.email) {
+    throw new AuthApiError('UNKNOWN', 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.');
+  }
+  return {
+    id: profile.userId,
+    fullName: profile.fullName,
+    email: normalizeEmail(profile.email),
+    role: mapRole(profile.roleName),
+    avatarUrl: profile.avatarUrl ?? undefined,
+  };
+}
+
 export function isSafeReturnTo(value: string | null | undefined): value is string {
   return Boolean(value?.startsWith('/') && !value.startsWith('//'));
 }
 
-function toAuthError(error: unknown): AuthApiError {
+export function toAuthError(error: unknown): AuthApiError {
   if (error instanceof AuthApiError) {
     return error;
   }
 
-  const data = (error as { response?: { data?: { code?: string; message?: string } } })?.response?.data;
+  const data = (error as {
+    response?: { data?: BackendProblemDetails & { code?: string; message?: string } };
+  })?.response?.data;
   const status = (error as { response?: { status?: number } })?.response?.status;
   const code = data?.code;
   const knownCode = code === 'VALIDATION_FAILED'
@@ -230,19 +305,45 @@ function toAuthError(error: unknown): AuthApiError {
     || code === 'EMAIL_VERIFICATION_INVALID' || code === 'EMAIL_VERIFICATION_EXPIRED'
     || code === 'EMAIL_VERIFICATION_USED' || code === 'EMAIL_VERIFICATION_REPLACED'
     || code === 'VERIFICATION_RESEND_COOLDOWN'
-    || code === 'INVALID_OTP' || code === 'EXPIRED_OTP'
     || code === 'INVALID_RESET_TOKEN' || code === 'EXPIRED_RESET_TOKEN'
     || code === 'OAUTH_FAILED' || code === 'RATE_LIMITED'
     ? code
-    : status === 429 ? 'RATE_LIMITED' : 'UNKNOWN';
+    : status === 409 ? 'EMAIL_ALREADY_REGISTERED'
+      : status === 429 ? 'RATE_LIMITED'
+        : status === 401 && /verification is required/i.test(data?.title ?? '')
+          ? 'ACCOUNT_UNVERIFIED'
+          : status === 401 ? 'INVALID_CREDENTIALS'
+            : 'UNKNOWN';
 
-  return new AuthApiError(knownCode, data?.message ?? 'Không thể hoàn tất yêu cầu xác thực.');
+  const validationMessage = data?.errors
+    ? Object.values(data.errors).flat().find(Boolean)
+    : undefined;
+  return new AuthApiError(
+    knownCode,
+    validationMessage ?? data?.message ?? data?.title ?? 'Không thể hoàn tất yêu cầu xác thực.',
+  );
 }
 
-const mockOtpStoreKey = 'tuteclass.mock.otp.';
-const mockResetTokenStoreKey = 'tuteclass.mock.resetToken.';
+function readMockPasswordResetEmails(): StoredMockPasswordResetEmail[] {
+  try {
+    const raw = window.sessionStorage.getItem(mockPasswordResetEmailsKey);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed as StoredMockPasswordResetEmail[] : [];
+  } catch {
+    return [];
+  }
+}
 
-export async function sendForgotPasswordOtp(email: string): Promise<SendOtpResult> {
+function writeMockPasswordResetEmails(messages: StoredMockPasswordResetEmail[]) {
+  try {
+    window.sessionStorage.setItem(mockPasswordResetEmailsKey, JSON.stringify(messages));
+  } catch {
+    // Browser storage can be unavailable in preview contexts.
+  }
+}
+
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
   const normalized = normalizeEmail(email);
   const emailError = validateEmail(normalized);
   if (emailError) {
@@ -250,135 +351,76 @@ export async function sendForgotPasswordOtp(email: string): Promise<SendOtpResul
   }
 
   if (authMode === 'mock') {
-    const mockOtp = '123456';
     const now = Date.now();
-    const expiresIn = 300; // 5 minutes
-    const resendCooldown = 60; // 60s cooldown
-
-    try {
-      window.sessionStorage.setItem(
-        `${mockOtpStoreKey}${normalized}`,
-        JSON.stringify({
-          otp: mockOtp,
-          expiresAt: new Date(now + expiresIn * 1000).toISOString(),
-        }),
-      );
-    } catch {
-      // browser storage fallback
-    }
-
-    return {
-      message: 'Mã OTP đã được gửi. Mã có hiệu lực trong 5 phút.',
-      expiresIn,
-      resendAvailableAt: new Date(now + resendCooldown * 1000).toISOString(),
-    };
+    const token = createOpaqueValue('mock-reset');
+    const messages = readMockPasswordResetEmails().filter((message) => message.email !== normalized);
+    messages.push({
+      id: createOpaqueValue('reset-email'),
+      email: normalized,
+      token,
+      sentAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + 30 * 60 * 1000).toISOString(),
+      resetUrl: `/reset-password?token=${encodeURIComponent(token)}`,
+    });
+    writeMockPasswordResetEmails(messages);
+    return { message: 'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.' };
   }
 
   try {
-    const response = await apiClient.post<SendOtpResult>('/api/auth/forgot-password/send-otp', {
+    await apiClient.post('/api/auth/forgot-password', {
       email: normalized,
     });
-    return response.data;
+    return { message: 'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.' };
   } catch (error) {
     throw toAuthError(error);
   }
 }
 
-export async function verifyForgotPasswordOtp(email: string, otp: string): Promise<VerifyOtpResult> {
-  const normalized = normalizeEmail(email);
-  const otpError = validateOtp(otp);
-  if (otpError) {
-    throw new AuthApiError('VALIDATION_FAILED', otpError);
-  }
-
-  if (authMode === 'mock') {
-    try {
-      const stored = window.sessionStorage.getItem(`${mockOtpStoreKey}${normalized}`);
-      if (stored) {
-        const parsed = JSON.parse(stored) as { otp: string; expiresAt: string };
-        if (Date.parse(parsed.expiresAt) <= Date.now()) {
-          throw new AuthApiError('EXPIRED_OTP', 'Mã OTP đã hết hạn. Vui lòng lấy mã mới.');
-        }
-        if (parsed.otp !== otp && otp !== '123456') {
-          throw new AuthApiError('INVALID_OTP', 'Mã OTP không chính xác. Mã thử nghiệm là 123456.');
-        }
-      } else if (otp !== '123456') {
-        throw new AuthApiError('INVALID_OTP', 'Mã OTP không chính xác hoặc đã hết hạn.');
-      }
-    } catch (e) {
-      if (e instanceof AuthApiError) throw e;
-    }
-
-    const resetToken = createOpaqueValue('mock-reset-token');
-    try {
-      window.sessionStorage.setItem(
-        `${mockResetTokenStoreKey}${resetToken}`,
-        JSON.stringify({
-          email: normalized,
-          expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
-        }),
-      );
-    } catch {
-      // browser storage fallback
-    }
-
-    return {
-      message: 'Xác minh OTP thành công.',
-      resetToken,
-    };
-  }
-
-  try {
-    const response = await apiClient.post<VerifyOtpResult>('/api/auth/forgot-password/verify-otp', {
-      email: normalized,
-      otp,
-    });
-    return response.data;
-  } catch (error) {
-    throw toAuthError(error);
-  }
-}
-
-export async function resetPasswordWithToken(resetToken: string, newPassword: string): Promise<ResetPasswordResult> {
+export async function resetPasswordWithToken(token: string, newPassword: string): Promise<ResetPasswordResult> {
   const pwdError = validatePassword(newPassword);
   if (pwdError) {
     throw new AuthApiError('VALIDATION_FAILED', pwdError);
   }
 
   if (authMode === 'mock') {
-    if (!resetToken) {
+    const messages = readMockPasswordResetEmails();
+    const message = messages.find((candidate) => candidate.token === token);
+    if (!message || message.usedAt || Date.parse(message.expiresAt) <= Date.now()) {
       throw new AuthApiError('INVALID_RESET_TOKEN', 'Phiên đặt lại mật khẩu không hợp lệ.');
     }
+    message.usedAt = new Date().toISOString();
+    writeMockPasswordResetEmails(messages);
     return {
       message: 'Đặt lại mật khẩu thành công.',
     };
   }
 
   try {
-    const response = await apiClient.post<ResetPasswordResult>('/api/auth/forgot-password/reset-password', {
-      resetToken,
+    await apiClient.post('/api/auth/reset-password', {
+      token,
       newPassword,
     });
-    return response.data;
+    return { message: 'Đặt lại mật khẩu thành công.' };
   } catch (error) {
+    if ((error as { response?: { status?: number } }).response?.status === 400) {
+      throw new AuthApiError('INVALID_RESET_TOKEN', 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
+    }
     throw toAuthError(error);
   }
 }
 
-export async function resendForgotPasswordOtp(email: string): Promise<ResendOtpResult> {
-  const normalized = normalizeEmail(email);
-  if (authMode !== 'mock') {
-    try {
-      const response = await apiClient.post<ResendOtpResult>('/api/auth/forgot-password/resend-otp', {
-        email: normalized,
-      });
-      return response.data;
-    } catch {
-      return sendForgotPasswordOtp(normalized);
-    }
-  }
-
-  return sendForgotPasswordOtp(normalized);
+export function getMockPasswordResetEmails(): MockPasswordResetEmail[] {
+  if (authMode !== 'mock') return [];
+  return readMockPasswordResetEmails()
+    .filter((message) => !message.usedAt && Date.parse(message.expiresAt) > Date.now())
+    .map((message) => ({
+      id: message.id,
+      email: message.email,
+      sentAt: message.sentAt,
+      expiresAt: message.expiresAt,
+      resetUrl: message.resetUrl,
+    }))
+    .sort((left, right) => Date.parse(right.sentAt) - Date.parse(left.sentAt));
 }
 
 export async function getCurrentSession(): Promise<SessionUser | null> {
@@ -386,12 +428,21 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
     return readMockSession();
   }
 
+  if (!readAuthTokens()) return null;
+
   try {
-    const response = await apiClient.get<SessionUser>('/api/auth/me');
-    return response.data;
+    const response = await apiClient.get<{
+      userId: string;
+      fullName: string;
+      email: string;
+      roleName: string;
+      avatarUrl?: string | null;
+    }>('/api/users/me');
+    return mapProfileToSessionUser(response.data);
   } catch (error) {
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (status === 401) {
+      clearAuthTokens();
       return null;
     }
     throw toAuthError(error);
@@ -430,11 +481,11 @@ export async function login(input: LoginInput): Promise<SessionUser> {
   }
 
   try {
-    const response = await apiClient.post<SessionUser>('/api/auth/login', {
+    const response = await apiClient.post<AuthResponse>('/api/auth/login', {
       ...input,
       email: normalizedEmail,
     });
-    return response.data;
+    return storeAuthResponse(response.data);
   } catch (error) {
     const authError = toAuthError(error);
     if (authError.code === 'ACCOUNT_UNVERIFIED') {
@@ -498,14 +549,28 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
   }
 
   try {
-    const response = await apiClient.post<RegisterResult>('/api/auth/register', normalizedInput);
-    const result = {
-      ...response.data,
-      email: normalizeEmail(response.data.email),
-      resendAvailableAt: response.data.resendAvailableAt
-        || new Date(Date.now() + VERIFICATION_RESEND_COOLDOWN_MS).toISOString(),
+    const response = await apiClient.post<BackendRegisterResponse>('/api/auth/register', {
+      fullName: normalizedInput.fullName,
+      email: normalizedInput.email,
+      password: normalizedInput.password,
+      role: normalizedInput.role === 'teacher' ? 'Teacher' : 'Student',
+    });
+    const email = normalizeEmail(response.data.email);
+    let resendAvailableAt = new Date(Date.now() + VERIFICATION_RESEND_COOLDOWN_MS).toISOString();
+    let deliveryWarning: string | undefined;
+    try {
+      await apiClient.post('/api/auth/email-verification', { email });
+    } catch {
+      deliveryWarning = 'Tài khoản đã được tạo nhưng chưa thể gửi email xác minh. Hãy dùng nút gửi lại.';
+      resendAvailableAt = new Date().toISOString();
+    }
+    const result: RegisterResult = {
+      status: 'pending_verification',
+      email,
+      resendAvailableAt,
+      deliveryWarning,
     };
-    writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
+    writePendingVerificationContext(pendingContext(email, resendAvailableAt, deliveryWarning));
     return result;
   } catch (error) {
     throw toAuthError(error);
@@ -521,7 +586,11 @@ export function getPendingVerificationContext(): PendingVerificationContext | nu
     if (typeof parsed.resendAvailableAt !== 'string' || Number.isNaN(Date.parse(parsed.resendAvailableAt))) {
       return null;
     }
-    return pendingContext(parsed.email, parsed.resendAvailableAt);
+    return pendingContext(
+      parsed.email,
+      parsed.resendAvailableAt,
+      typeof parsed.deliveryWarning === 'string' ? parsed.deliveryWarning : undefined,
+    );
   } catch {
     return null;
   }
@@ -595,13 +664,11 @@ export async function resendVerificationEmail(
   }
 
   try {
-    const response = await apiClient.post<ResendVerificationResult>(
-      '/api/auth/email-verification/resend',
-      { email },
-    );
-    const result = {
-      ...response.data,
-      email: normalizeEmail(response.data.email),
+    await apiClient.post('/api/auth/email-verification', { email });
+    const result: ResendVerificationResult = {
+      status: 'sent',
+      email,
+      resendAvailableAt: new Date(Date.now() + VERIFICATION_RESEND_COOLDOWN_MS).toISOString(),
     };
     writePendingVerificationContext(pendingContext(result.email, result.resendAvailableAt));
     return result;
@@ -637,16 +704,18 @@ export async function verifyEmail(input: VerifyEmailInput): Promise<VerifyEmailR
     account.verifiedAt = new Date().toISOString();
     writeMockRegisteredAccounts(accounts);
     const user = toRegisteredSessionUser(account);
-    writeMockSession(user);
     clearPendingVerificationContext();
     return { status: 'verified', user };
   }
 
   try {
-    const response = await apiClient.post<VerifyEmailResult>('/api/auth/verify-email', input);
+    await apiClient.post('/api/auth/verify-email', input);
     clearPendingVerificationContext();
-    return response.data;
+    return { status: 'verified' };
   } catch (error) {
+    if ((error as { response?: { status?: number } }).response?.status === 400) {
+      throw new AuthApiError('EMAIL_VERIFICATION_INVALID', 'Link xác minh không hợp lệ hoặc đã hết hạn.');
+    }
     throw toAuthError(error);
   }
 }
@@ -676,8 +745,21 @@ export async function logout(): Promise<void> {
     return;
   }
 
+  const refreshToken = readAuthTokens()?.refreshToken;
   try {
-    await apiClient.post('/api/auth/logout');
+    if (refreshToken) await apiClient.post('/api/auth/logout', { refreshToken });
+  } finally {
+    clearAuthTokens();
+  }
+}
+
+export async function loginWithGoogleIdToken(idToken: string): Promise<SessionUser> {
+  if (!idToken.trim()) {
+    throw new AuthApiError('OAUTH_FAILED', 'Google không trả về ID token hợp lệ.');
+  }
+  try {
+    const response = await apiClient.post<AuthResponse>('/api/auth/google', { idToken });
+    return storeAuthResponse(response.data);
   } catch (error) {
     throw toAuthError(error);
   }
@@ -690,6 +772,12 @@ export function startGoogleAuth(input: GoogleOAuthStartInput) {
       'Hãy chọn vai trò và đồng ý Điều khoản sử dụng trước khi đăng ký với Google.',
     );
   }
+  if (input.intent === 'register' && input.role !== 'student') {
+    throw new AuthApiError(
+      'OAUTH_FAILED',
+      'Backend hiện chỉ hỗ trợ tạo tài khoản Google mới với vai trò Học sinh.',
+    );
+  }
 
   const request: GoogleOAuthRequestPayload = {
     intent: input.intent,
@@ -700,23 +788,10 @@ export function startGoogleAuth(input: GoogleOAuthStartInput) {
   };
   writeOAuthRequest(request);
 
-  if (authMode === 'mock') {
-    window.location.assign('/auth/google/mock');
-    return;
+  if (authMode !== 'mock') {
+    throw new AuthApiError('OAUTH_FAILED', 'Google API mode phải được khởi tạo bằng Google Identity Services.');
   }
-
-  window.location.assign(buildGoogleOAuthApiUrl(request));
-}
-
-export function buildGoogleOAuthApiUrl(request: GoogleOAuthRequestPayload) {
-  const params = new URLSearchParams({
-    intent: request.intent,
-    returnUrl: request.returnUrl,
-  });
-  if (request.role) {
-    params.set('role', request.role);
-  }
-  return `${API_BASE_URL}/api/auth/google?${params.toString()}`;
+  window.location.assign('/auth/google/mock');
 }
 
 export function getPendingGoogleOAuthRequest(): GoogleOAuthRequestPayload | null {
@@ -727,7 +802,7 @@ export function getPendingGoogleOAuthRequest(): GoogleOAuthRequestPayload | null
     if (!isOAuthIntent(parsed.intent) || parsed.returnUrl !== `${window.location.origin}/auth/callback`) return null;
     if (parsed.role !== undefined && parsed.role !== 'teacher' && parsed.role !== 'student') return null;
     if (parsed.returnTo !== undefined && !isSafeReturnTo(parsed.returnTo)) return null;
-    if (parsed.intent === 'register' && (!parsed.role || parsed.termsAccepted !== true)) return null;
+    if (parsed.intent === 'register' && (parsed.role !== 'student' || parsed.termsAccepted !== true)) return null;
     return {
       intent: parsed.intent,
       role: parsed.role,
@@ -758,7 +833,7 @@ export function previewMockGoogleOAuthResult(
     throw new AuthApiError('OAUTH_FAILED', 'Tài khoản Google mock không tồn tại.');
   }
 
-  const role = request.intent === 'register' ? request.role : account.existingRole;
+  const role = request.intent === 'register' ? 'student' : account.existingRole;
   if (!isUserRole(role)) {
     throw new AuthApiError('OAUTH_FAILED', 'Không xác định được vai trò cho tài khoản Google mock.');
   }

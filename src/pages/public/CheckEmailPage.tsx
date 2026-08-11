@@ -121,9 +121,10 @@ export function CheckEmailPage() {
 
         <div className="email-auth-hint">
           <SafetyCertificateOutlined />
-          <span>Link có hiệu lực 24 giờ. Hãy kiểm tra cả thư mục Spam hoặc Quảng cáo.</span>
+          <span>Link có hiệu lực 1 giờ. Hãy kiểm tra cả thư mục Spam hoặc Quảng cáo.</span>
         </div>
 
+        {context.deliveryWarning && <Alert type="warning" showIcon message={context.deliveryWarning} />}
         {notice && <Alert type="success" showIcon message={notice} />}
         {error && <Alert type="error" showIcon message={error} />}
 

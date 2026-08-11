@@ -32,11 +32,17 @@ describe('GoogleAuthButton', () => {
     });
   });
 
-  it('blocks registration when terms have not been accepted', () => {
+  it('disables registration when terms have not been accepted', () => {
     const onError = vi.fn();
-    render(<GoogleAuthButton intent="register" role="teacher" termsAccepted={false} onError={onError} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký với Google' }));
-    expect(onError).toHaveBeenCalledWith('Hãy đồng ý Điều khoản sử dụng.');
+    render(<GoogleAuthButton intent="register" role="student" termsAccepted={false} onError={onError} />);
+    expect(screen.getByRole('button', { name: 'Đăng ký với Google' })).toBeDisabled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('disables Google registration for Teacher because BE creates new Google users as Student', () => {
+    render(<GoogleAuthButton intent="register" role="teacher" termsAccepted />);
+    expect(screen.getByRole('button', { name: 'Đăng ký với Google' })).toBeDisabled();
+    expect(startGoogleAuthMock).not.toHaveBeenCalled();
   });
 
   it('sends role and terms for Google registration', () => {

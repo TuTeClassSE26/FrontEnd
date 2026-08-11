@@ -25,6 +25,7 @@ import {
   useUpdateProfile,
   useUploadAvatar,
   useChangePassword,
+  useUpdateTeacherBank,
 } from '../../features/profile/hooks/useProfile';
 import type { UpdateProfileRequest } from '../../features/profile/types';
 
@@ -39,6 +40,7 @@ export function ProfilePage() {
   const updateProfileMutation = useUpdateProfile();
   const uploadAvatarMutation = useUploadAvatar();
   const changePasswordMutation = useChangePassword();
+  const updateTeacherBankMutation = useUpdateTeacherBank();
 
   // View & Edit States
   const [viewMode, setViewMode] = useState<'profile' | 'change-password'>('profile');
@@ -99,7 +101,7 @@ export function ProfilePage() {
         bankName: profile.teacherBank?.bankName || prev.bankName,
         bankAccountNumber: profile.teacherBank?.bankAccountNumber || prev.bankAccountNumber,
         bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || profile.fullName || prev.bankAccountHolderName,
-        dob: profile.studentProfile?.dateOfBirth || prev.dob,
+        dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || prev.dob,
         schoolName: profile.studentProfile?.schoolName || prev.schoolName,
         parentName: profile.studentProfile?.parentName || prev.parentName,
         parentPhone: profile.studentProfile?.parentPhone || prev.parentPhone,
@@ -124,12 +126,6 @@ export function ProfilePage() {
         phone: formData.phone,
       };
 
-      if (isTeacher) {
-        payload.bankName = formData.bankName;
-        payload.bankAccountNumber = formData.bankAccountNumber;
-        payload.bankAccountHolderName = formData.bankAccountHolderName || formData.fullName;
-      }
-
       if (isStudent) {
         payload.dateOfBirth = formData.dob;
         payload.schoolName = formData.schoolName;
@@ -138,12 +134,24 @@ export function ProfilePage() {
       }
 
       await updateProfileMutation.mutateAsync(payload);
+      if (isTeacher) {
+        try {
+          await updateTeacherBankMutation.mutateAsync({
+            bankName: formData.bankName,
+            bankAccountNumber: formData.bankAccountNumber,
+            bankAccountHolderName: formData.bankAccountHolderName || formData.fullName,
+          });
+        } catch {
+          messageApi.warning('Thông tin cá nhân đã lưu nhưng thông tin ngân hàng chưa thể cập nhật. Dữ liệu đang được tải lại.');
+          setIsEditingProfile(false);
+          return;
+        }
+      }
       messageApi.success('Cập nhật thông tin cá nhân thành công!');
       setIsEditingProfile(false);
     } catch (err: unknown) {
-      const msg = (err as Error)?.message || 'Cập nhật thông tin cá nhân thành công! (Demo)';
-      messageApi.success(msg);
-      setIsEditingProfile(false);
+      const msg = (err as Error)?.message || 'Không thể cập nhật thông tin cá nhân.';
+      messageApi.error(msg);
     }
   };
 
@@ -224,7 +232,10 @@ export function ProfilePage() {
     messageApi.info(`Chức năng [${actionName}] đang được cập nhật.`);
   };
 
-  const isSaving = updateProfileMutation.isPending || uploadAvatarMutation.isPending || changePasswordMutation.isPending;
+  const isSaving = updateProfileMutation.isPending
+    || updateTeacherBankMutation.isPending
+    || uploadAvatarMutation.isPending
+    || changePasswordMutation.isPending;
 
   const bankData = [
     {

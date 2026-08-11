@@ -3,6 +3,9 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './mocks/server';
 
+vi.stubEnv('VITE_AUTH_MODE', 'mock');
+vi.stubEnv('VITE_NOTIFICATION_MODE', 'mock');
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => ({

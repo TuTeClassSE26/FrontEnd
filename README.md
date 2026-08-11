@@ -15,7 +15,11 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Ứng dụng local chạy tại `http://localhost:5173`.
+Ứng dụng local chạy tại `http://localhost:3000`.
+
+Để sử dụng API thật, Backend cần chạy tại địa chỉ được cấu hình trong
+`VITE_API_BASE_URL` (mặc định là `http://localhost:8080`). Sau khi thay đổi
+các biến môi trường, cần khởi động lại Vite.
 
 ## Các lệnh kiểm tra
 
@@ -50,8 +54,12 @@ Frontend được phục vụ bởi Nginx tại `http://localhost:8081`; health 
 | Biến | Mặc định | Mục đích |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `http://localhost:8080` | Base URL của API backend |
-| `VITE_AUTH_MODE` | `mock` | Chế độ xác thực (`mock` hoặc API thực) |
+| `VITE_AUTH_MODE` | `api` | Chế độ xác thực (`api` hoặc `mock`) |
 | `VITE_NOTIFICATION_MODE` | `mock` | Chế độ thông báo (`mock` hoặc API thực) |
+| `VITE_GOOGLE_CLIENT_ID` | Không có | OAuth Client ID loại Web application dùng cho Google Identity Services; phải khớp Client ID của Backend |
 | `FRONTEND_PORT` | `8081` | Cổng host của container frontend |
 
-Không commit `.env`; dùng `.env.example` làm mẫu.
+Không commit `.env`; dùng `.env.example` làm mẫu. Nhóm có thể gửi riêng file
+`.env` dùng chung cho các thành viên. Không đặt Client Secret, JWT secret, mật
+khẩu database hoặc dữ liệu bí mật khác trong các biến `VITE_*` vì chúng được
+nhúng vào bundle frontend.

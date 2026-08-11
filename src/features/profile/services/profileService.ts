@@ -1,9 +1,11 @@
 import { apiClient } from '../../../shared/services/apiClient';
+import { API_BASE_URL } from '../../../shared/services/apiClient';
 import type {
   UserProfile,
   UpdateProfileRequest,
   UploadAvatarResponse,
   ChangePasswordRequest,
+  UpdateTeacherBankRequest,
 } from '../types';
 
 export * from '../types';
@@ -12,13 +14,22 @@ export const profileService = {
   /** GET /api/users/me - View Current User Profile */
   async getProfile(): Promise<UserProfile> {
     const response = await apiClient.get<UserProfile>('/api/users/me');
-    return response.data;
+    return normalizeProfile(response.data);
   },
 
   /** PUT /api/users/me - Update User Profile */
   async updateProfile(payload: UpdateProfileRequest): Promise<UserProfile> {
-    const response = await apiClient.put<UserProfile>('/api/users/me', payload);
-    return response.data;
+    const response = await apiClient.put<UserProfile>('/api/users/me', {
+      ...payload,
+      dateOfBirth: toUtcDateTime(payload.dateOfBirth),
+    });
+    return normalizeProfile(response.data);
+  },
+
+  /** PUT /api/users/me/bank - Update Teacher Bank */
+  async updateTeacherBank(payload: UpdateTeacherBankRequest): Promise<UserProfile> {
+    const response = await apiClient.put<UserProfile>('/api/users/me/bank', payload);
+    return normalizeProfile(response.data);
   },
 
   /** POST /api/users/me/avatar - Upload Avatar */
@@ -42,7 +53,9 @@ export const profileService = {
         'Content-Type': 'multipart/form-data',
       },
     });
-    return response.data;
+    return {
+      avatarUrl: absoluteApiUrl(response.data.avatarUrl),
+    };
   },
 
   /** POST /api/users/me/change-password - Change Password (204 No Content) */
@@ -53,3 +66,23 @@ export const profileService = {
     });
   },
 };
+
+function absoluteApiUrl(value: string) {
+  if (!value || /^https?:\/\//i.test(value) || value.startsWith('data:') || value.startsWith('blob:')) {
+    return value;
+  }
+  return `${API_BASE_URL.replace(/\/$/, '')}/${value.replace(/^\//, '')}`;
+}
+
+function normalizeProfile(profile: UserProfile): UserProfile {
+  return {
+    ...profile,
+    avatarUrl: profile.avatarUrl ? absoluteApiUrl(profile.avatarUrl) : undefined,
+  };
+}
+
+function toUtcDateTime(value?: string) {
+  if (!value) return value;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00:00.000Z`;
+  return value;
+}

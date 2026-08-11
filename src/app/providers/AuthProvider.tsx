@@ -1,7 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getCurrentSession, login as loginRequest, logout as logoutRequest } from '../../features/auth/services/authApi';
+import {
+  getCurrentSession,
+  login as loginRequest,
+  logout as logoutRequest,
+} from '../../features/auth/services/authApi';
 import type { LoginInput, SessionUser } from '../../features/auth/types';
 
 interface AuthContextValue {
@@ -46,9 +50,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const logout = useCallback(async () => {
-    await logoutRequest();
-    queryClient.clear();
-    setUser(null);
+    try {
+      await logoutRequest();
+    } finally {
+      queryClient.clear();
+      setUser(null);
+    }
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(() => ({

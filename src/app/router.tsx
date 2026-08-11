@@ -24,6 +24,7 @@ import { ForbiddenPage } from '../pages/public/ForbiddenPage';
 import { StudentNotificationsPage } from '../pages/student/StudentNotificationsPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
 import { TeacherNotificationsPage } from '../pages/teacher/TeacherNotificationsPage';
+import { isMockAuthMode } from '../features/auth/services/authApi';
 
 const TeacherTuitionPage = lazy(() => import('../pages/teacher/TeacherTuitionPage').then((module) => ({
   default: module.TeacherTuitionPage,
@@ -41,8 +42,8 @@ export function AppRouter() {
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
           <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="health" element={<HealthPage />} />
-          <Route path="auth/callback" element={<AuthCallbackPage />} />
-          <Route path="auth/google/mock" element={<MockGoogleOAuthPage />} />
+          <Route path="auth/callback" element={isMockAuthMode() ? <AuthCallbackPage /> : <Navigate to="/login" replace />} />
+          <Route path="auth/google/mock" element={isMockAuthMode() ? <MockGoogleOAuthPage /> : <Navigate to="/login" replace />} />
           <Route path="auth/email/mock" element={<RequireGuest><MockEmailInboxPage /></RequireGuest>} />
           <Route path="verify-email" element={<VerifyEmailPage />} />
           <Route path="terms" element={<LegalPlaceholderPage title="Điều khoản sử dụng" />} />

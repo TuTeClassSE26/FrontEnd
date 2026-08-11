@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileService } from '../services/profileService';
-import type { ChangePasswordRequest, UpdateProfileRequest } from '../types';
+import type { ChangePasswordRequest, UpdateProfileRequest, UpdateTeacherBankRequest } from '../types';
 
 export function useProfile() {
   return useQuery({
@@ -25,6 +25,16 @@ export function useUploadAvatar() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (file: File) => profileService.uploadAvatar(file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+
+export function useUpdateTeacherBank() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateTeacherBankRequest) => profileService.updateTeacherBank(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
     },

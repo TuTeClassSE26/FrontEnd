@@ -1,18 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  buildGoogleOAuthApiUrl,
   completeMockGoogleLogin,
   getCurrentSession,
   getMockVerificationEmails,
   getMockGoogleAccounts,
+  getMockPasswordResetEmails,
   getPendingGoogleOAuthRequest,
   getPendingVerificationContext,
   isSafeReturnTo,
   login,
   logout,
   previewMockGoogleOAuthResult,
+  requestPasswordReset,
   register,
   resendVerificationEmail,
+  resetPasswordWithToken,
   verifyEmail,
   EMAIL_VERIFICATION_TTL_MS,
   VERIFICATION_RESEND_COOLDOWN_MS,
@@ -111,16 +113,11 @@ describe('mock auth adapter', () => {
     expect(getPendingGoogleOAuthRequest()).toBeNull();
   });
 
-  it('accepts only local return paths and builds the BE OAuth URL contract', () => {
+  it('accepts only local return paths', () => {
     expect(isSafeReturnTo('/teacher/profile?tab=security')).toBe(true);
     expect(isSafeReturnTo('//evil.example/path')).toBe(false);
     expect(isSafeReturnTo('https://evil.example/path')).toBe(false);
 
-    const url = buildGoogleOAuthApiUrl(oauthRequest({ intent: 'register', role: 'teacher' }));
-    expect(url).toContain('/api/auth/google?');
-    expect(url).toContain('intent=register');
-    expect(url).toContain('role=teacher');
-    expect(url).toContain(encodeURIComponent(`${window.location.origin}/auth/callback`));
   });
 
   it('keeps manual registration pending without a session and blocks login until verification', async () => {
@@ -142,7 +139,7 @@ describe('mock auth adapter', () => {
     expect(storedValues).not.toContain(manualRegistration.password);
   });
 
-  it('verifies a one-time token, creates the role session and rejects token reuse', async () => {
+  it('verifies a one-time token without creating a session and rejects token reuse', async () => {
     await register(manualRegistration);
     const token = latestVerificationToken();
 
@@ -150,11 +147,10 @@ describe('mock auth adapter', () => {
       status: 'verified',
       user: { role: 'student', email: manualRegistration.email },
     });
-    await expect(getCurrentSession()).resolves.toMatchObject({ role: 'student' });
+    await expect(getCurrentSession()).resolves.toBeNull();
     expect(getPendingVerificationContext()).toBeNull();
     await expect(verifyEmail({ token })).rejects.toMatchObject({ code: 'EMAIL_VERIFICATION_USED' });
 
-    await logout();
     await expect(login({ email: 'NEW.STUDENT@EXAMPLE.COM', password: manualRegistration.password }))
       .resolves.toMatchObject({ role: 'student', email: manualRegistration.email });
   });
@@ -216,6 +212,22 @@ describe('mock auth adapter', () => {
     });
     await expect(register({ ...manualRegistration, termsAccepted: false })).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
+    });
+  });
+
+  it('mô phỏng quên mật khẩu bằng link token thay cho OTP', async () => {
+    await requestPasswordReset('student@example.com');
+    const message = getMockPasswordResetEmails()[0];
+    expect(message.resetUrl).toMatch(/^\/reset-password\?token=/);
+    expect(message).not.toHaveProperty('password');
+    expect(message).not.toHaveProperty('token');
+
+    const token = new URL(message.resetUrl, window.location.origin).searchParams.get('token') ?? '';
+    await expect(resetPasswordWithToken(token, 'NewPassword1!')).resolves.toMatchObject({
+      message: 'Đặt lại mật khẩu thành công.',
+    });
+    await expect(resetPasswordWithToken(token, 'NewPassword1!')).rejects.toMatchObject({
+      code: 'INVALID_RESET_TOKEN',
     });
   });
 });
