@@ -187,7 +187,7 @@ export function GoogleAuthButton({
     googleAuthLog('configuration', {
       origin: window.location.origin,
       pathname: window.location.pathname,
-      clientId: clientId || '(missing)',
+      clientIdConfigured: Boolean(clientId),
       authMode: mockMode ? 'mock' : 'api',
       intent,
       effectiveDisabled,
@@ -220,13 +220,13 @@ export function GoogleAuthButton({
           return;
         }
 
-        googleAuthLog('initialization.started', { clientId, origin: window.location.origin });
+        googleAuthLog('initialization.started', { origin: window.location.origin });
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: handleGoogleCredential,
         });
         initializedRef.current = true;
-        googleAuthLog('initialization.completed', { clientId });
+        googleAuthLog('initialization.completed');
       })
       .catch((reason: unknown) => {
         googleAuthLog('initialization.failed', getSafeErrorDetails(reason), 'error');
@@ -257,13 +257,13 @@ export function GoogleAuthButton({
           return;
         }
         if (!initializedRef.current) {
-          googleAuthLog('initialization.started_from_render_button', { clientId, origin: window.location.origin });
+          googleAuthLog('initialization.started_from_render_button', { origin: window.location.origin });
           window.google.accounts.id.initialize({
             client_id: clientId,
             callback: handleGoogleCredential,
           });
           initializedRef.current = true;
-          googleAuthLog('initialization.completed_from_render_button', { clientId });
+          googleAuthLog('initialization.completed_from_render_button');
         }
         if (renderedButtonRef.current) {
           googleAuthLog('render_button.skipped', { reason: 'already_rendered' });
@@ -276,7 +276,7 @@ export function GoogleAuthButton({
           theme: 'outline',
           size: 'large',
           type: 'standard',
-          shape: 'rectangular',
+          shape: 'pill',
           text: intent === 'register' ? 'signup_with' : 'signin_with',
           width: officialButtonContainerRef.current.offsetWidth || 360,
         });
