@@ -26,11 +26,19 @@ Content-Type: application/json
 ```json
 {
   "currentPassword": "CurrentPassword1!",
-  "newPassword": "NewPassword1!"
+  "newPassword": "NewPassword1!",
+  "currentRefreshToken": "<refreshToken hiện tại>"
 }
 ```
 
 BE trả `204 No Content` khi thành công.
+
+Hành vi session:
+
+- Revoke **các phiên khác** (refresh token khác).
+- **Giữ** phiên hiện tại nhờ `currentRefreshToken`.
+- FE **không** logout sau khi đổi mật khẩu thành công.
+- Validation mật khẩu mới giống lúc tạo tài khoản (`validatePassword`).
 
 ## Validation phía FE
 
