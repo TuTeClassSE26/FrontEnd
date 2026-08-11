@@ -6,13 +6,14 @@
 
 1. Người dùng nhập email tại `/forgot-password`.
 2. FE gọi `POST /api/auth/forgot-password` với `{ "email": "user@example.com" }`.
-3. BE luôn trả `204 No Content` để tránh dò tìm email đã đăng ký.
-4. Người dùng mở liên kết `/reset-password?token=...` trong email.
-5. FE lấy token, xóa token khỏi URL và hiển thị form mật khẩu mới.
-6. FE gọi `POST /api/auth/reset-password` với `{ "token": "...", "newPassword": "..." }`.
-7. Thành công `204` thì người dùng quay lại trang đăng nhập.
+3. BE trả thông tin thời hạn OTP và cooldown gửi lại như `{ "otpExpiresInMinutes": 5, "otpExpiresAt": "...", "resendAvailableAt": "..." }` và vẫn phải giữ response trung tính để tránh dò tìm email đã đăng ký.
+4. FE lưu pending reset context trong `sessionStorage` rồi tự điều hướng sang `/reset-password`.
+5. FE hiển thị countdown OTP, 6 ô nhập OTP, mật khẩu mới và nút gửi lại mã.
+6. Nút gửi lại mã tại `/reset-password` bị khóa theo `resendAvailableAt`; khi hết cooldown, FE gọi lại `POST /api/auth/forgot-password` bằng email đã lưu.
+7. FE gọi `POST /api/auth/reset-password` với `{ "otp": "123456", "newPassword": "..." }`.
+8. Thành công `204` thì người dùng quay lại trang đăng nhập.
 
-Luồng OTP cũ và các endpoint `send-otp`, `verify-otp`, `resend-otp` đã bị loại bỏ vì không tồn tại trong Backend.
+FE không dùng link token reset password nữa. OTP được gửi qua flow `forgot-password` và xác nhận trực tiếp ở `reset-password`.
 
 ## Đổi mật khẩu khi đã đăng nhập
 
@@ -45,10 +46,11 @@ Hành vi session:
 - Bắt buộc chữ hoa, chữ thường, số và ký tự đặc biệt.
 - Không cho khoảng trắng hoặc ký tự điều khiển.
 - Xác nhận mật khẩu phải khớp; `confirmPassword` không gửi tới BE.
-- Token reset phải tồn tại trước khi gửi request.
+- OTP reset phải đủ 6 chữ số trước khi gửi request.
+- Countdown gửi lại OTP dùng `resendAvailableAt` do Backend trả để tránh spam request.
 
 Backend vẫn phải validation độc lập và chỉ lưu password hash.
 
 ## Mock mode
 
-Khi `VITE_AUTH_MODE=mock`, FE tạo một liên kết reset development trong `/auth/email/mock`. Mock không lưu password thô và không sử dụng mã OTP mặc định.
+Khi `VITE_AUTH_MODE=mock`, FE tạo một mã OTP development trong `/auth/email/mock`. Mock không lưu password thô.

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '../../../app/providers/AuthProvider';
 import { dashboardPath } from '../../../app/guards/RouteGuards';
 import { isMockAuthMode, isSafeReturnTo } from '../services/authApi';
-import type { LoginInput } from '../types';
+import type { LoginInput, RegistrationRole } from '../types';
 import { AuthApiError } from '../types';
 import { GoogleAuthButton } from './GoogleAuthButton';
 import { normalizeEmail } from '../validation';
@@ -17,6 +17,7 @@ export function LoginForm() {
   const location = useLocation();
   const [error, setError] = useState<string>();
   const [isPending, setIsPending] = useState(false);
+  const [googleRole, setGoogleRole] = useState<RegistrationRole>('student');
   const requestedReturnTo = new URLSearchParams(location.search).get('returnTo');
   const returnTo = isSafeReturnTo(requestedReturnTo) ? requestedReturnTo : null;
 
@@ -71,8 +72,33 @@ export function LoginForm() {
 
       <div className="auth-divider">hoặc</div>
 
+      <div className="google-login-role">
+        <span className="google-login-role__label">Nếu đăng nhập Google lần đầu</span>
+        <div className="google-login-role__options" role="radiogroup" aria-label="Vai trò Google login lần đầu">
+          <button
+            type="button"
+            className={`google-login-role__option ${googleRole === 'student' ? 'google-login-role__option--active' : ''}`}
+            aria-checked={googleRole === 'student'}
+            role="radio"
+            onClick={() => setGoogleRole('student')}
+          >
+            Học sinh
+          </button>
+          <button
+            type="button"
+            className={`google-login-role__option ${googleRole === 'teacher' ? 'google-login-role__option--active' : ''}`}
+            aria-checked={googleRole === 'teacher'}
+            role="radio"
+            onClick={() => setGoogleRole('teacher')}
+          >
+            Giáo viên
+          </button>
+        </div>
+      </div>
+
       <GoogleAuthButton
         intent="login"
+        role={googleRole}
         returnTo={returnTo ?? undefined}
         disabled={isPending}
         onError={setError}
