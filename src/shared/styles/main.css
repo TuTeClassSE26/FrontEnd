@@ -46,6 +46,39 @@ body {
   place-items: center;
 }
 
+.teacher-create-class-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--tc-color-ink);
+  box-shadow: 0 10px 24px rgb(11 47 102 / 18%);
+  font-size: 0.86rem;
+  font-weight: 800;
+  transition: 0.18s ease;
+}
+
+.teacher-create-class-cta:hover {
+  color: #fff;
+  background: var(--tc-color-accent);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .teacher-create-class-cta {
+    width: 40px;
+    padding: 8px;
+    justify-content: center;
+  }
+
+  .teacher-create-class-cta span:not(.anticon) {
+    display: none;
+  }
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -2980,10 +3013,56 @@ body::-webkit-scrollbar {
   box-shadow: none;
 }
 
+.auth-google-official {
+  display: grid;
+  align-items: center;
+  position: relative;
+  min-height: 48px;
+  margin-top: 4px;
+  width: 100%;
+}
+
+.auth-google-official__button {
+  display: grid;
+  justify-items: center;
+  min-height: 48px;
+  width: 100%;
+}
+
+.auth-google-official__button > div {
+  justify-self: center;
+}
+
+.auth-google-official__button iframe {
+  display: block;
+  margin: 0 auto !important;
+}
+
+.auth-google-official .auth-btn-google {
+  position: absolute;
+  inset: 0;
+}
+
+.auth-google-official--ready .auth-btn-google {
+  display: none;
+}
+
+.auth-google-official__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .google-login-role {
   display: grid;
   gap: 8px;
-  margin-bottom: 12px;
+  margin: 0 0 14px;
 }
 
 .google-login-role__label {

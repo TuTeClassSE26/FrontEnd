@@ -1,315 +1,173 @@
-# Nghiên cứu Frontend cho chức năng Create Class
+# UI Create Class phía Frontend
 
-> Trạng thái: nghiên cứu UI và chuẩn bị kiến trúc FE, chưa triển khai. Backend hiện chỉ có skeleton `/api/classes`, chưa có endpoint, request DTO, response DTO hoặc validator cho Create Class.
+> Trạng thái cập nhật ngày 11/08/2026: UI mock đã hoàn thành. Chức năng chưa gọi Backend vì Backend chưa công bố endpoint và JSON contract Create Class trong Swagger.
 
-## 1. Mục tiêu
+## 1. Phạm vi đã triển khai
 
-- Xác định vị trí và hình thức hiển thị chức năng “Tạo lớp”.
-- Kế thừa đúng Lam theme của nguồn tham chiếu và design token dự án hiện tại.
-- Đề xuất cấu trúc form, validation, loading/error/success.
-- Chuẩn bị hướng tích hợp API nhưng không chốt payload thay Backend.
-- Chỉ bắt đầu code production khi Swagger của Backend có endpoint Create Class và endpoint lấy danh sách môn học.
+- Route: `/teacher/classes/new`.
+- Chỉ người dùng có role `teacher` truy cập được nhờ route nằm trong `RequireRole role="teacher"`.
+- CTA **Tạo lớp** nằm trong Teacher header, trước chuông thông báo.
+- Form chỉ có ba trường đã chốt: tên lớp, môn học và mô tả.
+- Preview thẻ lớp cập nhật trực tiếp theo dữ liệu người dùng nhập.
+- Có loading, chống gửi nhiều lần, lỗi trùng tên, lỗi mạng và màn hình thành công.
+- Có tự lưu và khôi phục bản nháp trong cùng phiên trình duyệt.
+- Có giao diện responsive: desktop hai cột; dưới `900px` chuyển thành một cột.
 
-## 2. Nguồn đã nghiên cứu
+Không triển khai ảnh lớp, khối lớp, học phí, hình thức học, lịch học hoặc lời mời học sinh trong phiên bản này.
 
-| Nguồn | Kết quả liên quan |
+## 2. Kiến trúc và luồng file
+
+```text
+src/app/router.tsx
+  → src/pages/teacher/CreateClassPage.tsx
+  → src/features/classes/components/CreateClassForm.tsx
+  → src/features/classes/validation.ts
+  → src/features/classes/hooks/useCreateClass.ts
+  → src/features/classes/services/classesApi.ts
+  → màn hình success nội bộ
+```
+
+Các file liên quan:
+
+| File | Trách nhiệm |
 | --- | --- |
-| `Reports.docx` | SRS xác định Create Class thuộc Module 2 – Class Management và actor là Teacher; Teacher Overview là điểm vào quản lý lớp |
-| `KietTuteClassFE/Reports.docx` | Có cùng nhóm nội dung nghiệp vụ Class Management; không có contract HTTP hoặc payload Create Class |
-| `KietTuteClassFE/MainFlow.txt` | Gợi ý form có tên lớp, ảnh lớp, môn, khối lớp và hình thức học/link online |
-| `teacher-overview-redesign/pages/overview.html` | Drawer “Lớp của tôi” có các thẻ lớp dạng giấy ghi chú và action “+ Thêm lớp” |
-| `teacher-overview-demo-lam-style.png` | Nguồn tham chiếu bố cục Teacher workspace và Lam theme |
-| `teacher-overview-redesign/styles/theme-lam.css` | Token màu kem, navy, cam; radius lớn và shadow mềm |
-| Backend `ClassEntity` | DB hiện có `TeacherId`, `SubjectId`, `ClassName`, `Description`, `FeeType`, `FeeAmount`, `Status` |
-| Backend `ClassesController`/`ClassService` | Chỉ là skeleton, chưa có Create endpoint hoặc DTO |
+| `src/app/layouts/TeacherLayout.tsx` | Hiển thị CTA **Tạo lớp** trong Teacher workspace |
+| `src/app/router.tsx` | Khai báo route con `classes/new` bên trong Teacher guard |
+| `src/pages/teacher/CreateClassPage.tsx` | Điều phối state form, draft, submit, lỗi, Hủy và success |
+| `src/pages/teacher/CreateClassPage.css` | Lam theme, layout hai cột và responsive |
+| `src/features/classes/components/CreateClassForm.tsx` | Render ba field, lỗi field, action và công cụ mock |
+| `src/features/classes/components/ClassPreviewCard.tsx` | Render preview an toàn bằng React, không dùng raw HTML |
+| `src/features/classes/hooks/useCreateClass.ts` | Đóng gói React Query mutation và trạng thái loading |
+| `src/features/classes/services/classesApi.ts` | Dịch vụ mock chờ khoảng 800 ms, không import `apiClient` |
+| `src/features/classes/validation.ts` | Chuẩn hóa và kiểm tra toàn bộ input |
+| `src/features/classes/storage.ts` | Lưu/đọc/xóa draft và kết quả mock trong `sessionStorage` |
+| `src/features/classes/types.ts` | Khai báo model và mã lỗi dùng trong feature |
 
-Điểm quan trọng: prototype hiện chỉ có nút “+ Thêm lớp”, chưa có form hoặc JavaScript xử lý Create Class. Vì vậy thiết kế form dưới đây là đề xuất nghiên cứu, không phải contract đã được duyệt.
+## 3. Dữ liệu form mock
 
-## 3. Kết luận từ SRS và prototype
-
-- Chỉ Teacher được tạo lớp.
-- Điểm vào phù hợp là Teacher Overview → bộ chọn lớp/drawer “Lớp của tôi” → “+ Thêm lớp”.
-- Tạo lớp, tạo lời mời và tạo lịch là các luồng khác nhau trong SRS; không nên ép lịch học hoặc invitation vào request Create Class đầu tiên.
-- Sau khi tạo lớp thành công, FE nên mở lớp vừa tạo và đưa ra bước tiếp theo: thiết lập lịch hoặc tạo link/mã mời.
-- SRS không cung cấp chi tiết field, giới hạn ký tự, enum, endpoint hoặc response cho Create Class.
-
-Business rules Class Management liên quan đến thiết kế sau create:
-
-- `CLS-BR001`: một lớp chỉ có một giáo viên được gán tại một thời điểm.
-- `CLS-BR002`–`CLS-BR004`: học sinh tham gia bằng invitation/enrollment hợp lệ; link hết hạn hoặc bị thu hồi không được dùng.
-- `CLS-BR005`: một học sinh không được ghi danh trùng trong cùng lớp.
-- `CLS-BR008`–`CLS-BR009`: lớp đóng không nhận học sinh mới; mở lại mới có thể tiếp tục enrollment.
-- `CLS-BR010`: chỉ giáo viên được gán mới quản lý thành viên lớp.
-
-Các rule này củng cố việc Backend phải lấy Teacher từ JWT và việc invitation/enrollment phải là module riêng sau Create Class.
-
-## 4. Hướng UI đề xuất
-
-### 4.1 Route và điểm vào
-
-Route dự kiến:
-
-```text
-/teacher/classes/new
+```ts
+interface CreateClassInput {
+  className: string;
+  subjectId: string;
+  description: string;
+}
 ```
 
-Route phải nằm trong `RequireRole role="teacher"`. Action “+ Thêm lớp” trong drawer điều hướng tới route này. Không dùng modal nhỏ vì form có nhiều nhóm dữ liệu và cần hoạt động tốt trên màn hình thấp/mobile.
+Danh sách môn học hiện là dữ liệu giả lập: Toán, Ngữ văn, Tiếng Anh, Vật lý, Hóa học và Sinh học. Các ID bắt đầu bằng `mock-subject-`, không phải ID production và không được đưa vào contract Backend.
 
-### 4.2 Bố cục desktop
+Kết quả thành công nội bộ:
 
-```text
-TeacherHeader
-┌────────────────────────────────────────────────────────────┐
-│ ← Quay lại lớp học     Tạo lớp học mới                    │
-│    Thêm thông tin cơ bản; lịch và lời mời làm sau          │
-├───────────────────────────────┬────────────────────────────┤
-│ Form chính                    │ Xem trước thẻ lớp          │
-│ - Thông tin cơ bản            │ - Ảnh/màu lớp              │
-│ - Hình thức học (chờ BE)      │ - Tên lớp                  │
-│ - Học phí                     │ - Môn/khối/hình thức       │
-│ - Mô tả                       │ - Trạng thái dự kiến       │
-├───────────────────────────────┴────────────────────────────┤
-│ Hủy                                      Tạo lớp học       │
-└────────────────────────────────────────────────────────────┘
+```ts
+interface MockCreatedClass extends CreateClassInput {
+  classId: string;
+  subjectName: string;
+  createdAt: string;
+  status: 'mock';
+}
 ```
 
-- Container tối đa khoảng `1180–1240px`.
-- Form và preview theo tỷ lệ khoảng `65/35`.
-- Mobile dưới `900px`: một cột, preview chuyển xuống dưới hoặc thu gọn.
-- Trang cuộn dọc; action footer có thể sticky nhưng không che validation message.
+## 4. Validation hiện tại
 
-### 4.3 Lam theme cần giữ
-
-| Token | Giá trị tham chiếu | Cách dùng |
-| --- | --- | --- |
-| Background | `#fffaf1` | Nền workspace |
-| Surface | `#ffffff` | Card/form |
-| Navy | `#0b2f66` | Heading, primary text, nút chính mặc định |
-| Orange | `#ff5c00` | Accent, active state, focus và success CTA |
-| Orange soft | `#fff0e2` | Hover/selected/helper panel |
-| Border | `#ecd9bd` | Border card/input |
-| Muted | `#7d8aa0` | Placeholder/helper text |
-| Radius | `16–24px` | Card, input group và modal |
-| Shadow | `0 24px 70px rgba(15,47,102,.08)` | Card chính |
-
-- Heading dùng Plus Jakarta Sans; nội dung dùng Inter.
-- Input cao khoảng `48px`, label navy, focus border cam.
-- Nút chính navy và chuyển cam khi hover giống Auth hiện tại.
-- Card preview có thể kế thừa hình thức giấy ghi chú của `.note-tab`, nhưng không sao chép HTML/JS prototype vào `src`.
-- Dùng token `--tc-color-paper`, `--tc-color-ink`, `--tc-color-accent` đang có trong `src/shared/styles/main.css` thay vì thêm màu hard-code rải rác.
-
-## 5. Trường dữ liệu nghiên cứu
-
-### 5.1 Trường có cơ sở từ Backend hiện tại
-
-| Trường UI | Trường DB hiện có | Đề xuất UI | Trạng thái contract |
-| --- | --- | --- | --- |
-| Tên lớp | `ClassName` | Input bắt buộc | Có trong entity, chưa có DTO |
-| Môn học | `SubjectId` | Select/search bắt buộc | Có trong entity, chưa có endpoint lấy môn |
-| Mô tả | `Description` | Textarea tùy chọn | Có trong entity |
-| Loại học phí | `FeeType` | Select/radio | Có trong entity nhưng chưa biết enum |
-| Mức học phí | `FeeAmount` | Currency number input | Có trong entity, precision `12,2` |
-| Trạng thái | `Status` | Không cho nhập ở bước đầu | Nên do Backend gán mặc định |
-| Giáo viên | `TeacherId` | Không có field trên form | Phải lấy từ JWT, FE không gửi tùy ý |
-
-### 5.2 Trường chỉ xuất hiện trong tài liệu ý tưởng
-
-| Trường | Nguồn | Vấn đề cần Backend quyết định |
-| --- | --- | --- |
-| Ảnh lớp | `MainFlow.txt` | Entity chưa có `ImageUrl`; cần storage endpoint và DB field |
-| Khối lớp | `MainFlow.txt` | Entity chưa có `GradeLevel`; cần enum/danh mục và migration |
-| Hình thức học | `MainFlow.txt` | Entity chưa có `LearningMode`; cần enum `Online/Offline/Hybrid` nếu nghiệp vụ duyệt |
-| Link học online | `MainFlow.txt` | Cần quy định lưu ở Class, Schedule hay Session; không nên tự đưa vào payload |
-| Địa điểm học | Suy ra từ hình thức offline | Chưa có trong entity/contract |
-
-Không triển khai hoặc gửi các trường ở bảng 5.2 cho tới khi Backend chốt contract.
-
-## 6. Validation FE đề xuất
-
-Đây là validation UX dự kiến; Backend phải quyết định giới hạn cuối cùng và validate lại.
-
-| Trường | Validation đề xuất | Cơ sở |
-| --- | --- | --- |
-| Tên lớp | Trim, gộp khoảng trắng; bắt buộc; 2–255 ký tự; chặn ký tự điều khiển và dữ liệu chỉ có khoảng trắng | DB `ClassName` required, max 255 |
-| Tên lớp trùng | Hiển thị lỗi field khi Backend trả `409` | DB unique index `(TeacherId, ClassName)` |
-| Môn học | Bắt buộc chọn `subjectId` hợp lệ; không gửi tên môn thay UUID | DB foreign key `SubjectId` |
-| Mô tả | Trim; tùy chọn; đề xuất giới hạn UI 1000 ký tự, chờ BE xác nhận | DB hiện là text không giới hạn cụ thể |
-| Loại học phí | Bắt buộc nếu Backend giữ field; chỉ nhận enum do Swagger cung cấp | DB max 30, chưa có enum |
-| Mức học phí | Số không âm; tối đa 2 chữ số thập phân; giới hạn theo precision `12,2` | DB precision `12,2` |
-| Ảnh lớp | Chờ contract; nếu có, đề xuất JPG/PNG/WEBP và tối đa 5MB | Chưa có endpoint/DB field |
-| Khối lớp | Chỉ nhận giá trị từ enum/danh mục Backend | Chưa có contract |
-| Hình thức học | Chỉ nhận enum Backend; validate link/địa điểm theo mode | Chưa có contract |
-
-Các tình huống chung cần xử lý:
-
-- Form để trống hoặc chỉ có khoảng trắng.
-- Dữ liệu bị sửa bằng DevTools.
-- Double-click/double-submit.
-- Subject đã bị khóa/xóa trong khi form đang mở.
-- Tên lớp trùng của cùng giáo viên.
-- Hết phiên, sai role hoặc tài khoản Teacher không hợp lệ.
-- Vượt giới hạn lớp theo subscription nếu Backend áp dụng.
-- Lỗi mạng, timeout, `5xx` và response sai contract.
-
-## 7. Loading, error và success
-
-### Loading
-
-- Khi tải subject options: hiển thị skeleton/spinner trong select; không khóa các field độc lập.
-- Khi submit: khóa nút submit và các thao tác gây gửi lại; nút hiển thị “Đang tạo lớp…”.
-- Không xóa dữ liệu form khi request đang chạy hoặc thất bại.
-
-### Error
-
-| Lỗi dự kiến | Hành vi FE |
+| Trường | Quy tắc phía FE |
 | --- | --- |
-| `400` validation | Ánh xạ `ProblemDetails.errors` vào đúng field; lỗi chung đặt ở đầu form |
-| `401` | Axios thử refresh một lần; thất bại thì về login |
-| `403` | Hiển thị chỉ Teacher được tạo lớp và về Teacher workspace |
-| `409` | Hiển thị “Tên lớp đã tồn tại” tại field tên lớp |
-| `413` nếu upload ảnh | Hiển thị ảnh vượt giới hạn, giữ các field khác |
-| Lỗi mạng/timeout | Alert có nút thử lại; giữ nguyên form |
-| `5xx` | Thông báo lỗi hệ thống, không giả thành validation |
-| Response thiếu `classId` | Không chuyển route; báo response không hợp lệ |
+| Tên lớp | Unicode NFC; trim và gộp khoảng trắng; bắt buộc; từ 2 đến 255 ký tự; chặn xuống dòng và ký tự điều khiển; cho phép chữ, số và dấu câu thông dụng |
+| Môn học | Bắt buộc; `subjectId` phải tồn tại trong danh sách mock; service kiểm tra lại để chặn dữ liệu bị sửa bằng DevTools |
+| Mô tả | Không bắt buộc; Unicode NFC; trim; tối đa 1.000 ký tự; cho phép xuống dòng |
 
-### Success
+React render mô tả dưới dạng text nên thẻ HTML người dùng nhập không được thực thi. Backend sau này vẫn phải lặp lại validation và không được tin dữ liệu từ FE.
 
-- Hiển thị toast “Tạo lớp thành công”.
-- Invalidate React Query key `['classes']`.
-- Xóa draft cục bộ nếu có.
-- Điều hướng tới route chi tiết lớp do Backend/Router chốt, dự kiến `/teacher/classes/{classId}`.
-- Tại trang tiếp theo mới đề xuất “Thiết lập lịch học” và “Tạo lời mời”, không tự gửi hai request này trong Create Class.
+## 5. Mock mode và dữ liệu tạm
 
-## 8. Kiến trúc FE dự kiến
+Biến môi trường:
+
+```env
+VITE_CLASS_MODE=mock
+```
+
+Hai key `sessionStorage`:
+
+| Key | Nội dung | Khi bị xóa |
+| --- | --- | --- |
+| `tuteclass.classes.create.draft` | Ba field đang nhập | Submit thành công hoặc người dùng xác nhận Hủy |
+| `tuteclass.classes.mock.last-created` | Kết quả mock gần nhất | Tạo lớp khác hoặc rời luồng bằng nút của trang |
+
+Draft được lưu sau 300 ms kể từ lần thay đổi gần nhất. Dữ liệu JSON sai cấu trúc sẽ bị xóa và không làm trang bị lỗi. Không có password, JWT hoặc token trong hai key này.
+
+Panel **Công cụ mock – Development only** chỉ xuất hiện khi Vite ở môi trường development và `VITE_CLASS_MODE=mock`. Panel có ba kịch bản:
+
+- Thành công.
+- Tên lớp trùng: báo lỗi trực tiếp ở field tên lớp.
+- Lỗi mạng: hiển thị alert, giữ nguyên form để thử lại.
+
+Mock service tuyệt đối không gọi Axios, `apiClient`, `fetch` hoặc `/api/classes`.
+
+## 6. Luồng hoạt động
+
+### Submit thành công
 
 ```text
-src/
-├─ features/classes/
-│  ├─ components/CreateClassForm.tsx
-│  ├─ components/ClassPreviewCard.tsx
-│  ├─ hooks/useCreateClass.ts
-│  ├─ services/classesApi.ts
-│  ├─ types.ts
-│  └─ validation.ts
-├─ pages/teacher/CreateClassPage.tsx
-└─ app/router.tsx
-
-tests/
-├─ features/classes/createClassValidation.test.ts
-├─ features/classes/classesApi.test.ts
-└─ pages/teacher/CreateClassPage.test.tsx
+Teacher nhập form
+  → FE chuẩn hóa và validate
+  → khóa submit
+  → mock service chờ khoảng 800 ms
+  → xóa draft
+  → lưu kết quả mock gần nhất
+  → hiển thị success tại cùng route
 ```
 
-Luồng dự kiến:
+- **Về tổng quan**: xóa kết quả mock và chuyển tới `/teacher/profile`.
+- **Tạo lớp khác**: xóa kết quả, reset form và mở lại màn tạo lớp.
 
-```text
-CreateClassPage
-  → CreateClassForm
-  → validate/normalize
-  → useCreateClass (React Query mutation)
-  → classesApi.createClass
-  → apiClient (Bearer + refresh)
-  → Backend
-  → invalidate ['classes']
-  → class detail / setup next step
-```
+### Hủy và quay lại
 
-Không gọi Axios trực tiếp trong Page; giữ Page → feature hook/service → shared apiClient như Auth/Profile hiện tại.
+- Nếu form có dữ liệu, nút **Hủy** mở hộp thoại xác nhận.
+- Xác nhận Hủy sẽ xóa draft và về `/teacher/profile`.
+- Nút **Quay lại** hoặc browser back không xóa draft để người dùng có thể quay lại tiếp tục.
 
-## 9. API Create Class đề xuất để thảo luận với Backend
+### API mode
 
-Backend hiện chưa có endpoint, vì vậy phần này không phải contract production.
+Khi `VITE_CLASS_MODE=api`, trang hiển thị thông báo Backend chưa có contract và khóa nút submit. FE không tự đoán endpoint hoặc payload.
 
-### Phương án tối thiểu phù hợp entity hiện tại
+## 7. Trạng thái tích hợp Backend
 
-```http
-POST /api/classes
-Authorization: Bearer <accessToken>
-Content-Type: application/json
-```
-
-Request đề xuất:
+Hiện chưa có request HTTP cho Create Class. Payload dưới đây chỉ là model UI mock, không phải JSON contract production:
 
 ```json
 {
   "className": "Toán 9A",
-  "subjectId": "uuid",
-  "description": "Lớp ôn tập Toán lớp 9",
-  "feeType": "Monthly",
-  "feeAmount": 800000
+  "subjectId": "mock-subject-math",
+  "description": "Ôn thi cuối kỳ"
 }
 ```
 
-Không gửi:
+Trước khi tích hợp thật, đội Backend cần công bố trong Swagger:
 
-- `teacherId`: Backend lấy từ JWT.
-- `status`: Backend đặt mặc định.
-- `createdAt`, `updatedAt`, `isDeleted`.
-- Ảnh lớp, khối lớp, hình thức học hoặc link online trước khi có schema.
+1. Endpoint, method, request DTO và response DTO Create Class.
+2. Endpoint lấy danh sách Subject và định dạng ID production.
+3. Quy tắc lấy `teacherId` từ JWT; FE không nên gửi hoặc tự chọn `teacherId`.
+4. Giới hạn field, mã lỗi duplicate, permission, class limit và lỗi validation.
+5. Giá trị mặc định của trạng thái lớp và quyết định về học phí/các field mở rộng.
 
-Response `201 Created` đề xuất:
+Khi Swagger có contract, FE sẽ generate lại schema TypeScript và thay adapter mock trong `classesApi.ts`. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
 
-```json
-{
-  "classId": "uuid",
-  "className": "Toán 9A",
-  "subjectId": "uuid",
-  "subjectName": "Toán",
-  "description": "Lớp ôn tập Toán lớp 9",
-  "feeType": "Monthly",
-  "feeAmount": 800000,
-  "status": "Active",
-  "createdAt": "2026-08-11T00:00:00Z"
-}
-```
+## 8. Kiểm thử FE đã thêm
 
-Backend cũng cần endpoint/danh mục để FE không hard-code môn học, ví dụ:
-
-```text
-GET /api/subjects?status=active
-```
-
-Nếu có ảnh lớp, nên cân nhắc tạo lớp bằng JSON trước rồi upload riêng bằng multipart, thay vì trộn toàn bộ form vào một multipart request. Quyết định cuối cùng thuộc Backend và Swagger.
-
-## 10. Câu hỏi bắt buộc cần Backend chốt
-
-1. Endpoint Create Class và response chính xác là gì?
-2. TeacherId lấy từ JWT và endpoint có `[Authorize(Roles = "Teacher")]` hay policy nào?
-3. `FeeType` nhận những giá trị nào; tiền tệ và trường hợp lớp miễn phí xử lý ra sao?
-4. `Status` mặc định là `Draft`, `Active` hay giá trị khác?
-5. Endpoint lấy danh sách Subject ở đâu; Teacher chỉ được chọn môn đã được duyệt hay mọi môn active?
-6. `ClassName` có chuẩn hóa case/Unicode trước unique check không?
-7. Có giới hạn số lớp theo subscription không; mã lỗi nào khi vượt giới hạn?
-8. Ảnh lớp, khối lớp và hình thức học có được thêm vào schema hay loại khỏi form?
-9. Link online thuộc Class, SchedulePattern hay ClassSession?
-10. Sau create có tự tạo invitation/schedule mặc định không?
-11. Error có tiếp tục dùng `ProblemDetails { status, title, errors }` không?
-12. Có yêu cầu idempotency key để chống tạo trùng do retry mạng không?
-
-## 11. Test dự kiến khi có contract
-
-| Nhóm | Trường hợp | Mong đợi |
+| Nhóm | Nội dung đã kiểm tra | File |
 | --- | --- | --- |
-| Route guard | Guest/Student mở `/teacher/classes/new` | Bị chặn; chỉ Teacher truy cập |
-| Validation | Tên trống, quá dài, chỉ khoảng trắng | Không gửi request; lỗi đúng field |
-| Subject | Chưa chọn, UUID bị sửa, subject không còn active | Chặn FE hoặc hiển thị lỗi BE |
-| Fee | Âm, quá precision, sai enum | Chặn dữ liệu sai |
-| Submit | Click liên tục | Chỉ một request Create Class |
-| Payload | Form hợp lệ | Không gửi `teacherId`, `status` hoặc field ngoài contract |
-| Success | Backend trả `201` hợp lệ | Toast, invalidate classes, chuyển đúng class |
-| Duplicate | Backend trả `409` | Lỗi tại tên lớp, giữ form |
-| Auth | `401` rồi refresh thành công/thất bại | Retry một lần hoặc về login |
-| Network/5xx | Request thất bại | Giữ dữ liệu và cho retry |
-| Contract | Response thiếu `classId` | Không điều hướng, báo response lỗi |
-| Responsive | Desktop/tablet/mobile 375px | Không cắt form; action và lỗi dễ thao tác |
+| Validation | Unicode NFC, boundary 2/255, ký tự điều khiển, subject giả, mô tả 1.000/1.001 | `tests/features/classes/createClassValidation.test.ts` |
+| Storage | Lưu/khôi phục/xóa draft, JSON hỏng, lưu/xóa success | `tests/features/classes/createClassStorage.test.ts` |
+| Mock service | Delay 800 ms, chuẩn hóa, duplicate, network, DevTools, API mode không gửi request | `tests/features/classes/classesApi.test.ts` |
+| Trang UI | Ba field, preview, validation, loading, double-submit, retry, success, draft, Hủy và điều hướng | `tests/pages/teacher/CreateClassPage.test.tsx` |
+| Phân quyền/CTA | Guest, Student, Teacher và vị trí CTA trong header | `tests/pages/teacher/CreateClassAccess.test.tsx` |
 
-## 12. Điều kiện để bắt đầu triển khai
+Responsive tại `375px`, tablet và desktop cần được kiểm tra trực quan trên trình duyệt vì JSDOM không tính layout CSS thực tế.
 
-- Swagger có `POST /api/classes` và schema request/response.
-- Backend chốt enum `FeeType`, `Status` và validation.
-- Có endpoint lấy Subject hoặc thống nhất dữ liệu danh mục.
-- Có quyết định chính thức về ảnh lớp, khối lớp và hình thức học.
-- Có mã lỗi duplicate, permission, class limit và validation.
-- FE generate lại `openapi/openapi.json` và `src/shared/api/generated/schema.d.ts` trước khi viết service.
+## 9. Tiêu chí chuyển sang API thật
 
-Cho tới khi các điều kiện trên hoàn tất, FE chỉ nên dựng wireframe/form prototype không gửi dữ liệu production; không tạo mock contract khác với Backend rồi coi đó là contract thật.
+- Swagger có đầy đủ endpoint và schema chính thức.
+- ID Subject mock được thay bằng dữ liệu từ Backend.
+- Service API dùng `apiClient` và JWT Bearer hiện có của dự án.
+- Mapping lỗi dựa trên `ProblemDetails` chính thức.
+- Test contract xác nhận payload không có field ngoài DTO và Teacher được lấy từ JWT.
+
+Cho đến lúc đó, UI này chỉ là công cụ kiểm thử Frontend và không đại diện cho dữ liệu đã lưu trong hệ thống.

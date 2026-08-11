@@ -24,6 +24,7 @@ import { ForbiddenPage } from '../pages/public/ForbiddenPage';
 import { StudentNotificationsPage } from '../pages/student/StudentNotificationsPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
 import { TeacherNotificationsPage } from '../pages/teacher/TeacherNotificationsPage';
+import { CreateClassPage } from '../pages/teacher/CreateClassPage';
 import { isMockAuthMode } from '../features/auth/services/authApi';
 
 const TeacherTuitionPage = lazy(() => import('../pages/teacher/TeacherTuitionPage').then((module) => ({
@@ -62,6 +63,7 @@ export function AppRouter() {
           <Route path="students" element={<TeacherStudentsPage />} />
           <Route path="tuition" element={<TeacherTuitionPage />} />
           <Route path="notifications" element={<TeacherNotificationsPage />} />
+          <Route path="classes/new" element={<CreateClassPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
 
