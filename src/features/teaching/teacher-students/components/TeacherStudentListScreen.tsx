@@ -1,0 +1,107 @@
+import { Alert, Button, Input, Pagination, Select, Spin, Tooltip } from 'antd';
+import { FileAddOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import { Link } from 'react-router-dom';
+import type { TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
+import './teacherStudentList.css';
+
+function formatJoinedAt(value: string) {
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value));
+}
+
+function MetricUnavailable() {
+  return <span className="teacher-student-list__unavailable">Chưa có dữ liệu</span>;
+}
+
+function StudentIdentity({ student }: { student: TeacherStudentRow }) {
+  return <div className="teacher-student-list__identity">
+    {student.avatarUrl ? <img src={student.avatarUrl} alt="" /> : <span aria-hidden="true">{student.initials}</span>}
+    <div><strong>{student.fullName}</strong><small>{student.email}</small></div>
+  </div>;
+}
+
+function DisabledAction({ children, icon }: { children: string; icon: React.ReactNode }) {
+  return <Tooltip title="Đang phát triển"><Button disabled icon={icon}>{children}</Button></Tooltip>;
+}
+
+export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListController }) {
+  if (!flow.classId || !flow.isClassIdValid) {
+    return (
+      <main className="teacher-student-list teacher-student-list--state">
+        <TeamOutlined /><h1>Chưa chọn lớp học</h1>
+        <p>Danh sách học viên cần mã lớp hợp lệ trên URL để tải dữ liệu.</p>
+        <Link to="/teacher/overview">Về trang tổng quan</Link>
+      </main>
+    );
+  }
+
+  const data = flow.data;
+  const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
+  const isAccessError = flow.error && (('status' in flow.error) && (flow.error.status === 403 || flow.error.status === 404));
+
+  return (
+    <main className="teacher-student-list" aria-label="Danh sách học viên lớp">
+      <header className="teacher-student-list__header">
+        <div>
+          <span className="teacher-student-list__header-icon"><TeamOutlined /></span>
+          <div><h1>Học viên <strong>{data?.className ?? 'đang tải...'}</strong></h1><p>Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ.</p></div>
+        </div>
+        <div className="teacher-student-list__actions">
+          <DisabledAction icon={<PlusOutlined />}>Thêm học viên</DisabledAction>
+          <DisabledAction icon={<FileAddOutlined />}>Import Excel</DisabledAction>
+        </div>
+      </header>
+
+      {flow.isLoading ? <div className="teacher-student-list__loading"><Spin size="large" /></div> : null}
+      {flow.error ? (
+        <Alert
+          type="error"
+          showIcon
+          message={flow.error.message}
+          action={!isAccessError && <Button size="small" onClick={flow.retry}>Thử lại</Button>}
+        />
+      ) : null}
+
+      {data ? <>
+        <section className="teacher-student-list__kpis" aria-label="Chỉ số học viên">
+          <article><span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--green"><TeamOutlined /></span><small>Tổng học viên</small><strong>{data.summary.totalStudents}</strong></article>
+          <article><span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--blue">✓</span><small>Đang học</small><strong>{data.summary.activeCount}</strong></article>
+          <article><span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--amber">−</span><small>Không hoạt động</small><strong>{data.summary.inactiveCount}</strong></article>
+          <article><span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--violet">%</span><small>Chuyên cần TB</small><MetricUnavailable /></article>
+          <article><span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--rose">★</span><small>Điểm TB</small><MetricUnavailable /></article>
+        </section>
+
+        <section className="teacher-student-list__card">
+          <div className="teacher-student-list__toolbar">
+            <Input value={flow.searchInput} onChange={(event) => flow.setSearchInput(event.target.value)} prefix={<SearchOutlined />} placeholder="Tìm theo tên hoặc mã học viên..." allowClear />
+            <Select aria-label="Lọc trạng thái" value={flow.status} onChange={flow.setStatus} options={[
+              { value: 'all', label: 'Tất cả trạng thái' },
+              { value: 'Active', label: 'Đang học' },
+              { value: 'Left', label: 'Đã rời lớp' },
+              { value: 'Removed', label: 'Đã bị xóa' },
+            ]} />
+            {flow.isFetching && <Spin size="small" />}
+          </div>
+          <div className="teacher-student-list__table-wrap">
+            <table>
+              <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th></tr></thead>
+              <tbody>
+                {data.items.map((student) => <tr key={student.studentId}>
+                  <td><StudentIdentity student={student} /></td>
+                  <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
+                  <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
+                </tr>)}
+                {data.items.length === 0 && <tr><td colSpan={8}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <footer className="teacher-student-list__pagination"><span>{data.totalCount} kết quả</span><Pagination current={data.page} total={data.totalCount} pageSize={data.pageSize} showSizeChanger={false} onChange={flow.setPage} disabled={totalPages === 1} /></footer>
+        </section>
+
+        <aside className="teacher-student-list__sidebar" aria-label="Tóm tắt học viên">
+          <section><h2>Học viên cần chú ý</h2><p>Chức năng nhận diện học viên cần hỗ trợ đang được phát triển.</p><Tooltip title="Đang phát triển"><Button disabled>Xem tất cả</Button></Tooltip></section>
+          <section><h2>Trợ lý AI</h2><p>Gợi ý tiến độ học tập sẽ xuất hiện khi Backend cung cấp dữ liệu insight.</p></section>
+        </aside>
+      </> : null}
+    </main>
+  );
+}

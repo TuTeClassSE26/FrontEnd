@@ -24,6 +24,7 @@ export function TeacherLayout() {
   const notificationBell = useNotificationBellFlow();
   const location = useLocation();
   const isTeacherOverview = location.pathname === '/teacher/overview';
+  const isTeacherStudents = location.pathname === '/teacher/students';
 
   return (
     <div className="teacher-workspace">
@@ -50,7 +51,7 @@ export function TeacherLayout() {
           <SessionControls auth={sessionControls} />
         </div>
       </header>
-      <div className={`teacher-workspace__main${isTeacherOverview ? ' teacher-workspace__main--overview' : ''}`}>
+      <div className={`teacher-workspace__main${isTeacherOverview ? ' teacher-workspace__main--overview' : ''}${isTeacherStudents ? ' teacher-workspace__main--students' : ''}`}>
         <Outlet />
       </div>
       <TeacherWorkspaceDock />

@@ -2,6 +2,7 @@ export const CLASS_ENDPOINTS = {
   createOptions: '/api/classes/create-options',
   images: '/api/classes/images',
   create: '/api/classes',
+  classStudents: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/students`,
   studentOverview: (classId?: string) =>
     classId
       ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`
