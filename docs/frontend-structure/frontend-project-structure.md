@@ -73,11 +73,11 @@ Auth là ngoại lệ duy nhất, tiếp tục chia `dto/models/controllers/sdk`
 ## 4. DTO và OpenAPI
 
 - `openapi/openapi.json` là snapshot đầy đủ của Backend contract, không sửa thủ công.
-- `src/shared/api/generated/{auth,users,health}.schema.d.ts` được sinh theo domain Backend.
+- `src/shared/api/generated/{auth,users,health,classes}.schema.d.ts` được sinh theo domain Backend.
 - Ngoài Auth, source alias generated DTO trong file như `profile.types.ts`, `sessions.types.ts` hoặc `health.types.ts`; Auth giữ `*.dto.ts` riêng.
 - DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; chỉ giữ model/mapper khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard cần thiết.
 - Nếu OpenAPI mô tả sai `required/nullable`, sửa contract phía BE; không sửa generated schema thủ công hoặc làm yếu boundary guard.
-- Classes chưa có contract; Notifications chưa có OpenAPI tag nên chỉ dùng model nội bộ và adapter provisional.
+- Classes dùng contract OpenAPI và Backend thật; runtime guard bù cho các field `required/nullable` chưa được Swagger biểu diễn chính xác. Notifications chưa có OpenAPI tag nên chỉ dùng model nội bộ và adapter provisional.
 - Không khai báo response interface viết tay trùng Backend contract.
 
 ## 5. Endpoint và transport

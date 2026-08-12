@@ -48,7 +48,7 @@ src/
 ├── services/                       # apiClient, authTokenStorage, logger
 ├── utils/                          # Pure helper dùng bởi nhiều feature
 ├── shared/
-│   ├── api/generated/              # Auth, Users, Health schemas
+│   ├── api/generated/              # Auth, Users, Health, Classes schemas
 │   └── constants/                  # routes và endpoint registry
 └── styles/                         # tokens, theme, shell CSS
 ```
@@ -63,7 +63,7 @@ Chỉ tạo folder khi có code thực tế. Không dùng `.gitkeep` hoặc scaf
 | `pages/` | Gọi aggregate hook, truyền controller vào feature screen | Gọi service/Axios/storage/DTO trực tiếp |
 | `features/*/components` | Render UI, giữ form instance/modal/DOM ref thuần UI, phát callback | Import hook/service hoặc map Backend DTO |
 | `features/*/hooks` | Query/mutation, state, validation flow, navigation, operation log | Chứa JSX hoặc gọi Axios trực tiếp |
-| `features/*/services` | Gọi API/mock adapter; guard/map DTO khi cần | Chứa React state/render |
+| `features/*/services` | Gọi API/provisional adapter; guard/map DTO khi cần | Chứa React state/render |
 | `features/*/types` | Controller, domain model, error và DTO alias theo use case | Viết lại response đã có trong OpenAPI |
 | `services/` | Axios transport, Bearer/refresh-retry, token storage và logger | Import feature hoặc chứa business logic |
 | `utils/` | Pure helper dùng bởi nhiều feature | Helper chỉ thuộc một feature |
@@ -75,12 +75,12 @@ Auth là ngoại lệ duy nhất, giữ cấu trúc `dto/models/controllers/sdk`
 ## 4. DTO, endpoint và API client
 
 - `openapi/openapi.json` là snapshot đầy đủ của Backend contract; không sửa thủ công.
-- `src/shared/api/generated/{auth,users,health}.schema.d.ts` là artifact máy sinh theo Backend domain.
+- `src/shared/api/generated/{auth,users,health,classes}.schema.d.ts` là artifact máy sinh theo Backend domain.
 - Feature ngoài Auth alias DTO trong `types/<use-case>.types.ts`; DTO giống nhu cầu FE được dùng trực tiếp.
 - Model/mapper chỉ tồn tại khi có đổi cấu trúc, chuẩn hóa, dữ liệu nhạy cảm hoặc runtime guard. OpenAPI sai `required/nullable` phải sửa từ BE, không chỉnh generated file.
 - Endpoint chỉ khai báo trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
 - `src/services/apiClient.ts` chỉ xử lý transport, Bearer header, refresh/retry và lifecycle logging.
-- Classes chưa có OpenAPI contract nên dùng model/mock nội bộ. Notifications mặc định mock; API adapter vẫn provisional.
+- Classes dùng Backend thật qua `create-options`, upload ảnh và create; service giữ runtime guard vì Swagger Classes chưa biểu diễn chính xác mọi `required/nullable`. Notifications mặc định mock; API adapter vẫn provisional.
 
 ## 5. Logger
 

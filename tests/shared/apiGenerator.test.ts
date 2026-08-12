@@ -36,6 +36,7 @@ describe('OpenAPI domain generator', { timeout: 20_000 }, () => {
     const auth = readFileSync(join(generatedDirectory, 'auth.schema.d.ts'), 'utf8');
     const users = readFileSync(join(generatedDirectory, 'users.schema.d.ts'), 'utf8');
     const health = readFileSync(join(generatedDirectory, 'health.schema.d.ts'), 'utf8');
+    const classes = readFileSync(join(generatedDirectory, 'classes.schema.d.ts'), 'utf8');
 
     expect(auth).toContain('* - POST /api/auth/login');
     expect(auth).toContain('AuthResponseDto');
@@ -44,10 +45,18 @@ describe('OpenAPI domain generator', { timeout: 20_000 }, () => {
     expect(users).toContain('* - GET /api/users/me');
     expect(users).not.toContain('/api/auth/login');
     expect(health).toContain('* - GET /api/Health/ping');
+    expect(classes).toContain('* - GET /api/classes/create-options');
+    expect(classes).toContain('* - POST /api/classes/images');
+    expect(classes).toContain('CreateClassOptionsDto');
+    expect(classes).toContain('CreateClassResultDto');
+    expect(classes).toContain('GradeLevelOptionDto');
+    expect(classes).toContain('SubjectOptionDto');
+    expect(classes).not.toContain('/api/auth/login');
     expect(auth).toContain('export type paths = Record<string, never>');
     expect(auth).not.toContain('readonly post:');
     expect(auth.split('\n').length).toBeLessThan(180);
     expect(users.split('\n').length).toBeLessThan(150);
+    expect(classes.split('\n').length).toBeLessThan(350);
 
     runGenerator(directory);
     expect(readFileSync(join(generatedDirectory, 'auth.schema.d.ts'), 'utf8')).toBe(auth);

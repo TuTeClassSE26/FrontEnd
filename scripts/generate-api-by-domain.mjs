@@ -6,6 +6,7 @@ const domains = [
   { name: 'auth', tag: 'Auth' },
   { name: 'users', tag: 'Users' },
   { name: 'health', tag: 'Health' },
+  { name: 'classes', tag: 'Classes' },
 ];
 
 const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);

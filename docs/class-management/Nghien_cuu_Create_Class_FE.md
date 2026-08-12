@@ -1,175 +1,115 @@
-# UI Create Class phía Frontend
+# Create Class — Frontend Integration
 
-> Trạng thái cập nhật ngày 12/08/2026: UI mock đã hoàn thành và được chuẩn hóa theo feature flow. Chức năng chưa gọi Backend vì Backend chưa công bố endpoint và JSON contract Create Class trong Swagger.
+> Cập nhật: 12/08/2026. Create Class đã dùng Backend thật; không còn mock mode.
 
-## 1. Phạm vi đã triển khai
-
-- Route: `/teacher/classes/new`.
-- Chỉ người dùng có role `teacher` truy cập được nhờ route nằm trong `RequireRole role="teacher"`.
-- CTA **Tạo lớp** nằm trong Teacher header, trước chuông thông báo.
-- Form chỉ có ba trường đã chốt: tên lớp, môn học và mô tả.
-- Preview thẻ lớp cập nhật trực tiếp theo dữ liệu người dùng nhập.
-- Có loading, chống gửi nhiều lần, lỗi trùng tên, lỗi mạng và màn hình thành công.
-- Có tự lưu và khôi phục bản nháp trong cùng phiên trình duyệt.
-- Có giao diện responsive: desktop hai cột; dưới `900px` chuyển thành một cột.
-
-Không triển khai ảnh lớp, khối lớp, học phí, hình thức học, lịch học hoặc lời mời học sinh trong phiên bản này.
-
-## 2. Kiến trúc và luồng file
+## Luồng người dùng
 
 ```text
-src/routes/AppRoutes.tsx
-  → src/pages/teacher/CreateClassPage.tsx
-  → src/features/classes/hooks/useCreateClassFlow.tsx
-      ├→ src/features/classes/components/CreateClassScreen.tsx
-      │   ├→ CreateClassForm.tsx
-      │   └→ ClassPreviewCard.tsx
-      └→ useCreateClass.ts → classesApi.ts → create-class.types.ts + utils/
+GET /api/classes/create-options
+→ Bước 1: tên lớp + ảnh optional
+→ Bước 2: môn + khối + mô tả + settings
+→ POST /api/classes/images nếu có ảnh
+→ POST /api/classes
+→ màn hình thành công
 ```
 
-Các file liên quan:
+Route `/teacher/classes/new` chỉ cho Teacher. Subject và Grade lấy hoàn toàn từ `create-options`; FE không hard-code UUID hoặc grade value.
+
+## Cấu trúc code
+
+```text
+CreateClassPage
+└→ useCreateClassFlow
+   ├→ useCreateClassOptions / useUploadClassImage / useCreateClass
+   ├→ createClassService
+   │  └→ CLASS_ENDPOINTS → apiClient → Backend
+   ├→ create-class.types.ts + errors.ts
+   └→ classValidation.ts + classStorage.ts
+└→ CreateClassScreen
+   ├→ CreateClassForm
+   └→ ClassPreviewCard
+```
 
 | File | Trách nhiệm |
-| --- | --- |
-| `src/layouts/TeacherLayout.tsx` | Hiển thị CTA **Tạo lớp** trong Teacher workspace |
-| `src/routes/AppRoutes.tsx` | Khai báo route con `classes/new` bên trong Teacher guard |
-| `src/pages/teacher/CreateClassPage.tsx` | Gọi `useCreateClassFlow` và truyền controller vào `CreateClassScreen` |
-| `src/features/classes/components/CreateClassScreen.tsx` | Render form, preview, banner và success UI từ controller props |
-| `src/features/classes/components/CreateClassScreen.css` | Lam theme, layout hai cột và responsive |
-| `src/features/classes/components/CreateClassForm.tsx` | Render ba field, lỗi field, action và công cụ mock |
-| `src/features/classes/components/ClassPreviewCard.tsx` | Render preview an toàn bằng React, không dùng raw HTML |
-| `src/features/classes/hooks/useCreateClassFlow.tsx` | Điều phối form, draft, validation, submit, log, Hủy, success và navigation |
-| `src/features/classes/hooks/useCreateClass.ts` | Đóng gói React Query mutation |
-| `src/features/classes/services/classesApi.ts` | Dịch vụ mock chờ khoảng 800 ms, không import `apiClient` |
-| `src/features/classes/utils/classValidation.ts` | Chuẩn hóa và kiểm tra toàn bộ input |
-| `src/features/classes/utils/classStorage.ts` | Lưu/đọc/xóa draft và kết quả mock trong `sessionStorage` |
-| `src/features/classes/types/create-class.types.ts` | Gom input, model mock, validation và flow controller theo use case; không khai báo DTO Backend giả |
-| `src/features/classes/types/errors.ts` | Error code/class runtime của Create Class |
+|---|---|
+| `src/features/classes/hooks/useCreateClassFlow.tsx` | Wizard, validation, draft, upload/create, retry, lỗi, log và navigation |
+| `src/features/classes/hooks/useCreateClass.ts` | React Query query/mutations |
+| `src/features/classes/services/createClassService.ts` | Gọi ba endpoint, tạo payload, runtime guard và map error |
+| `src/features/classes/types/create-class.types.ts` | Alias generated DTO và contract FE phẳng theo use case |
+| `src/features/classes/types/errors.ts` | `CreateClassApiError` gồm status, trace ID và field errors |
+| `src/features/classes/utils/classValidation.ts` | Chuẩn hóa tên, validation form/ảnh và map validation errors |
+| `src/features/classes/utils/classStorage.ts` | Draft và success result trong `sessionStorage` |
 
-## 3. Dữ liệu form mock
+## Contract dữ liệu
 
-```ts
-interface CreateClassInput {
-  className: string;
-  subjectId: string;
-  description: string;
-}
-```
+Generated source: `src/shared/api/generated/classes.schema.d.ts`. File này được sinh từ `openapi/openapi.json`, không sửa thủ công.
 
-Danh sách môn học hiện là dữ liệu giả lập: Toán, Ngữ văn, Tiếng Anh, Vật lý, Hóa học và Sinh học. Các ID bắt đầu bằng `mock-subject-`, không phải ID production và không được đưa vào contract Backend.
-
-Kết quả thành công nội bộ:
-
-```ts
-interface MockCreatedClass extends CreateClassInput {
-  classId: string;
-  subjectName: string;
-  createdAt: string;
-  status: 'mock';
-}
-```
-
-## 4. Validation hiện tại
-
-| Trường | Quy tắc phía FE |
-| --- | --- |
-| Tên lớp | Unicode NFC; trim và gộp khoảng trắng; bắt buộc; từ 2 đến 255 ký tự; chặn xuống dòng và ký tự điều khiển; cho phép chữ, số và dấu câu thông dụng |
-| Môn học | Bắt buộc; `subjectId` phải tồn tại trong danh sách mock; service kiểm tra lại để chặn dữ liệu bị sửa bằng DevTools |
-| Mô tả | Không bắt buộc; Unicode NFC; trim; tối đa 1.000 ký tự; cho phép xuống dòng |
-
-React render mô tả dưới dạng text nên thẻ HTML người dùng nhập không được thực thi. Backend sau này vẫn phải lặp lại validation và không được tin dữ liệu từ FE.
-
-## 5. Mock mode và dữ liệu tạm
-
-Biến môi trường:
-
-```env
-VITE_CLASS_MODE=mock
-```
-
-Hai key `sessionStorage`:
-
-| Key | Nội dung | Khi bị xóa |
-| --- | --- | --- |
-| `tuteclass.classes.create.draft` | Ba field đang nhập | Submit thành công hoặc người dùng xác nhận Hủy |
-| `tuteclass.classes.mock.last-created` | Kết quả mock gần nhất | Tạo lớp khác hoặc rời luồng bằng nút của trang |
-
-Draft được lưu sau 300 ms kể từ lần thay đổi gần nhất. Dữ liệu JSON sai cấu trúc sẽ bị xóa và không làm trang bị lỗi. Không có password, JWT hoặc token trong hai key này.
-
-Panel **Công cụ mock – Development only** chỉ xuất hiện khi Vite ở môi trường development và `VITE_CLASS_MODE=mock`. Panel có ba kịch bản:
-
-- Thành công.
-- Tên lớp trùng: báo lỗi trực tiếp ở field tên lớp.
-- Lỗi mạng: hiển thị alert, giữ nguyên form để thử lại.
-
-Mock service tuyệt đối không gọi Axios, `apiClient`, `fetch` hoặc `/api/classes`.
-
-## 6. Luồng hoạt động
-
-### Submit thành công
-
-```text
-Teacher nhập form
-  → FE chuẩn hóa và validate
-  → khóa submit
-  → mock service chờ khoảng 800 ms
-  → xóa draft
-  → lưu kết quả mock gần nhất
-  → hiển thị success tại cùng route
-```
-
-- **Về tổng quan**: xóa kết quả mock và chuyển tới `/teacher/profile`.
-- **Tạo lớp khác**: xóa kết quả, reset form và mở lại màn tạo lớp.
-
-### Hủy và quay lại
-
-- Nếu form có dữ liệu, nút **Hủy** mở hộp thoại xác nhận.
-- Xác nhận Hủy sẽ xóa draft và về `/teacher/profile`.
-- Nút **Quay lại** hoặc browser back không xóa draft để người dùng có thể quay lại tiếp tục.
-
-### API mode
-
-Khi `VITE_CLASS_MODE=api`, trang hiển thị thông báo Backend chưa có contract và khóa nút submit. FE không tự đoán endpoint hoặc payload.
-
-## 7. Trạng thái tích hợp Backend
-
-Hiện chưa có request HTTP cho Create Class. Payload dưới đây chỉ là model UI mock, không phải JSON contract production:
+Payload tạo lớp:
 
 ```json
 {
-  "className": "Toán 9A",
-  "subjectId": "mock-subject-math",
-  "description": "Ôn thi cuối kỳ"
+  "className": "Toán 12A1",
+  "imageUrl": null,
+  "subjectId": "11111111-1111-1111-1111-111111111111",
+  "gradeLevel": "Grade12",
+  "description": null,
+  "settings": {
+    "requireStudentApproval": false,
+    "allowStudentLeave": true,
+    "allowStudentViewGrades": false,
+    "allowFeedActivity": true
+  }
 }
 ```
 
-Trước khi tích hợp thật, đội Backend cần công bố trong Swagger:
+FE không gửi `teacherId`, `feeType`, `feeAmount`, `status` hoặc `normalizedClassName`. Hai toggle UI được đảo khi tạo payload:
 
-1. Endpoint, method, request DTO và response DTO Create Class.
-2. Endpoint lấy danh sách Subject và định dạng ID production.
-3. Quy tắc lấy `teacherId` từ JWT; FE không nên gửi hoặc tự chọn `teacherId`.
-4. Giới hạn field, mã lỗi duplicate, permission, class limit và lỗi validation.
-5. Giá trị mặc định của trạng thái lớp và quyết định về học phí/các field mở rộng.
+- `allowStudentLeave = !preventStudentLeave`.
+- `allowFeedActivity = !disableFeed`.
 
-Khi Swagger có contract, FE sẽ generate lại schema TypeScript, alias request/response ngay trong `create-class.types.ts` và thay adapter mock trong `classesApi.ts`. Nếu DTO khớp nhu cầu FE thì dùng trực tiếp; chỉ giữ mapper khi có chuyển đổi thật sự. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
+Request Grade dùng value từ options như `Grade12`; response/lưu trữ của BE có thể trả `"12"`. FE hiển thị label số thành “Lớp 12”; `Other` gửi nguyên `"Other"`.
 
-## 8. Kiểm thử FE đã thêm
+Swagger hiện đánh dấu optional một số field thực tế bắt buộc. FE vẫn alias generated DTO nguyên trạng, sau đó service kiểm tra runtime trước khi tạo model hoặc lưu success result.
 
-| Nhóm | Nội dung đã kiểm tra | File |
-| --- | --- | --- |
-| Validation | Unicode NFC, boundary 2/255, ký tự điều khiển, subject giả, mô tả 1.000/1.001 | `tests/features/classes/createClassValidation.test.ts` |
-| Storage | Lưu/khôi phục/xóa draft, JSON hỏng, lưu/xóa success | `tests/features/classes/createClassStorage.test.ts` |
-| Mock service | Delay 800 ms, chuẩn hóa, duplicate, network, DevTools, API mode không gửi request | `tests/features/classes/classesApi.test.ts` |
-| Trang UI | Ba field, preview, validation, loading, double-submit, retry, success, draft, Hủy và điều hướng | `tests/pages/teacher/CreateClassPage.test.tsx` |
-| Phân quyền/CTA | Guest, Student, Teacher và vị trí CTA trong header | `tests/pages/teacher/CreateClassAccess.test.tsx` |
-Kiểm tra responsive `375px`, tablet và desktop vẫn cần thực hiện thủ công khi thay đổi CSS vì JSDOM không tính layout CSS thực tế.
+## Validation, ảnh và draft
 
-## 9. Tiêu chí chuyển sang API thật
+- Tên: bắt buộc, Unicode NFC, trim/gộp khoảng trắng, tối đa 255 ký tự.
+- Ảnh: optional; JPEG/PNG/WebP, tối đa 5 MB; multipart field là `file`.
+- Môn và khối: phải tồn tại trong options mới nhất.
+- Mô tả: optional, tối đa 2.000 ký tự.
+- Object URL của preview được thu hồi khi thay ảnh hoặc unmount.
+- Draft lưu step, text, selections, settings và uploaded URL; không lưu `File`.
+- Nếu upload thành công nhưng create lỗi, retry dùng lại URL và không upload lần hai.
+- Success result được lưu trong phiên để khôi phục màn hình thành công sau refresh.
 
-- Swagger có đầy đủ endpoint và schema chính thức.
-- ID Subject mock được thay bằng dữ liệu từ Backend.
-- Service API dùng `apiClient` và JWT Bearer hiện có của dự án.
-- Mapping lỗi dựa trên `ProblemDetails` chính thức.
-- Test contract xác nhận payload không có field ngoài DTO và Teacher được lấy từ JWT.
+Storage keys:
 
-Cho đến lúc đó, UI này chỉ là công cụ kiểm thử Frontend và không đại diện cho dữ liệu đã lưu trong hệ thống.
+- `tuteclass.classes.create.draft`.
+- `tuteclass.classes.create.last-created`.
+
+## Xử lý lỗi
+
+| Status | Hành vi FE |
+|---|---|
+| `400` | Map `errors` về field, không phân biệt PascalCase/camelCase |
+| `401` | Báo phiên đăng nhập hết hạn |
+| `403` | Báo tài khoản không có quyền tạo lớp |
+| `404` | Xóa Subject đã chọn và refetch options |
+| `409` | Gắn “Bạn đã có một lớp với tên này” vào `className` |
+| `500`/network | Giữ form, cho retry và hiển thị trace ID nếu đọc được |
+
+Trace ID ưu tiên từ JSON, sau đó thử đọc `X-Trace-Id`. Logger chỉ ghi operation ID, step, tên field lỗi, status và kết quả; không ghi JWT, body, file hoặc PII.
+
+## Verification Results
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm run test:typecheck` | PASS |
+| `npm test` | PASS — 22 files, 140 tests |
+| `npm run lint` | PASS — 0 errors, 3 Fast Refresh warnings |
+| `npm run check:api` | PASS |
+| `npm run build` | PASS |
+| `docker build .` | PASS |
+
+Classes tests bảo vệ generator, endpoint/payload, multipart, runtime guards, validation, wizard, draft, success restore, retry không upload lại, HTTP errors và Teacher guard.

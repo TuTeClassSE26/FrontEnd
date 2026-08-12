@@ -1,75 +1,216 @@
-import { useEffect, useRef, useState } from 'react';
 import { Modal } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { APP_ROUTES } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
-import { isMockClassMode } from '../services/classesApi';
-import { clearCreateClassDraft, clearLastCreatedClass, readCreateClassDraft, readLastCreatedClass, saveCreateClassDraft, saveLastCreatedClass } from '../utils/classStorage';
-import type { CreateClassFlowController, CreateClassInput, CreateClassValidationErrors, MockCreateClassScenario } from '../types/create-class.types';
-import { CreateClassError } from '../types/errors';
-import { hasCreateClassValidationErrors, normalizeCreateClassInput, validateCreateClassInput } from '../utils/classValidation';
-import { useCreateClass } from './useCreateClass';
+import { APP_ROUTES } from '../../../shared/constants/routes';
+import type {
+  CreateClassEditableField,
+  CreateClassFlowController,
+  CreateClassFormValues,
+  CreateClassStep,
+  CreateClassValidationErrors,
+} from '../types/create-class.types';
+import { CreateClassApiError } from '../types/errors';
+import {
+  clearCreateClassDraft,
+  clearLastCreatedClass,
+  readCreateClassDraft,
+  readLastCreatedClass,
+  saveCreateClassDraft,
+  saveLastCreatedClass,
+} from '../utils/classStorage';
+import {
+  createEmptyClassForm,
+  hasCreateClassDraftData,
+  hasCreateClassValidationErrors,
+  mapBackendValidationErrors,
+  normalizeCreateClassForm,
+  validateClassImage,
+  validateCreateClassForm,
+  validateCreateClassStepOne,
+} from '../utils/classValidation';
+import { useCreateClass, useCreateClassOptions, useUploadClassImage } from './useCreateClass';
 
-const emptyInput: CreateClassInput = { className: '', subjectId: '', description: '' };
 const logger = createLogger('classes.create');
 
-function hasFormData(values: CreateClassInput) {
-  return Boolean(values.className.trim() || values.subjectId || values.description.trim());
+function initialFlowState() {
+  const draft = readCreateClassDraft();
+  return {
+    step: draft?.step ?? 1,
+    values: draft ? { ...draft.values, imageFile: null } : createEmptyClassForm(),
+  } satisfies { step: CreateClassStep; values: CreateClassFormValues };
+}
+
+function errorMessageWithTrace(message: string, traceId?: string) {
+  return traceId ? `${message} Mã tra cứu: ${traceId}` : message;
 }
 
 export function useCreateClassFlow(): CreateClassFlowController {
   const navigate = useNavigate();
   const [modal, modalContextHolder] = Modal.useModal();
-  const mutation = useCreateClass();
-  const submittingRef = useRef(false);
-  const [values, setValues] = useState<CreateClassInput>(() => readCreateClassDraft() ?? emptyInput);
+  const [{ step: initialStep, values: initialValues }] = useState(initialFlowState);
+  const [step, setStep] = useState<CreateClassStep>(initialStep);
+  const [values, setValues] = useState<CreateClassFormValues>(initialValues);
   const [createdClass, setCreatedClass] = useState(() => readLastCreatedClass());
   const [errors, setErrors] = useState<CreateClassValidationErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
-  const [scenario, setScenario] = useState<MockCreateClassScenario>('success');
-  const mockMode = isMockClassMode();
-  const showMockTools = import.meta.env.DEV && mockMode;
+  const [traceId, setTraceId] = useState<string | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(values.uploadedImageUrl);
+  const submittingRef = useRef(false);
+  const optionsQuery = useCreateClassOptions(!createdClass);
+  const uploadMutation = useUploadClassImage();
+  const createMutation = useCreateClass();
+  const options = optionsQuery.data ?? null;
+
+  useEffect(() => {
+    if (!values.imageFile) {
+      setImagePreviewUrl(values.uploadedImageUrl);
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(values.imageFile);
+    setImagePreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [values.imageFile, values.uploadedImageUrl]);
+
+  useEffect(() => {
+    if (!options) return;
+    setValues((current) => {
+      const subjectId = options.subjects.some((subject) => subject.subjectId === current.subjectId)
+        ? current.subjectId
+        : '';
+      const gradeLevel = options.gradeLevels.some((grade) => grade.value === current.gradeLevel)
+        ? current.gradeLevel
+        : '';
+      return subjectId === current.subjectId && gradeLevel === current.gradeLevel
+        ? current
+        : { ...current, subjectId, gradeLevel };
+    });
+  }, [options]);
 
   useEffect(() => {
     if (createdClass) return undefined;
-    const timeoutId = window.setTimeout(() => hasFormData(values) ? saveCreateClassDraft(values) : clearCreateClassDraft(), 300);
+    const timeoutId = window.setTimeout(() => {
+      if (hasCreateClassDraftData(values) || step === 2) saveCreateClassDraft(values, step);
+      else clearCreateClassDraft();
+    }, 300);
     return () => window.clearTimeout(timeoutId);
-  }, [createdClass, values]);
+  }, [createdClass, step, values]);
 
-  const handleFieldChange = <K extends keyof CreateClassInput>(field: K, value: CreateClassInput[K]) => {
+  const clearMessages = () => {
+    setGeneralError(null);
+    setTraceId(null);
+  };
+
+  const handleFieldChange = <K extends CreateClassEditableField>(
+    field: K,
+    value: CreateClassFormValues[K],
+  ) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    setGeneralError(null);
+    clearMessages();
+  };
+
+  const handleImageChange = (file: File | null) => {
+    setValues((current) => ({ ...current, imageFile: file, uploadedImageUrl: null }));
+    setErrors((current) => ({ ...current, imageFile: validateClassImage(file) }));
+    clearMessages();
+  };
+
+  const nextStep = () => {
+    const normalized = normalizeCreateClassForm(values);
+    const validationErrors = validateCreateClassStepOne(normalized);
+    setValues(normalized);
+    setErrors(validationErrors);
+    clearMessages();
+    if (hasCreateClassValidationErrors(validationErrors)) {
+      logger.warn('validation.failed', { step: 1, fields: Object.keys(validationErrors) });
+      return;
+    }
+    setStep(2);
+    logger.info('step.changed', { step: 2 });
+  };
+
+  const previousStep = () => {
+    setStep(1);
+    clearMessages();
+    logger.info('step.changed', { step: 1 });
   };
 
   const handleSubmit = async () => {
-    if (!mockMode || mutation.isPending || submittingRef.current) return;
+    if (submittingRef.current || uploadMutation.isPending || createMutation.isPending) return;
     const operationId = createOperationId('class-create');
-    const normalized = normalizeCreateClassInput(values);
-    const validationErrors = validateCreateClassInput(normalized);
+    const normalized = normalizeCreateClassForm(values);
+    const validationErrors = validateCreateClassForm(normalized, options);
     setValues(normalized);
     setErrors(validationErrors);
-    setGeneralError(null);
+    clearMessages();
     if (hasCreateClassValidationErrors(validationErrors)) {
-      logger.warn('validation.failed', { fields: Object.keys(validationErrors) }, operationId);
+      if (validationErrors.className || validationErrors.imageFile) setStep(1);
+      logger.warn('validation.failed', { step, fields: Object.keys(validationErrors) }, operationId);
       return;
     }
+    if (!options) {
+      setGeneralError('Danh mục tạo lớp chưa sẵn sàng. Vui lòng tải lại và thử lại.');
+      return;
+    }
+
     submittingRef.current = true;
-    logger.info('submit', { mode: 'mock', scenario }, operationId);
+    logger.info('submit', { step: 2, hasImage: Boolean(normalized.imageFile || normalized.uploadedImageUrl) }, operationId);
     try {
-      const result = await mutation.mutateAsync({ input: normalized, scenario });
+      let imageUrl = normalized.uploadedImageUrl;
+      if (normalized.imageFile && !imageUrl) {
+        logger.info('image.upload.started', undefined, operationId);
+        imageUrl = await uploadMutation.mutateAsync(normalized.imageFile);
+        const valuesWithUploadedImage = { ...normalized, uploadedImageUrl: imageUrl };
+        setValues(valuesWithUploadedImage);
+        saveCreateClassDraft(valuesWithUploadedImage, 2);
+        logger.info('image.upload.succeeded', undefined, operationId);
+      }
+
+      const result = await createMutation.mutateAsync({
+        className: normalized.className,
+        imageUrl,
+        subjectId: normalized.subjectId,
+        gradeLevel: normalized.gradeLevel,
+        description: normalized.description || null,
+        settings: {
+          requireStudentApproval: normalized.requireStudentApproval,
+          allowStudentLeave: !normalized.preventStudentLeave,
+          allowStudentViewGrades: normalized.allowStudentViewGrades,
+          allowFeedActivity: !normalized.disableFeed,
+        },
+      });
       clearCreateClassDraft();
       saveLastCreatedClass(result);
       setCreatedClass(result);
-      logger.info('success', undefined, operationId);
+      logger.info('success', { classId: result.classId }, operationId);
     } catch (error) {
-      if (error instanceof CreateClassError && error.code === 'DUPLICATE_CLASS_NAME') {
-        setErrors((current) => ({ ...current, className: 'Tên lớp này đã tồn tại. Vui lòng chọn tên khác.' }));
+      const apiError = error instanceof CreateClassApiError
+        ? error
+        : new CreateClassApiError(error instanceof Error ? error.message : 'Không thể tạo lớp học.');
+      setTraceId(apiError.traceId ?? null);
+      const backendErrors = mapBackendValidationErrors(apiError.fieldErrors);
+      if (apiError.status === 409) {
+        setErrors((current) => ({ ...current, className: 'Bạn đã có một lớp với tên này.' }));
+        setStep(1);
+      } else if (apiError.status === 404) {
+        setErrors((current) => ({ ...current, subjectId: 'Môn học không còn tồn tại. Vui lòng chọn lại.' }));
+        setValues((current) => ({ ...current, subjectId: '' }));
+        void optionsQuery.refetch();
+      } else if (apiError.status === 400 && hasCreateClassValidationErrors(backendErrors)) {
+        setErrors((current) => ({ ...current, ...backendErrors }));
+        if (backendErrors.className || backendErrors.imageFile) setStep(1);
+      } else if (apiError.status === 401) {
+        setGeneralError(errorMessageWithTrace('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', apiError.traceId));
+      } else if (apiError.status === 403) {
+        setGeneralError(errorMessageWithTrace('Tài khoản của bạn không có quyền tạo lớp.', apiError.traceId));
       } else {
-        setGeneralError(error instanceof Error ? error.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.');
+        setGeneralError(errorMessageWithTrace(apiError.message || 'Không thể tạo lớp học.', apiError.traceId));
       }
-      logger.error('failed', { error }, operationId);
-    } finally { submittingRef.current = false; }
+      logger.error('failed', { status: apiError.status, error: apiError }, operationId);
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   const leaveCreateFlow = () => {
@@ -80,21 +221,52 @@ export function useCreateClassFlow(): CreateClassFlowController {
   };
 
   const handleCancel = () => {
-    if (!hasFormData(values)) return leaveCreateFlow();
+    if (!hasCreateClassDraftData(values)) return leaveCreateFlow();
     modal.confirm({
-      title: 'Hủy tạo lớp?', content: 'Thông tin đang nhập và bản nháp của bạn sẽ bị xóa.',
-      okText: 'Hủy tạo lớp', cancelText: 'Tiếp tục chỉnh sửa', okButtonProps: { danger: true }, onOk: leaveCreateFlow,
+      title: 'Hủy tạo lớp?',
+      content: 'Thông tin đang nhập và bản nháp của bạn sẽ bị xóa.',
+      okText: 'Hủy tạo lớp',
+      cancelText: 'Tiếp tục chỉnh sửa',
+      okButtonProps: { danger: true },
+      onOk: leaveCreateFlow,
     });
   };
 
   const handleCreateAnother = () => {
-    clearLastCreatedClass(); clearCreateClassDraft(); mutation.reset(); setCreatedClass(null);
-    setValues(emptyInput); setErrors({}); setGeneralError(null); setScenario('success');
+    clearLastCreatedClass();
+    clearCreateClassDraft();
+    uploadMutation.reset();
+    createMutation.reset();
+    setCreatedClass(null);
+    setStep(1);
+    setValues(createEmptyClassForm());
+    setErrors({});
+    clearMessages();
   };
 
   return {
-    values, createdClass, errors, generalError, scenario, mockMode, showMockTools,
-    isSubmitting: mutation.isPending, modalContextHolder, setScenario, handleFieldChange,
-    handleSubmit, handleCancel, handleCreateAnother, leaveCreateFlow, goBack: () => navigate(-1),
+    step,
+    values,
+    options,
+    createdClass,
+    errors,
+    generalError,
+    traceId,
+    imagePreviewUrl,
+    isOptionsLoading: optionsQuery.isLoading,
+    isOptionsError: optionsQuery.isError,
+    isSubmitting: uploadMutation.isPending || createMutation.isPending,
+    isUploading: uploadMutation.isPending,
+    modalContextHolder,
+    handleFieldChange,
+    handleImageChange,
+    nextStep,
+    previousStep,
+    handleSubmit,
+    handleCancel,
+    handleCreateAnother,
+    leaveCreateFlow,
+    goBack: step === 2 ? previousStep : () => navigate(-1),
+    refetchOptions: () => { void optionsQuery.refetch(); },
   };
 }

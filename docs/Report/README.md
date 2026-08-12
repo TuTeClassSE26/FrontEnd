@@ -41,7 +41,7 @@ Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, s
 - Không viết response interface trùng Backend.
 - Generated schema và `openapi/openapi.json` không sửa thủ công.
 - DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; mapper chỉ dùng khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard.
-- OpenAPI sai `required/nullable` phải sửa từ BE; FE không chỉnh generated schema thủ công.
+- OpenAPI sai `required/nullable` phải được báo để sửa từ BE; trong thời gian đó FE giữ runtime guard và không chỉnh generated schema thủ công.
 - Endpoint chỉ nằm trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
 - `npm run check:api` chỉ so sánh và không ghi file.
 
@@ -109,3 +109,4 @@ Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, s
 - [Password](./password.md)
 - [Users profile](./users-profile.md)
 - [Frontend architecture refactor](./frontend-architecture-refactor.md)
+- [Create Class integration](../class-management/Nghien_cuu_Create_Class_FE.md)

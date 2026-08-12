@@ -1,46 +1,128 @@
 import type { ReactNode } from 'react';
+import type {
+  ClassSettingsRequest as GeneratedClassSettingsRequest,
+  CreateClassOptionsDto as GeneratedCreateClassOptionsDto,
+  CreateClassRequest as GeneratedCreateClassRequest,
+  CreateClassResultDto as GeneratedCreateClassResultDto,
+  GradeLevelOptionDto as GeneratedGradeLevelOptionDto,
+  ProblemDetails as GeneratedProblemDetails,
+  SubjectOptionDto as GeneratedSubjectOptionDto,
+  UploadClassImageResponse as GeneratedUploadClassImageResponse,
+} from '../../../shared/api/generated/classes.schema';
 
-export interface CreateClassInput {
-  className: string;
-  subjectId: string;
-  description: string;
-}
+// Backend DTO aliases. These remain optional where Swagger currently marks them optional.
+export type CreateClassOptionsResponseDto = GeneratedCreateClassOptionsDto;
+export type CreateClassRequestDto = GeneratedCreateClassRequest;
+export type CreateClassResponseDto = GeneratedCreateClassResultDto;
+export type UploadClassImageResponseDto = GeneratedUploadClassImageResponse;
+export type ClassSettingsRequestDto = GeneratedClassSettingsRequest;
+export type ClassProblemDetailsDto = GeneratedProblemDetails;
+export type GradeLevelValue = NonNullable<GeneratedGradeLevelOptionDto['value']>;
+export type SubjectIdValue = NonNullable<GeneratedSubjectOptionDto['subjectId']>;
 
-export interface MockSubject {
-  id: string;
-  name: string;
-}
-
-export interface MockCreatedClass extends CreateClassInput {
-  classId: string;
+// Runtime-checked models used by the Frontend.
+export interface ClassSubjectOption {
+  subjectId: SubjectIdValue;
   subjectName: string;
-  createdAt: string;
-  status: 'mock';
 }
 
-export type MockCreateClassScenario = 'success' | 'duplicate' | 'network';
+export interface ClassGradeLevelOption {
+  value: GradeLevelValue;
+  label: string;
+  displayLabel: string;
+}
+
+export interface CreateClassOptions {
+  subjects: ClassSubjectOption[];
+  gradeLevels: ClassGradeLevelOption[];
+}
+
+export interface ClassSettings {
+  requireStudentApproval: boolean;
+  allowStudentLeave: boolean;
+  allowStudentViewGrades: boolean;
+  allowFeedActivity: boolean;
+}
+
+export interface CreateClassFormValues {
+  className: string;
+  imageFile: File | null;
+  uploadedImageUrl: string | null;
+  subjectId: string;
+  gradeLevel: string;
+  description: string;
+  requireStudentApproval: boolean;
+  preventStudentLeave: boolean;
+  allowStudentViewGrades: boolean;
+  disableFeed: boolean;
+}
+
+export interface CreateClassCommand {
+  className: string;
+  imageUrl: string | null;
+  subjectId: string;
+  gradeLevel: string;
+  description: string | null;
+  settings: ClassSettings;
+}
+
+export interface CreatedClass {
+  classId: string;
+  className: string;
+  imageUrl: string | null;
+  subject: ClassSubjectOption;
+  gradeLevel: string;
+  description: string | null;
+  status: string;
+  settings: ClassSettings;
+  createdAt: string;
+}
+
+export type CreateClassStep = 1 | 2;
+
+export interface CreateClassDraft {
+  step: CreateClassStep;
+  values: Omit<CreateClassFormValues, 'imageFile'>;
+}
 
 export interface CreateClassValidationErrors {
   className?: string;
+  imageFile?: string;
   subjectId?: string;
+  gradeLevel?: string;
   description?: string;
 }
 
+export type CreateClassEditableField = Exclude<
+  keyof CreateClassFormValues,
+  'imageFile' | 'uploadedImageUrl'
+>;
+
 export interface CreateClassFlowController {
-  values: CreateClassInput;
-  createdClass: MockCreatedClass | null;
+  step: CreateClassStep;
+  values: CreateClassFormValues;
+  options: CreateClassOptions | null;
+  createdClass: CreatedClass | null;
   errors: CreateClassValidationErrors;
   generalError: string | null;
-  scenario: MockCreateClassScenario;
-  mockMode: boolean;
-  showMockTools: boolean;
+  traceId: string | null;
+  imagePreviewUrl: string | null;
+  isOptionsLoading: boolean;
+  isOptionsError: boolean;
   isSubmitting: boolean;
+  isUploading: boolean;
   modalContextHolder: ReactNode;
-  setScenario: (scenario: MockCreateClassScenario) => void;
-  handleFieldChange: <K extends keyof CreateClassInput>(field: K, value: CreateClassInput[K]) => void;
+  handleFieldChange: <K extends CreateClassEditableField>(
+    field: K,
+    value: CreateClassFormValues[K],
+  ) => void;
+  handleImageChange: (file: File | null) => void;
+  nextStep: () => void;
+  previousStep: () => void;
   handleSubmit: () => Promise<void>;
   handleCancel: () => void;
   handleCreateAnother: () => void;
   leaveCreateFlow: () => void;
   goBack: () => void;
+  refetchOptions: () => void;
 }

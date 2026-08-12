@@ -1,58 +1,146 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createClass } from '../../../src/features/classes/services/classesApi';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  createClassService,
+  normalizeCreateClassOptions,
+  normalizeCreatedClass,
+} from '../../../src/features/classes/services/createClassService';
+import { clearAuthTokens } from '../../../src/services/authTokenStorage';
+import { server } from '../../mocks/server';
 
-const input = {
-  className: '  Toán   9A ',
-  subjectId: 'mock-subject-math',
-  description: '  Ôn tập  ',
+const apiBaseUrl = 'http://localhost:8080';
+const subjectId = '11111111-1111-1111-1111-111111111111';
+
+const optionsResponse = {
+  subjects: [{ subjectId, subjectName: 'Toán' }],
+  gradeLevels: [
+    { value: 'Grade12', label: '12' },
+    { value: 'Other', label: 'Khác' },
+  ],
 };
 
-describe('Create Class mock service', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.stubEnv('VITE_CLASS_MODE', 'mock');
-  });
+const createdResponse = {
+  classId: '22222222-2222-2222-2222-222222222222',
+  className: 'Toán 12A1',
+  imageUrl: null,
+  subject: { subjectId, subjectName: 'Toán' },
+  gradeLevel: '12',
+  description: null,
+  status: 'Active',
+  settings: {
+    requireStudentApproval: true,
+    allowStudentLeave: false,
+    allowStudentViewGrades: true,
+    allowFeedActivity: false,
+  },
+  createdAt: '2026-08-12T07:00:00.000Z',
+};
 
-  it('chờ 800 ms và trả kết quả chuẩn hóa mà không gọi fetch', async () => {
-    vi.useFakeTimers();
-    const fetchSpy = vi.spyOn(window, 'fetch');
-    const promise = createClass(input);
-    await vi.advanceTimersByTimeAsync(799);
-    let settled = false;
-    void promise.finally(() => { settled = true; });
-    await Promise.resolve();
-    expect(settled).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    await expect(promise).resolves.toMatchObject({
-      className: 'Toán 9A',
-      subjectName: 'Toán',
-      description: 'Ôn tập',
-      status: 'mock',
+describe('createClassService contract', () => {
+  beforeEach(clearAuthTokens);
+
+  it('tải options và chỉ đổi nhãn grade số để hiển thị', async () => {
+    server.use(http.get(`${apiBaseUrl}/api/classes/create-options`, () => HttpResponse.json(optionsResponse)));
+
+    await expect(createClassService.getOptions()).resolves.toEqual({
+      subjects: optionsResponse.subjects,
+      gradeLevels: [
+        { value: 'Grade12', label: '12', displayLabel: 'Lớp 12' },
+        { value: 'Other', label: 'Khác', displayLabel: 'Khác' },
+      ],
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['duplicate', 'DUPLICATE_CLASS_NAME'],
-    ['network', 'NETWORK_ERROR'],
-  ] as const)('mô phỏng kịch bản %s', async (scenario, code) => {
-    vi.useFakeTimers();
-    const promise = createClass(input, scenario);
-    const assertion = expect(promise).rejects.toMatchObject({ code });
-    await vi.advanceTimersByTimeAsync(800);
-    await assertion;
+    [{ gradeLevels: optionsResponse.gradeLevels }, 'danh mục'],
+    [{ subjects: [{ subjectName: 'Toán' }], gradeLevels: optionsResponse.gradeLevels }, 'subjectId'],
+  ])('chặn response options thiếu field bắt buộc: %j', (response, field) => {
+    expect(() => normalizeCreateClassOptions(response)).toThrow(field);
   });
 
-  it('validate lại dữ liệu bị sửa bằng DevTools trước khi mock', async () => {
-    await expect(createClass({ ...input, subjectId: 'forged' })).rejects.toMatchObject({
-      code: 'VALIDATION_ERROR',
+  it('upload multipart bằng field file và không gửi JSON Content-Type', async () => {
+    let receivedFile: FormDataEntryValue | null = null;
+    let contentType = '';
+    server.use(http.post(`${apiBaseUrl}/api/classes/images`, async ({ request }) => {
+      contentType = request.headers.get('content-type') ?? '';
+      receivedFile = (await request.formData()).get('file');
+      return HttpResponse.json({ imageUrl: '/uploads/classes/class.webp' });
+    }));
+
+    const file = new File(['image'], 'class.webp', { type: 'image/webp' });
+    await expect(createClassService.uploadImage(file)).resolves.toBe('/uploads/classes/class.webp');
+    expect(receivedFile).not.toBeNull();
+    expect((receivedFile as unknown as { type: string }).type).toBe('image/webp');
+    expect(contentType).toContain('multipart/form-data');
+    expect(contentType).not.toBe('application/json');
+  });
+
+  it('gửi đúng payload create, giữ Grade12 ở request và nhận 12 ở response', async () => {
+    let requestBody: unknown;
+    server.use(http.post(`${apiBaseUrl}/api/classes`, async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json(createdResponse, { status: 201 });
+    }));
+
+    await expect(createClassService.create({
+      className: 'Toán 12A1',
+      imageUrl: null,
+      subjectId,
+      gradeLevel: 'Grade12',
+      description: null,
+      settings: createdResponse.settings,
+    })).resolves.toEqual(createdResponse);
+
+    expect(requestBody).toEqual({
+      className: 'Toán 12A1',
+      imageUrl: null,
+      subjectId,
+      gradeLevel: 'Grade12',
+      description: null,
+      settings: createdResponse.settings,
+    });
+    expect(requestBody).not.toHaveProperty('teacherId');
+    expect(requestBody).not.toHaveProperty('feeType');
+    expect(requestBody).not.toHaveProperty('status');
+  });
+
+  it('chặn create response thiếu nullable field hoặc field bắt buộc', () => {
+    expect(() => normalizeCreatedClass({ ...createdResponse, imageUrl: undefined })).toThrow('imageUrl');
+    expect(() => normalizeCreatedClass({ ...createdResponse, settings: undefined })).toThrow('cài đặt');
+  });
+
+  it.each([400, 401, 403, 404, 409, 500])('giữ HTTP status %s và đọc custom error an toàn', async (status) => {
+    server.use(http.post(`${apiBaseUrl}/api/classes`, () => HttpResponse.json({
+      status,
+      title: 'Không thể tạo lớp',
+      errors: { ClassName: ['Tên lớp không hợp lệ.'] },
+      traceId: 'trace-from-json',
+    }, { status })));
+
+    const promise = createClassService.create({
+      className: 'Toán 12A1',
+      imageUrl: null,
+      subjectId,
+      gradeLevel: 'Grade12',
+      description: null,
+      settings: createdResponse.settings,
+    });
+    await expect(promise).rejects.toMatchObject({
+      status,
+      message: 'Không thể tạo lớp',
+      traceId: 'trace-from-json',
+      fieldErrors: { ClassName: ['Tên lớp không hợp lệ.'] },
     });
   });
 
-  it('không gửi request giả định khi bật API mode', async () => {
-    vi.stubEnv('VITE_CLASS_MODE', 'api');
-    const fetchSpy = vi.spyOn(window, 'fetch');
-    await expect(createClass(input)).rejects.toMatchObject({ code: 'CLASS_API_UNAVAILABLE' });
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it('xử lý body rỗng và dùng X-Trace-Id theo best effort', async () => {
+    server.use(http.get(`${apiBaseUrl}/api/classes/create-options`, () => new HttpResponse(null, {
+      status: 403,
+      headers: { 'X-Trace-Id': 'trace-from-header' },
+    })));
+    await expect(createClassService.getOptions()).rejects.toMatchObject({
+      status: 403,
+      traceId: 'trace-from-header',
+    });
   });
 });

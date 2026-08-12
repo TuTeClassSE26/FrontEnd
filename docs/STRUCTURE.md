@@ -63,7 +63,7 @@ Code được tổ chức theo nghiệp vụ. Mỗi feature chỉ tạo các l�
 features/<feature>/
 ├── components/       # Screen, form và UI của feature
 ├── hooks/            # State và điều phối use case
-├── services/         # Gọi API/mock adapter và map dữ liệu
+├── services/         # Gọi API/provisional adapter và map dữ liệu
 ├── types/
 │   ├── <use-case>.types.ts # DTO alias và type FE theo chức năng
 │   └── errors.ts           # Error class dùng runtime nếu cần
@@ -78,7 +78,7 @@ Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, s
 | `auth/` | Login, register, email verification, password recovery, Google Identity và session; dùng Backend thật |
 | `profile/` | Hồ sơ, avatar, tài khoản ngân hàng, đổi mật khẩu và quản lý session; dùng Backend thật |
 | `health/` | Kiểm tra trạng thái API; dùng Backend thật |
-| `classes/` | Luồng Create Class; hiện dùng mock adapter, chưa tự khai báo DTO Backend |
+| `classes/` | Wizard Create Class dùng Backend thật: options, upload ảnh, create, draft và success restore |
 | `notifications/` | Danh sách, preference và stream; mock là mặc định, API adapter hiện là provisional |
 | `landing/` | Landing screen, section và tương tác/scroll; không tạo service vì không gọi API |
 | `learning-progress/` | UI tiến độ học tập hiện có |
@@ -99,7 +99,7 @@ Hạ tầng dùng lại giữa nhiều feature được chia theo trách nhiệm
 | `src/services/authTokenStorage.ts` | Đọc/ghi token tập trung; không dùng trực tiếp từ page/component |
 | `src/services/logger.ts` | Logger development-only theo `createLogger(scope)` và redaction dữ liệu nhạy cảm |
 | `src/components/common/` | UI primitive hoặc component thực sự dùng chung |
-| `src/shared/api/generated/` | TypeScript declaration sinh từ OpenAPI theo domain: Auth, Users và Health; không sửa thủ công |
+| `src/shared/api/generated/` | TypeScript declaration sinh từ OpenAPI theo domain: Auth, Users, Health và Classes; không sửa thủ công |
 | `src/shared/constants/endpoints/` | Registry endpoint theo domain và builder cho endpoint động |
 | `src/shared/constants/routes.ts` | Route constants và helper điều hướng theo vai trò |
 | `src/utils/` | Pure helper dùng bởi nhiều feature, hiện gồm password validation dùng chung Auth/Profile |
@@ -145,7 +145,7 @@ Test được tổ chức gần với ranh giới source mà nó bảo vệ.
 3. Feature ngoài Auth alias request/response từ generated schema trong `types/<use-case>.types.ts`; không viết lại response interface trùng contract.
 4. DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; chỉ tạo model/mapper khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard thực sự cần.
 5. Password, OTP, token, authorization, verification token và PII không được ghi log.
-6. Feature chưa có OpenAPI contract chỉ giữ model/command nội bộ và mock/provisional adapter; không giả lập DTO Backend như thể contract đã ổn định.
+6. Feature chưa có OpenAPI contract chỉ giữ model/command nội bộ và provisional adapter; không giả lập DTO Backend như thể contract đã ổn định.
 7. Không tạo scaffold hoặc `.gitkeep` rỗng để “đủ cấu trúc”.
 8. Exported type dùng chung trong feature phải vào file use case trong `types/`; type file-local được giữ cạnh implementation.
 9. Utility riêng không được import chéo feature; chuyển helper thực sự dùng chung lên `src/utils/`.
