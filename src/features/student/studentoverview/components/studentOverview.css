@@ -1,0 +1,556 @@
+:root {
+  --so-bg: #fffaf1;
+  --so-surface: #ffffff;
+  --so-ink: #0b2f66;
+  --so-ink-soft: #385178;
+  --so-muted: #7d8aa0;
+  --so-line: #ecd9bd;
+  --so-accent: #ff5c00;
+  --so-accent-soft: #fff0e2;
+
+  --so-green: #21b37b;
+  --so-green-bg: #e8f7ef;
+  --so-amber: #f6a23a;
+  --so-amber-bg: #fff7ea;
+  --so-rose: #ec4899;
+  --so-rose-bg: #fce7f3;
+  --so-blue: #2f7cff;
+  --so-blue-bg: #e8f0ff;
+  --so-violet: #8b5cf6;
+  --so-violet-bg: #f3ecff;
+
+  --so-r-lg: 24px;
+  --so-shadow-sm: 0 8px 24px rgba(15, 47, 102, 0.06);
+}
+
+.student-content-shell {
+  background: var(--so-bg);
+  min-height: calc(100vh - 65px);
+  padding: 24px 32px 100px;
+  box-sizing: border-box;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  color: var(--so-ink);
+}
+
+/* Page Head Header */
+.student-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.student-page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.student-page-title {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--so-ink);
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Inline Title Class Name & Orange Chevron Box */
+.student-page-title-class-trigger {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+
+.student-class-name-orange {
+  color: #ff5c00;
+  font-weight: 800;
+  font-size: 32px;
+  margin-left: 10px;
+}
+
+.student-title-chev-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 10px;
+  background: #fff0e2;
+  border: 1px solid #ffd59e;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.student-title-chev-box:hover {
+  background: #ffe3ca;
+  border-color: #ffb870;
+  transform: translateY(-1px);
+}
+
+.student-title-chev {
+  font-size: 15px;
+  color: #ff5c00;
+  font-weight: 800;
+}
+
+/* Custom Dropdown Menu matching Image 3 popup */
+.student-class-dropdown-menu .ant-dropdown-menu {
+  padding: 6px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 32px rgba(15, 47, 102, 0.12) !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  min-width: 150px;
+}
+
+.student-class-dropdown-menu .ant-dropdown-menu-item {
+  border-radius: 10px !important;
+  padding: 8px 16px !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  color: #1e293b !important;
+  transition: all 0.15s ease !important;
+}
+
+.student-class-dropdown-menu .ant-dropdown-menu-item-selected {
+  background: #ff5c00 !important;
+  color: #ffffff !important;
+}
+
+.student-class-dropdown-menu .ant-dropdown-menu-item:hover:not(.ant-dropdown-menu-item-selected) {
+  background: #fff0e2 !important;
+  color: #ff5c00 !important;
+}
+
+.student-page-sub {
+  margin: 6px 0 0;
+  color: var(--so-ink-soft);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.student-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid #ffe1b8;
+  border-radius: 12px;
+  background: var(--so-accent-soft);
+  box-shadow: var(--so-shadow-sm);
+  color: var(--so-accent);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.student-date-pill .anticon {
+  font-size: 16px;
+  color: var(--so-accent);
+}
+
+/* Primary Button "+ Tham gia lớp" with Orange Hover Effect */
+.student-join-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #0b2f66;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 14.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(11, 47, 102, 0.18);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.student-join-primary:hover {
+  background: #ff5c00;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(255, 92, 0, 0.35);
+}
+
+/* 5 KPI Cards Section */
+.student-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1200px) {
+  .student-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .student-kpis {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+.student-kpi {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-r-lg);
+  background: var(--so-surface);
+  box-shadow: var(--so-shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.student-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(15, 47, 102, 0.1);
+}
+
+.student-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.student-kpi-badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+.student-kpi-trend {
+  min-width: 0;
+  max-width: 65%;
+  overflow: hidden;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-kpi-label {
+  display: block;
+  color: var(--so-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-kpi-value {
+  display: block;
+  margin-top: 6px;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--so-ink);
+}
+
+.student-kpi-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--so-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Color Tones */
+.b-green {
+  background: var(--so-green-bg);
+  color: var(--so-green);
+}
+
+.b-amber {
+  background: var(--so-amber-bg);
+  color: var(--so-amber);
+}
+
+.b-rose {
+  background: var(--so-rose-bg);
+  color: var(--so-rose);
+}
+
+.b-blue {
+  background: var(--so-blue-bg);
+  color: var(--so-blue);
+}
+
+.b-violet {
+  background: var(--so-violet-bg);
+  color: var(--so-violet);
+}
+
+/* 3 Grid Panels Layout */
+.student-grid {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.student-grid.three-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+  .student-grid.three-cols {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+
+.student-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-r-lg);
+  background: var(--so-surface);
+  box-shadow: var(--so-shadow-sm);
+}
+
+.student-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.student-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.student-panel-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.student-panel h3 {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--so-ink);
+}
+
+.student-panel-more {
+  color: var(--so-accent);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* List Items inside Panels */
+.student-schedule-list,
+.student-task-list,
+.student-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Schedule Card Item */
+.student-schedule-item {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ffe1b8;
+  border-radius: 16px;
+  background: var(--so-accent-soft);
+  align-items: center;
+}
+
+.student-day-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--so-accent);
+  text-align: center;
+  padding: 4px;
+  border: 1px solid #ffd59e;
+}
+
+.student-day-chip strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--so-accent);
+}
+
+.student-day-chip span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--so-ink-soft);
+}
+
+.student-schedule-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.student-schedule-info strong {
+  color: var(--so-ink);
+  font-size: 14.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-schedule-info span {
+  color: var(--so-ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Task Row Item */
+.student-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--so-line);
+}
+
+.student-task-row:last-child {
+  border-bottom: none;
+}
+
+.student-task-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.student-check-dot {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--so-green);
+  border-radius: 50%;
+  background: var(--so-green-bg);
+  flex-shrink: 0;
+}
+
+.student-task-title {
+  color: var(--so-ink);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-task-deadline {
+  color: var(--so-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Study Plan Checkbox List Item */
+.student-plan-list label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--so-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.student-plan-list input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--so-accent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Floating Dock Bar at bottom center */
+.student-dock-wrap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #ffffff;
+  border: 1px solid var(--so-line);
+  border-radius: 999px;
+  box-shadow: 0 16px 40px rgba(15, 47, 102, 0.15);
+}
+
+.student-dock-item {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--so-ink-soft);
+  font-size: 18px;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.student-dock-item:hover,
+.student-dock-item.active {
+  background: var(--so-accent-soft);
+  color: var(--so-accent);
+}
+
+.student-dock-item.active-home {
+  background: #0b2f66;
+  color: #ffffff;
+}

@@ -19,6 +19,7 @@ import { CheckEmailPage } from '../pages/public/CheckEmailPage';
 import { VerifyEmailPage } from '../pages/public/VerifyEmailPage';
 import { ForbiddenPage } from '../pages/public/ForbiddenPage';
 import { StudentNotificationsPage } from '../pages/student/StudentNotificationsPage';
+import { StudentOverviewPage } from '../pages/student/StudentOverviewPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
 import { TeacherNotificationsPage } from '../pages/teacher/TeacherNotificationsPage';
 import { CreateClassPage } from '../pages/teacher/CreateClassPage';
@@ -46,7 +47,8 @@ export function AppRouter() {
         </Route>
 
         <Route path="student" element={<RequireRole role="student"><StudentLayout /></RequireRole>}>
-          <Route index element={<Navigate to="profile" replace />} />
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<StudentOverviewPage />} />
           <Route path="notifications" element={<StudentNotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
