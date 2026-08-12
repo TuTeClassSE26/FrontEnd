@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { notificationStreamUrl } from '../services/notificationService';
-import type { NotificationRecipientRole } from '../types';
+import type { NotificationRecipientRole } from '../types/notification.types';
 import { notificationKeys } from './notificationQueryKeys';
 
 export function useNotificationStream(role: NotificationRecipientRole) {

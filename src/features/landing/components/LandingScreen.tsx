@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { LandingFlowController } from '../types';
+import type { LandingFlowController } from '../types/landing.types';
 import { HeroSection, PainSection, ShowcaseSection, SolutionSection, StartSection } from './LandingSections';
 import './LandingScreen.css';
 

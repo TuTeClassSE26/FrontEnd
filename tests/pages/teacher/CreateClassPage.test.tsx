@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CreateClassError } from '../../../src/features/classes/types';
+import { CreateClassError } from '../../../src/features/classes/types/errors';
 import { renderWithProviders } from '../../test-utils/render';
 
 const { createClassMock } = vi.hoisted(() => ({ createClassMock: vi.fn() }));

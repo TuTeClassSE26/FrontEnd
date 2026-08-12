@@ -1,6 +1,6 @@
 import { NOTIFICATION_ENDPOINTS } from '../../../shared/constants/endpoints';
 import { apiClient } from '../../../services/apiClient';
-import type { AppNotification, NotificationFilters, NotificationPreferences } from '../types';
+import type { AppNotification, NotificationFilters, NotificationPreferences } from '../types/notification.types';
 
 /** Provisional adapter: these response shapes are not generated until Backend publishes the tag. */
 export const notificationApiService = {

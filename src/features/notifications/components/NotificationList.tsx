@@ -1,5 +1,5 @@
 import { Badge, Button, List, Tag, Typography } from 'antd';
-import type { AppNotification } from '../types';
+import type { AppNotification } from '../types/notification.types';
 import { notificationCategoryLabel } from '../utils/notificationTarget';
 
 interface NotificationListProps {

@@ -1,6 +1,6 @@
 import { Badge, Button, Popover, Spin } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
-import type { NotificationBellController } from '../types';
+import type { NotificationBellController } from '../types/notification.types';
 import { NotificationList } from './NotificationList';
 
 export function NotificationBell({ flow }: { flow: NotificationBellController }) {

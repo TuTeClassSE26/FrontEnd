@@ -5,7 +5,8 @@ import { APP_ROUTES } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { isMockClassMode } from '../services/classesApi';
 import { clearCreateClassDraft, clearLastCreatedClass, readCreateClassDraft, readLastCreatedClass, saveCreateClassDraft, saveLastCreatedClass } from '../utils/classStorage';
-import { CreateClassError, type CreateClassFlowController, type CreateClassInput, type CreateClassValidationErrors, type MockCreateClassScenario } from '../types';
+import type { CreateClassFlowController, CreateClassInput, CreateClassValidationErrors, MockCreateClassScenario } from '../types/create-class.types';
+import { CreateClassError } from '../types/errors';
 import { hasCreateClassValidationErrors, normalizeCreateClassInput, validateCreateClassInput } from '../utils/classValidation';
 import { useCreateClass } from './useCreateClass';
 

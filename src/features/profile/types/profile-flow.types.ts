@@ -1,26 +1,11 @@
 import type { ChangeEvent, MutableRefObject, ReactNode } from 'react';
 import type { SessionUser } from '../../auth/types';
-import type { UserProfile, UserSession } from './models';
+import type { BankFormData } from './bank.types';
+import type { PasswordFormData } from './password.types';
+import type { ProfileFormData, UserProfile } from './profile.types';
+import type { ActiveSessionsController } from './sessions.types';
 
 export type ProfileViewMode = 'profile' | 'change-password' | 'sessions';
-export interface ProfileFormData { fullName: string; email: string; phone: string; dob: string; schoolName: string; parentName: string; parentPhone: string; }
-export interface BankFormData { bankName: string; bankAccountNumber: string; bankAccountHolderName: string; }
-export interface PasswordFormData { currentPassword: string; newPassword: string; confirmPassword: string; }
-
-export interface ActiveSessionsController {
-  sessions: UserSession[];
-  isLoading: boolean;
-  isFetching: boolean;
-  isError: boolean;
-  error: unknown;
-  otherSessionsCount: number;
-  isBusy: boolean;
-  revokeOthersPending: boolean;
-  messageContextHolder: ReactNode;
-  refetch: () => Promise<unknown>;
-  handleRevokeOne: (session: UserSession) => Promise<void>;
-  handleRevokeOthers: () => Promise<void>;
-}
 
 export interface ProfileFlowController {
   user: SessionUser | null;

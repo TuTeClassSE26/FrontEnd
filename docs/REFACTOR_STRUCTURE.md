@@ -8,7 +8,7 @@ Tài liệu này mô tả cấu trúc refactor đang được áp dụng trong s
 Route → Page → Aggregate Hook → Feature Component
                          └────→ Feature Service → API Client → Backend
 
-Backend JSON → Generated DTO → Service mapper → Domain model → Hook controller → Component
+Backend JSON → Generated DTO → optional guard/mapper → DTO hoặc domain model → Hook controller → Component
 ```
 
 - Page gọi aggregate flow hook và truyền controller xuống component.
@@ -42,13 +42,8 @@ src/
 │       ├── hooks/
 │       ├── services/
 │       ├── types/
-│       │   ├── controllers.ts
-│       │   ├── dto/
-│       │   │   ├── <use-case>.dto.ts
-│       │   │   └── index.ts
-│       │   ├── models.ts
-│       │   ├── errors.ts
-│       │   └── index.ts
+│       │   ├── <use-case>.types.ts
+│       │   └── errors.ts
 │       └── utils/
 ├── services/                       # apiClient, authTokenStorage, logger
 ├── utils/                          # Pure helper dùng bởi nhiều feature
@@ -68,19 +63,21 @@ Chỉ tạo folder khi có code thực tế. Không dùng `.gitkeep` hoặc scaf
 | `pages/` | Gọi aggregate hook, truyền controller vào feature screen | Gọi service/Axios/storage/DTO trực tiếp |
 | `features/*/components` | Render UI, giữ form instance/modal/DOM ref thuần UI, phát callback | Import hook/service hoặc map Backend DTO |
 | `features/*/hooks` | Query/mutation, state, validation flow, navigation, operation log | Chứa JSX hoặc gọi Axios trực tiếp |
-| `features/*/services` | Gọi API/mock adapter, kiểm tra DTO, map model/error | Chứa React state/render |
+| `features/*/services` | Gọi API/mock adapter; guard/map DTO khi cần | Chứa React state/render |
 | `features/*/types` | Controller, domain model, error và DTO alias theo use case | Viết lại response đã có trong OpenAPI |
 | `services/` | Axios transport, Bearer/refresh-retry, token storage và logger | Import feature hoặc chứa business logic |
 | `utils/` | Pure helper dùng bởi nhiều feature | Helper chỉ thuộc một feature |
 | `shared/` | Generated API types, route constants và endpoint registry | Chứa UI hoặc flow nghiệp vụ |
 
-Type được dùng qua nhiều module trong cùng feature phải nằm trong `types/`. Component props, hook options hoặc mapper type chỉ dùng trong một file tiếp tục colocate. Utility riêng của feature không được import từ feature khác; helper dùng chung phải chuyển lên `src/utils`.
+Type được dùng qua nhiều module trong cùng feature phải nằm trong file phẳng `types/<use-case>.types.ts`. File này chứa DTO alias và type FE của chức năng; component props, hook options hoặc mapper type chỉ dùng trong một file tiếp tục colocate. Module import trực tiếp file use case, không dùng barrel.
+Auth là ngoại lệ duy nhất, giữ cấu trúc `dto/models/controllers/sdk` vì token, session, Google Identity và mapping bảo mật. Utility riêng của feature không được import từ feature khác; helper dùng chung phải chuyển lên `src/utils`.
 
 ## 4. DTO, endpoint và API client
 
 - `openapi/openapi.json` là snapshot đầy đủ của Backend contract; không sửa thủ công.
 - `src/shared/api/generated/{auth,users,health}.schema.d.ts` là artifact máy sinh theo Backend domain.
-- Feature chỉ alias DTO cần dùng trong `types/dto/<use-case>.dto.ts`.
+- Feature ngoài Auth alias DTO trong `types/<use-case>.types.ts`; DTO giống nhu cầu FE được dùng trực tiếp.
+- Model/mapper chỉ tồn tại khi có đổi cấu trúc, chuẩn hóa, dữ liệu nhạy cảm hoặc runtime guard. OpenAPI sai `required/nullable` phải sửa từ BE, không chỉnh generated file.
 - Endpoint chỉ khai báo trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
 - `src/services/apiClient.ts` chỉ xử lý transport, Bearer header, refresh/retry và lifecycle logging.
 - Classes chưa có OpenAPI contract nên dùng model/mock nội bộ. Notifications mặc định mock; API adapter vẫn provisional.

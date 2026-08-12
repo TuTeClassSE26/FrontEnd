@@ -1,8 +1,36 @@
 import type { FormInstance } from 'antd';
 import type { ReactNode } from 'react';
-import type { AppNotification, NotificationRecipientRole } from './models';
-import type { NotificationFilters } from './filters';
-import type { NotificationPreferences } from './preferences';
+import type { UserRole } from '../../auth/types';
+
+export const notificationCategories = ['schedule', 'assignment', 'attendance', 'material', 'tuition', 'discussion', 'system', 'ai'] as const;
+export type NotificationCategory = (typeof notificationCategories)[number];
+export type NotificationPriority = 'low' | 'normal' | 'high';
+export type NotificationTargetType = 'schedule' | 'assignment' | 'attendance' | 'material' | 'tuition' | 'discussion' | 'overview';
+export type NotificationRecipientRole = Exclude<UserRole, 'admin'>;
+
+export interface AppNotification {
+  id: string;
+  category: NotificationCategory;
+  title: string;
+  content: string;
+  createdAt: string;
+  isRead: boolean;
+  targetType: NotificationTargetType;
+  targetId: string;
+  classId?: string;
+  priority: NotificationPriority;
+}
+
+export interface NotificationFilters {
+  category?: NotificationCategory;
+  readState?: 'all' | 'read' | 'unread';
+}
+
+export interface NotificationPreferences {
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
+  frequency: 'instant' | 'daily' | 'weekly';
+}
 
 export interface NotificationCenterController {
   role: NotificationRecipientRole;

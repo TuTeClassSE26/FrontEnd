@@ -64,4 +64,4 @@ Auth chỉ gọi Backend thật. OTP không được hiển thị hoặc ghi log
 
 Password và confirm-password policy dùng chung nằm tại `src/utils/passwordValidation.ts`, được Auth và Profile cùng sử dụng. Email/register validation riêng nằm trong `features/auth/utils/authValidation.ts`.
 
-Đổi mật khẩu khi đã đăng nhập đi qua `useChangePassword → changePasswordService → change-password.dto.ts → USER_ENDPOINTS.changePassword`. Kết quả verification chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md).
+Đổi mật khẩu khi đã đăng nhập đi qua `useChangePassword → changePasswordService → password.types.ts → USER_ENDPOINTS.changePassword`. Kết quả verification chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md).

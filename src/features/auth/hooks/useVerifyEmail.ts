@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { verifyEmail } from '../services/authEmailVerificationService';
-import { AuthApiError, type AuthErrorCode, type VerifyEmailStage } from '../types';
+import type { VerifyEmailStage } from '../types/controllers/verification.controllers';
+import { AuthApiError, type AuthErrorCode } from '../types/errors';
 
 const logger = createLogger('auth.email-verification');
 

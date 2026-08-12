@@ -1,5 +1,5 @@
 import type { UserRole } from '../../auth/types';
-import type { AppNotification } from '../types';
+import type { AppNotification } from '../types/notification.types';
 
 export function getNotificationTarget(notification: AppNotification, role: UserRole): string | null {
   if (role === 'admin') return null;

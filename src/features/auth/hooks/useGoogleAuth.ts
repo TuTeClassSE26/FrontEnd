@@ -4,7 +4,8 @@ import { createLogger, createOperationId } from '../../../services/logger';
 import { googleIdentityService } from '../services/googleIdentityService';
 import { loginWithGoogle } from '../services/authGoogleService';
 import { isSafeReturnTo } from '../services/authMappers';
-import type { GoogleCredentialResponse, GoogleOAuthStartInput } from '../types';
+import type { GoogleOAuthStartInput } from '../types/models/google-auth.models';
+import type { GoogleCredentialResponse } from '../types/sdk/google-identity.types';
 
 interface UseGoogleAuthOptions extends GoogleOAuthStartInput {
   disabled?: boolean;

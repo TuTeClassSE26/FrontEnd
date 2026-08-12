@@ -6,10 +6,12 @@
 Route → Page → Hook → Feature Component
                  └→ Service → Endpoint registry → apiClient → Backend
 
-Backend JSON → Generated DTO → Service mapper → Domain model → Hook state/controller → Component
+Backend JSON → Generated DTO → optional guard/mapper → DTO hoặc domain model → Hook state/controller → Component
 ```
 
 Page gọi Hook và truyền controller vào Component. Component không gọi Hook/Service. DTO trong bảng là alias theo use case từ generated schema.
+
+Ngoài Auth, service import trực tiếp `types/<use-case>.types.ts`, nơi DTO generated alias và type FE của chức năng được đặt cùng nhau. DTO giống nhu cầu FE được dùng trực tiếp; mapper chỉ tồn tại khi có chuyển đổi hoặc runtime guard. Auth là ngoại lệ và tiếp tục dùng `types/dto`, `types/models`, `types/controllers` và `types/sdk` do token/session/Google Identity.
 
 ## Authentication
 
@@ -29,25 +31,25 @@ Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi 
 
 | Route | Page | Aggregate Hook | Component | Use-case Hook → Service | Endpoint/DTO | Model |
 |---|---|---|---|---|---|---|
-| `/:role/profile` | `ProfilePage` | `useProfileFlow` | `ProfileScreen`, profile sections | `useProfile/useUpdateProfile` → `profileDetailsService` | `USER_ENDPOINTS.me`, `profile-details.dto.ts` | `UserProfile` |
-| `/:role/profile` | `ProfilePage` | `useProfileFlow` | teacher bank section | `useUpdateTeacherBank` → `teacherBankService` | `USER_ENDPOINTS.bank`, `teacher-bank.dto.ts` | `UserProfile` |
-| `/:role/profile` | `ProfilePage` | `useProfileFlow` | avatar modal | `useUploadAvatar` → `avatarService` | `USER_ENDPOINTS.avatar`, `avatar.dto.ts` | `UploadAvatarResult` |
-| `/:role/profile?tab=password` | `ProfilePage` | `useProfileFlow` | password section | `useChangePassword` → `changePasswordService` | `USER_ENDPOINTS.changePassword`, `change-password.dto.ts` | `void` |
-| `/:role/profile?tab=sessions` | `ProfilePage` | `useProfileFlow` | `ActiveSessionsPanel` | `useSessions/revoke hooks` → `sessionsService` | `USER_ENDPOINTS.sessions/*`, `sessions.dto.ts` | `UserSession[]`/`void` |
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | `ProfileScreen`, profile sections | `useProfile/useUpdateProfile` → `profileDetailsService` | `USER_ENDPOINTS.me`, `profile.types.ts` | `UserProfile` |
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | teacher bank section | `useUpdateTeacherBank` → `teacherBankService` | `USER_ENDPOINTS.bank`, `bank.types.ts` | `UserProfile` |
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | avatar modal | `useUploadAvatar` → `avatarService` | `USER_ENDPOINTS.avatar`, `avatar.types.ts` | `UploadAvatarResult` |
+| `/:role/profile?tab=password` | `ProfilePage` | `useProfileFlow` | password section | `useChangePassword` → `changePasswordService` | `USER_ENDPOINTS.changePassword`, `password.types.ts` | `void` |
+| `/:role/profile?tab=sessions` | `ProfilePage` | `useProfileFlow` | `ActiveSessionsPanel` | `useSessions/revoke hooks` → `sessionsService` | `USER_ENDPOINTS.sessions/*`, `sessions.types.ts` | `UserSession[]`/`void` |
 
 ## Health
 
 | Route | Page | Hook | Component | Service | Endpoint | DTO/model |
 |---|---|---|---|---|---|---|
-| `/health` | `HealthPage` | `useApiHealth` | `HealthStatus` | `healthService` | `HEALTH_ENDPOINTS.ping` | `ping.dto.ts` → `ApiHealth` |
+| `/health` | `HealthPage` | `useApiHealth` | `HealthStatus` | `healthService` | `HEALTH_ENDPOINTS.ping` | `health.types.ts` → `ApiHealth` |
 
 ## Feature mock/provisional hoặc không cần API
 
 | Route/feature | Page → Hook → Component | Nguồn dữ liệu | Quy tắc |
 |---|---|---|---|
-| `/teacher/classes/new` | `CreateClassPage → useCreateClassFlow → CreateClassScreen` | `classesApi` mock + session storage | Không đoán endpoint/DTO Backend; command/model trong `types/models.ts` |
-| Notifications | role page/layout → notification flow hook → center/bell | Mock mặc định; API adapter provisional | Endpoint chỉ ở `NOTIFICATION_ENDPOINTS`; model không được gọi là generated DTO |
-| Landing | `LandingPage → useLandingFlow → LandingScreen` | State/DOM interaction nội bộ | Không tạo service vì không có request |
+| `/teacher/classes/new` | `CreateClassPage → useCreateClassFlow → CreateClassScreen` | `classesApi` mock + session storage | Không đoán endpoint/DTO Backend; type nội bộ nằm trong `create-class.types.ts` |
+| Notifications | role page/layout → notification flow hook → center/bell | Mock mặc định; API adapter provisional | Model/filter/controller nằm trong `notification.types.ts`; không được gọi là generated DTO |
+| Landing | `LandingPage → useLandingFlow → LandingScreen` | State/DOM interaction nội bộ | Type dùng chung nằm trong `landing.types.ts`; không tạo service vì không có request |
 | Learning Progress, Teaching, Tuition | role page/layout → UI component | UI hiện có | Không tạo hook/service rỗng nếu chưa có nghiệp vụ tương ứng |
 
 ## Xử lý lỗi và log

@@ -12,7 +12,7 @@ route → page → aggregate hook → feature component
 - Page gọi aggregate hook và truyền controller xuống feature component.
 - Component render UI và phát callback qua props; không import hook/service.
 - Hook quản lý state, query/mutation, validation flow, navigation và log nghiệp vụ.
-- Service tạo payload, gọi endpoint, kiểm tra DTO và map domain model.
+- Service tạo payload, gọi endpoint; dùng DTO trực tiếp khi khớp và chỉ guard/map khi cần.
 - API client chỉ xử lý transport, token, refresh/retry và lifecycle log.
 - Tầng không cần thiết được phép bỏ qua; không tạo scaffold rỗng.
 
@@ -26,24 +26,22 @@ src/features/<feature>/
 ├── hooks/
 ├── services/
 ├── types/
-│   ├── dto/
-│   │   ├── <use-case>.dto.ts
-│   │   └── index.ts
-│   ├── models.ts
-│   ├── errors.ts
-│   └── index.ts
+│   ├── <use-case>.types.ts
+│   └── errors.ts
 └── utils/
 ```
 
-Chỉ tạo folder đang dùng. Type dùng qua nhiều module trong feature nằm trong `types/`; type file-local được colocate. Utility riêng nằm trong feature, utility dùng từ hai feature trở lên nằm trong `src/utils/`. Compatibility barrel và đường import thuộc cấu trúc cũ không được đưa trở lại sau migration.
+Chỉ tạo folder đang dùng. Ngoài Auth, type dùng chung được gom theo chức năng vào file phẳng `<use-case>.types.ts`; source/test import trực tiếp file đó và không dùng barrel. Type file-local được colocate. Utility riêng nằm trong feature, utility dùng từ hai feature trở lên nằm trong `src/utils/`.
+Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, session, Google Identity và mapping bảo mật.
 
 ## 3. DTO, OpenAPI và endpoint
 
 - DTO request/response lấy từ `src/shared/api/generated/<domain>.schema.d.ts`.
-- Feature alias DTO theo API use case; không dùng một `dto.ts` tổng hợp.
+- Feature ngoài Auth alias DTO trong `<use-case>.types.ts`; Auth tiếp tục dùng `types/dto/*.dto.ts`.
 - Không viết response interface trùng Backend.
 - Generated schema và `openapi/openapi.json` không sửa thủ công.
-- Service kiểm tra optional/nullable trước khi tạo model hoặc lưu token.
+- DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; mapper chỉ dùng khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard.
+- OpenAPI sai `required/nullable` phải sửa từ BE; FE không chỉnh generated schema thủ công.
 - Endpoint chỉ nằm trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
 - `npm run check:api` chỉ so sánh và không ghi file.
 

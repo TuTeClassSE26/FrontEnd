@@ -2,7 +2,8 @@ import { Alert, Button, Checkbox, Form, Input } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { GoogleAuthButton } from './GoogleAuthButton';
-import type { GoogleAuthController, RegisterController, RegisterFormSubmission } from '../types';
+import type { GoogleAuthController } from '../types/controllers/login.controllers';
+import type { RegisterController, RegisterFormSubmission } from '../types/controllers/registration.controllers';
 import {
   normalizeEmail,
   normalizeFullName,

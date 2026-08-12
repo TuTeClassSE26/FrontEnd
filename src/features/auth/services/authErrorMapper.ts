@@ -1,5 +1,5 @@
-import type { AuthErrorCode, AuthProblemDetailsDto } from '../types';
-import { AuthApiError } from '../types';
+import type { AuthProblemDetailsDto } from '../types/dto/problem-details.dto';
+import { AuthApiError, type AuthErrorCode } from '../types/errors';
 
 const knownCodes = new Set<AuthErrorCode>([
   'VALIDATION_FAILED',

@@ -7,7 +7,7 @@ import {
   LogoutOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import type { SessionControlsController } from '../types';
+import type { SessionControlsController } from '../types/controllers/session.controllers';
 
 export function SessionControls({ auth }: { auth: SessionControlsController }) {
   const {

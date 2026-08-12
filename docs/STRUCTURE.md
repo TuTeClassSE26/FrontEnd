@@ -13,7 +13,7 @@ routes → pages → aggregate feature hooks → feature components
                                                 ↓
                                              Backend
 
-Backend JSON → generated DTO → service mapper → domain model → hook → component
+Backend JSON → generated DTO → optional guard/mapper → DTO hoặc domain model → hook → component
 ```
 
 - Dependency đi từ lớp lắp ghép giao diện vào lớp xử lý use case và hạ tầng, không đi ngược từ service lên page/component.
@@ -65,15 +65,13 @@ features/<feature>/
 ├── hooks/            # State và điều phối use case
 ├── services/         # Gọi API/mock adapter và map dữ liệu
 ├── types/
-│   ├── controllers.ts # Contract dùng chung giữa hook/page/component
-│   ├── dto/          # DTO theo use case, alias generated OpenAPI
-│   ├── models.ts     # Model/command dùng trong Frontend
-│   ├── errors.ts     # Lỗi nghiệp vụ của feature nếu có
-│   └── index.ts      # Public exports
+│   ├── <use-case>.types.ts # DTO alias và type FE theo chức năng
+│   └── errors.ts           # Error class dùng runtime nếu cần
 └── utils/            # Helper/validation riêng của feature nếu cần
 ```
 
-Type dùng qua nhiều module của một feature phải nằm trong `types/`; type chỉ dùng trong một file tiếp tục colocate. Utility không được import chéo feature: helper dùng chung từ hai feature trở lên chuyển vào `src/utils/`.
+Type dùng qua nhiều module của một feature phải nằm trong `types/<use-case>.types.ts`; type chỉ dùng trong một file tiếp tục colocate. Module import trực tiếp file use case; feature ngoài Auth không có nested type folder hoặc `types/index.ts`.
+Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, session, Google Identity và mapping bảo mật. Utility không được import chéo feature: helper dùng chung từ hai feature trở lên chuyển vào `src/utils/`.
 
 | Feature | Trách nhiệm và trạng thái kết nối |
 |---|---|
@@ -144,13 +142,15 @@ Test được tổ chức gần với ranh giới source mà nó bảo vệ.
 
 1. Bắt đầu từ use case và feature sở hữu nghiệp vụ, không bắt đầu bằng việc tạo một folder dùng chung.
 2. Endpoint mới phải vào `src/shared/constants/endpoints/`, không rải chuỗi `/api/...` trong feature.
-3. Feature dùng Backend thật phải alias request/response từ generated schema trong `types/dto/<use-case>.dto.ts`; không viết lại response interface trùng contract.
-4. Generated DTO chỉ mô tả JSON transport. Component nhận domain model đã được service kiểm tra và ánh xạ.
+3. Feature ngoài Auth alias request/response từ generated schema trong `types/<use-case>.types.ts`; không viết lại response interface trùng contract.
+4. DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; chỉ tạo model/mapper khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard thực sự cần.
 5. Password, OTP, token, authorization, verification token và PII không được ghi log.
 6. Feature chưa có OpenAPI contract chỉ giữ model/command nội bộ và mock/provisional adapter; không giả lập DTO Backend như thể contract đã ổn định.
 7. Không tạo scaffold hoặc `.gitkeep` rỗng để “đủ cấu trúc”.
-8. Exported type dùng chung trong feature phải vào `types/`; type file-local được giữ cạnh implementation.
+8. Exported type dùng chung trong feature phải vào file use case trong `types/`; type file-local được giữ cạnh implementation.
 9. Utility riêng không được import chéo feature; chuyển helper thực sự dùng chung lên `src/utils/`.
+10. Feature ngoài Auth không tạo type barrel; source/test import thẳng `<use-case>.types.ts`.
+11. OpenAPI mô tả sai `required/nullable` phải được sửa từ BE; FE không chỉnh generated schema thủ công.
 
 ## Tài liệu liên quan
 

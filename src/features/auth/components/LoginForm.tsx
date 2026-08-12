@@ -1,7 +1,8 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import type { GoogleAuthController, LoginController, LoginInput } from '../types';
+import type { GoogleAuthController, LoginController } from '../types/controllers/login.controllers';
+import type { LoginInput } from '../types/models/login.models';
 import { GoogleAuthButton } from './GoogleAuthButton';
 
 export function LoginForm({ auth, google }: { auth: LoginController; google: GoogleAuthController }) {

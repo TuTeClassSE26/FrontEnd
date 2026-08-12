@@ -12,7 +12,7 @@ User → AppRoutes → Route Page → Aggregate Hook → Feature Component
                                                      ↓
                                                   Backend
 
-Backend JSON → Generated DTO → Service mapper → Domain model → Hook controller → Component
+Backend JSON → Generated DTO → optional guard/mapper → DTO hoặc domain model → Hook controller → Component
 ```
 
 Page là điểm ghép Hook và Component: Page gọi hook, nhận controller rồi truyền xuống component. Component không gọi ngược vào hook/service. Trang tĩnh được phép bỏ qua tầng không cần thiết.
@@ -53,11 +53,8 @@ src/
 │       ├── hooks/
 │       ├── services/
 │       ├── types/
-│       │   ├── controllers.ts
-│       │   ├── dto/<use-case>.dto.ts
-│       │   ├── models.ts
-│       │   ├── errors.ts
-│       │   └── index.ts
+│       │   ├── <use-case>.types.ts
+│       │   └── errors.ts
 │       └── utils/
 ├── services/{apiClient,authTokenStorage,logger}.ts
 ├── utils/passwordValidation.ts
@@ -69,14 +66,17 @@ src/
 
 Feature hiện có: Auth, Profile, Health, Classes, Notifications, Landing, Learning Progress, Teaching và Tuition. Chỉ tạo folder thực sự cần; repository không giữ `.gitkeep` để dựng scaffold.
 
-Type được dùng qua nhiều module trong cùng feature phải nằm trong `types/`; type chỉ dùng trong một file tiếp tục colocate. Utility riêng nằm trong `<feature>/utils`; utility dùng bởi ít nhất hai feature nằm trong `src/utils`. Feature không được import private utility của feature khác.
+Type được dùng qua nhiều module trong cùng feature phải nằm trong file phẳng `types/<use-case>.types.ts`; type chỉ dùng trong một file tiếp tục colocate. File use case chứa DTO alias và type FE thực sự cần, còn module source/test import trực tiếp file đó. Feature ngoài Auth không dùng nested type folder hoặc `types/index.ts`.
+
+Auth là ngoại lệ duy nhất, tiếp tục chia `dto/models/controllers/sdk` vì token, session, Google Identity và mapping bảo mật. Utility riêng nằm trong `<feature>/utils`; utility dùng bởi ít nhất hai feature nằm trong `src/utils`. Feature không được import private utility của feature khác.
 
 ## 4. DTO và OpenAPI
 
 - `openapi/openapi.json` là snapshot đầy đủ của Backend contract, không sửa thủ công.
 - `src/shared/api/generated/{auth,users,health}.schema.d.ts` được sinh theo domain Backend.
-- Source feature dùng alias theo use case như `login.dto.ts`, `profile-details.dto.ts`, `sessions.dto.ts`.
-- Service kiểm tra generated field optional/nullable trước khi tạo domain model hoặc lưu token.
+- Ngoài Auth, source alias generated DTO trong file như `profile.types.ts`, `sessions.types.ts` hoặc `health.types.ts`; Auth giữ `*.dto.ts` riêng.
+- DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp; chỉ giữ model/mapper khi có chuyển đổi, dữ liệu nhạy cảm hoặc runtime guard cần thiết.
+- Nếu OpenAPI mô tả sai `required/nullable`, sửa contract phía BE; không sửa generated schema thủ công hoặc làm yếu boundary guard.
 - Classes chưa có contract; Notifications chưa có OpenAPI tag nên chỉ dùng model nội bộ và adapter provisional.
 - Không khai báo response interface viết tay trùng Backend contract.
 

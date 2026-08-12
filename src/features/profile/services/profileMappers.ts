@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../../../services/apiClient';
-import type { UserProblemDetailsDto, UserProfile, UserProfileDto, UserSession, UserSessionDto } from '../types';
-import { ProfileApiError } from '../types';
+import { ProfileApiError, type UserProblemDetailsDto } from '../types/errors';
+import type { UserProfile, UserProfileDto } from '../types/profile.types';
+import type { UserSession, UserSessionDto } from '../types/sessions.types';
 
 function firstValidationMessage(data: UserProblemDetailsDto | undefined) {
   const errors = data?.errors;

@@ -5,8 +5,9 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { dashboardPath } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { isSafeReturnTo } from '../services/authMappers';
-import type { LoginInput, RegistrationRole } from '../types';
-import { AuthApiError } from '../types';
+import { AuthApiError } from '../types/errors';
+import type { RegistrationRole } from '../types/models/identity.models';
+import type { LoginInput } from '../types/models/login.models';
 import { normalizeEmail } from '../utils/authValidation';
 
 const logger = createLogger('Auth');
