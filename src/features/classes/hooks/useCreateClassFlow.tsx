@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { APP_ROUTES } from '../../../shared/constants/routes';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { isMockClassMode } from '../services/classesApi';
 import { clearCreateClassDraft, clearLastCreatedClass, readCreateClassDraft, readLastCreatedClass, saveCreateClassDraft, saveLastCreatedClass } from '../utils/classStorage';
-import { CreateClassError, type CreateClassInput, type MockCreateClassScenario } from '../types';
-import { hasCreateClassValidationErrors, normalizeCreateClassInput, validateCreateClassInput, type CreateClassValidationErrors } from '../utils/classValidation';
+import { CreateClassError, type CreateClassFlowController, type CreateClassInput, type CreateClassValidationErrors, type MockCreateClassScenario } from '../types';
+import { hasCreateClassValidationErrors, normalizeCreateClassInput, validateCreateClassInput } from '../utils/classValidation';
 import { useCreateClass } from './useCreateClass';
 
 const emptyInput: CreateClassInput = { className: '', subjectId: '', description: '' };
@@ -16,7 +16,7 @@ function hasFormData(values: CreateClassInput) {
   return Boolean(values.className.trim() || values.subjectId || values.description.trim());
 }
 
-export function useCreateClassFlow() {
+export function useCreateClassFlow(): CreateClassFlowController {
   const navigate = useNavigate();
   const [modal, modalContextHolder] = Modal.useModal();
   const mutation = useCreateClass();

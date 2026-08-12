@@ -1,5 +1,5 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import type { TeacherBankResponseDto, UpdateTeacherBankRequest, UpdateTeacherBankRequestDto, UserProfile } from '../types';
 import { normalizeProfile, withProfileError } from './profileMappers';
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { resendVerificationEmail } from '../services/authEmailVerificationService';
-import { clearPendingVerificationContext, getPendingVerificationContext } from '../services/authStorage';
+import { clearPendingVerificationContext, getPendingVerificationContext } from '../utils/authStorage';
+import { maskEmail } from '../services/authMappers';
 import type { PendingVerificationContext } from '../types';
-import { normalizeEmail } from '../validation';
+import { normalizeEmail } from '../utils/authValidation';
 
 const logger = createLogger('auth.email-verification');
 
@@ -40,7 +41,11 @@ export function useCheckEmail() {
   };
 
   return {
-    context, now, isSending, error, notice,
+    context,
+    maskedEmail: context ? maskEmail(context.email) : undefined,
+    remainingSeconds: secondsUntil(context?.resendAvailableAt, now) ?? 0,
+    verificationRemainingSeconds: secondsUntil(context?.emailVerificationExpiresAt, now),
+    isSending, error, notice,
     requestForEmail: (email: string) => send(email, false),
     resend: () => {
       const remaining = secondsUntil(context?.resendAvailableAt, now) ?? 0;

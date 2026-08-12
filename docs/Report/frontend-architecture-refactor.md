@@ -1,31 +1,47 @@
-# Frontend Architecture Refactor
+# Frontend Feature-Based Architecture Refactor
 
 **Date:** 2026-08-12
 **Status:** Done
 
 ## Summary
 
-Chuẩn hóa source theo `route/page → component → hook → service → DTO/model → API client → Backend`; tách DTO theo use case, gom endpoint theo domain và loại scaffold rỗng mà không đổi contract hoặc UX.
+Source đã chuyển sang feature-based architecture với Page sở hữu aggregate flow Hook và truyền controller xuống Feature Component. Refactor giữ nguyên route, endpoint, payload, response mapping, JSX content, DOM, `className`, CSS selector và UX hiện có.
 
-## Thay đổi kiến trúc
+```text
+Route → Page → Aggregate Hook → Feature Component
+                         └────→ Feature Service → API Client → Backend
+```
 
-- Profile, Create Class, Landing, Health và Forbidden route page đã trở thành composition-only page.
-- Auth/Profile tách DTO, hook và service theo use case; barrel cũ giữ tương thích.
-- Health request rời khỏi `apiClient` về Health feature.
-- Notifications tách mock adapter, provisional API adapter, facade và hook theo concern.
-- Classes tách flow hook, model/error và utils; vẫn không đoán Backend contract.
-- Endpoint tập trung trong `shared/constants/endpoints`; routes/dashboard mapping trong shared route constants.
-- Architecture test chặn page vượt tầng, endpoint literal, catch-all DTO/type và `.gitkeep` scaffold.
+## Composition và hạ tầng
 
-## DTO và luồng API
+- `src/app` được thay bằng các root rõ trách nhiệm: `src/App.tsx`, `src/routes`, `src/layouts` và `src/contexts`.
+- Axios client, token storage và logger chuyển sang `src/services`.
+- Shared UI chuyển sang `src/components/common`; global CSS entry là `src/index.css`, token/theme/shell nằm trong `src/styles`.
+- Endpoint registry và route constants vẫn ở `src/shared/constants`; generated DTO vẫn ở `src/shared/api/generated`.
+- Pages tiếp tục nhóm theo quyền: `public`, `student`, `teacher`, `admin`, `shared`.
+- Compatibility barrels/path cũ và scaffold rỗng đã được xóa sau khi import source/test được migrate.
+- Contract dùng qua nhiều module được chuẩn hóa trong `features/*/types`; type file-local tiếp tục colocate.
+- Auth validation/storage nằm trong `features/auth/utils`; password policy dùng chung Auth/Profile nằm trong `src/utils`.
 
-Generated schema vẫn theo domain `auth`, `users`, `health`. DTO developer sử dụng được alias theo use case tại `features/*/types/dto/`.
+## Feature flow
+
+- Auth pages gọi `useLogin`, `useRegister`, email/password hooks và `useGoogleAuth`, sau đó truyền controller vào form/Google button.
+- `ProfilePage` gọi `useProfileFlow`; `ProfileScreen` và `ActiveSessionsPanel` chỉ nhận controller/props.
+- Landing, Health, Create Class và Notifications đều có aggregate flow hook do page/layout sở hữu.
+- Auth/Profile service vẫn tách theo API use case; Classes giữ mock, Notifications giữ mock mặc định/provisional API adapter.
+- Generated DTO theo domain Auth/Users/Health được alias theo use case trong `features/*/types/dto`.
 
 Ma trận đầy đủ: [API data flow](../frontend-structure/api-data-flow.md).
 
-## Logging
+## Architecture và UI safeguards
 
-Auth, Profile và Classes flow dùng logger chung với operation ID. API client chỉ ghi method/path/status/duration. Password, OTP, token, authorization, email đầy đủ và PII không được ghi log.
+- Architecture test chặn page gọi service/Axios/storage/DTO, component import hook/service/context, root service import feature, exported contract ngoài `types`, utility import chéo feature, DTO viết tay, endpoint literal ngoài registry, path cũ và `.gitkeep` rỗng.
+- Component/page tests tiếp tục bảo vệ Auth, guards/role, Profile, Notifications và Create Class handlers/navigation.
+- Action placeholder tại Teacher Students/Tuition vẫn giữ nguyên trạng thái chưa có handler; refactor không tự thêm route hoặc UX mới.
+
+## Logging và bảo vệ dữ liệu
+
+Logger giữ contract `createLogger(scope)` và operation ID. API client chỉ ghi method/path/status/duration. Password, OTP, token, authorization, email đầy đủ, full name và PII không được ghi log; logger no-op trong test/production.
 
 ## Verification Results
 
@@ -33,16 +49,17 @@ Auth, Profile và Classes flow dùng logger chung với operation ID. API client
 |---|---|
 | `npm run typecheck` | PASS |
 | `npm run test:typecheck` | PASS |
-| `npm test` | PASS — 21 files, 120 tests |
+| `npm test` | PASS — 22 files, 128 tests |
 | `npm run lint` | PASS — 0 errors, 3 Fast Refresh warnings |
 | `npm run check:api` | PASS |
 | `npm run build` | PASS |
 | `docker build .` | PASS |
 
-Production/Docker build còn warning asset `/solution_background_2.png` được resolve runtime và `vendor-ui` lớn hơn 500 kB; không làm build thất bại.
+Production/Docker build còn warning asset `/solution_background_2.png` được resolve runtime và chunk `vendor-ui` lớn hơn 500 kB; không làm build thất bại. `npm install` báo 3 high-severity dependency advisories; không tự động chạy breaking `npm audit fix` trong refactor này.
 
 ## Limitations
 
 - Classes vẫn mock vì Swagger chưa có contract.
 - Notifications mặc định mock; API adapter chỉ provisional cho đến khi Backend công bố OpenAPI tag.
+- Google sign-in và email delivery thật chưa được kiểm tra với external provider trong verification tự động; SDK lifecycle và API contract có Vitest mock/contract test.
 - Hai `.docx` trong `docs` được giữ nguyên làm lịch sử; Markdown là nguồn chuẩn.

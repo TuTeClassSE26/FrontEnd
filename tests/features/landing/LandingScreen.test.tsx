@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { LandingScreen } from '../../../src/features/landing/components/LandingScreen';
+import { LandingPage } from '../../../src/pages/public/LandingPage';
 import { renderWithProviders } from '../../test-utils/render';
 
 class IntersectionObserverMock {
@@ -18,7 +18,7 @@ describe('LandingScreen', () => {
     const scrollIntoView = vi.fn();
     showcase.scrollIntoView = scrollIntoView;
 
-    renderWithProviders(<LandingScreen />);
+    renderWithProviders(<LandingPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Xem demo' }));
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     showcase.remove();

@@ -1,4 +1,4 @@
-import { Dropdown, message } from 'antd';
+import { Dropdown } from 'antd';
 import {
   BellOutlined,
   DesktopOutlined,
@@ -7,65 +7,21 @@ import {
   LogoutOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { useAuth } from '../../../app/providers/AuthProvider';
+import type { SessionControlsController } from '../types';
 
-export function SessionControls() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [isPending, setIsPending] = useState(false);
-  const [messageApi, contextHolder] = message.useMessage();
+export function SessionControls({ auth }: { auth: SessionControlsController }) {
+  const {
+    user, isPending, roleLabel, profilePath, notificationsPath, isProfileActive,
+    initials, messageContextHolder, navigateTo, signOut,
+  } = auth;
 
   if (!user) return null;
-
-  const roleLabel =
-    user.role === 'teacher' ? 'Giáo viên' : user.role === 'student' ? 'Học sinh' : 'Quản trị viên';
-
-  const profilePath =
-    user.role === 'teacher' ? '/teacher/profile' : user.role === 'student' ? '/student/profile' : '/admin/profile';
-
-  const notificationsPath =
-    user.role === 'teacher'
-      ? '/teacher/notifications'
-      : user.role === 'student'
-        ? '/student/notifications'
-        : '/admin';
-
-  const isProfileActive = location.pathname.includes('/profile') && !location.search.includes('tab=');
-
-  const initials = user.fullName
-    ? user.fullName
-        .split(' ')
-        .map((n) => n[0])
-        .slice(-2)
-        .join('')
-        .toUpperCase()
-    : 'TC';
-
-  const signOut = async () => {
-    setIsPending(true);
-    try {
-      await logout();
-      navigate('/', { replace: true });
-    } catch (error) {
-      messageApi.error(
-        error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.',
-      );
-    } finally {
-      setIsPending(false);
-    }
-  };
 
   const menuItems = [
     {
       key: 'profile',
       label: (
-        <div
-          className={`user-menu-item ${isProfileActive ? 'user-menu-item--active' : ''}`}
-          onClick={() => navigate(profilePath)}
-        >
+        <div className={`user-menu-item ${isProfileActive ? 'user-menu-item--active' : ''}`} onClick={() => navigateTo(profilePath)}>
           <UserOutlined className="user-menu-icon" />
           <span>Hồ sơ của tôi</span>
         </div>
@@ -74,7 +30,7 @@ export function SessionControls() {
     {
       key: 'password',
       label: (
-        <div className="user-menu-item" onClick={() => navigate(`${profilePath}?tab=password`)}>
+        <div className="user-menu-item" onClick={() => navigateTo(`${profilePath}?tab=password`)}>
           <LockOutlined className="user-menu-icon" />
           <span>Đổi mật khẩu</span>
         </div>
@@ -83,7 +39,7 @@ export function SessionControls() {
     {
       key: 'sessions',
       label: (
-        <div className="user-menu-item" onClick={() => navigate(`${profilePath}?tab=sessions`)}>
+        <div className="user-menu-item" onClick={() => navigateTo(`${profilePath}?tab=sessions`)}>
           <DesktopOutlined className="user-menu-icon" />
           <span>Phiên đăng nhập</span>
         </div>
@@ -92,15 +48,13 @@ export function SessionControls() {
     {
       key: 'notifications',
       label: (
-        <div className="user-menu-item" onClick={() => navigate(notificationsPath)}>
+        <div className="user-menu-item" onClick={() => navigateTo(notificationsPath)}>
           <BellOutlined className="user-menu-icon" />
           <span>Thông báo</span>
         </div>
       ),
     },
-    {
-      type: 'divider' as const,
-    },
+    { type: 'divider' as const },
     {
       key: 'logout',
       label: (
@@ -114,21 +68,12 @@ export function SessionControls() {
 
   return (
     <div className="session-controls-wrap">
-      {contextHolder}
+      {messageContextHolder}
       <div className="header-v-divider" />
-      <Dropdown
-        menu={{ items: menuItems }}
-        trigger={['click']}
-        placement="bottomRight"
-        overlayClassName="user-menu-dropdown-overlay"
-      >
+      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight" overlayClassName="user-menu-dropdown-overlay">
         <div className="user-header-trigger" role="button" tabIndex={0}>
           <div className="user-header-avatar">
-            {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.fullName} />
-            ) : (
-              <span>{initials}</span>
-            )}
+            {user.avatarUrl ? <img src={user.avatarUrl} alt={user.fullName} /> : <span>{initials}</span>}
           </div>
           <div className="user-header-info">
             <span className="user-header-name">{user.fullName}</span>

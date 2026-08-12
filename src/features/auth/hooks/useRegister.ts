@@ -1,17 +1,12 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { register } from '../services/authRegistrationService';
-import type { RegisterInput, RegistrationRole } from '../types';
-import { normalizeEmail, normalizeFullName } from '../validation';
+import type { RegisterFormSubmission, RegisterInput, RegistrationRole } from '../types';
+import { normalizeEmail, normalizeFullName } from '../utils/authValidation';
 
 const logger = createLogger('Auth');
-
-export interface RegisterFormSubmission extends Omit<RegisterInput, 'role' | 'fullName' | 'email'> {
-  fullName: string;
-  email: string;
-}
 
 export function useRegister() {
   const [searchParams] = useSearchParams();
@@ -19,6 +14,7 @@ export function useRegister() {
   const submissionLockRef = useRef(false);
   const initialRole: RegistrationRole = searchParams.get('role') === 'student' ? 'student' : 'teacher';
   const [selectedRole, setSelectedRole] = useState<RegistrationRole>(initialRole);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [externalError, setExternalError] = useState<string>();
 
   const mutation = useMutation({
@@ -68,7 +64,9 @@ export function useRegister() {
     error,
     isPending: mutation.isPending,
     selectedRole,
+    termsAccepted,
     setSelectedRole,
+    setTermsAccepted,
     setExternalError,
     submit,
     logValidationFailure: (fieldNames: string[]) => logger.warn('register.validation_failed', { fieldNames }),

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { profileDetailsService } from '../services/profileDetailsService';
 import type { UpdateProfileRequest } from '../types';
 import { profileQueryKey } from './profileQueryKeys';

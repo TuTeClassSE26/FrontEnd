@@ -1,4 +1,4 @@
-import type { CreateClassInput, MockSubject } from '../types';
+import type { CreateClassInput, CreateClassValidationErrors, MockSubject } from '../types';
 
 export const mockSubjects: readonly MockSubject[] = [
   { id: 'mock-subject-math', name: 'Toán' },
@@ -10,12 +10,6 @@ export const mockSubjects: readonly MockSubject[] = [
 ] as const;
 
 const classNameControlPattern = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}]/u;
-
-export interface CreateClassValidationErrors {
-  className?: string;
-  subjectId?: string;
-  description?: string;
-}
 
 export function normalizeClassName(value: string) {
   return value.normalize('NFC').trim().replace(/[\t ]+/g, ' ');

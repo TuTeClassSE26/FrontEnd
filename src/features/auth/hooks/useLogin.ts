@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../app/providers/AuthProvider';
+import { useAuth } from '../../../contexts/AuthContext';
 import { dashboardPath } from '../../../shared/constants/routes';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { isSafeReturnTo } from '../services/authMappers';
 import type { LoginInput, RegistrationRole } from '../types';
 import { AuthApiError } from '../types';
-import { normalizeEmail } from '../validation';
+import { normalizeEmail } from '../utils/authValidation';
 
 const logger = createLogger('Auth');
 

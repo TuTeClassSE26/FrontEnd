@@ -1,10 +1,9 @@
 import { useId } from 'react';
-import type { GoogleOAuthStartInput } from '../types';
-import { useGoogleAuth } from '../hooks/useGoogleAuth';
+import type { GoogleAuthController, OAuthIntent } from '../types';
 
-interface GoogleAuthButtonProps extends GoogleOAuthStartInput {
-  disabled?: boolean;
-  onError?: (message: string) => void;
+interface GoogleAuthButtonProps {
+  intent: OAuthIntent;
+  google: GoogleAuthController;
 }
 
 export function GoogleMark() {
@@ -20,7 +19,7 @@ export function GoogleMark() {
 
 export function GoogleAuthButton(props: GoogleAuthButtonProps) {
   const statusId = useId();
-  const { clientIdMissing, containerRef, effectiveDisabled, isReady } = useGoogleAuth(props);
+  const { clientIdMissing, containerRef, effectiveDisabled, isReady } = props.google;
   const label = props.intent === 'register' ? 'Đăng ký với Google' : 'Đăng nhập với Google';
 
   if (effectiveDisabled || clientIdMissing) {

@@ -2,15 +2,15 @@ import { ArrowLeftOutlined, CheckCircleFilled, PlusOutlined } from '@ant-design/
 import { Alert, Button } from 'antd';
 import { ClassPreviewCard } from './ClassPreviewCard';
 import { CreateClassForm } from './CreateClassForm';
-import { useCreateClassFlow } from '../hooks/useCreateClassFlow';
+import type { CreateClassFlowController } from '../types';
 import './CreateClassScreen.css';
 
-export function CreateClassScreen() {
+export function CreateClassScreen({ flow }: { flow: CreateClassFlowController }) {
   const {
     values, createdClass, errors, generalError, scenario, mockMode, showMockTools,
     isSubmitting, modalContextHolder, setScenario, handleFieldChange, handleSubmit,
     handleCancel, handleCreateAnother, leaveCreateFlow, goBack,
-  } = useCreateClassFlow();
+  } = flow;
 
   if (createdClass) {
     return (

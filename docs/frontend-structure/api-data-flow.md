@@ -3,51 +3,57 @@
 ## Quy tắc đọc
 
 ```text
-Route → Page → Component → Hook → Service → Endpoint registry → apiClient → Backend
-Backend JSON → Generated DTO → Service mapper → Domain model → Hook state → Component
+Route → Page → Hook → Feature Component
+                 └→ Service → Endpoint registry → apiClient → Backend
+
+Backend JSON → Generated DTO → Service mapper → Domain model → Hook state/controller → Component
 ```
 
-## Auth
+Page gọi Hook và truyền controller vào Component. Component không gọi Hook/Service. DTO trong bảng là alias theo use case từ generated schema.
 
-| Route/use case | Hook | Service | Endpoint | Request DTO | Response DTO/model |
-|---|---|---|---|---|---|
-| `/login` | `useLogin` | `authLoginService.login` | `AUTH_ENDPOINTS.login` | `login.dto.ts` | `LoginResponseDto` → `SessionUser` |
-| `/register` | `useRegister` | `authRegistrationService.register` | `AUTH_ENDPOINTS.register` | `registration.dto.ts` | `RegisterResponseDto` → `RegisterResult` |
-| `/register/check-email` | `useCheckEmail` | `authEmailVerificationService.resendVerificationEmail` | `AUTH_ENDPOINTS.requestEmailVerification` | `email-verification.dto.ts` | `EmailVerificationResponseDto` → resend result |
-| `/verify-email` | `useVerifyEmail` | `authEmailVerificationService.verifyEmail` | `AUTH_ENDPOINTS.verifyEmail` | `email-verification.dto.ts` | `204` → verified result |
-| `/forgot-password` | `useForgotPassword` | `authPasswordService.requestPasswordReset` | `AUTH_ENDPOINTS.forgotPassword` | `password-recovery.dto.ts` | `ForgotPasswordResponseDto` → reset context |
-| `/reset-password` | `useResetPassword` | `authPasswordService.resetPasswordWithOtp` | `AUTH_ENDPOINTS.resetPassword` | `password-recovery.dto.ts` | `204` → reset result |
-| Google button | `useGoogleAuth` | `googleIdentityService` + `authGoogleService` | `AUTH_ENDPOINTS.google` | `google-auth.dto.ts` | `GoogleLoginResponseDto` → `SessionUser` |
-| App initialization/logout | `AuthProvider` | `authSessionService` | `USER_ENDPOINTS.me`, `AUTH_ENDPOINTS.logout` | `session.dto.ts` | `UserProfileDto` → `SessionUser` |
+## Authentication
 
-Refresh `401` là ngoại lệ hạ tầng: Axios interceptor gọi `AUTH_ENDPOINTS.refresh`, kiểm tra `AuthResponseDto`, lưu token rotation rồi retry request một lần.
+| Route/use case | Page | Aggregate/use-case Hook | Component | Service | Endpoint | DTO/model |
+|---|---|---|---|---|---|---|
+| `/login` | `LoginPage` | `useLogin`, `useGoogleAuth` | `LoginForm`, `GoogleAuthButton` | `authLoginService`, `authGoogleService`, `googleIdentityService` | `AUTH_ENDPOINTS.login/google` | `login.dto.ts`, `google-auth.dto.ts` → `SessionUser` |
+| `/register` | `RegisterPage` | `useRegister`, `useGoogleAuth` | `RegisterForm`, `GoogleAuthButton` | `authRegistrationService`, Google services | `AUTH_ENDPOINTS.register/google` | `registration.dto.ts`, `google-auth.dto.ts` → `RegisterResult`/`SessionUser` |
+| `/register/check-email` | `CheckEmailPage` | `useCheckEmail` | `CheckEmailFlow` | `authEmailVerificationService` | `AUTH_ENDPOINTS.requestEmailVerification` | `email-verification.dto.ts` → resend result |
+| `/verify-email` | `VerifyEmailPage` | `useVerifyEmail` | `VerifyEmailFlow` | `authEmailVerificationService` | `AUTH_ENDPOINTS.verifyEmail` | `email-verification.dto.ts` → verified result |
+| `/forgot-password` | `ForgotPasswordPage` | `useForgotPassword` | `ForgotPasswordForm` | `authPasswordService` | `AUTH_ENDPOINTS.forgotPassword` | `password-recovery.dto.ts` → reset context |
+| `/reset-password` | `ResetPasswordPage` | `useResetPassword` | `ResetPasswordForm` | `authPasswordService` | `AUTH_ENDPOINTS.resetPassword` | `password-recovery.dto.ts` → reset result |
+| App bootstrap/logout | `AuthContext` | context controller | `SessionControls` | `authSessionService` | `USER_ENDPOINTS.me`, `AUTH_ENDPOINTS.logout` | `session.dto.ts` → `SessionUser` |
+
+Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi `AUTH_ENDPOINTS.refresh`, kiểm tra `AuthResponseDto`, lưu token rotation rồi retry request đúng một lần.
 
 ## Users/Profile
 
-| UI | Hook | Service | Endpoint | DTO file | Kết quả UI |
-|---|---|---|---|---|---|
-| Hồ sơ | `useProfile`, `useUpdateProfile` | `profileDetailsService` | `USER_ENDPOINTS.me` | `profile-details.dto.ts` | `UserProfile` |
-| Ngân hàng Teacher | `useUpdateTeacherBank` | `teacherBankService` | `USER_ENDPOINTS.bank` | `teacher-bank.dto.ts` | `UserProfile` |
-| Avatar | `useUploadAvatar` | `avatarService` | `USER_ENDPOINTS.avatar` | `avatar.dto.ts` | `UploadAvatarResult` |
-| Đổi mật khẩu | `useChangePassword` | `changePasswordService` | `USER_ENDPOINTS.changePassword` | `change-password.dto.ts` | `void` |
-| Active sessions | `useSessions`, revoke hooks | `sessionsService` | `USER_ENDPOINTS.sessions/*` | `sessions.dto.ts` | `UserSession[]` / `void` |
+| Route | Page | Aggregate Hook | Component | Use-case Hook → Service | Endpoint/DTO | Model |
+|---|---|---|---|---|---|---|
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | `ProfileScreen`, profile sections | `useProfile/useUpdateProfile` → `profileDetailsService` | `USER_ENDPOINTS.me`, `profile-details.dto.ts` | `UserProfile` |
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | teacher bank section | `useUpdateTeacherBank` → `teacherBankService` | `USER_ENDPOINTS.bank`, `teacher-bank.dto.ts` | `UserProfile` |
+| `/:role/profile` | `ProfilePage` | `useProfileFlow` | avatar modal | `useUploadAvatar` → `avatarService` | `USER_ENDPOINTS.avatar`, `avatar.dto.ts` | `UploadAvatarResult` |
+| `/:role/profile?tab=password` | `ProfilePage` | `useProfileFlow` | password section | `useChangePassword` → `changePasswordService` | `USER_ENDPOINTS.changePassword`, `change-password.dto.ts` | `void` |
+| `/:role/profile?tab=sessions` | `ProfilePage` | `useProfileFlow` | `ActiveSessionsPanel` | `useSessions/revoke hooks` → `sessionsService` | `USER_ENDPOINTS.sessions/*`, `sessions.dto.ts` | `UserSession[]`/`void` |
 
 ## Health
 
-| Route | Component | Hook | Service | Endpoint | DTO/model |
-|---|---|---|---|---|---|
-| `/health` | `HealthStatus` | `useApiHealth` | `healthService` | `HEALTH_ENDPOINTS.ping` | `PingResponseDto` → `ApiHealth` |
+| Route | Page | Hook | Component | Service | Endpoint | DTO/model |
+|---|---|---|---|---|---|---|
+| `/health` | `HealthPage` | `useApiHealth` | `HealthStatus` | `healthService` | `HEALTH_ENDPOINTS.ping` | `ping.dto.ts` → `ApiHealth` |
 
-## Chức năng chưa có OpenAPI
+## Feature mock/provisional hoặc không cần API
 
-| Feature | Nguồn dữ liệu | Quy tắc |
-|---|---|---|
-| Classes | `classesApi` mock và session storage nội bộ | Không đoán endpoint/DTO Backend; UI command nằm trong `types/models.ts` |
-| Notifications | Mock adapter mặc định; API adapter provisional | Endpoint nằm trong `NOTIFICATION_ENDPOINTS`; không gọi model viết tay là generated DTO |
+| Route/feature | Page → Hook → Component | Nguồn dữ liệu | Quy tắc |
+|---|---|---|---|
+| `/teacher/classes/new` | `CreateClassPage → useCreateClassFlow → CreateClassScreen` | `classesApi` mock + session storage | Không đoán endpoint/DTO Backend; command/model trong `types/models.ts` |
+| Notifications | role page/layout → notification flow hook → center/bell | Mock mặc định; API adapter provisional | Endpoint chỉ ở `NOTIFICATION_ENDPOINTS`; model không được gọi là generated DTO |
+| Landing | `LandingPage → useLandingFlow → LandingScreen` | State/DOM interaction nội bộ | Không tạo service vì không có request |
+| Learning Progress, Teaching, Tuition | role page/layout → UI component | UI hiện có | Không tạo hook/service rỗng nếu chưa có nghiệp vụ tương ứng |
 
 ## Xử lý lỗi và log
 
-- `apiClient`: method, path, status, duration; không body/header.
-- Service: chuyển `ProblemDetails` thành error của feature.
-- Hook: log operation ID, submit, validation field names, success/failure và navigation.
-- Component: chỉ render trạng thái và chuyển sự kiện.
+- `apiClient`: method, path không query, status và duration; không body/header.
+- Service: kiểm tra DTO và chuyển `ProblemDetails` thành error của feature.
+- Hook: operation ID, action, validation field names, success/failure và navigation.
+- Component: chỉ render controller state và phát callback.
+- Auth email/full-name/register validation và pending storage nằm trong `features/auth/utils`; password policy dùng chung Auth/Profile nằm trong `src/utils/passwordValidation.ts`.

@@ -15,7 +15,9 @@ Nguồn contract ưu tiên:
 2. Swagger live `http://localhost:8080/swagger/v1/swagger.json`.
 3. Snapshot `openapi/openapi.json` và generated schema theo domain.
 
-Frontend Auth chỉ gọi Backend thật; không còn Auth mock, mock chooser/inbox/callback hoặc `VITE_AUTH_MODE`. Notifications và Classes có thể vẫn dùng mock riêng cho tới khi có Backend endpoint.
+Frontend Auth chỉ gọi Backend thật; Auth runtime mode flag và mock chooser/inbox/callback đã được loại bỏ. Notifications và Classes có thể vẫn dùng mock riêng cho tới khi có Backend endpoint.
+
+Auth email/full-name/register validation và pending context storage nằm trong `features/auth/utils/`. Password policy được Auth và Profile dùng chung qua `src/utils/passwordValidation.ts`; không import private utility chéo feature.
 
 Google Identity Services dùng Web OAuth Client ID và nút chính thức `renderButton()`. Khi FE chạy qua Docker tại `http://localhost:8081`, giá trị này phải có trong **Authorized JavaScript origins**. Cấu hình **Authorized redirect URIs** không thay thế cho JavaScript origin của GIS button.
 

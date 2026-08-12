@@ -17,16 +17,16 @@ Quy ước làm việc Git chung cho team Frontend. Tài liệu kế thừa form
 
 | Type | Khi sử dụng | Ví dụ |
 |---|---|---|
-| `feature` | Thêm chức năng hoặc UI mới | `feature/DE180995-profile-avatar` |
-| `bugfix` | Sửa lỗi trên `develop` | `bugfix/DE180995-google-origin-error` |
-| `refactor` | Đổi cấu trúc, không đổi hành vi | `refactor/DE180995-auth-services` |
-| `docs` | Chỉ cập nhật tài liệu | `docs/DE180995-git-workflow` |
-| `test` | Chỉ thêm hoặc sửa test | `test/DE180995-profile-contract` |
-| `chore` | Tooling, dependency, CI hoặc cấu hình | `chore/DE180995-update-vite` |
+| `feature` | Thêm chức năng hoặc UI mới | `feature/DE190759-profile-avatar` |
+| `bugfix` | Sửa lỗi trên `develop` | `bugfix/DE190759-google-origin-error` |
+| `refactor` | Đổi cấu trúc, không đổi hành vi | `refactor/DE190759-auth-services` |
+| `docs` | Chỉ cập nhật tài liệu | `docs/DE190759-git-workflow` |
+| `test` | Chỉ thêm hoặc sửa test | `test/DE190759-profile-contract` |
+| `chore` | Tooling, dependency, CI hoặc cấu hình | `chore/DE190759-update-vite` |
 
 Quy tắc:
 
-- Dùng Student ID viết hoa, ví dụ `DE180995`; không dùng tên cá nhân.
+- Dùng Student ID viết hoa, ví dụ `DE190759`; không dùng tên cá nhân.
 - Phần mô tả dùng chữ thường, tiếng Anh ngắn gọn và phân tách bằng dấu `-`.
 - Không dùng khoảng trắng, dấu tiếng Việt, ký tự đặc biệt hoặc tên file dài trong branch.
 - Không tái sử dụng branch đã merge cho task mới.
@@ -60,11 +60,11 @@ auth, profile, classes, notifications, health, api, ui, router, docs, ci
 Ví dụ:
 
 ```text
-[DE180995] feat(auth): add Google login button
-[DE180995] fix(profile): validate avatar response
-[DE180995] refactor(api): split endpoint registry by domain
-[DE180995] test(classes): cover duplicate class name
-[DE180995] docs: update frontend data flow
+[DE190759] feat(auth): add Google login button
+[DE190759] fix(profile): validate avatar response
+[DE190759] refactor(api): split endpoint registry by domain
+[DE190759] test(classes): cover duplicate class name
+[DE190759] docs: update frontend data flow
 ```
 
 Quy tắc commit:
@@ -80,7 +80,7 @@ Quy tắc commit:
 ```powershell
 git switch develop
 git pull --ff-only origin develop
-git switch -c feature/DE180995-short-task-name
+git switch -c feature/DE190759-short-task-name
 ```
 
 Thay `feature` bằng đúng loại branch. Trước khi sửa code:
@@ -154,7 +154,7 @@ Không chỉnh tay snapshot hoặc generated schema để làm `check:api` pass.
 ## 7. Push và Pull Request
 
 ```powershell
-git push -u origin feature/DE180995-short-task-name
+git push -u origin feature/DE190759-short-task-name
 ```
 
 Pull Request phải target `develop` và có title:
@@ -207,10 +207,12 @@ PR chỉ được merge khi:
 
 ## 9. Checklist review kiến trúc FE
 
-- Page chỉ lắp ghép component, không gọi Axios/service/storage/DTO trực tiếp.
-- Component chuyển event cho hook; hook không gọi Axios trực tiếp.
+- Page gọi aggregate hook và truyền controller xuống component; không gọi Axios/service/storage/DTO trực tiếp.
+- Component chỉ nhận props/phát callback, không import hook/service; hook không gọi Axios trực tiếp.
 - Endpoint nằm trong `src/shared/constants/endpoints/`.
 - DTO Backend lấy từ generated OpenAPI và alias theo use case.
+- Type dùng chung trong feature nằm trong `types/`; type file-local được colocate.
+- Utility riêng không được import chéo feature; helper dùng chung nằm trong `src/utils/`.
 - Service kiểm tra response optional/nullable trước khi tạo model hoặc lưu token.
 - Không tạo scaffold hoặc `.gitkeep` không cần thiết.
 - Auth/API log không làm lộ password, OTP, token, authorization, email đầy đủ hoặc PII.

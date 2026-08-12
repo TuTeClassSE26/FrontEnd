@@ -1,7 +1,17 @@
 import { Link } from 'react-router-dom';
 import { RegisterForm } from '../../features/auth/components/RegisterForm';
+import { useGoogleAuth } from '../../features/auth/hooks/useGoogleAuth';
+import { useRegister } from '../../features/auth/hooks/useRegister';
 
 export function RegisterPage() {
+  const auth = useRegister();
+  const google = useGoogleAuth({
+    intent: 'register',
+    role: auth.selectedRole,
+    termsAccepted: auth.termsAccepted,
+    disabled: auth.isPending,
+    onError: auth.setExternalError,
+  });
   return (
     <main className="auth-page">
       <div className="auth-card-split auth-card-split--register">
@@ -62,7 +72,7 @@ export function RegisterPage() {
           <h2 className="auth-right-title">Đăng ký tài khoản</h2>
           <p className="auth-right-subtitle">Vui lòng điền thông tin để tạo tài khoản.</p>
 
-          <RegisterForm />
+          <RegisterForm auth={auth} google={google} />
         </div>
       </div>
     </main>

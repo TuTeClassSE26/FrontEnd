@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createLogger, sanitizeLogData } from '../../src/shared/services/logger';
+import { createLogger, sanitizeLogData } from '../../src/services/logger';
 
 describe('development logger safety', () => {
   it('redacts credentials, masks email and omits full name recursively', () => {

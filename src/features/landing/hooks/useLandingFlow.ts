@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-
-export type ShowcaseRole = 'teacher' | 'student';
-export type ShowcaseTab = 'overview' | 'schedule' | 'assignment' | 'documents' | 'discussion';
+import type { LandingFlowController, ShowcaseRole, ShowcaseTab } from '../types';
 
 export const landingRailItems = [
   { id: 's-hero', label: '01 · Trang đầu' },
@@ -11,12 +9,12 @@ export const landingRailItems = [
   { id: 's-start', label: '05 · Bắt đầu' },
 ] as const;
 
-export function useLandingFlow() {
+export function useLandingFlow(): LandingFlowController {
   const [activeSection, setActiveSection] = useState('s-hero');
   const [showcaseRole, setShowcaseRole] = useState<ShowcaseRole>('teacher');
   const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>('overview');
   const [startRole, setStartRole] = useState<ShowcaseRole>('teacher');
-  const snapRootRef = useRef<HTMLDivElement | null>(null);
+  const snapRootRef = useRef<HTMLElement>(null);
 
   const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 

@@ -5,8 +5,10 @@
 Luồng source hiện hành:
 
 ```text
-Page → Form → useForgotPassword/useResetPassword → authPasswordService
-     → password-recovery.dto.ts → AUTH_ENDPOINTS → apiClient → Backend
+Page → useForgotPassword/useResetPassword → Form
+                                  └────────→ authPasswordService
+                                             → password-recovery.dto.ts
+                                             → AUTH_ENDPOINTS → apiClient → Backend
 ```
 
 ## Luồng quên mật khẩu
@@ -59,5 +61,7 @@ Hành vi session:
 Backend vẫn phải validation độc lập và chỉ lưu password hash.
 
 Auth chỉ gọi Backend thật. OTP không được hiển thị hoặc ghi log ở Frontend; người dùng nhận OTP qua kênh email do Backend cấu hình.
+
+Password và confirm-password policy dùng chung nằm tại `src/utils/passwordValidation.ts`, được Auth và Profile cùng sử dụng. Email/register validation riêng nằm trong `features/auth/utils/authValidation.ts`.
 
 Đổi mật khẩu khi đã đăng nhập đi qua `useChangePassword → changePasswordService → change-password.dto.ts → USER_ENDPOINTS.changePassword`. Kết quả verification chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md).

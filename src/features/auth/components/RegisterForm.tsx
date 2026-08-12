@@ -2,37 +2,38 @@ import { Alert, Button, Checkbox, Form, Input } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { GoogleAuthButton } from './GoogleAuthButton';
-import { useRegister } from '../hooks/useRegister';
-import type { RegisterFormSubmission } from '../hooks/useRegister';
+import type { GoogleAuthController, RegisterController, RegisterFormSubmission } from '../types';
 import {
   normalizeEmail,
   normalizeFullName,
   validateEmail,
   validateFullName,
-  validatePassword,
-} from '../validation';
+} from '../utils/authValidation';
+import { validatePassword } from '../../../utils/passwordValidation';
 
 interface RegisterFormValues extends RegisterFormSubmission {
   confirmPassword: string;
 }
 
-export function RegisterForm() {
+export function RegisterForm({ auth, google }: { auth: RegisterController; google: GoogleAuthController }) {
   const [form] = Form.useForm<RegisterFormValues>();
   const {
     error,
     isPending,
     selectedRole,
     setSelectedRole,
-    setExternalError,
     submit,
     logValidationFailure,
-  } = useRegister();
-  const termsAccepted = Form.useWatch('termsAccepted', form);
+    setTermsAccepted,
+  } = auth;
 
   return (
     <Form
       form={form}
       initialValues={{ termsAccepted: false }}
+      onValuesChange={(changed) => {
+        if ('termsAccepted' in changed) setTermsAccepted(Boolean(changed.termsAccepted));
+      }}
       layout="vertical"
       onFinish={(values) => void submit(values)}
       onFinishFailed={({ errorFields }) => logValidationFailure(errorFields.map(({ name }) => name.join('.')))}
@@ -177,13 +178,7 @@ export function RegisterForm() {
 
       <GoogleAuthButton
         intent="register"
-        role={selectedRole}
-        termsAccepted={Boolean(termsAccepted)}
-        disabled={isPending}
-        onError={(message) => {
-          setExternalError(message);
-          void form.validateFields(['termsAccepted']).catch(() => undefined);
-        }}
+        google={google}
       />
     </Form>
   );

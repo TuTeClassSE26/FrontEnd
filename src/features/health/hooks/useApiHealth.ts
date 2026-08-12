@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { healthService } from '../services/healthService';
+import type { HealthController } from '../types';
 
-export function useApiHealth() {
+export function useApiHealth(): HealthController {
   const query = useQuery({
     queryKey: ['api-health'],
     queryFn: ({ signal }) => healthService.getHealth(signal),
@@ -12,5 +13,5 @@ export function useApiHealth() {
     data: query.data,
     error: query.error,
     apiBaseUrl: healthService.apiBaseUrl,
-  } as const;
+  };
 }

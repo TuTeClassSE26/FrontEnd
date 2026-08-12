@@ -1,4 +1,4 @@
-import { writeAuthTokens } from '../../../shared/services/authTokenStorage';
+import { writeAuthTokens } from '../../../services/authTokenStorage';
 import type {
   AuthResponseDto,
   RegistrationRole,
@@ -7,7 +7,7 @@ import type {
   UserRole,
 } from '../types';
 import { AuthApiError } from '../types';
-import { normalizeEmail } from '../validation';
+import { normalizeEmail } from '../utils/authValidation';
 
 export function requiredString(value: unknown, message: string) {
   if (typeof value !== 'string' || value.length === 0) throw new AuthApiError('UNKNOWN', message);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { requestPasswordReset, resetPasswordWithOtp } from '../services/authPasswordService';
-import { getPendingPasswordResetContext } from '../services/authStorage';
+import { getPendingPasswordResetContext } from '../utils/authStorage';
 
 const logger = createLogger('auth.password-recovery');
 function secondsUntil(value: string | undefined, now: number) {

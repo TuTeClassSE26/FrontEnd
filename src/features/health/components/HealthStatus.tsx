@@ -1,8 +1,8 @@
-import { StatusBadge } from '../../../shared/components/StatusBadge';
-import { useApiHealth } from '../hooks/useApiHealth';
+import { StatusBadge } from '../../../components/common/StatusBadge';
+import type { HealthController } from '../types';
 
-export function HealthStatus() {
-  const { status, data, error, apiBaseUrl } = useApiHealth();
+export function HealthStatus({ health }: { health: HealthController }) {
+  const { status, data, error, apiBaseUrl } = health;
   return (
     <main className="app-shell">
       <section className="workspace">

@@ -1,11 +1,11 @@
 import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import type { RegisterInput, RegisterRequestDto, RegisterResponseDto, RegisterResult } from '../types';
 import { AuthApiError } from '../types';
-import { normalizeEmail, normalizeRegisterInput, validateRegisterInput } from '../validation';
+import { normalizeEmail, normalizeRegisterInput, validateRegisterInput } from '../utils/authValidation';
 import { toAuthError } from './authErrorMapper';
 import { requiredDate, requiredString } from './authMappers';
-import { setPendingVerificationContext } from './authStorage';
+import { setPendingVerificationContext } from '../utils/authStorage';
 
 export async function register(input: RegisterInput): Promise<RegisterResult> {
   const normalized = normalizeRegisterInput(input);

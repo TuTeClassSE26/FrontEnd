@@ -1,5 +1,7 @@
 import { CheckEmailFlow } from '../../features/auth/components/CheckEmailFlow';
+import { useCheckEmail } from '../../features/auth/hooks/useCheckEmail';
 
 export function CheckEmailPage() {
-  return <CheckEmailFlow />;
+  const auth = useCheckEmail();
+  return <CheckEmailFlow auth={auth} />;
 }

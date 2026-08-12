@@ -16,22 +16,26 @@ Frontend không tự đoán endpoint hoặc DTO production cho feature chưa có
 
 ## Kiến trúc
 
-Luồng mặc định của feature kết nối Backend:
+Luồng điều phối mặc định của feature kết nối Backend:
 
 ```text
-Route → Page → Feature Component → Hook → Service → DTO/Model
-                                                   ↓
-                                              API Client
-                                                   ↓
-                                                Backend
+Route → Page → aggregate Hook → Feature Component
+                         └────→ Feature Service → API Client → Backend
+                                  DTO ↔ Domain Model
 ```
 
-- `src/app`: router, route guards, layouts và providers.
-- `src/pages`: route entry point; page chỉ lắp ghép feature component.
-- `src/features`: UI, hook, service, model, error và DTO alias theo nghiệp vụ.
-- `src/shared`: API client, token storage, logger, endpoint registry, generated OpenAPI types và UI dùng chung.
+- `src/routes`: route tree và guards xác thực/phân quyền.
+- `src/layouts`: shell cho Public, Student, Teacher và Admin.
+- `src/contexts`: Auth, Theme và composition providers.
+- `src/pages`: route entry point; page gọi aggregate hook rồi truyền controller xuống feature component.
+- `src/features`: component, hook, service, model, error và DTO alias theo nghiệp vụ.
+- `src/services`: Axios client, token storage và logger dùng chung; không chứa business logic của feature.
+- `src/components/common`: UI thực sự dùng chung giữa nhiều feature.
+- `src/shared`: endpoint/route constants và generated OpenAPI types.
+- `src/utils`: pure helper dùng bởi nhiều feature; helper riêng nằm trong `<feature>/utils`.
+- `src/styles` và `src/index.css`: CSS toàn cục; CSS riêng nằm cạnh feature component.
 - `openapi/openapi.json`: snapshot đầy đủ của Backend contract, không sửa thủ công.
-- `tests/architecture`: kiểm tra tự động các ranh giới kiến trúc.
+- `tests/architecture`: kiểm tra tự động các ranh giới kiến trúc và đường dẫn cũ.
 
 DTO mà source feature sử dụng được tách theo API use case, ví dụ `login.dto.ts`, `profile-details.dto.ts` và `sessions.dto.ts`. Generated schema vẫn được quản lý theo domain Backend: Auth, Users và Health.
 
@@ -145,7 +149,7 @@ Cấu trúc test:
 - `tests/mocks`: MSW handlers.
 - `tests/test-utils`: render helpers cho Router, React Query và ThemeProvider.
 
-Kết quả verification gần nhất: 21 test files, 120 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
+Kết quả verification gần nhất: 22 Vitest files/128 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
 
 ## Logging và bảo vệ dữ liệu
 

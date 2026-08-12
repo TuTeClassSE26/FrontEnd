@@ -1,9 +1,8 @@
 import { Button, Spin } from 'antd';
 import { Link } from 'react-router-dom';
-import { useVerifyEmail } from '../hooks/useVerifyEmail';
+import type { VerifyEmailController } from '../types';
 
-export function VerifyEmailFlow() {
-  const auth = useVerifyEmail();
+export function VerifyEmailFlow({ auth }: { auth: VerifyEmailController }) {
   return (
     <main className="oauth-page">
       <section className={`oauth-shell oauth-shell--compact oauth-callback email-verify email-verify--${auth.stage}`}>

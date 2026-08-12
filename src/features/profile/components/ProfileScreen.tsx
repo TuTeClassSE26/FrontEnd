@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { Button, Input, message, Spin, Tag } from 'antd';
+import { Button, Input, Spin, Tag } from 'antd';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
@@ -14,264 +13,27 @@ import {
   BookOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../app/providers/AuthProvider';
-import { useProfile, useUpdateProfile } from '../hooks/useProfileDetails';
-import { useUploadAvatar } from '../hooks/useAvatar';
-import { useChangePassword } from '../hooks/useChangePassword';
-import { useUpdateTeacherBank } from '../hooks/useTeacherBank';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
 import { ChangePasswordSection, ProfileAvatarModal, ProfileDetailsSection, TeacherBankSection } from './ProfileSections';
-import type { UpdateProfileRequest } from '../types';
-import { validateConfirmPassword, validatePassword } from '../../auth/validation';
-
-type ProfileViewMode = 'profile' | 'change-password' | 'sessions';
+import type { ProfileFlowController } from '../types';
 
 function displayOrEmpty(value?: string | null) {
   return value?.trim() ? value : 'Chưa cập nhật';
 }
 
-export function ProfileScreen() {
-  const { user, refreshSession } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [messageApi, contextHolder] = message.useMessage();
-
-  const { data: profile, isLoading: isProfileLoading, isError: isProfileError, error: profileError, refetch } = useProfile();
-  const updateProfileMutation = useUpdateProfile();
-  const uploadAvatarMutation = useUploadAvatar();
-  const changePasswordMutation = useChangePassword();
-  const updateTeacherBankMutation = useUpdateTeacherBank();
-
-  const [viewMode, setViewMode] = useState<ProfileViewMode>('profile');
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [isEditingBank, setIsEditingBank] = useState(false);
-  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
-
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    dob: '',
-    schoolName: '',
-    parentName: '',
-    parentPhone: '',
-  });
-
-  const [bankForm, setBankForm] = useState({
-    bankName: '',
-    bankAccountNumber: '',
-    bankAccountHolderName: '',
-  });
-
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const effectiveRole = profile?.roleName
-    ?? (user?.role === 'teacher' ? 'Teacher' : user?.role === 'student' ? 'Student' : 'Teacher');
-  const isTeacher = effectiveRole === 'Teacher' || effectiveRole === 'teacher';
-  const isStudent = effectiveRole === 'Student' || effectiveRole === 'student';
-  const provider = (profile?.provider ?? 'local').toLowerCase();
-  const canChangePassword = provider === 'local';
-
-  useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
-    const tab = searchParams.get('tab');
-    if (tab === 'password') {
-      setViewMode('change-password');
-    } else if (tab === 'sessions') {
-      setViewMode('sessions');
-    } else {
-      setViewMode('profile');
-    }
-  }, [location.search]);
-
-  useEffect(() => {
-    if (profile) {
-      setFormData({
-        fullName: profile.fullName || '',
-        email: profile.email || '',
-        phone: profile.phone || '',
-        dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || '',
-        schoolName: profile.studentProfile?.schoolName || '',
-        parentName: profile.studentProfile?.parentName || '',
-        parentPhone: profile.studentProfile?.parentPhone || '',
-      });
-      setBankForm({
-        bankName: profile.teacherBank?.bankName || '',
-        bankAccountNumber: profile.teacherBank?.bankAccountNumber || '',
-        bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || '',
-      });
-      if (profile.avatarUrl) {
-        setPreviewAvatarUrl(profile.avatarUrl);
-      }
-    } else if (user) {
-      setFormData((prev) => ({
-        ...prev,
-        fullName: user.fullName || prev.fullName,
-        email: user.email || prev.email,
-      }));
-    }
-  }, [profile, user]);
-
-  const handleFieldChange = (field: keyof typeof formData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const resetProfileFormFromSource = () => {
-    if (!profile) return;
-    setFormData({
-      fullName: profile.fullName || '',
-      email: profile.email || '',
-      phone: profile.phone || '',
-      dob: profile.studentProfile?.dateOfBirth?.slice(0, 10) || '',
-      schoolName: profile.studentProfile?.schoolName || '',
-      parentName: profile.studentProfile?.parentName || '',
-      parentPhone: profile.studentProfile?.parentPhone || '',
-    });
-  };
-
-  const resetBankFormFromSource = () => {
-    setBankForm({
-      bankName: profile?.teacherBank?.bankName || '',
-      bankAccountNumber: profile?.teacherBank?.bankAccountNumber || '',
-      bankAccountHolderName: profile?.teacherBank?.bankAccountHolderName || '',
-    });
-  };
-
-  const navigateToProfileRoot = () => {
-    setViewMode('profile');
-    navigate(location.pathname);
-  };
-
-  const handleSaveProfile = async () => {
-    if (!formData.fullName.trim()) {
-      messageApi.warning('Họ và tên là bắt buộc.');
-      return;
-    }
-
-    try {
-      const payload: UpdateProfileRequest = {
-        fullName: formData.fullName.trim(),
-        phone: formData.phone.trim() || undefined,
-      };
-
-      if (isStudent) {
-        payload.dateOfBirth = formData.dob || undefined;
-        payload.schoolName = formData.schoolName.trim() || undefined;
-        payload.parentName = formData.parentName.trim() || undefined;
-        payload.parentPhone = formData.parentPhone.trim() || undefined;
-      }
-
-      await updateProfileMutation.mutateAsync(payload);
-      await refreshSession();
-      messageApi.success('Cập nhật thông tin cá nhân thành công!');
-      setIsEditingProfile(false);
-    } catch (err: unknown) {
-      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật thông tin cá nhân.');
-    }
-  };
-
-  const handleSaveBank = async () => {
-    try {
-      await updateTeacherBankMutation.mutateAsync({
-        bankName: bankForm.bankName.trim() || null,
-        bankAccountNumber: bankForm.bankAccountNumber.trim() || null,
-        bankAccountHolderName: bankForm.bankAccountHolderName.trim() || null,
-      });
-      messageApi.success('Cập nhật thông tin ngân hàng thành công!');
-      setIsEditingBank(false);
-    } catch (err: unknown) {
-      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật thông tin ngân hàng.');
-    }
-  };
-
-  const handleChangePasswordSubmit = async () => {
-    if (!canChangePassword) {
-      messageApi.warning('Tài khoản đăng nhập bằng Google không hỗ trợ đổi mật khẩu tại đây.');
-      return;
-    }
-    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-      messageApi.warning('Vui lòng điền đầy đủ các thông tin mật khẩu.');
-      return;
-    }
-
-    const passwordError = validatePassword(passwordForm.newPassword);
-    if (passwordError) {
-      messageApi.error(passwordError);
-      return;
-    }
-
-    const confirmError = validateConfirmPassword(passwordForm.newPassword, passwordForm.confirmPassword);
-    if (confirmError) {
-      messageApi.error(confirmError);
-      return;
-    }
-
-    try {
-      await changePasswordMutation.mutateAsync({
-        currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword,
-      });
-
-      messageApi.success('Đổi mật khẩu thành công. Các phiên đăng nhập khác đã bị thu hồi.');
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      navigateToProfileRoot();
-    } catch (err: unknown) {
-      messageApi.error(
-        err instanceof Error
-          ? err.message
-          : 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.',
-      );
-    }
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      if (!allowedTypes.includes(file.type)) {
-        messageApi.error('Định dạng file không hỗ trợ. Vui lòng chọn ảnh JPG, PNG, WEBP hoặc GIF.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        messageApi.error('Kích thước ảnh vượt quá 5MB.');
-        return;
-      }
-      setSelectedFile(file);
-      setPreviewAvatarUrl(URL.createObjectURL(file));
-    }
-  };
-
-  const handleSaveAvatar = async () => {
-    if (!selectedFile) {
-      messageApi.info('Vui lòng chọn ảnh trước khi lưu.');
-      return;
-    }
-
-    try {
-      const res = await uploadAvatarMutation.mutateAsync(selectedFile);
-      setPreviewAvatarUrl(res.avatarUrl);
-      await refreshSession();
-      messageApi.success('Cập nhật ảnh đại diện thành công!');
-      setIsAvatarModalOpen(false);
-      setSelectedFile(null);
-    } catch (err: unknown) {
-      messageApi.error(err instanceof Error ? err.message : 'Không thể cập nhật ảnh đại diện.');
-    }
-  };
-
-  const isSaving = updateProfileMutation.isPending
-    || updateTeacherBankMutation.isPending
-    || uploadAvatarMutation.isPending
-    || changePasswordMutation.isPending;
+export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
+  const {
+    user, profile, profileError, isProfileLoading, isProfileError, refetch,
+    viewMode, isEditingProfile, isEditingBank, isAvatarModalOpen,
+    formData, bankForm, passwordForm, previewAvatarUrl, fileInputRef,
+    effectiveRole, isTeacher, isStudent, canChangePassword, isSaving,
+    updateTeacherBankPending, messageContextHolder, sessions,
+    navigateToProfileRoot, handleFieldChange, handleBankFieldChange,
+    handlePasswordFieldChange, startEditingProfile, cancelProfileEdit,
+    startEditingBank, cancelBankEdit, openAvatarModal, cancelAvatar,
+    handleSaveProfile, handleSaveBank, handleChangePasswordSubmit,
+    handleFileSelect, handleSaveAvatar,
+  } = flow;
 
   if (isProfileLoading) {
     return (
@@ -294,7 +56,7 @@ export function ProfileScreen() {
 
   return (
     <div className={`profile-page-shell ${viewMode !== 'profile' ? 'profile-page-shell--centered' : ''}`}>
-      {contextHolder}
+      {messageContextHolder}
 
       <main className="profile-main">
         {viewMode === 'change-password' ? (
@@ -347,7 +109,7 @@ export function ProfileScreen() {
                       size="large"
                       placeholder="••••••••"
                       value={passwordForm.currentPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                      onChange={(e) => handlePasswordFieldChange('currentPassword', e.target.value)}
                     />
                   </div>
 
@@ -357,7 +119,7 @@ export function ProfileScreen() {
                       size="large"
                       placeholder="••••••••"
                       value={passwordForm.newPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                      onChange={(e) => handlePasswordFieldChange('newPassword', e.target.value)}
                     />
                     <span className="pwd-form-hint">
                       Ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
@@ -370,7 +132,7 @@ export function ProfileScreen() {
                       size="large"
                       placeholder="••••••••"
                       value={passwordForm.confirmPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                      onChange={(e) => handlePasswordFieldChange('confirmPassword', e.target.value)}
                     />
                   </div>
 
@@ -392,7 +154,7 @@ export function ProfileScreen() {
             )}
           </ChangePasswordSection>
         ) : viewMode === 'sessions' ? (
-          <ActiveSessionsPanel onBack={navigateToProfileRoot} />
+          <ActiveSessionsPanel sessions={sessions} onBack={navigateToProfileRoot} />
         ) : (
           <>
             <ProfileDetailsSection>
@@ -414,10 +176,7 @@ export function ProfileScreen() {
                     <button
                       type="button"
                       className="btn-white-cancel"
-                      onClick={() => {
-                        resetProfileFormFromSource();
-                        setIsEditingProfile(false);
-                      }}
+                      onClick={cancelProfileEdit}
                     >
                       Hủy
                     </button>
@@ -435,7 +194,7 @@ export function ProfileScreen() {
                     type="default"
                     icon={<EditOutlined />}
                     className="btn-edit-profile-blue"
-                    onClick={() => setIsEditingProfile(true)}
+                    onClick={startEditingProfile}
                   >
                     Chỉnh sửa
                   </Button>
@@ -455,7 +214,7 @@ export function ProfileScreen() {
                       type="button"
                       className="btn-avatar-edit-overlay"
                       title="Cập nhật ảnh đại diện"
-                      onClick={() => setIsAvatarModalOpen(true)}
+                      onClick={openAvatarModal}
                     >
                       <CameraOutlined />
                     </button>
@@ -469,7 +228,7 @@ export function ProfileScreen() {
                   <button
                     type="button"
                     className="btn-change-avatar-text"
-                    onClick={() => setIsAvatarModalOpen(true)}
+                    onClick={openAvatarModal}
                   >
                     Đổi ảnh đại diện
                   </button>
@@ -608,10 +367,7 @@ export function ProfileScreen() {
                       <button
                         type="button"
                         className="btn-white-cancel"
-                        onClick={() => {
-                          resetProfileFormFromSource();
-                          setIsEditingProfile(false);
-                        }}
+                        onClick={cancelProfileEdit}
                       >
                         Hủy
                       </button>
@@ -646,10 +402,7 @@ export function ProfileScreen() {
                       <button
                         type="button"
                         className="btn-white-cancel"
-                        onClick={() => {
-                          resetBankFormFromSource();
-                          setIsEditingBank(false);
-                        }}
+                        onClick={cancelBankEdit}
                       >
                         Hủy
                       </button>
@@ -659,7 +412,7 @@ export function ProfileScreen() {
                         disabled={isSaving}
                         onClick={() => void handleSaveBank()}
                       >
-                        {updateTeacherBankMutation.isPending ? 'Đang lưu...' : 'Lưu ngân hàng'}
+                        {updateTeacherBankPending ? 'Đang lưu...' : 'Lưu ngân hàng'}
                       </button>
                     </div>
                   ) : (
@@ -667,7 +420,7 @@ export function ProfileScreen() {
                       type="default"
                       icon={<EditOutlined />}
                       className="btn-edit-profile-blue"
-                      onClick={() => setIsEditingBank(true)}
+                      onClick={startEditingBank}
                     >
                       Chỉnh sửa
                     </Button>
@@ -680,7 +433,7 @@ export function ProfileScreen() {
                     {isEditingBank ? (
                       <Input
                         value={bankForm.bankName}
-                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankName: e.target.value }))}
+                        onChange={(e) => handleBankFieldChange('bankName', e.target.value)}
                         placeholder="Ví dụ: Vietcombank"
                       />
                     ) : (
@@ -692,7 +445,7 @@ export function ProfileScreen() {
                     {isEditingBank ? (
                       <Input
                         value={bankForm.bankAccountNumber}
-                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankAccountNumber: e.target.value }))}
+                        onChange={(e) => handleBankFieldChange('bankAccountNumber', e.target.value)}
                         placeholder="Nhập số tài khoản"
                       />
                     ) : (
@@ -704,7 +457,7 @@ export function ProfileScreen() {
                     {isEditingBank ? (
                       <Input
                         value={bankForm.bankAccountHolderName}
-                        onChange={(e) => setBankForm((prev) => ({ ...prev, bankAccountHolderName: e.target.value }))}
+                        onChange={(e) => handleBankFieldChange('bankAccountHolderName', e.target.value)}
                         placeholder="Họ tên chủ tài khoản"
                       />
                     ) : (
@@ -733,11 +486,7 @@ export function ProfileScreen() {
 
       <ProfileAvatarModal
         open={isAvatarModalOpen}
-        onCancel={() => {
-          setIsAvatarModalOpen(false);
-          setSelectedFile(null);
-          setPreviewAvatarUrl(profile?.avatarUrl || user?.avatarUrl || null);
-        }}
+        onCancel={cancelAvatar}
       >
         <div className="avatar-modal-content">
           <h3 className="avatar-modal-title">Cập nhật ảnh đại diện</h3>
@@ -790,11 +539,7 @@ export function ProfileScreen() {
             <button
               type="button"
               className="btn-white-cancel"
-              onClick={() => {
-                setIsAvatarModalOpen(false);
-                setSelectedFile(null);
-                setPreviewAvatarUrl(profile?.avatarUrl || user?.avatarUrl || null);
-              }}
+              onClick={cancelAvatar}
             >
               Hủy
             </button>

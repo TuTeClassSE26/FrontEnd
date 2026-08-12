@@ -1,5 +1,5 @@
 import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import type { GoogleLoginInput, GoogleLoginRequestDto, GoogleLoginResponseDto, SessionUser } from '../types';
 import { AuthApiError } from '../types';
 import { toAuthError } from './authErrorMapper';

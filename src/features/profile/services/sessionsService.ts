@@ -1,6 +1,6 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
-import { readAuthTokens } from '../../../shared/services/authTokenStorage';
+import { apiClient } from '../../../services/apiClient';
+import { readAuthTokens } from '../../../services/authTokenStorage';
 import type { RevokeOtherSessionsRequestDto, UserSession, UserSessionDto } from '../types';
 import { ProfileApiError } from '../types';
 import { mapSession, withProfileError } from './profileMappers';

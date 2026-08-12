@@ -17,8 +17,23 @@ const authResponse = {
 
 async function loadApiMode() {
   vi.resetModules();
-  const authApi = await import('../../../src/features/auth/services/authService');
-  const tokenStorage = await import('../../../src/shared/services/authTokenStorage');
+  const [loginService, registrationService, verificationService, passwordService, googleService, sessionService] = await Promise.all([
+    import('../../../src/features/auth/services/authLoginService'),
+    import('../../../src/features/auth/services/authRegistrationService'),
+    import('../../../src/features/auth/services/authEmailVerificationService'),
+    import('../../../src/features/auth/services/authPasswordService'),
+    import('../../../src/features/auth/services/authGoogleService'),
+    import('../../../src/features/auth/services/authSessionService'),
+  ]);
+  const authApi = {
+    ...loginService,
+    ...registrationService,
+    ...verificationService,
+    ...passwordService,
+    ...googleService,
+    ...sessionService,
+  };
+  const tokenStorage = await import('../../../src/services/authTokenStorage');
   return { authApi, tokenStorage };
 }
 
@@ -277,7 +292,7 @@ describe('Auth API contract với Backend thật', () => {
       }),
     );
     const { tokenStorage } = await loadApiMode();
-    const { apiClient } = await import('../../../src/shared/services/apiClient');
+    const { apiClient } = await import('../../../src/services/apiClient');
     tokenStorage.writeAuthTokens(authResponse);
 
     await Promise.all([apiClient.get('/api/users/me'), apiClient.get('/api/users/me')]);

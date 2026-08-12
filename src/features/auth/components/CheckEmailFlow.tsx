@@ -1,9 +1,8 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useCheckEmail, secondsUntil } from '../hooks/useCheckEmail';
-import { maskEmail } from '../services/authMappers';
-import { normalizeEmail, validateEmail } from '../validation';
+import type { CheckEmailController } from '../types';
+import { normalizeEmail, validateEmail } from '../utils/authValidation';
 
 function formatCountdown(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
@@ -11,9 +10,8 @@ function formatCountdown(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
-export function CheckEmailFlow() {
+export function CheckEmailFlow({ auth }: { auth: CheckEmailController }) {
   const [form] = Form.useForm<{ email: string }>();
-  const auth = useCheckEmail();
 
   if (!auth.context) {
     return (
@@ -57,8 +55,8 @@ export function CheckEmailFlow() {
     );
   }
 
-  const remainingSeconds = secondsUntil(auth.context.resendAvailableAt, auth.now) ?? 0;
-  const verificationRemainingSeconds = secondsUntil(auth.context.emailVerificationExpiresAt, auth.now);
+  const remainingSeconds = auth.remainingSeconds;
+  const verificationRemainingSeconds = auth.verificationRemainingSeconds;
 
   return (
     <main className="oauth-page">
@@ -67,7 +65,7 @@ export function CheckEmailFlow() {
         <span className="oauth-dev-badge">Xác minh email</span>
         <h1>Kiểm tra hộp thư của bạn</h1>
         <p>
-          Chúng tôi đã gửi link xác minh tới <strong>{maskEmail(auth.context.email)}</strong>.
+          Chúng tôi đã gửi link xác minh tới <strong>{auth.maskedEmail}</strong>.
           Bạn cần xác minh email trước khi truy cập profile.
         </p>
         <div className="email-auth-hint">

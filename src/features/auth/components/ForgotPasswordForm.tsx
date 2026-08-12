@@ -1,12 +1,11 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { ArrowLeftOutlined, MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useForgotPassword } from '../hooks/useForgotPassword';
-import { normalizeEmail, validateEmail } from '../validation';
+import type { ForgotPasswordController } from '../types';
+import { normalizeEmail, validateEmail } from '../utils/authValidation';
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ auth }: { auth: ForgotPasswordController }) {
   const [form] = Form.useForm<{ email: string }>();
-  const auth = useForgotPassword();
   return (
     <main className="auth-page">
       <div className="auth-card-split auth-card-split--forgot">

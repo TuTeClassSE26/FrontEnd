@@ -1,8 +1,8 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { KeyOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import { useResetPassword } from '../hooks/useResetPassword';
-import { validateConfirmPassword, validatePassword } from '../validation';
+import type { ResetPasswordController } from '../types';
+import { validateConfirmPassword, validatePassword } from '../../../utils/passwordValidation';
 
 interface ResetFormValues {
   newPassword: string;
@@ -15,9 +15,8 @@ function formatCountdown(totalSeconds: number) {
   return `${minutes}:${seconds}`;
 }
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ auth }: { auth: ResetPasswordController }) {
   const [form] = Form.useForm<ResetFormValues>();
-  const auth = useResetPassword();
   return (
     <main className="oauth-page">
       <section className="oauth-shell oauth-shell--compact email-auth-card">

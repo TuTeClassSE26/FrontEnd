@@ -1,5 +1,7 @@
 import { VerifyEmailFlow } from '../../features/auth/components/VerifyEmailFlow';
+import { useVerifyEmail } from '../../features/auth/hooks/useVerifyEmail';
 
 export function VerifyEmailPage() {
-  return <VerifyEmailFlow />;
+  const auth = useVerifyEmail();
+  return <VerifyEmailFlow auth={auth} />;
 }

@@ -1,4 +1,4 @@
-import { PagePlaceholder } from '../../shared/components/ui/PagePlaceholder';
+import { PagePlaceholder } from '../../components/common/PagePlaceholder';
 import { TuitionStatisticsChart } from '../../features/tuition/components/TuitionStatisticsChart';
 
 export function TeacherTuitionPage() {

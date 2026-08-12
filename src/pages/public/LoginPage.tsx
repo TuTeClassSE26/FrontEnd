@@ -1,7 +1,17 @@
 import { Link } from 'react-router-dom';
 import { LoginForm } from '../../features/auth/components/LoginForm';
+import { useGoogleAuth } from '../../features/auth/hooks/useGoogleAuth';
+import { useLogin } from '../../features/auth/hooks/useLogin';
 
 export function LoginPage() {
+  const auth = useLogin();
+  const google = useGoogleAuth({
+    intent: 'login',
+    role: auth.googleRole,
+    returnTo: auth.returnTo ?? undefined,
+    disabled: auth.isPending,
+    onError: auth.setExternalError,
+  });
   return (
     <main className="auth-page">
       <div className="auth-card-split auth-card-split--login">
@@ -64,7 +74,7 @@ export function LoginPage() {
         <div className="auth-card-right">
           <h2 className="auth-right-title">Đăng nhập</h2>
           <p className="auth-right-subtitle">Vui lòng đăng nhập để truy cập tài khoản của bạn.</p>
-          <LoginForm />
+          <LoginForm auth={auth} google={google} />
         </div>
       </div>
     </main>

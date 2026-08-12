@@ -5,11 +5,12 @@ Report phải phản ánh source thực tế, contract, quyết định kiến t
 ## 1. Kiến trúc chuẩn
 
 ```text
-route → page → component → hook → service → DTO/model → API client → Backend
+route → page → aggregate hook → feature component
+                         └────→ feature service → DTO/model → API client → Backend
 ```
 
-- Page chỉ lắp ghép feature component.
-- Component render UI và chuyển event cho hook.
+- Page gọi aggregate hook và truyền controller xuống feature component.
+- Component render UI và phát callback qua props; không import hook/service.
 - Hook quản lý state, query/mutation, validation flow, navigation và log nghiệp vụ.
 - Service tạo payload, gọi endpoint, kiểm tra DTO và map domain model.
 - API client chỉ xử lý transport, token, refresh/retry và lifecycle log.
@@ -34,7 +35,7 @@ src/features/<feature>/
 └── utils/
 ```
 
-Chỉ tạo folder đang dùng. Compatibility barrel được phép trong migration nhưng source mới phải import module use case trực tiếp.
+Chỉ tạo folder đang dùng. Type dùng qua nhiều module trong feature nằm trong `types/`; type file-local được colocate. Utility riêng nằm trong feature, utility dùng từ hai feature trở lên nằm trong `src/utils/`. Compatibility barrel và đường import thuộc cấu trúc cũ không được đưa trở lại sau migration.
 
 ## 3. DTO, OpenAPI và endpoint
 
@@ -76,7 +77,7 @@ Chỉ tạo folder đang dùng. Compatibility barrel được phép trong migrat
 
 ## Architecture & Data Flow
 
-`page → component → hook → service → DTO/model → API client → Backend`
+`page → aggregate hook → component; hook → service → DTO/model → API client → Backend`
 
 ## API & DTO
 

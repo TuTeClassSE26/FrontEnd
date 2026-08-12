@@ -1,5 +1,5 @@
 import { HEALTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient, API_BASE_URL } from '../../../shared/services/apiClient';
+import { apiClient, API_BASE_URL } from '../../../services/apiClient';
 import type { ApiHealth, PingResponseDto } from '../types';
 
 export const healthService = {

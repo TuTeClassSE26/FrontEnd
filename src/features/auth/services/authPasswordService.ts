@@ -1,4 +1,4 @@
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
 import type {
   ForgotPasswordRequestDto,
@@ -8,10 +8,11 @@ import type {
   ResetPasswordResult,
 } from '../types';
 import { AuthApiError } from '../types';
-import { normalizeEmail, validateEmail, validatePassword } from '../validation';
+import { validatePassword } from '../../../utils/passwordValidation';
+import { normalizeEmail, validateEmail } from '../utils/authValidation';
 import { toAuthError } from './authErrorMapper';
 import { requiredDate, requiredNumber } from './authMappers';
-import { clearPendingPasswordResetContext, setPendingPasswordResetContext } from './authStorage';
+import { clearPendingPasswordResetContext, setPendingPasswordResetContext } from '../utils/authStorage';
 
 export async function requestPasswordReset(emailValue: string): Promise<PasswordResetRequestResult> {
   const email = normalizeEmail(emailValue);

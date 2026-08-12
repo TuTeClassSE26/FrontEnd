@@ -1,5 +1,5 @@
 import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import type {
   EmailVerificationResponseDto,
   RequestEmailVerificationRequestDto,
@@ -10,10 +10,10 @@ import type {
   VerifyEmailResult,
 } from '../types';
 import { AuthApiError } from '../types';
-import { normalizeEmail, validateEmail } from '../validation';
+import { normalizeEmail, validateEmail } from '../utils/authValidation';
 import { toAuthError } from './authErrorMapper';
 import { requiredDate, requiredNumber } from './authMappers';
-import { clearPendingVerificationContext, setPendingVerificationContext } from './authStorage';
+import { clearPendingVerificationContext, setPendingVerificationContext } from '../utils/authStorage';
 
 export async function resendVerificationEmail(input: ResendVerificationInput): Promise<ResendVerificationResult> {
   const email = normalizeEmail(input.email);

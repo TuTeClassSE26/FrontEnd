@@ -12,7 +12,7 @@ const { authState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../../src/app/providers/AuthProvider', () => ({ useAuth: () => authState }));
+vi.mock('../../../src/contexts/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../../../src/features/notifications/components/NotificationBell', () => ({
   NotificationBell: () => <span>Thông báo</span>,
 }));
@@ -20,8 +20,8 @@ vi.mock('../../../src/features/auth/components/SessionControls', () => ({
   SessionControls: () => <span>Tài khoản</span>,
 }));
 
-import { RequireRole } from '../../../src/app/guards/RouteGuards';
-import { TeacherLayout } from '../../../src/app/layouts/TeacherLayout';
+import { RequireRole } from '../../../src/routes/RouteGuards';
+import { TeacherLayout } from '../../../src/layouts/TeacherLayout';
 
 const teacher: SessionUser = {
   id: 'teacher-1',

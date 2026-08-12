@@ -1,5 +1,7 @@
 import { HealthStatus } from '../../features/health/components/HealthStatus';
+import { useApiHealth } from '../../features/health/hooks/useApiHealth';
 
 export function HealthPage() {
-  return <HealthStatus />;
+  const health = useApiHealth();
+  return <HealthStatus health={health} />;
 }

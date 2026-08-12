@@ -15,7 +15,7 @@ vi.mock('../../../src/features/auth/services/authRegistrationService', () => {
   return { register: registerMock };
 });
 
-import { RegisterForm } from '../../../src/features/auth/components/RegisterForm';
+import { RegisterPage } from '../../../src/pages/public/RegisterPage';
 
 describe('RegisterForm', { timeout: 15_000 }, () => {
   beforeEach(() => {
@@ -24,7 +24,7 @@ describe('RegisterForm', { timeout: 15_000 }, () => {
 
   it('validates password policy, confirmation and terms', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register' });
+    renderWithProviders(<RegisterPage />, { route: '/register' });
 
     await user.type(screen.getByLabelText('Họ và tên'), 'Nguyễn An');
     await user.type(screen.getByLabelText('Email'), 'an@example.com');
@@ -40,7 +40,7 @@ describe('RegisterForm', { timeout: 15_000 }, () => {
 
   it('submits the selected Student role with the unchanged JSON contract', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register?role=teacher' });
+    renderWithProviders(<RegisterPage />, { route: '/register?role=teacher' });
 
     await user.click(screen.getByRole('radio', { name: /Học sinh/ }));
     await user.type(screen.getByLabelText('Họ và tên'), '  Nguyễn An  ');
@@ -70,7 +70,7 @@ describe('RegisterForm', { timeout: 15_000 }, () => {
     }));
 
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register' });
+    renderWithProviders(<RegisterPage />, { route: '/register' });
     await user.type(screen.getByLabelText('Họ và tên'), 'Nguyễn An');
     await user.type(screen.getByLabelText('Email'), 'an@example.com');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1!');

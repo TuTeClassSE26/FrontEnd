@@ -5,44 +5,43 @@ Tài liệu này là bản tra cứu nhanh về ranh giới trách nhiệm trong
 ## Dependency rule
 
 ```text
-app/router → pages → feature components → feature hooks → feature services
-                                                    │             │
-                                                    ↓             ↓
-                                              feature models   DTO aliases
-                                                                  ↓
-                                          shared API client + endpoint registry
-                                                                  ↓
-                                                               Backend
+routes → pages → aggregate feature hooks → feature components
+                         │
+                         └→ feature services → DTO aliases/models
+                                                ↓
+                              root API client + endpoint registry
+                                                ↓
+                                             Backend
 
 Backend JSON → generated DTO → service mapper → domain model → hook → component
 ```
 
 - Dependency đi từ lớp lắp ghép giao diện vào lớp xử lý use case và hạ tầng, không đi ngược từ service lên page/component.
-- Page chỉ lắp ghép layout hoặc feature screen; không gọi Axios, service, storage hay DTO trực tiếp.
+- Page gọi một aggregate flow hook khi có nghiệp vụ, sau đó truyền controller xuống feature screen; không gọi Axios, service, storage hay DTO trực tiếp.
 - Component hiển thị dữ liệu và phát sự kiện; hook giữ state, mutation, validation và navigation của use case.
 - Service là nơi gọi endpoint, ánh xạ DTO, kiểm tra field nullable/optional và chuyển lỗi Backend.
-- `src/app` là composition root nên provider toàn cục có thể khởi tạo session service. Đây không phải lý do để page gọi service trực tiếp.
+- `src/App.tsx`, `src/routes` và `src/contexts` tạo composition root. `AuthContext` được phép khởi tạo session service; page/component không được dùng ngoại lệ này.
 - Tầng không có trách nhiệm thực tế có thể được bỏ qua. Trang tĩnh không cần hook/service rỗng.
 
 ---
 
-## `src/app`
+## Composition root
 
-Điểm lắp ghép toàn ứng dụng: router, provider, layout và route guard. Không đặt UI nghiệp vụ của một feature tại đây.
+Các folder cấp cao lắp ghép toàn ứng dụng nhưng không sở hữu UI nghiệp vụ của một feature.
 
 | Folder / file | Vai trò |
 |---|---|
-| `App.tsx` | Gắn router vào cây ứng dụng |
-| `router.tsx` | Khai báo route công khai, route theo vai trò và page tương ứng |
-| `providers/` | Khởi tạo context toàn cục như Auth, Theme và các provider ứng dụng |
-| `guards/` | Chặn route theo trạng thái đăng nhập và quyền; không chứa endpoint hay business flow |
-| `layouts/` | Khung giao diện dùng chung cho Public, Student, Teacher và Admin |
+| `src/App.tsx` | Gắn `AppProviders` và `AppRoutes` vào cây ứng dụng |
+| `src/routes/AppRoutes.tsx` | Khai báo route công khai, route theo vai trò và page tương ứng |
+| `src/routes/RouteGuards.tsx` | Chặn route theo session/quyền; route constants nằm riêng trong `shared/constants/routes.ts` |
+| `src/contexts/` | Auth, Theme và provider toàn ứng dụng |
+| `src/layouts/` | Khung giao diện cho Public, Student, Teacher và Admin |
 
 ---
 
 ## `src/pages`
 
-Điểm vào của từng route. Page nên mỏng: đặt title/layout và render feature screen hoặc component phù hợp.
+Điểm vào của từng route. Page có nghiệp vụ gọi một aggregate flow hook và truyền controller xuống feature screen; page tĩnh có thể render component trực tiếp.
 
 | Folder | Vai trò |
 |---|---|
@@ -66,13 +65,15 @@ features/<feature>/
 ├── hooks/            # State và điều phối use case
 ├── services/         # Gọi API/mock adapter và map dữ liệu
 ├── types/
+│   ├── controllers.ts # Contract dùng chung giữa hook/page/component
 │   ├── dto/          # DTO theo use case, alias generated OpenAPI
 │   ├── models.ts     # Model/command dùng trong Frontend
 │   ├── errors.ts     # Lỗi nghiệp vụ của feature nếu có
 │   └── index.ts      # Public exports
-├── utils/            # Hàm thuần riêng của feature nếu cần
-└── validation/       # Schema/rule validation nếu cần
+└── utils/            # Helper/validation riêng của feature nếu cần
 ```
+
+Type dùng qua nhiều module của một feature phải nằm trong `types/`; type chỉ dùng trong một file tiếp tục colocate. Utility không được import chéo feature: helper dùng chung từ hai feature trở lên chuyển vào `src/utils/`.
 
 | Feature | Trách nhiệm và trạng thái kết nối |
 |---|---|
@@ -86,25 +87,26 @@ features/<feature>/
 | `teaching/` | UI nghiệp vụ giảng dạy hiện có |
 | `tuition/` | UI học phí hiện có |
 
-Một số file barrel/facade được giữ để tương thích import cũ. Code mới nên import module theo use case thay vì tiếp tục dồn logic vào các barrel này.
+Các compatibility barrel cũ đã được xóa sau khi toàn bộ source và test chuyển sang import module theo use case.
 
 ---
 
-## `src/shared`
+## Hạ tầng dùng chung
 
-Hạ tầng và thành phần dùng lại giữa nhiều feature. Không đặt business flow chỉ thuộc một feature tại đây.
+Hạ tầng dùng lại giữa nhiều feature được chia theo trách nhiệm, không gom toàn bộ vào `shared`.
 
 | Folder / file | Vai trò |
 |---|---|
-| `api/generated/` | TypeScript declaration sinh từ OpenAPI theo domain: Auth, Users và Health; không sửa thủ công |
-| `components/` | UI primitive hoặc component thực sự dùng chung |
-| `constants/endpoints/` | Registry endpoint theo domain và builder cho endpoint động |
-| `constants/routes.ts` | Route constants và helper điều hướng theo vai trò |
-| `services/apiClient.ts` | Axios transport, Bearer header, refresh/retry và lifecycle logging |
-| `services/tokenStorage.ts` | Đọc/ghi token tập trung; không dùng trực tiếp từ page/component |
-| `services/logger.ts` | Logger development-only và redaction dữ liệu nhạy cảm |
-| `hooks/` | Compatibility hoặc hook dùng chung thật sự; health logic chính nằm trong feature Health |
-| `styles/` | Token và style toàn cục |
+| `src/services/apiClient.ts` | Axios transport, Bearer header, refresh/retry và lifecycle logging |
+| `src/services/authTokenStorage.ts` | Đọc/ghi token tập trung; không dùng trực tiếp từ page/component |
+| `src/services/logger.ts` | Logger development-only theo `createLogger(scope)` và redaction dữ liệu nhạy cảm |
+| `src/components/common/` | UI primitive hoặc component thực sự dùng chung |
+| `src/shared/api/generated/` | TypeScript declaration sinh từ OpenAPI theo domain: Auth, Users và Health; không sửa thủ công |
+| `src/shared/constants/endpoints/` | Registry endpoint theo domain và builder cho endpoint động |
+| `src/shared/constants/routes.ts` | Route constants và helper điều hướng theo vai trò |
+| `src/utils/` | Pure helper dùng bởi nhiều feature, hiện gồm password validation dùng chung Auth/Profile |
+| `src/styles/` | Token, theme và shell CSS toàn cục |
+| `src/index.css` | CSS entry import style toàn cục theo thứ tự ổn định |
 
 ---
 
@@ -147,6 +149,8 @@ Test được tổ chức gần với ranh giới source mà nó bảo vệ.
 5. Password, OTP, token, authorization, verification token và PII không được ghi log.
 6. Feature chưa có OpenAPI contract chỉ giữ model/command nội bộ và mock/provisional adapter; không giả lập DTO Backend như thể contract đã ổn định.
 7. Không tạo scaffold hoặc `.gitkeep` rỗng để “đủ cấu trúc”.
+8. Exported type dùng chung trong feature phải vào `types/`; type file-local được giữ cạnh implementation.
+9. Utility riêng không được import chéo feature; chuyển helper thực sự dùng chung lên `src/utils/`.
 
 ## Tài liệu liên quan
 
@@ -154,4 +158,3 @@ Test được tổ chức gần với ranh giới source mà nó bảo vệ.
 - [Ma trận Route → Endpoint → DTO](./frontend-structure/api-data-flow.md)
 - [Git workflow cho Frontend](./GIT_WORKFLOW.md)
 - [Quy chuẩn development report](./Report/README.md)
-

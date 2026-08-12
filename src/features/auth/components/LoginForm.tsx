@@ -1,22 +1,19 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import type { LoginInput } from '../types';
+import type { GoogleAuthController, LoginController, LoginInput } from '../types';
 import { GoogleAuthButton } from './GoogleAuthButton';
-import { useLogin } from '../hooks/useLogin';
 
-export function LoginForm() {
+export function LoginForm({ auth, google }: { auth: LoginController; google: GoogleAuthController }) {
   const [form] = Form.useForm<LoginInput>();
   const {
     error,
     googleRole,
     isPending,
-    returnTo,
     setGoogleRole,
-    setExternalError,
     submit,
     logValidationFailure,
-  } = useLogin();
+  } = auth;
 
   return (
     <Form
@@ -81,10 +78,7 @@ export function LoginForm() {
 
       <GoogleAuthButton
         intent="login"
-        role={googleRole}
-        returnTo={returnTo ?? undefined}
-        disabled={isPending}
-        onError={setExternalError}
+        google={google}
       />
     </Form>
   );

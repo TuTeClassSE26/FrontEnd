@@ -1,15 +1,27 @@
 import axios from 'axios';
-import { API_BASE_URL } from '../../../shared/services/apiClient';
-import type { BackendProblemDetails, UserProblemDetailsDto, UserProfile, UserProfileDto, UserSession, UserSessionDto } from '../types';
+import { API_BASE_URL } from '../../../services/apiClient';
+import type { UserProblemDetailsDto, UserProfile, UserProfileDto, UserSession, UserSessionDto } from '../types';
 import { ProfileApiError } from '../types';
+
+function firstValidationMessage(data: UserProblemDetailsDto | undefined) {
+  const errors = data?.errors;
+  if (!errors || typeof errors !== 'object' || Array.isArray(errors)) return undefined;
+
+  for (const value of Object.values(errors)) {
+    if (!Array.isArray(value)) continue;
+    const message = value.find((item): item is string => typeof item === 'string' && item.length > 0);
+    if (message) return message;
+  }
+  return undefined;
+}
 
 export function toProfileError(error: unknown, fallback = 'Không thể hoàn tất yêu cầu hồ sơ.'): ProfileApiError {
   if (error instanceof ProfileApiError) return error;
   if (error instanceof Error && !axios.isAxiosError(error)) return new ProfileApiError(error.message);
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
-    const data = error.response?.data as (UserProblemDetailsDto & BackendProblemDetails) | undefined;
-    const validationMessage = data?.errors ? Object.values(data.errors).flat().find(Boolean) : undefined;
+    const data = error.response?.data as UserProblemDetailsDto | undefined;
+    const validationMessage = firstValidationMessage(data);
     return new ProfileApiError(validationMessage ?? data?.title ?? fallback, status);
   }
   return new ProfileApiError(fallback);

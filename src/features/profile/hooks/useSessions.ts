@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { sessionsService } from '../services/sessionsService';
 import { profileSessionsQueryKey } from './profileQueryKeys';
 
 const logger = createLogger('profile.sessions');
 
-export function useSessions() {
-  return useQuery({ queryKey: profileSessionsQueryKey, queryFn: () => sessionsService.getSessions(), staleTime: 15_000, retry: 1 });
+export function useSessions(enabled = true) {
+  return useQuery({ queryKey: profileSessionsQueryKey, queryFn: () => sessionsService.getSessions(), staleTime: 15_000, retry: 1, enabled });
 }
 
 export function useRevokeSession() {

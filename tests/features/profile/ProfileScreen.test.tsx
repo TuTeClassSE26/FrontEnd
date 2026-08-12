@@ -1,9 +1,9 @@
 import { http, HttpResponse } from 'msw';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { AuthProvider } from '../../../src/app/providers/AuthProvider';
-import { ProfileScreen } from '../../../src/features/profile/components/ProfileScreen';
-import { writeAuthTokens } from '../../../src/shared/services/authTokenStorage';
+import { AuthProvider } from '../../../src/contexts/AuthContext';
+import { ProfilePage } from '../../../src/pages/shared/ProfilePage';
+import { writeAuthTokens } from '../../../src/services/authTokenStorage';
 import { server } from '../../mocks/server';
 import { renderWithProviders } from '../../test-utils/render';
 
@@ -18,7 +18,7 @@ describe('ProfileScreen', () => {
       emailVerified: true, provider: 'Local', phone: '0901234567', teacherBank: null, studentProfile: null,
     })));
 
-    renderWithProviders(<AuthProvider><ProfileScreen /></AuthProvider>);
+    renderWithProviders(<AuthProvider><ProfilePage /></AuthProvider>);
     expect(await screen.findByRole('heading', { name: /Hồ sơ của tôi/i })).toBeInTheDocument();
     expect(screen.getAllByText('Nguyễn Minh An')).not.toHaveLength(0);
   });

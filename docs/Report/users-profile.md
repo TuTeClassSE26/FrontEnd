@@ -6,11 +6,13 @@
 ## Kiến trúc
 
 ```text
-ProfilePage → ProfileScreen/Profile sections → use-case hook → use-case service
-            → types/dto/<use-case>.dto.ts → USER_ENDPOINTS → apiClient → Backend
+ProfilePage → useProfileFlow → ProfileScreen/Profile sections
+                         └──→ use-case hook → use-case service
+                                              → types/dto/<use-case>.dto.ts
+                                              → USER_ENDPOINTS → apiClient → Backend
 ```
 
-`ProfilePage` chỉ render `ProfileScreen`. UI được chia semantic component cho profile details, teacher bank, password, avatar và active sessions.
+`ProfilePage` gọi `useProfileFlow` và truyền controller vào `ProfileScreen`. UI được chia semantic component cho profile details, teacher bank, password, avatar và active sessions; component không import hook/service.
 
 | Use case | Hook | Service | DTO |
 |---|---|---|---|
@@ -20,7 +22,7 @@ ProfilePage → ProfileScreen/Profile sections → use-case hook → use-case se
 | Đổi mật khẩu | `useChangePassword` | `changePasswordService` | `change-password.dto.ts` |
 | Sessions | `useSessions`, revoke hooks | `sessionsService` | `sessions.dto.ts` |
 
-`profileService.ts` và `useProfile.ts` giữ compatibility exports; source mới import module use case trực tiếp.
+Compatibility barrel `profileService.ts` và hook aggregate cũ `useProfile.ts` đã được xóa. Hook query `useProfile` hiện nằm trong `useProfileDetails.ts`; aggregate UI flow là `useProfileFlow`.
 
 ## Endpoint và mapping
 
@@ -39,6 +41,8 @@ Service kiểm tra các field bắt buộc/nullable trước khi trả model. Ba
 ## Logging
 
 Profile mutation ghi operation ID, action, field names và success/failure. Password, refresh token, full name và PII không được ghi.
+
+Đổi mật khẩu dùng policy chung tại `src/utils/passwordValidation.ts`; Profile không phụ thuộc vào private utility của Auth.
 
 ## Verification
 

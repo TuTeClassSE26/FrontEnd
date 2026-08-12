@@ -1,6 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoogleAuthButton } from '../../../src/features/auth/components/GoogleAuthButton';
+import { useGoogleAuth } from '../../../src/features/auth/hooks/useGoogleAuth';
+
+function GoogleButtonHarness({ intent, termsAccepted = true }: { intent: 'login' | 'register'; termsAccepted?: boolean }) {
+  const google = useGoogleAuth({ intent, role: 'student', termsAccepted });
+  return <GoogleAuthButton intent={intent} google={google} />;
+}
 
 describe('GoogleAuthButton', () => {
   beforeEach(() => {
@@ -9,7 +15,7 @@ describe('GoogleAuthButton', () => {
   });
 
   it('disables registration until role and terms are accepted', () => {
-    render(<GoogleAuthButton intent="register" role="student" termsAccepted={false} />);
+    render(<GoogleButtonHarness intent="register" termsAccepted={false} />);
     expect(screen.getByRole('button', { name: 'Đăng ký với Google' })).toBeDisabled();
   });
 
@@ -23,7 +29,7 @@ describe('GoogleAuthButton', () => {
     });
     window.google = { accounts: { id: { initialize, renderButton } } };
 
-    render(<GoogleAuthButton intent="login" role="student" />);
+    render(<GoogleButtonHarness intent="login" />);
 
     await waitFor(() => expect(renderButton).toHaveBeenCalledOnce());
     expect(initialize).toHaveBeenCalledWith(expect.objectContaining({

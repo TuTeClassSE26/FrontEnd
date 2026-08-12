@@ -6,11 +6,14 @@
 ## Kiến trúc
 
 ```text
-Auth Page → Auth Component → Use-case Hook → Use-case Service
-          → types/dto/<use-case>.dto.ts → endpoint registry → apiClient → Backend
+Auth Page → Auth Hook → Auth Component
+                    └→ Use-case Service → types/dto/<use-case>.dto.ts
+                                        → endpoint registry → apiClient → Backend
 ```
 
-Auth chỉ dùng Backend thật; không có `VITE_AUTH_MODE`, mock chooser, mock inbox hoặc callback mock.
+Auth chỉ dùng Backend thật; runtime mode flag và mock chooser/inbox/callback đã được loại bỏ.
+
+Email/full-name/register validation và pending context storage nằm trong `features/auth/utils`. Password policy dùng chung với Profile nằm tại `src/utils/passwordValidation.ts`; Profile không import private Auth utility.
 
 ### Hook/service theo use case
 
@@ -23,7 +26,7 @@ Auth chỉ dùng Backend thật; không có `VITE_AUTH_MODE`, mock chooser, mock
 | Google | `useGoogleAuth` | `googleIdentityService`, `authGoogleService` | `google-auth.dto.ts` |
 | Session/logout | `AuthProvider` | `authSessionService` | `session.dto.ts` |
 
-`authService.ts`, `useEmailVerification.ts` và `usePasswordRecovery.ts` chỉ là compatibility barrel.
+Các compatibility barrel `authService.ts`, `useEmailVerification.ts` và `usePasswordRecovery.ts` đã được xóa; source/test import trực tiếp service và hook theo use case.
 
 ## Contract và session
 
@@ -56,8 +59,8 @@ Axios gắn Bearer token. Khi request bảo vệ trả `401`, interceptor refres
 
 ## Verification
 
-Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 21 test files/120 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
+Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 22 Vitest files/128 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
 
 ## Limitations
 
-Google và email delivery thật chưa được chạy E2E trong verification tự động; SDK lifecycle và API contract có test.
+Google và email delivery thật chưa được gọi tới external provider trong verification tự động; SDK lifecycle và API contract có test.

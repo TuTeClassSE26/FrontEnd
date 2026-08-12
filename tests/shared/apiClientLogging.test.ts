@@ -9,13 +9,13 @@ const loggerMocks = vi.hoisted(() => ({
   debug: vi.fn(),
 }));
 
-vi.mock('../../src/shared/services/logger', () => ({
+vi.mock('../../src/services/logger', () => ({
   createOperationId: () => 'op-api-test',
   safeRequestPath: (value?: string) => value?.split(/[?#]/, 1)[0] ?? '(unknown)',
   createLogger: () => loggerMocks,
 }));
 
-import { apiClient } from '../../src/shared/services/apiClient';
+import { apiClient } from '../../src/services/apiClient';
 
 describe('API lifecycle logging', () => {
   beforeEach(() => Object.values(loggerMocks).forEach((mock) => mock.mockClear()));

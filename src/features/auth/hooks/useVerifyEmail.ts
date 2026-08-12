@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { verifyEmail } from '../services/authEmailVerificationService';
-import { AuthApiError, type AuthErrorCode } from '../types';
+import { AuthApiError, type AuthErrorCode, type VerifyEmailStage } from '../types';
 
 const logger = createLogger('auth.email-verification');
-type VerificationStage = 'loading' | 'success' | 'error';
 
 export function useVerifyEmail() {
   const location = useLocation();
@@ -14,7 +13,7 @@ export function useVerifyEmail() {
   const completionRef = useRef<Promise<string> | null>(null);
   const timerRef = useRef<number>();
   const [attempt, setAttempt] = useState(0);
-  const [stage, setStage] = useState<VerificationStage>('loading');
+  const [stage, setStage] = useState<VerifyEmailStage>('loading');
   const [error, setError] = useState<string>();
   const [errorCode, setErrorCode] = useState<AuthErrorCode>('UNKNOWN');
 

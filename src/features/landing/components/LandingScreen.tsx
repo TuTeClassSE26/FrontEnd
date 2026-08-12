@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
-import { useLandingFlow } from '../hooks/useLandingFlow';
+import type { LandingFlowController } from '../types';
 import { HeroSection, PainSection, ShowcaseSection, SolutionSection, StartSection } from './LandingSections';
 import './LandingScreen.css';
 
-export function LandingScreen() {
+export function LandingScreen({ flow }: { flow: LandingFlowController }) {
   const {
     activeSection, showcaseRole, showcaseTab, startRole, snapRootRef, railItems,
     scrollToSection, setShowcaseRole, setShowcaseTab, setStartRole,
-  } = useLandingFlow();
+  } = flow;
 
   return (
     <div style={{ height: 'calc(100vh - 69px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>

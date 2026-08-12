@@ -1,8 +1,18 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { profileService } from '../../../src/features/profile/services/profileService';
-import { writeAuthTokens, clearAuthTokens } from '../../../src/shared/services/authTokenStorage';
+import { profileDetailsService } from '../../../src/features/profile/services/profileDetailsService';
+import { teacherBankService } from '../../../src/features/profile/services/teacherBankService';
+import { changePasswordService } from '../../../src/features/profile/services/changePasswordService';
+import { sessionsService } from '../../../src/features/profile/services/sessionsService';
+import { writeAuthTokens, clearAuthTokens } from '../../../src/services/authTokenStorage';
 import { server } from '../../mocks/server';
+
+const profileService = {
+  ...profileDetailsService,
+  ...teacherBankService,
+  ...changePasswordService,
+  ...sessionsService,
+};
 
 const profile = {
   userId: '11111111-1111-1111-1111-111111111111',

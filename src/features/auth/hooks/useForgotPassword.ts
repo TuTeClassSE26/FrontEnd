@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createLogger, createOperationId } from '../../../shared/services/logger';
+import { createLogger, createOperationId } from '../../../services/logger';
 import { requestPasswordReset } from '../services/authPasswordService';
-import { normalizeEmail } from '../validation';
+import { normalizeEmail } from '../utils/authValidation';
 
 const logger = createLogger('auth.password-recovery');
 

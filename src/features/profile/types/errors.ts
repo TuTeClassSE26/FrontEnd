@@ -1,9 +1,3 @@
-export interface BackendProblemDetails {
-  status?: number;
-  title?: string;
-  errors?: Record<string, string[]> | null;
-}
-
 export class ProfileApiError extends Error {
   status?: number;
 

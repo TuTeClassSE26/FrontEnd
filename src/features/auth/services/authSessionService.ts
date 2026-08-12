@@ -1,6 +1,6 @@
 import { USER_ENDPOINTS, AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
-import { clearAuthTokens, readAuthTokens } from '../../../shared/services/authTokenStorage';
+import { apiClient } from '../../../services/apiClient';
+import { clearAuthTokens, readAuthTokens } from '../../../services/authTokenStorage';
 import type { LogoutRequestDto, SessionUser, UserProfileDto } from '../types';
 import { toAuthError } from './authErrorMapper';
 import { mapProfileToSessionUser } from './authMappers';

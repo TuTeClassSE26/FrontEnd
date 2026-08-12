@@ -1,10 +1,10 @@
 import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
-import { apiClient } from '../../../shared/services/apiClient';
+import { apiClient } from '../../../services/apiClient';
 import type { LoginInput, LoginRequestDto, LoginResponseDto, SessionUser } from '../types';
-import { normalizeEmail } from '../validation';
+import { normalizeEmail } from '../utils/authValidation';
 import { toAuthError } from './authErrorMapper';
 import { storeAuthResponse } from './authMappers';
-import { setPendingVerificationContext } from './authStorage';
+import { setPendingVerificationContext } from '../utils/authStorage';
 
 export async function login(input: LoginInput): Promise<SessionUser> {
   const email = normalizeEmail(input.email);
