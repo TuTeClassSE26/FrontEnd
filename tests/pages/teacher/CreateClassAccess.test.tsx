@@ -72,9 +72,13 @@ describe('quyền truy cập và Teacher workspace', () => {
       { route: '/teacher/overview' },
     );
     expect(screen.getByRole('link', { name: /Trang chủ/ })).toHaveAttribute('href', '/teacher/overview');
+    expect(screen.getByRole('link', { name: /Tạo lớp/ })).toHaveAttribute('href', '/teacher/classes/new');
     expect(screen.getAllByRole('link', { name: /Học viên/ })[0]).toHaveAttribute('href', '/teacher/students');
     expect(screen.getAllByTitle('Đang phát triển')).toHaveLength(8);
     expect(screen.getAllByTitle('Đang phát triển')[0]).toBeDisabled();
+    expect(screen.getByTestId('teacher-dock-cradle')).toHaveAttribute('viewBox', '0 0 524 56');
+    expect(screen.getByTestId('teacher-dock-interaction-zone')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Điều hướng nhanh giáo viên' }).children).toHaveLength(8);
     expect(screen.getByText('Thông báo')).toBeInTheDocument();
     expect(screen.getByText('Tài khoản')).toBeInTheDocument();
   });
@@ -92,6 +96,7 @@ describe('quyền truy cập và Teacher workspace', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Thu gọn thanh điều hướng nhanh' }));
     expect(window.localStorage.getItem('teacherDockCollapsed')).toBe('true');
+    expect(screen.getByTestId('teacher-dock-interaction-zone')).toHaveClass('is-collapsed');
     expect(screen.getByRole('button', { name: 'Mở thanh điều hướng nhanh' })).toBeInTheDocument();
   });
 

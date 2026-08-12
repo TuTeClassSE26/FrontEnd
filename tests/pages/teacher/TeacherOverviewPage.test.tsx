@@ -22,6 +22,7 @@ describe('TeacherOverviewPage', () => {
     const user = userEvent.setup();
     renderPage();
 
+    expect(document.querySelector('.teacher-overview-title-chevron svg path')).toHaveAttribute('d', 'm6 9 6 6 6-6');
     await user.click(screen.getByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
     expect(screen.getByRole('heading', { name: 'Lớp của tôi' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Web Foundation K12/i }));

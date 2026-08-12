@@ -83,7 +83,12 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         <header className="teacher-overview-page-head">
           <div>
             <button className="teacher-overview-title-switch" type="button" onClick={flow.openClassDrawer} aria-expanded={flow.isClassDrawerOpen} aria-controls="teacher-class-drawer">
-              <h1>Tổng quan lớp <strong>{flow.selectedClass.name}</strong></h1><span aria-hidden="true">⌄</span>
+              <h1>Tổng quan lớp <strong>{flow.selectedClass.name}</strong></h1>
+              <span className="teacher-overview-title-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
             </button>
             <p>Chào {flow.selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋</p>
           </div>

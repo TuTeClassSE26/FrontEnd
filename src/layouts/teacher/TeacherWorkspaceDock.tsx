@@ -32,8 +32,11 @@ export function TeacherWorkspaceDock() {
   };
 
   return (
-    <div className={`teacher-workspace-dock${isCollapsed ? ' is-collapsed' : ''}`}>
-      <div className="teacher-workspace-dock__cradle" aria-hidden="true" />
+    <div className={`teacher-workspace-dock-shell${isCollapsed ? ' is-collapsed' : ''}`} data-testid="teacher-dock-interaction-zone">
+      <div className="teacher-workspace-dock">
+        <svg className="teacher-workspace-dock__cradle" data-testid="teacher-dock-cradle" viewBox="0 0 524 56" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <path d="M 56 0 L 468 0 A 26 26 0 0 1 494 26 A 30 30 0 0 0 524 56 L 0 56 A 30 30 0 0 0 30 26 A 26 26 0 0 1 56 0 Z" />
+        </svg>
       <nav className="teacher-workspace-dock__nav" aria-label="Điều hướng nhanh giáo viên">
         <DockItem label="Tổng quan" icon={<TeacherWorkspaceIcon name="grid" />} to="/teacher/overview" />
         <DockItem label="Lịch dạy" icon={<TeacherWorkspaceIcon name="calendar" />} />
@@ -44,6 +47,7 @@ export function TeacherWorkspaceDock() {
         <DockItem label="Trao đổi" icon={<TeacherWorkspaceIcon name="message" />} />
         <DockItem label="Trợ lý AI" icon={<TeacherWorkspaceIcon name="sparkles" />} />
       </nav>
+      </div>
       <button type="button" className="teacher-workspace-dock__toggle" onClick={toggleDock} aria-label={isCollapsed ? 'Mở thanh điều hướng nhanh' : 'Thu gọn thanh điều hướng nhanh'} title={isCollapsed ? 'Mở thanh điều hướng' : 'Thu gọn thanh điều hướng'}>
         <DownOutlined />
       </button>

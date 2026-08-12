@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../features/notifications/components/NotificationBell';
 import { useNotificationBellFlow } from '../features/notifications/hooks/useNotificationBellFlow';
 import { SessionControls } from '../features/auth/components/SessionControls';
@@ -22,6 +22,8 @@ function TeacherTopbarItem({ label, icon, to }: TeacherTopbarItemProps) {
 export function TeacherLayout() {
   const sessionControls = useSessionControls();
   const notificationBell = useNotificationBellFlow();
+  const location = useLocation();
+  const isTeacherOverview = location.pathname === '/teacher/overview';
 
   return (
     <div className="teacher-workspace">
@@ -41,11 +43,16 @@ export function TeacherLayout() {
           <input disabled aria-label="Tìm kiếm lớp, học sinh, bài tập" placeholder="Tìm kiếm lớp, học sinh, bài tập..." />
         </label>
         <div className="teacher-workspace__actions">
+          <NavLink to="/teacher/classes/new" className="teacher-workspace__create-class">
+            <span aria-hidden="true">+</span> Tạo lớp
+          </NavLink>
           <NotificationBell flow={notificationBell} triggerIcon={<TeacherWorkspaceIcon name="bell" />} />
           <SessionControls auth={sessionControls} />
         </div>
       </header>
-      <div className="teacher-workspace__main"><Outlet /></div>
+      <div className={`teacher-workspace__main${isTeacherOverview ? ' teacher-workspace__main--overview' : ''}`}>
+        <Outlet />
+      </div>
       <TeacherWorkspaceDock />
     </div>
   );
