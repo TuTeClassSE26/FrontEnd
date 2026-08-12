@@ -16,6 +16,10 @@ export function useStudentOverview(): StudentOverviewFlowController {
     setSelectedClassId(classId);
   };
 
+  const handleJoinClass = async (codeOrLink: string) => {
+    await studentOverviewService.joinClassByCodeOrLink(codeOrLink);
+  };
+
   return {
     data: query.data,
     isLoading: query.isLoading,
@@ -23,6 +27,7 @@ export function useStudentOverview(): StudentOverviewFlowController {
     error: query.error as Error | null,
     selectedClassId: selectedClassId || query.data?.selectedClassId,
     onSelectClass: handleSelectClass,
+    onJoinClass: handleJoinClass,
     refetch: query.refetch,
   };
 }

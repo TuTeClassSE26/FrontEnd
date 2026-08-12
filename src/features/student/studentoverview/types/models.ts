@@ -63,7 +63,7 @@ export interface StudentOverviewData {
   studyPlan?: StudyPlanData;
 }
 
-export interface StudentOverviewResponseDto {
+export interface StudentOverviewResponse {
   selectedClassId?: string;
   classes?: StudentClass[];
   overview?: StudentOverviewData | null;

@@ -11,19 +11,34 @@ interface UpcomingSchedulePanelProps {
 const mockSchedule: UpcomingScheduleItem[] = [
   {
     id: '1',
-    date: 'Thứ 4',
-    time: '19:00',
+    date: 'Thứ 4 (Hôm nay)',
+    time: '19:30 - 21:00',
     subject: 'Toán 9A',
     teacher: 'Cô Lan · Phòng online 2',
   },
   {
     id: '2',
-    date: 'Thứ 6',
-    time: '19:00',
+    date: 'Thứ 6 (14/08)',
+    time: '19:30 - 21:00',
     subject: 'Toán 9A',
     teacher: 'Ôn tập chương 3',
   },
 ];
+
+const renderFormattedDate = (rawDate: string) => {
+  const match = rawDate.match(/^([^(]+)(?:\s*\(([^)]+)\))?/);
+  if (match) {
+    const mainDay = match[1].trim();
+    const subLabel = match[2];
+    return (
+      <span className="student-day-title-wrap">
+        <span className="student-day-main">{mainDay}</span>
+        {subLabel && <span className="student-day-sub">({subLabel})</span>}
+      </span>
+    );
+  }
+  return <span className="student-day-main">{rawDate}</span>;
+};
 
 export const UpcomingSchedulePanel: React.FC<UpcomingSchedulePanelProps> = ({
   items,
@@ -48,7 +63,7 @@ export const UpcomingSchedulePanel: React.FC<UpcomingSchedulePanelProps> = ({
         {displayItems.map((item) => (
           <article className="student-schedule-item" key={item.id}>
             <div className="student-day-chip">
-              <strong>{item.date}</strong>
+              <strong>{renderFormattedDate(item.date)}</strong>
               <span>{item.time}</span>
             </div>
             <div className="student-schedule-info">
