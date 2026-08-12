@@ -1,4 +1,5 @@
-import type { PendingPasswordResetContext, PendingVerificationContext } from '../types';
+import type { PendingPasswordResetContext } from '../types/models/password-recovery.models';
+import type { PendingVerificationContext } from '../types/models/verification.models';
 import { normalizeEmail, validateEmail } from './authValidation';
 
 const pendingVerificationKey = 'tuteclass.email.pending.current';

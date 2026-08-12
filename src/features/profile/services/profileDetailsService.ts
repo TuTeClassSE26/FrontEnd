@@ -1,6 +1,6 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
 import { apiClient } from '../../../services/apiClient';
-import type { UpdateMyProfileRequestDto, UpdateProfileRequest, UserProfile, UserProfileDto } from '../types';
+import type { UpdateMyProfileRequestDto, UpdateProfileRequest, UserProfile, UserProfileDto } from '../types/profile.types';
 import { normalizeProfile, toUtcDateTime, withProfileError } from './profileMappers';
 
 export const profileDetailsService = {

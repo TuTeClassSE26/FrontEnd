@@ -1,7 +1,7 @@
 import { message } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import type { AppNotification, NotificationRecipientRole } from '../types';
+import type { AppNotification, NotificationRecipientRole } from '../types/notification.types';
 import { getNotificationTarget } from '../utils/notificationTarget';
 import { useMarkNotificationRead, useNotifications, useUnreadNotificationCount } from './useNotificationList';
 import { useNotificationStream } from './useNotificationStream';

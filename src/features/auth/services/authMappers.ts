@@ -1,12 +1,7 @@
 import { writeAuthTokens } from '../../../services/authTokenStorage';
-import type {
-  AuthResponseDto,
-  RegistrationRole,
-  SessionUser,
-  UserProfileDto,
-  UserRole,
-} from '../types';
-import { AuthApiError } from '../types';
+import type { AuthResponseDto, UserProfileDto } from '../types/dto/session.dto';
+import { AuthApiError } from '../types/errors';
+import type { RegistrationRole, SessionUser, UserRole } from '../types/models/identity.models';
 import { normalizeEmail } from '../utils/authValidation';
 
 export function requiredString(value: unknown, message: string) {
@@ -34,8 +29,8 @@ export function mapRole(roleName: unknown): UserRole {
   return role;
 }
 
-function mapAuthUser(response: AuthResponseDto): SessionUser {
-  const user = response.user;
+function mapAuthUser(responseDto: AuthResponseDto): SessionUser {
+  const user = responseDto.user;
   if (!user) throw new AuthApiError('UNKNOWN', 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.');
   return {
     id: requiredString(user.userId, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.'),
@@ -45,24 +40,24 @@ function mapAuthUser(response: AuthResponseDto): SessionUser {
   };
 }
 
-export function storeAuthResponse(response: AuthResponseDto) {
+export function storeAuthResponse(responseDto: AuthResponseDto) {
   const message = 'Dữ liệu phiên đăng nhập do máy chủ trả về không hợp lệ.';
-  const accessToken = requiredString(response.accessToken, message);
-  const refreshToken = requiredString(response.refreshToken, message);
-  const accessTokenExpiresAt = requiredDate(response.accessTokenExpiresAt, message);
-  const refreshTokenExpiresAt = requiredDate(response.refreshTokenExpiresAt, message);
-  const user = mapAuthUser(response);
+  const accessToken = requiredString(responseDto.accessToken, message);
+  const refreshToken = requiredString(responseDto.refreshToken, message);
+  const accessTokenExpiresAt = requiredDate(responseDto.accessTokenExpiresAt, message);
+  const refreshTokenExpiresAt = requiredDate(responseDto.refreshTokenExpiresAt, message);
+  const user = mapAuthUser(responseDto);
   writeAuthTokens({ accessToken, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt });
   return user;
 }
 
-export function mapProfileToSessionUser(profile: UserProfileDto): SessionUser {
+export function mapProfileToSessionUser(responseDto: UserProfileDto): SessionUser {
   return {
-    id: requiredString(profile.userId, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.'),
-    fullName: requiredString(profile.fullName, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.'),
-    email: normalizeEmail(requiredString(profile.email, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.')),
-    role: mapRole(profile.roleName),
-    avatarUrl: typeof profile.avatarUrl === 'string' ? profile.avatarUrl : undefined,
+    id: requiredString(responseDto.userId, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.'),
+    fullName: requiredString(responseDto.fullName, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.'),
+    email: normalizeEmail(requiredString(responseDto.email, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.')),
+    role: mapRole(responseDto.roleName),
+    avatarUrl: typeof responseDto.avatarUrl === 'string' ? responseDto.avatarUrl : undefined,
   };
 }
 

@@ -1,4 +1,4 @@
-import type { CreateClassInput, MockCreatedClass } from '../types';
+import type { CreateClassInput, MockCreatedClass } from '../types/create-class.types';
 
 export const createClassDraftStorageKey = 'tuteclass.classes.create.draft';
 export const lastCreatedClassStorageKey = 'tuteclass.classes.mock.last-created';

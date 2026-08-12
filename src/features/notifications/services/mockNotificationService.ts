@@ -1,4 +1,4 @@
-import type { AppNotification, NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types';
+import type { AppNotification, NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types/notification.types';
 
 const storagePrefix = 'tuteclass.mock.notifications.';
 const preferencePrefix = 'tuteclass.mock.notification-preferences.';

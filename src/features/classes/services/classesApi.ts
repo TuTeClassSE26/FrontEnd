@@ -1,9 +1,5 @@
-import {
-  CreateClassError,
-  type CreateClassInput,
-  type MockCreatedClass,
-  type MockCreateClassScenario,
-} from '../types';
+import { CreateClassError } from '../types/errors';
+import type { CreateClassInput, MockCreatedClass, MockCreateClassScenario } from '../types/create-class.types';
 import {
   hasCreateClassValidationErrors,
   mockSubjects,

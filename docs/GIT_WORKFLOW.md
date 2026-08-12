@@ -211,9 +211,11 @@ PR chỉ được merge khi:
 - Component chỉ nhận props/phát callback, không import hook/service; hook không gọi Axios trực tiếp.
 - Endpoint nằm trong `src/shared/constants/endpoints/`.
 - DTO Backend lấy từ generated OpenAPI và alias theo use case.
-- Type dùng chung trong feature nằm trong `types/`; type file-local được colocate.
+- Ngoài Auth, type dùng chung nằm trong file phẳng `types/<use-case>.types.ts`; không nested folder hoặc barrel.
+- Auth được phép giữ `dto/models/controllers/sdk` do token, session, Google Identity và mapping bảo mật.
+- DTO giống nhu cầu FE được dùng trực tiếp; không tạo mapper chỉ để copy field.
 - Utility riêng không được import chéo feature; helper dùng chung nằm trong `src/utils/`.
-- Service kiểm tra response optional/nullable trước khi tạo model hoặc lưu token.
+- Service chỉ giữ runtime guard/model khi contract cần chuyển đổi hoặc OpenAPI chưa biểu diễn đúng `required/nullable`.
 - Không tạo scaffold hoặc `.gitkeep` không cần thiết.
 - Auth/API log không làm lộ password, OTP, token, authorization, email đầy đủ hoặc PII.
 - Classes/Notifications không tự nhận model mock là Backend contract.

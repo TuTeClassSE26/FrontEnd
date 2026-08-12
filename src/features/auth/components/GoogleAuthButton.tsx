@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import type { GoogleAuthController, OAuthIntent } from '../types';
+import type { GoogleAuthController } from '../types/controllers/login.controllers';
+import type { OAuthIntent } from '../types/models/google-auth.models';
 
 interface GoogleAuthButtonProps {
   intent: OAuthIntent;

@@ -8,7 +8,7 @@
 ```text
 ProfilePage → useProfileFlow → ProfileScreen/Profile sections
                          └──→ use-case hook → use-case service
-                                              → types/dto/<use-case>.dto.ts
+                                              → types/<use-case>.types.ts
                                               → USER_ENDPOINTS → apiClient → Backend
 ```
 
@@ -16,11 +16,13 @@ ProfilePage → useProfileFlow → ProfileScreen/Profile sections
 
 | Use case | Hook | Service | DTO |
 |---|---|---|---|
-| Xem/sửa hồ sơ | `useProfile`, `useUpdateProfile` | `profileDetailsService` | `profile-details.dto.ts` |
-| Ngân hàng Teacher | `useUpdateTeacherBank` | `teacherBankService` | `teacher-bank.dto.ts` |
-| Avatar | `useUploadAvatar` | `avatarService` | `avatar.dto.ts` |
-| Đổi mật khẩu | `useChangePassword` | `changePasswordService` | `change-password.dto.ts` |
-| Sessions | `useSessions`, revoke hooks | `sessionsService` | `sessions.dto.ts` |
+| Xem/sửa hồ sơ | `useProfile`, `useUpdateProfile` | `profileDetailsService` | `profile.types.ts` |
+| Ngân hàng Teacher | `useUpdateTeacherBank` | `teacherBankService` | `bank.types.ts` |
+| Avatar | `useUploadAvatar` | `avatarService` | `avatar.types.ts` |
+| Đổi mật khẩu | `useChangePassword` | `changePasswordService` | `password.types.ts` |
+| Sessions | `useSessions`, revoke hooks | `sessionsService` | `sessions.types.ts` |
+
+Profile alias DTO generated và type FE theo từng chức năng trong cùng file phẳng. Mapper hiện tại vẫn được giữ vì OpenAPI chưa biểu diễn đúng toàn bộ `required/nullable` và Profile cần chuẩn hóa response; không có type barrel.
 
 Compatibility barrel `profileService.ts` và hook aggregate cũ `useProfile.ts` đã được xóa. Hook query `useProfile` hiện nằm trong `useProfileDetails.ts`; aggregate UI flow là `useProfileFlow`.
 

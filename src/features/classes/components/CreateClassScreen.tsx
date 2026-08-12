@@ -2,7 +2,7 @@ import { ArrowLeftOutlined, CheckCircleFilled, PlusOutlined } from '@ant-design/
 import { Alert, Button } from 'antd';
 import { ClassPreviewCard } from './ClassPreviewCard';
 import { CreateClassForm } from './CreateClassForm';
-import type { CreateClassFlowController } from '../types';
+import type { CreateClassFlowController } from '../types/create-class.types';
 import './CreateClassScreen.css';
 
 export function CreateClassScreen({ flow }: { flow: CreateClassFlowController }) {

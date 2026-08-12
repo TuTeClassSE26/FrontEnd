@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LandingFlowController, ShowcaseRole, ShowcaseTab } from '../types';
+import type { LandingFlowController, ShowcaseRole, ShowcaseTab } from '../types/landing.types';
 
 export const landingRailItems = [
   { id: 's-hero', label: '01 · Trang đầu' },

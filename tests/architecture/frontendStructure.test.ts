@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const root = process.cwd();
 const sourceRoot = join(root, 'src');
 const featuresRoot = join(sourceRoot, 'features');
+const testsRoot = join(root, 'tests');
 
 function filesUnder(directory: string): string[] {
   if (!existsSync(directory)) return [];
@@ -71,10 +72,56 @@ describe('frontend architecture boundaries', () => {
 
   it('keeps backend DTO declarations generated instead of handwritten', () => {
     const violations = filesUnder(featuresRoot)
-      .filter((path) => /[\\/]types[\\/]dto[\\/].*\.dto\.ts$/.test(path))
-      .filter((path) => /^(?:export\s+interface|export\s+type\s+\w+\s*=\s*{)/m.test(readFileSync(path, 'utf8')))
+      .filter((path) => /[\\/]types[\\/].*\.ts$/.test(path))
+      .filter((path) => /^(?:export\s+interface\s+\w+(?:RequestDto|ResponseDto)|export\s+type\s+\w+(?:RequestDto|ResponseDto)\s*=\s*{)/m.test(readFileSync(path, 'utf8')))
       .map((path) => relative(root, path));
     expect(violations).toEqual([]);
+  });
+
+  it('keeps non-Auth feature types flat and imports their owning use-case files directly', () => {
+    const nonAuthFeatures = readdirSync(featuresRoot)
+      .map((name) => join(featuresRoot, name))
+      .filter((path) => statSync(path).isDirectory() && relative(featuresRoot, path) !== 'auth');
+    const typeRoots = nonAuthFeatures
+      .map((featureRoot) => join(featureRoot, 'types'))
+      .filter((path) => existsSync(path));
+    const invalidTypeFiles = typeRoots.flatMap((typesRoot) => filesUnder(typesRoot)
+      .filter((path) => {
+        const typePath = relative(typesRoot, path);
+        return typePath.includes('/') || typePath.includes('\\') || !/^(?:[a-z0-9-]+\.types\.ts|errors\.ts)$/.test(typePath);
+      })
+      .map((path) => relative(root, path)));
+    const barrelImports = [...filesUnder(sourceRoot), ...filesUnder(testsRoot)]
+      .filter((path) => /\.tsx?$/.test(path))
+      .filter((path) => [...readFileSync(path, 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)]
+        .map((match) => match[1])
+        .filter((specifier) => specifier.startsWith('.'))
+        .map((specifier) => resolve(dirname(path), specifier))
+        .some((resolved) => typeRoots.some((typesRoot) => resolved === typesRoot || resolved === join(typesRoot, 'index'))))
+      .map((path) => relative(root, path));
+
+    expect({ invalidTypeFiles, barrelImports }).toEqual({ invalidTypeFiles: [], barrelImports: [] });
+  });
+
+  it('keeps Auth internal type imports explicit and DTOs out of the public barrel', () => {
+    const authRoot = join(featuresRoot, 'auth');
+    const authTypesRoot = join(authRoot, 'types');
+    const barrelImports = filesUnder(authRoot)
+      .filter((path) => /\.tsx?$/.test(path) && !path.startsWith(authTypesRoot))
+      .filter((path) => [...readFileSync(path, 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)]
+        .map((match) => match[1])
+        .filter((specifier) => specifier.startsWith('.'))
+        .some((specifier) => {
+          const resolved = resolve(dirname(path), specifier);
+          return resolved === authTypesRoot || resolved === join(authTypesRoot, 'index');
+        }))
+      .map((path) => relative(root, path));
+    const publicBarrel = readFileSync(join(authTypesRoot, 'index.ts'), 'utf8');
+
+    expect({
+      barrelImports,
+      exportsDto: /(?:^|['"])\.\/dto(?:\/|['"])/m.test(publicBarrel),
+    }).toEqual({ barrelImports: [], exportsDto: false });
   });
 
   it('keeps endpoint literals in the domain registry', () => {
@@ -103,6 +150,10 @@ describe('frontend architecture boundaries', () => {
       'src/features/profile/dto.ts',
       'src/features/profile/types.ts',
       'src/features/auth/types/dto.ts',
+      'src/features/auth/types/dto/index.ts',
+      'src/features/auth/types/models.ts',
+      'src/features/auth/types/controllers.ts',
+      'src/features/auth/types/google-identity.ts',
       'src/features/auth/validation.ts',
       'src/features/auth/services/authStorage.ts',
       'src/features/classes/types.ts',

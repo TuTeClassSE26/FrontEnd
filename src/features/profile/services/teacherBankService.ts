@@ -1,6 +1,7 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
 import { apiClient } from '../../../services/apiClient';
-import type { TeacherBankResponseDto, UpdateTeacherBankRequest, UpdateTeacherBankRequestDto, UserProfile } from '../types';
+import type { TeacherBankResponseDto, UpdateTeacherBankRequest, UpdateTeacherBankRequestDto } from '../types/bank.types';
+import type { UserProfile } from '../types/profile.types';
 import { normalizeProfile, withProfileError } from './profileMappers';
 
 export const teacherBankService = {

@@ -21,14 +21,14 @@ Luồng điều phối mặc định của feature kết nối Backend:
 ```text
 Route → Page → aggregate Hook → Feature Component
                          └────→ Feature Service → API Client → Backend
-                                  DTO ↔ Domain Model
+                         Generated DTO → optional Model
 ```
 
 - `src/routes`: route tree và guards xác thực/phân quyền.
 - `src/layouts`: shell cho Public, Student, Teacher và Admin.
 - `src/contexts`: Auth, Theme và composition providers.
 - `src/pages`: route entry point; page gọi aggregate hook rồi truyền controller xuống feature component.
-- `src/features`: component, hook, service, model, error và DTO alias theo nghiệp vụ.
+- `src/features`: component, hook, service và file type theo nghiệp vụ; ngoài Auth dùng `types/<use-case>.types.ts` phẳng.
 - `src/services`: Axios client, token storage và logger dùng chung; không chứa business logic của feature.
 - `src/components/common`: UI thực sự dùng chung giữa nhiều feature.
 - `src/shared`: endpoint/route constants và generated OpenAPI types.
@@ -37,7 +37,7 @@ Route → Page → aggregate Hook → Feature Component
 - `openapi/openapi.json`: snapshot đầy đủ của Backend contract, không sửa thủ công.
 - `tests/architecture`: kiểm tra tự động các ranh giới kiến trúc và đường dẫn cũ.
 
-DTO mà source feature sử dụng được tách theo API use case, ví dụ `login.dto.ts`, `profile-details.dto.ts` và `sessions.dto.ts`. Generated schema vẫn được quản lý theo domain Backend: Auth, Users và Health.
+Ngoài Auth, DTO alias và type FE được đặt cùng nhau theo use case, ví dụ `profile.types.ts`, `sessions.types.ts` và `health.types.ts`; không dùng type barrel. Auth giữ `dto/models/controllers/sdk` như ngoại lệ vì token, session, Google Identity và mapping bảo mật. Generated schema vẫn được quản lý theo domain Backend: Auth, Users và Health.
 
 Đọc chi tiết tại:
 
@@ -127,6 +127,8 @@ npm run check:api           # Chỉ kiểm tra drift, không ghi file
 
 Generated files nằm trong `src/shared/api/generated/` và không được sửa thủ công. Endpoint runtime được quản lý theo domain trong `src/shared/constants/endpoints/`.
 
+DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp. Model/mapper chỉ được tạo khi cần đổi cấu trúc, chuẩn hóa, tách dữ liệu nhạy cảm hoặc kiểm tra runtime; sai lệch `required/nullable` phải sửa từ OpenAPI phía Backend.
+
 ## Kiểm thử và chất lượng
 
 ```powershell
@@ -149,7 +151,7 @@ Cấu trúc test:
 - `tests/mocks`: MSW handlers.
 - `tests/test-utils`: render helpers cho Router, React Query và ThemeProvider.
 
-Kết quả verification gần nhất: 22 Vitest files/128 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
+Kết quả verification gần nhất: 22 Vitest files/131 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
 
 ## Logging và bảo vệ dữ liệu
 

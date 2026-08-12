@@ -15,7 +15,7 @@ import {
 } from '@ant-design/icons';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
 import { ChangePasswordSection, ProfileAvatarModal, ProfileDetailsSection, TeacherBankSection } from './ProfileSections';
-import type { ProfileFlowController } from '../types';
+import type { ProfileFlowController } from '../types/profile-flow.types';
 
 function displayOrEmpty(value?: string | null) {
   return value?.trim() ? value : 'Chưa cập nhật';

@@ -1,7 +1,7 @@
 import { Form, message } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { AppNotification, NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types';
+import type { AppNotification, NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types/notification.types';
 import { getNotificationTarget } from '../utils/notificationTarget';
 import { useMarkAllNotificationsRead, useMarkNotificationRead, useNotifications } from './useNotificationList';
 import { useNotificationPreferences, useUpdateNotificationPreferences } from './useNotificationPreferences';

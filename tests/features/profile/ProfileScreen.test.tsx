@@ -20,6 +20,6 @@ describe('ProfileScreen', () => {
 
     renderWithProviders(<AuthProvider><ProfilePage /></AuthProvider>);
     expect(await screen.findByRole('heading', { name: /Hồ sơ của tôi/i })).toBeInTheDocument();
-    expect(screen.getAllByText('Nguyễn Minh An')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Nguyễn Minh An')).not.toHaveLength(0);
   });
 });

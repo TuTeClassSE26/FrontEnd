@@ -3,7 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { register } from '../services/authRegistrationService';
-import type { RegisterFormSubmission, RegisterInput, RegistrationRole } from '../types';
+import type { RegisterFormSubmission } from '../types/controllers/registration.controllers';
+import type { RegistrationRole } from '../types/models/identity.models';
+import type { RegisterInput } from '../types/models/registration.models';
 import { normalizeEmail, normalizeFullName } from '../utils/authValidation';
 
 const logger = createLogger('Auth');

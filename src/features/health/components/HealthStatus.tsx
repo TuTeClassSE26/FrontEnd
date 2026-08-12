@@ -1,5 +1,5 @@
 import { StatusBadge } from '../../../components/common/StatusBadge';
-import type { HealthController } from '../types';
+import type { HealthController } from '../types/health.types';
 
 export function HealthStatus({ health }: { health: HealthController }) {
   const { status, data, error, apiBaseUrl } = health;

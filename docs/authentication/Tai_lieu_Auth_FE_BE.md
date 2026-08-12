@@ -21,4 +21,4 @@ Auth email/full-name/register validation và pending context storage nằm trong
 
 Google Identity Services dùng Web OAuth Client ID và nút chính thức `renderButton()`. Khi FE chạy qua Docker tại `http://localhost:8081`, giá trị này phải có trong **Authorized JavaScript origins**. Cấu hình **Authorized redirect URIs** không thay thế cho JavaScript origin của GIS button.
 
-File `.docx` cùng thư mục là tài liệu lịch sử; khi có khác biệt, dùng Swagger live và các Markdown report trên. DTO feature được tách theo use case, còn generated schema vẫn theo domain Backend.
+File `.docx` cùng thư mục là tài liệu lịch sử; khi có khác biệt, dùng Swagger live và các Markdown report trên. Auth giữ DTO/model/controller tách lớp như một ngoại lệ bảo mật; các feature khác dùng file phẳng `<use-case>.types.ts`. Generated schema vẫn theo domain Backend.

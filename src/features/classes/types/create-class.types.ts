@@ -1,6 +1,30 @@
 import type { ReactNode } from 'react';
-import type { CreateClassValidationErrors } from './validation';
-import type { CreateClassInput, MockCreatedClass, MockCreateClassScenario } from './models';
+
+export interface CreateClassInput {
+  className: string;
+  subjectId: string;
+  description: string;
+}
+
+export interface MockSubject {
+  id: string;
+  name: string;
+}
+
+export interface MockCreatedClass extends CreateClassInput {
+  classId: string;
+  subjectName: string;
+  createdAt: string;
+  status: 'mock';
+}
+
+export type MockCreateClassScenario = 'success' | 'duplicate' | 'network';
+
+export interface CreateClassValidationErrors {
+  className?: string;
+  subjectId?: string;
+  description?: string;
+}
 
 export interface CreateClassFlowController {
   values: CreateClassInput;

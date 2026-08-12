@@ -1,6 +1,6 @@
 import { Button, Spin } from 'antd';
 import { Link } from 'react-router-dom';
-import type { VerifyEmailController } from '../types';
+import type { VerifyEmailController } from '../types/controllers/verification.controllers';
 
 export function VerifyEmailFlow({ auth }: { auth: VerifyEmailController }) {
   return (

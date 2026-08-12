@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { teacherBankService } from '../services/teacherBankService';
-import type { UpdateTeacherBankRequest } from '../types';
+import type { UpdateTeacherBankRequest } from '../types/bank.types';
 import { profileQueryKey } from './profileQueryKeys';
 
 const logger = createLogger('profile.teacher-bank');
