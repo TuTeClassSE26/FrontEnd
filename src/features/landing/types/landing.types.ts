@@ -1,5 +1,12 @@
 import type { RefObject } from 'react';
-import type { LandingRailItem, ShowcaseRole, ShowcaseTab } from './models';
+
+export type ShowcaseRole = 'teacher' | 'student';
+export type ShowcaseTab = 'overview' | 'schedule' | 'assignment' | 'documents' | 'discussion';
+
+export interface LandingRailItem {
+  readonly id: string;
+  readonly label: string;
+}
 
 export interface LandingFlowController {
   activeSection: string;

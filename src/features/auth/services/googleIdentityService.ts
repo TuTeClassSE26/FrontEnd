@@ -1,5 +1,5 @@
 import { createLogger } from '../../../services/logger';
-import type { GoogleButtonOptions, GoogleCredentialResponse } from '../types';
+import type { GoogleButtonOptions, GoogleCredentialResponse } from '../types/sdk/google-identity.types';
 
 interface GoogleAccountsIdApi {
   initialize: (configuration: {

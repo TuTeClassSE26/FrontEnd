@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getNotificationPreferences, updateNotificationPreferences } from '../services/notificationService';
-import type { NotificationPreferences, NotificationRecipientRole } from '../types';
+import type { NotificationPreferences, NotificationRecipientRole } from '../types/notification.types';
 import { notificationKeys } from './notificationQueryKeys';
 
 export function useNotificationPreferences(role: NotificationRecipientRole) {

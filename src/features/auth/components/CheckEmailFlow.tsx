@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import type { CheckEmailController } from '../types';
+import type { CheckEmailController } from '../types/controllers/verification.controllers';
 import { normalizeEmail, validateEmail } from '../utils/authValidation';
 
 function formatCountdown(totalSeconds: number) {

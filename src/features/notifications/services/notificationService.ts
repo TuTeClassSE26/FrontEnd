@@ -1,4 +1,4 @@
-import type { NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types';
+import type { NotificationFilters, NotificationPreferences, NotificationRecipientRole } from '../types/notification.types';
 import { mockNotificationService } from './mockNotificationService';
 import { notificationApiService } from './notificationApiService';
 

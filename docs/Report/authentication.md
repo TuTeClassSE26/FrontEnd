@@ -28,6 +28,20 @@ Email/full-name/register validation và pending context storage nằm trong `fea
 
 Các compatibility barrel `authService.ts`, `useEmailVerification.ts` và `usePasswordRecovery.ts` đã được xóa; source/test import trực tiếp service và hook theo use case.
 
+### Phân loại Auth types
+
+Auth là ngoại lệ duy nhất của rule type phẳng vì feature quản lý token, session, Google Identity và mapping dữ liệu bảo mật.
+
+| Nhóm | Nội dung |
+|---|---|
+| `types/dto/*.dto.ts` | Request/response alias từ generated OpenAPI theo API use case |
+| `types/models/*.models.ts` | Input, result, session và pending context nội bộ FE |
+| `types/controllers/*.controllers.ts` | State/action contract theo flow giữa hook và component |
+| `types/sdk/google-identity.types.ts` | Contract riêng của Google Identity SDK |
+| `types/errors.ts` | Auth error code và `AuthApiError` |
+
+Module bên trong Auth import trực tiếp file sở hữu type. `types/index.ts` chỉ export `LoginInput`, `SessionUser` và `UserRole` cho consumer bên ngoài; Backend DTO không đi qua public barrel. Trong service, dữ liệu gửi và nhận được đặt tên `requestDto`/`responseDto` trước khi mapper tạo domain model.
+
 ## Contract và session
 
 | Chức năng | Endpoint constant |
@@ -59,7 +73,7 @@ Axios gắn Bearer token. Khi request bảo vệ trả `401`, interceptor refres
 
 ## Verification
 
-Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 22 Vitest files/128 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
+Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 22 Vitest files/131 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
 
 ## Limitations
 

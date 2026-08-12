@@ -3,11 +3,10 @@ import { AUTH_ENDPOINTS } from '../../../shared/constants/endpoints';
 import type {
   ForgotPasswordRequestDto,
   ForgotPasswordResponseDto,
-  PasswordResetRequestResult,
   ResetPasswordRequestDto,
-  ResetPasswordResult,
-} from '../types';
-import { AuthApiError } from '../types';
+} from '../types/dto/password-recovery.dto';
+import { AuthApiError } from '../types/errors';
+import type { PasswordResetRequestResult, ResetPasswordResult } from '../types/models/password-recovery.models';
 import { validatePassword } from '../../../utils/passwordValidation';
 import { normalizeEmail, validateEmail } from '../utils/authValidation';
 import { toAuthError } from './authErrorMapper';
@@ -18,15 +17,18 @@ export async function requestPasswordReset(emailValue: string): Promise<Password
   const email = normalizeEmail(emailValue);
   const validationError = validateEmail(email);
   if (validationError) throw new AuthApiError('VALIDATION_FAILED', validationError);
-  const payload = { email } satisfies ForgotPasswordRequestDto;
+  const requestDto: ForgotPasswordRequestDto = { email };
   try {
-    const response = await apiClient.post<ForgotPasswordResponseDto>(AUTH_ENDPOINTS.forgotPassword, payload);
+    const { data: responseDto } = await apiClient.post<ForgotPasswordResponseDto>(
+      AUTH_ENDPOINTS.forgotPassword,
+      requestDto,
+    );
     const message = 'Dữ liệu đặt lại mật khẩu không hợp lệ.';
     const result: PasswordResetRequestResult = {
       message: 'Nếu email tồn tại, mã OTP đặt lại mật khẩu đã được gửi.',
-      otpExpiresInMinutes: requiredNumber(response.data.otpExpiresInMinutes, message),
-      otpExpiresAt: requiredDate(response.data.otpExpiresAt, message),
-      resendAvailableAt: requiredDate(response.data.resendAvailableAt, message),
+      otpExpiresInMinutes: requiredNumber(responseDto.otpExpiresInMinutes, message),
+      otpExpiresAt: requiredDate(responseDto.otpExpiresAt, message),
+      resendAvailableAt: requiredDate(responseDto.resendAvailableAt, message),
     };
     setPendingPasswordResetContext({ email, otpExpiresAt: result.otpExpiresAt, resendAvailableAt: result.resendAvailableAt });
     return result;
@@ -40,9 +42,9 @@ export async function resetPasswordWithOtp(otpValue: string, newPassword: string
   if (!otp) throw new AuthApiError('INVALID_RESET_TOKEN', 'Mã OTP đặt lại mật khẩu là bắt buộc.');
   const passwordError = validatePassword(newPassword);
   if (passwordError) throw new AuthApiError('VALIDATION_FAILED', passwordError);
-  const payload = { otp, newPassword } satisfies ResetPasswordRequestDto;
+  const requestDto: ResetPasswordRequestDto = { otp, newPassword };
   try {
-    await apiClient.post(AUTH_ENDPOINTS.resetPassword, payload);
+    await apiClient.post(AUTH_ENDPOINTS.resetPassword, requestDto);
     clearPendingPasswordResetContext();
     return { message: 'Đặt lại mật khẩu thành công.' };
   } catch (error) {

@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input } from 'antd';
 import { KeyOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import type { ResetPasswordController } from '../types';
+import type { ResetPasswordController } from '../types/controllers/password-recovery.controllers';
 import { validateConfirmPassword, validatePassword } from '../../../utils/passwordValidation';
 
 interface ResetFormValues {

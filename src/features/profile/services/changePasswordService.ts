@@ -1,8 +1,8 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
 import { apiClient } from '../../../services/apiClient';
 import { readAuthTokens } from '../../../services/authTokenStorage';
-import type { ChangePasswordRequest, ChangePasswordRequestDto } from '../types';
-import { ProfileApiError } from '../types';
+import { ProfileApiError } from '../types/errors';
+import type { ChangePasswordRequest, ChangePasswordRequestDto } from '../types/password.types';
 import { withProfileError } from './profileMappers';
 
 export const changePasswordService = {

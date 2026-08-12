@@ -11,6 +11,10 @@ const domains = [
 const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
 const outputDirectory = resolve('src/shared/api/generated');
 
+function normalizeLineEndings(value) {
+  return value.replace(/\r\n/g, '\n');
+}
+
 function parseArguments(argv) {
   let check = false;
   let snapshot;
@@ -177,7 +181,7 @@ async function main() {
     for (const { domain, content } of generated) {
       const outputPath = resolve(outputDirectory, `${domain.name}.schema.d.ts`);
       const current = await readFile(outputPath, 'utf8').catch(() => '');
-      if (current !== content) stale.push(outputPath);
+      if (normalizeLineEndings(current) !== normalizeLineEndings(content)) stale.push(outputPath);
     }
     if (stale.length > 0) {
       throw new Error(`Generated API types are stale:\n${stale.join('\n')}`);

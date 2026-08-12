@@ -1,3 +1,8 @@
+export type {
+  UpdateMyProfileRequest as UpdateMyProfileRequestDto,
+  UserProfileDto,
+} from '../../../shared/api/generated/users.schema';
+
 export interface TeacherBank {
   bankAccountNumber: string | null;
   bankName: string | null;
@@ -33,26 +38,12 @@ export interface UpdateProfileRequest {
   parentPhone?: string;
 }
 
-export interface UpdateTeacherBankRequest {
-  bankAccountNumber?: string | null;
-  bankName?: string | null;
-  bankAccountHolderName?: string | null;
+export interface ProfileFormData {
+  fullName: string;
+  email: string;
+  phone: string;
+  dob: string;
+  schoolName: string;
+  parentName: string;
+  parentPhone: string;
 }
-
-export interface UploadAvatarResult { avatarUrl: string; }
-
-export interface ChangePasswordRequest {
-  currentPassword: string;
-  newPassword: string;
-  currentRefreshToken?: string;
-}
-
-export interface UserSession {
-  sessionId: string;
-  createdAt: string;
-  expiresAt: string;
-  createdByIp: string | null;
-  isCurrent: boolean;
-}
-
-export interface RevokeOtherSessionsRequest { currentRefreshToken: string; }

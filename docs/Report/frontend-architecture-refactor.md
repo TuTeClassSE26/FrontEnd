@@ -22,6 +22,8 @@ Route → Page → Aggregate Hook → Feature Component
 - Compatibility barrels/path cũ và scaffold rỗng đã được xóa sau khi import source/test được migrate.
 - Contract dùng qua nhiều module được chuẩn hóa trong `features/*/types`; type file-local tiếp tục colocate.
 - Auth validation/storage nằm trong `features/auth/utils`; password policy dùng chung Auth/Profile nằm trong `src/utils`.
+- Auth types được chia thành `dto/`, `models/`, `controllers/` và `sdk/`; module nội bộ import trực tiếp file sở hữu type, còn public barrel không export Backend DTO.
+- Mọi feature ngoài Auth dùng file phẳng `types/<use-case>.types.ts`, import trực tiếp và không có nested type folder/barrel. Auth là ngoại lệ do token, session, Google Identity và mapping bảo mật.
 
 ## Feature flow
 
@@ -29,13 +31,13 @@ Route → Page → Aggregate Hook → Feature Component
 - `ProfilePage` gọi `useProfileFlow`; `ProfileScreen` và `ActiveSessionsPanel` chỉ nhận controller/props.
 - Landing, Health, Create Class và Notifications đều có aggregate flow hook do page/layout sở hữu.
 - Auth/Profile service vẫn tách theo API use case; Classes giữ mock, Notifications giữ mock mặc định/provisional API adapter.
-- Generated DTO theo domain Auth/Users/Health được alias theo use case trong `features/*/types/dto`.
+- Generated DTO theo domain Auth/Users/Health được alias theo use case: Auth dùng `types/dto`, còn feature khác đặt alias cùng type FE trong `<use-case>.types.ts`.
 
 Ma trận đầy đủ: [API data flow](../frontend-structure/api-data-flow.md).
 
 ## Architecture và UI safeguards
 
-- Architecture test chặn page gọi service/Axios/storage/DTO, component import hook/service/context, root service import feature, exported contract ngoài `types`, utility import chéo feature, DTO viết tay, endpoint literal ngoài registry, path cũ và `.gitkeep` rỗng.
+- Architecture test chặn page gọi service/Axios/storage/DTO, component import hook/service/context, root service import feature, exported contract ngoài `types`, utility import chéo feature, DTO viết tay, endpoint literal ngoài registry, nested/barrel types ngoài Auth, Auth internal barrel, path cũ và `.gitkeep` rỗng.
 - Component/page tests tiếp tục bảo vệ Auth, guards/role, Profile, Notifications và Create Class handlers/navigation.
 - Action placeholder tại Teacher Students/Tuition vẫn giữ nguyên trạng thái chưa có handler; refactor không tự thêm route hoặc UX mới.
 
@@ -49,13 +51,14 @@ Logger giữ contract `createLogger(scope)` và operation ID. API client chỉ g
 |---|---|
 | `npm run typecheck` | PASS |
 | `npm run test:typecheck` | PASS |
-| `npm test` | PASS — 22 files, 128 tests |
+| `npm test` | PASS — 22 files, 131 tests |
 | `npm run lint` | PASS — 0 errors, 3 Fast Refresh warnings |
 | `npm run check:api` | PASS |
 | `npm run build` | PASS |
 | `docker build .` | PASS |
 
 Production/Docker build còn warning asset `/solution_background_2.png` được resolve runtime và chunk `vendor-ui` lớn hơn 500 kB; không làm build thất bại. `npm install` báo 3 high-severity dependency advisories; không tự động chạy breaking `npm audit fix` trong refactor này.
+OpenAPI drift check chuẩn hóa LF/CRLF khi so sánh để không báo stale giả trên Windows; chế độ check vẫn không ghi generated files.
 
 ## Limitations
 

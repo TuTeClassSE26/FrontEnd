@@ -1,5 +1,6 @@
 import { validatePassword } from '../../../utils/passwordValidation';
-import type { RegisterInput, RegistrationRole } from '../types';
+import type { RegistrationRole } from '../types/models/identity.models';
+import type { RegisterInput } from '../types/models/registration.models';
 
 const fullNamePattern = /^\p{L}[\p{L}\p{M}]*(?:[ -]\p{L}[\p{L}\p{M}]*)*$/u;
 const emailLocalPattern = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?$/;

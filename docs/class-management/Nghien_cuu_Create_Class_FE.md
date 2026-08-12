@@ -24,7 +24,7 @@ src/routes/AppRoutes.tsx
       ├→ src/features/classes/components/CreateClassScreen.tsx
       │   ├→ CreateClassForm.tsx
       │   └→ ClassPreviewCard.tsx
-      └→ useCreateClass.ts → classesApi.ts → types/ + utils/
+      └→ useCreateClass.ts → classesApi.ts → create-class.types.ts + utils/
 ```
 
 Các file liên quan:
@@ -43,7 +43,8 @@ Các file liên quan:
 | `src/features/classes/services/classesApi.ts` | Dịch vụ mock chờ khoảng 800 ms, không import `apiClient` |
 | `src/features/classes/utils/classValidation.ts` | Chuẩn hóa và kiểm tra toàn bộ input |
 | `src/features/classes/utils/classStorage.ts` | Lưu/đọc/xóa draft và kết quả mock trong `sessionStorage` |
-| `src/features/classes/types/` | Tách model/command và error; không khai báo DTO Backend giả |
+| `src/features/classes/types/create-class.types.ts` | Gom input, model mock, validation và flow controller theo use case; không khai báo DTO Backend giả |
+| `src/features/classes/types/errors.ts` | Error code/class runtime của Create Class |
 
 ## 3. Dữ liệu form mock
 
@@ -150,7 +151,7 @@ Trước khi tích hợp thật, đội Backend cần công bố trong Swagger:
 4. Giới hạn field, mã lỗi duplicate, permission, class limit và lỗi validation.
 5. Giá trị mặc định của trạng thái lớp và quyết định về học phí/các field mở rộng.
 
-Khi Swagger có contract, FE sẽ generate lại schema TypeScript, tạo DTO alias theo use case và thay adapter mock trong `classesApi.ts`. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
+Khi Swagger có contract, FE sẽ generate lại schema TypeScript, alias request/response ngay trong `create-class.types.ts` và thay adapter mock trong `classesApi.ts`. Nếu DTO khớp nhu cầu FE thì dùng trực tiếp; chỉ giữ mapper khi có chuyển đổi thật sự. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
 
 ## 8. Kiểm thử FE đã thêm
 

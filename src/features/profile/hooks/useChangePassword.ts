@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { changePasswordService } from '../services/changePasswordService';
-import type { ChangePasswordRequest } from '../types';
+import type { ChangePasswordRequest } from '../types/password.types';
 import { profileSessionsQueryKey } from './profileQueryKeys';
 
 const logger = createLogger('profile.change-password');

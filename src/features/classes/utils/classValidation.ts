@@ -1,4 +1,4 @@
-import type { CreateClassInput, CreateClassValidationErrors, MockSubject } from '../types';
+import type { CreateClassInput, CreateClassValidationErrors, MockSubject } from '../types/create-class.types';
 
 export const mockSubjects: readonly MockSubject[] = [
   { id: 'mock-subject-math', name: 'Toán' },

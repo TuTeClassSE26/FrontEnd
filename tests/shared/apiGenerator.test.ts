@@ -62,4 +62,15 @@ describe('OpenAPI domain generator', { timeout: 20_000 }, () => {
     expect(() => runGenerator(directory, '--check')).toThrow();
     expect(readFileSync(authPath, 'utf8')).toBe('// intentionally stale\n');
   });
+
+  it('accepts equivalent generated files with Windows line endings', () => {
+    const directory = createFixture();
+    runGenerator(directory);
+    const authPath = join(directory, 'src/shared/api/generated/auth.schema.d.ts');
+    const authWithCrlf = readFileSync(authPath, 'utf8').replace(/\n/g, '\r\n');
+    writeFileSync(authPath, authWithCrlf, 'utf8');
+
+    expect(() => runGenerator(directory, '--check')).not.toThrow();
+    expect(readFileSync(authPath, 'utf8')).toBe(authWithCrlf);
+  });
 });

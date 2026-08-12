@@ -8,13 +8,13 @@ TuteClass Frontend sử dụng Feature-Based Architecture. Code được đặt 
 Route → Page → Aggregate Hook → Feature Component
                          └────→ Feature Service → API Client → Backend
 
-Backend JSON → Generated DTO → Service mapper → Domain model → Hook controller → Component
+Backend JSON → Generated DTO → optional guard/mapper → DTO hoặc domain model → Hook controller → Component
 ```
 
 - Page gọi aggregate hook và truyền controller xuống component.
 - Component render UI và phát callback; không gọi hook, service hoặc API trực tiếp.
 - Hook giữ state, React Query, validation flow, navigation và operation log.
-- Service gọi endpoint, kiểm tra DTO nullable/optional và map sang domain model/error.
+- Service gọi endpoint; dùng DTO trực tiếp khi contract khớp, chỉ guard/map khi có nhu cầu thực tế.
 - Trang tĩnh được phép bỏ qua hook/service nếu không có trách nhiệm tương ứng.
 
 ## 2. Cấu trúc `src`
@@ -41,13 +41,8 @@ src/
 │       ├── hooks/
 │       ├── services/
 │       ├── types/
-│       │   ├── controllers.ts
-│       │   ├── dto/
-│       │   │   ├── <use-case>.dto.ts
-│       │   │   └── index.ts
-│       │   ├── models.ts
-│       │   ├── errors.ts
-│       │   └── index.ts
+│       │   ├── <use-case>.types.ts  # DTO alias + type FE của một chức năng
+│       │   └── errors.ts            # Chỉ tạo khi có error class dùng runtime
 │       └── utils/
 ├── services/                       # apiClient, token storage, logger
 ├── shared/
@@ -75,23 +70,27 @@ Folder trong `<feature>` là tùy nhu cầu. Feature UI đơn giản không bắ
 
 ## 4. Quy tắc `types/`
 
-`types/` chứa contract TypeScript được dùng qua từ hai module trở lên trong cùng feature:
+Mặc định, mỗi chức năng có một file phẳng `types/<use-case>.types.ts`. File này có thể chứa:
 
-- `controllers.ts`: state/action contract giữa Page/Hook và Feature Component.
-- `dto/*.dto.ts`: alias request/response từ generated OpenAPI theo API use case.
-- `models.ts`: domain model, command và result nội bộ của Frontend.
-- `errors.ts`: error code/error class của feature.
-- Các nhóm riêng như `validation.ts`, `filters.ts` hoặc `preferences.ts` khi contract đó được nhiều module sử dụng.
-- `index.ts`: public exports của feature types.
+- Request/response DTO alias trực tiếp từ generated OpenAPI.
+- Form input, domain model hoặc result chỉ khi FE thực sự cần type khác DTO.
+- Controller state/action giữa Hook và Component của cùng use case.
+- Type SDK bên thứ ba nếu chỉ thuộc use case đó.
+
+Module phải import trực tiếp file sở hữu type. Feature ngoài Auth không tạo nested `dto/`, `models/`, `controllers/`, `sdk/` hoặc `types/index.ts`. `errors.ts` được giữ riêng khi có error class dùng runtime.
+
+Auth là ngoại lệ có chủ đích: feature này tiếp tục dùng `dto/`, `models/`, `controllers/`, `sdk/`, `errors.ts` và public `index.ts` vì có token, session, Google Identity và nhiều mapping bảo mật. Ngoại lệ Auth không được sao chép sang feature khác.
 
 Type chỉ dùng trong một file, ví dụ component props hoặc hook-private options, được đặt cạnh implementation trong chính file đó. Không chuyển mọi interface vào `types/` một cách máy móc.
 
 Không được:
 
 - Tạo `features/<feature>/types.ts` dạng catch-all.
+- Tạo nested type folder hoặc barrel trong feature ngoài Auth.
 - Viết lại Backend response interface đã có trong OpenAPI.
 - Đặt validation/helper runtime trong `types/`.
 - Export contract dùng chung từ component, hook, service hoặc utility.
+- Tạo mapper chỉ để copy các field giống hệt nhau.
 
 ## 5. Quy tắc `utils/` và validation
 
@@ -105,7 +104,10 @@ Không được:
 
 - `openapi/openapi.json` là snapshot contract Backend, không sửa thủ công.
 - Generated declarations nằm trong `src/shared/api/generated/` theo domain Auth, Users và Health.
-- Feature alias DTO theo use case; service kiểm tra field optional/nullable trước khi tạo model hoặc lưu token.
+- BE sở hữu request/response DTO; FE alias trực tiếp generated type trong `<use-case>.types.ts`.
+- Khi DTO đúng hoàn toàn nhu cầu FE, service dùng trực tiếp và không tạo model/mapper trùng lặp.
+- Chỉ giữ model/mapper khi đổi tên/cấu trúc, chuẩn hóa, tách dữ liệu nhạy cảm hoặc kiểm tra runtime thật sự cần thiết.
+- Nếu OpenAPI sinh sai `required/nullable`, báo và sửa contract phía BE; trong thời gian chờ vẫn giữ boundary guard, không sửa generated schema thủ công.
 - Endpoint chỉ khai báo trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
 - Feature chưa có OpenAPI contract chỉ dùng model/command nội bộ, không giả lập Backend DTO.
 
@@ -114,12 +116,12 @@ Không được:
 1. Xác định feature sở hữu use case.
 2. Nếu code chỉ dùng trong feature đó, đặt dưới feature.
 3. Nếu được ít nhất hai feature dùng, đặt vào root area phù hợp như `components/common`, `utils` hoặc `services`.
-4. Type dùng giữa nhiều module của feature vào `types/`; type file-local tiếp tục colocate.
+4. Type dùng giữa nhiều module của feature vào `types/<use-case>.types.ts`; type file-local tiếp tục colocate.
 5. Không tạo scaffold hoặc `.gitkeep` rỗng.
 
 ## 8. Kiểm tra kiến trúc
 
-`tests/architecture/frontendStructure.test.ts` chặn page/component vượt tầng, root service import feature, endpoint literal, exported feature contract nằm ngoài `types/`, utility import chéo feature, DTO viết tay và scaffold cũ.
+`tests/architecture/frontendStructure.test.ts` chặn page/component vượt tầng, root service import feature, endpoint literal, exported contract nằm ngoài `types/`, utility import chéo feature, DTO viết tay, nested/barrel types ngoài Auth và scaffold cũ.
 
 Verification chuẩn:
 

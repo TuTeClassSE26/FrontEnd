@@ -1,7 +1,6 @@
 import { Button, Card, Drawer, Form, Select, Space, Spin, Switch, Typography } from 'antd';
 import { SettingOutlined } from '@ant-design/icons';
-import type { NotificationCenterController, NotificationPreferences } from '../types';
-import { notificationCategories } from '../types';
+import { notificationCategories, type NotificationCenterController, type NotificationPreferences } from '../types/notification.types';
 import { notificationCategoryLabel } from '../utils/notificationTarget';
 import { NotificationList } from './NotificationList';
 

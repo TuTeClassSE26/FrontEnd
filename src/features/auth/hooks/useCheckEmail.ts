@@ -3,7 +3,7 @@ import { createLogger, createOperationId } from '../../../services/logger';
 import { resendVerificationEmail } from '../services/authEmailVerificationService';
 import { clearPendingVerificationContext, getPendingVerificationContext } from '../utils/authStorage';
 import { maskEmail } from '../services/authMappers';
-import type { PendingVerificationContext } from '../types';
+import type { PendingVerificationContext } from '../types/models/verification.models';
 import { normalizeEmail } from '../utils/authValidation';
 
 const logger = createLogger('auth.email-verification');

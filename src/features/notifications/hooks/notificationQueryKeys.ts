@@ -1,4 +1,4 @@
-import type { NotificationFilters, NotificationRecipientRole } from '../types';
+import type { NotificationFilters, NotificationRecipientRole } from '../types/notification.types';
 
 export const notificationKeys = {
   all: ['notifications'] as const,

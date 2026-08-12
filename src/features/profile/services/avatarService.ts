@@ -1,7 +1,7 @@
 import { USER_ENDPOINTS } from '../../../shared/constants/endpoints';
 import { apiClient } from '../../../services/apiClient';
-import type { ChangeAvatarResultDto, UploadAvatarResult } from '../types';
-import { ProfileApiError } from '../types';
+import type { ChangeAvatarResultDto, UploadAvatarResult } from '../types/avatar.types';
+import { ProfileApiError } from '../types/errors';
 import { absoluteApiUrl, requiredString, withProfileError } from './profileMappers';
 
 export const avatarService = {

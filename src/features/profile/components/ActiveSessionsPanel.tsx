@@ -1,6 +1,6 @@
 import { Button, Spin, Tag } from 'antd';
 import { ArrowLeftOutlined, DeleteOutlined, DesktopOutlined, InfoCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
-import type { ActiveSessionsController } from '../types';
+import type { ActiveSessionsController } from '../types/sessions.types';
 
 function formatDateTime(value: string) {
   const date = new Date(value);
