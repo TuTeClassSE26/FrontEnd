@@ -1,7 +1,8 @@
 import { apiClient } from '../../../../services/apiClient';
 import { createLogger } from '../../../../services/logger';
 import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
-import type { StudentOverviewResponseDto } from '../types';
+import type { JoinClassResponse, StudentOverviewResponseDto } from '../types';
+import axios from 'axios';
 
 const logger = createLogger('StudentOverviewService');
 
@@ -107,6 +108,41 @@ function enrichOverviewResponse(data: StudentOverviewResponseDto, classId?: stri
   };
 }
 
+function normalizeInvitationInput(input: string) {
+  const trimmed = input.trim();
+
+  try {
+    const url = new URL(trimmed, window.location.origin);
+    const token = url.searchParams.get('token');
+    if (token) return token.trim();
+  } catch {
+    // Plain invite codes or tokens are not URLs.
+  }
+
+  return trimmed;
+}
+
+function getJoinClassErrorMessage(error: unknown) {
+  if (!axios.isAxiosError(error)) {
+    return 'Không thể tham gia lớp học. Vui lòng thử lại.';
+  }
+
+  switch (error.response?.status) {
+    case 400:
+      return 'Mã mời không hợp lệ, đã hết hạn, đã đủ lượt dùng hoặc lớp không còn hoạt động.';
+    case 401:
+      return 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.';
+    case 403:
+      return 'Tài khoản của bạn không có quyền học sinh hoặc chưa có hồ sơ học sinh.';
+    case 404:
+      return 'Không tìm thấy lời mời hoặc lớp học liên quan.';
+    case 409:
+      return 'Bạn đã tham gia lớp học này rồi.';
+    default:
+      return 'Không thể tham gia lớp học. Vui lòng thử lại.';
+  }
+}
+
 export const studentOverviewService = {
   async getStudentOverview(classId?: string): Promise<StudentOverviewResponseDto> {
     const url = CLASS_ENDPOINTS.studentOverview(classId);
@@ -127,15 +163,19 @@ export const studentOverviewService = {
     }
   },
 
-  async joinClassByCodeOrLink(input: string): Promise<void> {
-    logger.info('join.started', { input });
+  async joinClassByCodeOrLink(input: string): Promise<JoinClassResponse> {
+    const invitation = normalizeInvitationInput(input);
+    logger.info('join.started');
     try {
-      await apiClient.post(CLASS_ENDPOINTS.join, { codeOrLink: input });
-      logger.info('join.succeeded', { input });
+      const response = await apiClient.post<JoinClassResponse>(CLASS_ENDPOINTS.join, { invitation });
+      logger.info('join.succeeded', {
+        classId: response.data.classId,
+        classStudentId: response.data.classStudentId,
+      });
+      return response.data;
     } catch (error) {
-      logger.warn('join.fallback_mock_success', { input, error });
-      // If endpoint returns error or dev mode without backend endpoint, resolve gracefully
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      logger.warn('join.failed', { error });
+      throw new Error(getJoinClassErrorMessage(error), { cause: error });
     }
   },
 };

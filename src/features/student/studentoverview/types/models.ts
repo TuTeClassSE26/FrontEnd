@@ -68,3 +68,12 @@ export interface StudentOverviewResponse {
   classes?: StudentClass[];
   overview?: StudentOverviewData | null;
 }
+
+export interface JoinClassResponse {
+  classId: string;
+  classStudentId: string;
+  studentId: string;
+  className: string;
+  enrollmentStatus: string;
+  joinedAt: string;
+}

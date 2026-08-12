@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Button, Input, Modal, message } from 'antd';
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
+import type { JoinClassResponse } from '../types';
 
 interface JoinClassModalProps {
   open: boolean;
   onClose: () => void;
-  onJoin?: (codeOrLink: string) => Promise<void>;
+  onJoin?: (codeOrLink: string) => Promise<JoinClassResponse>;
   onSuccess?: () => void;
 }
 
@@ -34,10 +35,8 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
 
     try {
       const targetInput = codeValue || linkValue;
-      if (onJoin) {
-        await onJoin(targetInput);
-      }
-      message.success('Tham gia lớp học thành công!');
+      const result = onJoin ? await onJoin(targetInput) : undefined;
+      message.success(result?.className ? `Đã tham gia lớp ${result.className}.` : 'Tham gia lớp học thành công!');
       setClassCode('');
       setInviteLink('');
       onSuccess?.();

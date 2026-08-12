@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { studentOverviewService } from '../services/studentOverviewService';
 import type { StudentOverviewFlowController } from '../types';
 
 export function useStudentOverview(): StudentOverviewFlowController {
-  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const initialClassId = searchParams.get('classId');
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(initialClassId);
 
   const query = useQuery({
     queryKey: ['student-overview', selectedClassId],
@@ -17,7 +21,10 @@ export function useStudentOverview(): StudentOverviewFlowController {
   };
 
   const handleJoinClass = async (codeOrLink: string) => {
-    await studentOverviewService.joinClassByCodeOrLink(codeOrLink);
+    const joinedClass = await studentOverviewService.joinClassByCodeOrLink(codeOrLink);
+    setSelectedClassId(joinedClass.classId);
+    await queryClient.invalidateQueries({ queryKey: ['student-overview'] });
+    return joinedClass;
   };
 
   return {
