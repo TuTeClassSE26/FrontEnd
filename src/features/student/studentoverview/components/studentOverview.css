@@ -44,8 +44,8 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 12px;
+  margin-bottom: 16px;
   flex-shrink: 0;
 }
 
@@ -59,10 +59,11 @@
 .student-page-title {
   margin: 0;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   color: var(--so-ink);
-  line-height: 1.2;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -80,7 +81,7 @@
 .student-class-name-orange {
   color: #ff5c00;
   font-weight: 800;
-  font-size: 28px;
+  font-size: 26px;
   margin-left: 8px;
 }
 
@@ -139,10 +140,11 @@
 }
 
 .student-page-sub {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--so-ink-soft);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .student-page-actions {
@@ -199,8 +201,8 @@
 .student-kpis {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 14px;
+  margin-bottom: 14px;
   flex-shrink: 0;
 }
 
@@ -218,7 +220,7 @@
 
 .student-kpi {
   min-width: 0;
-  padding: 8px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--so-line);
   border-radius: var(--so-r-lg);
   background: var(--so-surface);
@@ -236,7 +238,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .student-kpi-badge {
@@ -252,7 +254,7 @@
   min-width: 0;
   max-width: 65%;
   overflow: hidden;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 700;
@@ -264,7 +266,8 @@
   display: block;
   color: var(--so-ink-soft);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -272,20 +275,21 @@
 
 .student-kpi-value {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 22px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.25;
   color: var(--so-ink);
 }
 
 .student-kpi-note {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--so-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,7 +324,7 @@
 /* 3 Grid Panels Layout - Compact frame, fills remaining height */
 .student-grid {
   display: grid;
-  gap: 10px;
+  gap: 14px;
   align-items: stretch;
 }
 
@@ -342,7 +346,7 @@
   flex-direction: column;
   min-width: 0;
   height: 100%;
-  padding: 10px 12px;
+  padding: 14px 16px;
   border: 1px solid var(--so-line);
   border-radius: var(--so-r-lg);
   background: var(--so-surface);
@@ -356,7 +360,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   flex-shrink: 0;
 }
 
@@ -383,6 +387,7 @@
   font-size: 16px;
   font-weight: 800;
   color: var(--so-ink);
+  letter-spacing: -0.01em;
 }
 
 .student-panel-more {
@@ -398,7 +403,7 @@
 .student-plan-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   overflow-y: auto;
   scrollbar-width: none;
@@ -413,9 +418,9 @@
 /* Schedule Card Item - Compact container, larger text */
 .student-schedule-item {
   display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
-  gap: 10px;
-  padding: 7px 10px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 12px;
   border: 1px solid #ffe1b8;
   border-radius: 12px;
   background: var(--so-accent-soft);
@@ -432,7 +437,7 @@
   background: #ffffff;
   color: var(--so-accent);
   text-align: center;
-  padding: 2px 6px;
+  padding: 4px 6px;
   border: 1px solid #ffd59e;
 }
 
@@ -440,19 +445,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.2;
-  margin-bottom: 1px;
+  line-height: 1.25;
+  margin-bottom: 2px;
 }
 
 .student-day-main {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--so-accent);
   white-space: nowrap;
 }
 
 .student-day-sub {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--so-accent);
   white-space: nowrap;
@@ -460,7 +465,7 @@
 
 .student-day-chip span {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--so-ink-soft);
   white-space: nowrap;
 }
@@ -468,7 +473,7 @@
 .student-schedule-info {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -476,6 +481,7 @@
   color: var(--so-ink);
   font-size: 14px;
   font-weight: 800;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -484,7 +490,8 @@
 .student-schedule-info span {
   color: var(--so-ink-soft);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -496,7 +503,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 0;
+  padding: 8px 0;
   border-bottom: 1px dashed var(--so-line);
 }
 
@@ -523,7 +530,8 @@
 .student-task-title {
   color: var(--so-ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -532,7 +540,7 @@
 .student-task-deadline {
   color: var(--so-muted);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -540,12 +548,14 @@
 .student-plan-list label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 10px;
+  padding: 8px 0;
   color: var(--so-ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
+}
 }
 
 .student-plan-list input[type="checkbox"] {

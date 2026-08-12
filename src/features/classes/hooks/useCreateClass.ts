@@ -21,3 +21,10 @@ export function useUploadClassImage() {
 export function useCreateClass() {
   return useMutation({ mutationFn: (command: CreateClassCommand) => createClassService.create(command) });
 }
+
+export function useCreateClassInvitation() {
+  return useMutation({
+    mutationFn: ({ classId, request }: { classId: string; request: { maxUses: number | null; expiresAt: string | null } }) =>
+      createClassService.createInvitation(classId, request),
+  });
+}
