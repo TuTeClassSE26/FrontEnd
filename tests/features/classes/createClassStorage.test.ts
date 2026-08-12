@@ -8,7 +8,7 @@ import {
   readLastCreatedClass,
   saveCreateClassDraft,
   saveLastCreatedClass,
-} from '../../../src/features/classes/storage';
+} from '../../../src/features/classes/utils/classStorage';
 
 describe('Create Class sessionStorage', () => {
   it('lưu, khôi phục và xóa draft', () => {

@@ -11,21 +11,20 @@ const { registerMock } = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock('../../../src/features/auth/services/authApi', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../src/features/auth/services/authApi')>();
-  return { ...actual, register: registerMock, startGoogleAuth: vi.fn() };
+vi.mock('../../../src/features/auth/services/authRegistrationService', () => {
+  return { register: registerMock };
 });
 
-import { RegisterForm } from '../../../src/features/auth/components/RegisterForm';
+import { RegisterPage } from '../../../src/pages/public/RegisterPage';
 
-describe('RegisterForm', () => {
+describe('RegisterForm', { timeout: 15_000 }, () => {
   beforeEach(() => {
     registerMock.mockClear();
   });
 
   it('validates password policy, confirmation and terms', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register' });
+    renderWithProviders(<RegisterPage />, { route: '/register' });
 
     await user.type(screen.getByLabelText('Họ và tên'), 'Nguyễn An');
     await user.type(screen.getByLabelText('Email'), 'an@example.com');
@@ -41,7 +40,7 @@ describe('RegisterForm', () => {
 
   it('submits the selected Student role with the unchanged JSON contract', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register?role=teacher' });
+    renderWithProviders(<RegisterPage />, { route: '/register?role=teacher' });
 
     await user.click(screen.getByRole('radio', { name: /Học sinh/ }));
     await user.type(screen.getByLabelText('Họ và tên'), '  Nguyễn An  ');
@@ -71,7 +70,7 @@ describe('RegisterForm', () => {
     }));
 
     const user = userEvent.setup();
-    renderWithProviders(<RegisterForm />, { route: '/register' });
+    renderWithProviders(<RegisterPage />, { route: '/register' });
     await user.type(screen.getByLabelText('Họ và tên'), 'Nguyễn An');
     await user.type(screen.getByLabelText('Email'), 'an@example.com');
     await user.type(screen.getByLabelText('Mật khẩu'), 'Password1!');
@@ -81,7 +80,7 @@ describe('RegisterForm', () => {
     const submitButton = screen.getByRole('button', { name: 'Đăng ký' });
     await user.click(submitButton);
     await user.click(submitButton);
-    expect(registerMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(registerMock).toHaveBeenCalledTimes(1));
 
     await act(async () => {
       resolveRegistration({

@@ -1,4 +1,4 @@
-import { PagePlaceholder } from '../../shared/components/ui/PagePlaceholder';
+import { PagePlaceholder } from '../../components/common/PagePlaceholder';
 
 export function TeacherStudentsPage() {
   return (

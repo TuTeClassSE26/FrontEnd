@@ -1,6 +1,6 @@
 # UI Create Class phía Frontend
 
-> Trạng thái cập nhật ngày 11/08/2026: UI mock đã hoàn thành. Chức năng chưa gọi Backend vì Backend chưa công bố endpoint và JSON contract Create Class trong Swagger.
+> Trạng thái cập nhật ngày 12/08/2026: UI mock đã hoàn thành và được chuẩn hóa theo feature flow. Chức năng chưa gọi Backend vì Backend chưa công bố endpoint và JSON contract Create Class trong Swagger.
 
 ## 1. Phạm vi đã triển khai
 
@@ -18,30 +18,32 @@ Không triển khai ảnh lớp, khối lớp, học phí, hình thức học, l
 ## 2. Kiến trúc và luồng file
 
 ```text
-src/app/router.tsx
+src/routes/AppRoutes.tsx
   → src/pages/teacher/CreateClassPage.tsx
-  → src/features/classes/components/CreateClassForm.tsx
-  → src/features/classes/validation.ts
-  → src/features/classes/hooks/useCreateClass.ts
-  → src/features/classes/services/classesApi.ts
-  → màn hình success nội bộ
+  → src/features/classes/hooks/useCreateClassFlow.tsx
+      ├→ src/features/classes/components/CreateClassScreen.tsx
+      │   ├→ CreateClassForm.tsx
+      │   └→ ClassPreviewCard.tsx
+      └→ useCreateClass.ts → classesApi.ts → types/ + utils/
 ```
 
 Các file liên quan:
 
 | File | Trách nhiệm |
 | --- | --- |
-| `src/app/layouts/TeacherLayout.tsx` | Hiển thị CTA **Tạo lớp** trong Teacher workspace |
-| `src/app/router.tsx` | Khai báo route con `classes/new` bên trong Teacher guard |
-| `src/pages/teacher/CreateClassPage.tsx` | Điều phối state form, draft, submit, lỗi, Hủy và success |
-| `src/pages/teacher/CreateClassPage.css` | Lam theme, layout hai cột và responsive |
+| `src/layouts/TeacherLayout.tsx` | Hiển thị CTA **Tạo lớp** trong Teacher workspace |
+| `src/routes/AppRoutes.tsx` | Khai báo route con `classes/new` bên trong Teacher guard |
+| `src/pages/teacher/CreateClassPage.tsx` | Gọi `useCreateClassFlow` và truyền controller vào `CreateClassScreen` |
+| `src/features/classes/components/CreateClassScreen.tsx` | Render form, preview, banner và success UI từ controller props |
+| `src/features/classes/components/CreateClassScreen.css` | Lam theme, layout hai cột và responsive |
 | `src/features/classes/components/CreateClassForm.tsx` | Render ba field, lỗi field, action và công cụ mock |
 | `src/features/classes/components/ClassPreviewCard.tsx` | Render preview an toàn bằng React, không dùng raw HTML |
-| `src/features/classes/hooks/useCreateClass.ts` | Đóng gói React Query mutation và trạng thái loading |
+| `src/features/classes/hooks/useCreateClassFlow.tsx` | Điều phối form, draft, validation, submit, log, Hủy, success và navigation |
+| `src/features/classes/hooks/useCreateClass.ts` | Đóng gói React Query mutation |
 | `src/features/classes/services/classesApi.ts` | Dịch vụ mock chờ khoảng 800 ms, không import `apiClient` |
-| `src/features/classes/validation.ts` | Chuẩn hóa và kiểm tra toàn bộ input |
-| `src/features/classes/storage.ts` | Lưu/đọc/xóa draft và kết quả mock trong `sessionStorage` |
-| `src/features/classes/types.ts` | Khai báo model và mã lỗi dùng trong feature |
+| `src/features/classes/utils/classValidation.ts` | Chuẩn hóa và kiểm tra toàn bộ input |
+| `src/features/classes/utils/classStorage.ts` | Lưu/đọc/xóa draft và kết quả mock trong `sessionStorage` |
+| `src/features/classes/types/` | Tách model/command và error; không khai báo DTO Backend giả |
 
 ## 3. Dữ liệu form mock
 
@@ -148,7 +150,7 @@ Trước khi tích hợp thật, đội Backend cần công bố trong Swagger:
 4. Giới hạn field, mã lỗi duplicate, permission, class limit và lỗi validation.
 5. Giá trị mặc định của trạng thái lớp và quyết định về học phí/các field mở rộng.
 
-Khi Swagger có contract, FE sẽ generate lại schema TypeScript và thay adapter mock trong `classesApi.ts`. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
+Khi Swagger có contract, FE sẽ generate lại schema TypeScript, tạo DTO alias theo use case và thay adapter mock trong `classesApi.ts`. Giao diện, validation UX và hook có thể được giữ nếu contract tương thích.
 
 ## 8. Kiểm thử FE đã thêm
 
@@ -159,8 +161,7 @@ Khi Swagger có contract, FE sẽ generate lại schema TypeScript và thay adap
 | Mock service | Delay 800 ms, chuẩn hóa, duplicate, network, DevTools, API mode không gửi request | `tests/features/classes/classesApi.test.ts` |
 | Trang UI | Ba field, preview, validation, loading, double-submit, retry, success, draft, Hủy và điều hướng | `tests/pages/teacher/CreateClassPage.test.tsx` |
 | Phân quyền/CTA | Guest, Student, Teacher và vị trí CTA trong header | `tests/pages/teacher/CreateClassAccess.test.tsx` |
-
-Responsive tại `375px`, tablet và desktop cần được kiểm tra trực quan trên trình duyệt vì JSDOM không tính layout CSS thực tế.
+Kiểm tra responsive `375px`, tablet và desktop vẫn cần thực hiện thủ công khi thay đổi CSS vì JSDOM không tính layout CSS thực tế.
 
 ## 9. Tiêu chí chuyển sang API thật
 

@@ -6,7 +6,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   updateNotificationPreferences,
-} from '../../../src/features/notifications/services/notificationsApi';
+} from '../../../src/features/notifications/services/notificationService';
 
 describe('mock notification adapter', () => {
   it('filters notifications and updates unread state', async () => {

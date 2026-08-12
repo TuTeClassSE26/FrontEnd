@@ -4,7 +4,7 @@ import {
   normalizeClassName,
   normalizeCreateClassInput,
   validateCreateClassInput,
-} from '../../../src/features/classes/validation';
+} from '../../../src/features/classes/utils/classValidation';
 
 const validInput = {
   className: 'Toán 9A',

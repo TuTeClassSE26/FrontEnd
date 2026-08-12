@@ -1,5 +1,5 @@
 import { BookOutlined } from '@ant-design/icons';
-import { mockSubjects } from '../validation';
+import { mockSubjects } from '../utils/classValidation';
 import type { CreateClassInput } from '../types';
 
 interface ClassPreviewCardProps {

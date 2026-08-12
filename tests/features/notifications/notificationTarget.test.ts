@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getNotificationTarget } from '../../../src/features/notifications/notificationTarget';
+import { getNotificationTarget } from '../../../src/features/notifications/utils/notificationTarget';
 import type { AppNotification } from '../../../src/features/notifications/types';
 
 const baseNotification: AppNotification = {

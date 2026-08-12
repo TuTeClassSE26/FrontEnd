@@ -17,9 +17,23 @@ const authResponse = {
 
 async function loadApiMode() {
   vi.resetModules();
-  vi.stubEnv('VITE_AUTH_MODE', 'api');
-  const authApi = await import('../../../src/features/auth/services/authApi');
-  const tokenStorage = await import('../../../src/shared/services/authTokenStorage');
+  const [loginService, registrationService, verificationService, passwordService, googleService, sessionService] = await Promise.all([
+    import('../../../src/features/auth/services/authLoginService'),
+    import('../../../src/features/auth/services/authRegistrationService'),
+    import('../../../src/features/auth/services/authEmailVerificationService'),
+    import('../../../src/features/auth/services/authPasswordService'),
+    import('../../../src/features/auth/services/authGoogleService'),
+    import('../../../src/features/auth/services/authSessionService'),
+  ]);
+  const authApi = {
+    ...loginService,
+    ...registrationService,
+    ...verificationService,
+    ...passwordService,
+    ...googleService,
+    ...sessionService,
+  };
+  const tokenStorage = await import('../../../src/services/authTokenStorage');
   return { authApi, tokenStorage };
 }
 
@@ -43,6 +57,18 @@ describe('Auth API contract với Backend thật', () => {
       accessToken: authResponse.accessToken,
       refreshToken: authResponse.refreshToken,
     });
+  });
+
+  it('không tạo session khi Auth DTO thiếu field bắt buộc', async () => {
+    server.use(http.post('http://localhost:8080/api/auth/login', () => HttpResponse.json({
+      ...authResponse,
+      refreshToken: null,
+    })));
+    const { authApi, tokenStorage } = await loadApiMode();
+
+    await expect(authApi.login({ email: 'minh.an@example.com', password: 'Password1!' }))
+      .rejects.toMatchObject({ code: 'UNKNOWN' });
+    expect(tokenStorage.readAuthTokens()).toBeNull();
   });
 
   it('đăng ký chỉ gửi DTO của BE rồi yêu cầu email xác minh', async () => {
@@ -266,7 +292,7 @@ describe('Auth API contract với Backend thật', () => {
       }),
     );
     const { tokenStorage } = await loadApiMode();
-    const { apiClient } = await import('../../../src/shared/services/apiClient');
+    const { apiClient } = await import('../../../src/services/apiClient');
     tokenStorage.writeAuthTokens(authResponse);
 
     await Promise.all([apiClient.get('/api/users/me'), apiClient.get('/api/users/me')]);

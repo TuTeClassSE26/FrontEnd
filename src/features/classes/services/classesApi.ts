@@ -9,7 +9,7 @@ import {
   mockSubjects,
   normalizeCreateClassInput,
   validateCreateClassInput,
-} from '../validation';
+} from '../utils/classValidation';
 
 const mockDelayMs = 800;
 

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { getApiHealth } from '../../src/shared/services/apiClient';
+import { getApiHealth } from '../../src/features/health/services/healthService';
 import { server } from '../mocks/server';
 
 describe('Backend health contract', () => {

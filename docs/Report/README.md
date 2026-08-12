@@ -1,123 +1,113 @@
-# Quy Chuẩn Development Report — TuteClass Frontend Team
+# Quy chuẩn Development Report — TuteClass Frontend
 
-Tài liệu này quy định chuẩn hóa cách tạo và quản lý **Development Report** cho dự án TuteClass Frontend. 
-Mục tiêu giúp tất cả các thành viên trong team nắm bắt nhanh chóng kiến trúc, code thay đổi, API đã tích hợp, logic xử lý và kết quả kiểm thử của mỗi Feature/Task.
+Report phải phản ánh source thực tế, contract, quyết định kiến trúc và các lệnh verification đã chạy.
 
----
+## 1. Kiến trúc chuẩn
 
-## 1. Mục Đích Của Report
-
-- **Kiến thức tập trung:** Giúp người khác xem lại code của bạn hiểu ngay *Làm gì? Làm ở đâu? Vì sao làm?* mà không cần đọc từng dòng commit history.
-- **Tài liệu hóa Architecture:** Thể hiện rõ luồng dữ liệu từ UI -> Hook -> Service -> API Client -> Backend.
-- **Theo dõi Tiến độ Thực tế:** Phản ánh chính xác trạng thái thực tế của tính năng (Done / In Progress / Blocked).
-
----
-
-## 2. Khi Nào Cần Tạo Report
-
-### 🟢 NÊN tạo Report cho:
-- Feature lớn hoặc Module mới (ví dụ: `auth`, `class-management`, `tuition`, `notifications`).
-- Tích hợp REST API / GraphQL mới.
-- Tái cấu trúc (Refactoring) quy mô trang hoặc Routing.
-- Một nhóm công việc có giá trị và phạm vi rõ ràng.
-
-### 🔴 KHÔNG CẦN tạo Report cho:
-- Sửa lỗi chính tả (typo).
-- Đổi text nhỏ hoặc sửa màu/padding/margin đơn giản.
-- Sửa lỗi CSS minor.
-- Refactoring nhỏ trong phạm vi 1 function/component không làm thay đổi luồng nghiệp vụ.
-
----
-
-## 3. Naming Convention (Quy Tắc Đặt Tên File)
-
-- **Cấu trúc:** `docs/Report/<feature-name>.md`
-- **Định dạng tên file:** Sử dụng chữ thường, nối với nhau bằng dấu gạch ngang (`lower-kebab-case`).
-- **Quy tắc:**
-  - ❌ **KHÔNG** dùng số thứ tự đầu file (ví dụ: `001-users-profile.md`, `01-auth.md`).
-  - ❌ **KHÔNG** đưa tên Developer vào tên file (ví dụ: `users-profile-huy.md`).
-  - 🌐 Thông tin Developer và Ngày tháng được ghi **bên trong** nội dung file.
-
-### Ví dụ hợp lệ:
 ```text
-docs/Report/
-├── README.md
-├── users-profile.md
-├── landing-page.md
-├── class-management.md
-└── teacher-schedule.md
+route → page → aggregate hook → feature component
+                         └────→ feature service → DTO/model → API client → Backend
 ```
 
----
+- Page gọi aggregate hook và truyền controller xuống feature component.
+- Component render UI và phát callback qua props; không import hook/service.
+- Hook quản lý state, query/mutation, validation flow, navigation và log nghiệp vụ.
+- Service tạo payload, gọi endpoint, kiểm tra DTO và map domain model.
+- API client chỉ xử lý transport, token, refresh/retry và lifecycle log.
+- Tầng không cần thiết được phép bỏ qua; không tạo scaffold rỗng.
 
-## 4. Quy Tắc Viết Report
+Chi tiết: [Frontend project structure](../frontend-structure/frontend-project-structure.md) và [API data flow](../frontend-structure/api-data-flow.md).
 
-1. **Phản ánh SOURCE CODE THỰC TẾ:** Chỉ ghi những gì thực sự đã làm trong mã nguồn. Không đoán, không ghi tính năng chưa code là "Done".
-2. **Liệt kê File Chính Xác:** Ghi rõ file Tạo mới (Created), Chỉnh sửa (Modified), Xóa bỏ (Deleted).
-3. **Minh Bạch Trạng Thái Verification:** 
-   - Chỉ ghi `Typecheck: PASS` khi lệnh `npm run typecheck` thực sự thành công.
-   - Chỉ ghi `Build: PASS` khi lệnh `npm run build` thực sự đóng gói thành công.
-4. **Nêu Rõ Giới Hạn / Blockers:** Nếu Backend API chưa ready hoặc chưa merge JWT, phải ghi rõ trong mục Blockers/Limitations.
-
----
-
-## 5. Report Template (Mẫu Chuẩn)
-
-Các thành viên sao chép khung sau để tạo file report mới:
-
-```markdown
-# [Feature/Task Name]
-
-**Developer:** [Tên Developer]  
-**Date:** [YYYY-MM-DD]  
-**Status:** [Done / In Progress / Blocked]
-
-## 1. Task Summary
-
-Mô tả ngắn gọn mục tiêu công việc, lý do thực hiện và phạm vi ảnh hưởng.
-
-## 2. Đã Thực Hiện (Implementation Checklist)
-
-- [x] Hạng mục 1...
-- [x] Hạng mục 2...
-- [ ] Hạng mục chưa làm...
-
-## 3. Cấu Trúc File & Module
+## 2. Cấu trúc feature
 
 ```text
-src/features/<feature-name>/
+src/features/<feature>/
 ├── components/
 ├── hooks/
 ├── services/
-└── types.ts
+├── types/
+│   ├── dto/
+│   │   ├── <use-case>.dto.ts
+│   │   └── index.ts
+│   ├── models.ts
+│   ├── errors.ts
+│   └── index.ts
+└── utils/
 ```
 
-## 4. Danh Sách Files Thay Đổi
+Chỉ tạo folder đang dùng. Type dùng qua nhiều module trong feature nằm trong `types/`; type file-local được colocate. Utility riêng nằm trong feature, utility dùng từ hai feature trở lên nằm trong `src/utils/`. Compatibility barrel và đường import thuộc cấu trúc cũ không được đưa trở lại sau migration.
 
-### Created
-- `src/features/<feature>/...`
+## 3. DTO, OpenAPI và endpoint
 
-### Modified
-- `src/app/router.tsx`
+- DTO request/response lấy từ `src/shared/api/generated/<domain>.schema.d.ts`.
+- Feature alias DTO theo API use case; không dùng một `dto.ts` tổng hợp.
+- Không viết response interface trùng Backend.
+- Generated schema và `openapi/openapi.json` không sửa thủ công.
+- Service kiểm tra optional/nullable trước khi tạo model hoặc lưu token.
+- Endpoint chỉ nằm trong `src/shared/constants/endpoints/`; endpoint động dùng builder function.
+- `npm run check:api` chỉ so sánh và không ghi file.
 
-### Deleted
-- `src/pages/...`
+## 4. Logging và dữ liệu nhạy cảm
 
-## 5. Kiến Trúc & Luồng Dữ Liệu (Architecture & Data Flow)
+- Chỉ log trong development; test/production no-op.
+- Event có scope, event, timestamp, operation ID và metadata tối thiểu.
+- API log method, path không query, status, duration; không log body/header.
+- Không log password, OTP, authorization, access/refresh token, Google ID token hoặc verification token.
+- Mask email; bỏ full name và PII không cần thiết.
 
-Mô tả luồng từ Component -> Hook -> Service -> API Client -> API Endpoint.
+## 5. Quy tắc report
 
-## 6. Chi Tiết API Integration & Business Logic
+- File: `docs/Report/<feature-name>.md`, chữ thường và kebab-case.
+- Chỉ ghi `[x]`, `Done` hoặc `PASS` khi đã thực hiện/chạy thành công.
+- Liệt kê thay đổi theo subsystem; ghi endpoint, DTO, mapper, authorization, validation và giới hạn.
+- Tính năng mock/provisional phải được đánh dấu rõ.
+- Tài liệu Markdown là nguồn chuẩn; `.docx` trong `docs` chỉ là lịch sử.
 
-- Danh sách API endpoints (`GET`, `PUT`, `POST`, `DELETE`).
-- Quy tắc kiểm tra dữ liệu (Validation), phân quyền theo Role (Teacher/Student/Admin).
+## 6. Report template
 
-## 7. Verification Results
+````markdown
+# [Feature/Task Name]
 
-- **Typecheck:** PASS / FAIL
-- **Build:** PASS / FAIL
+**Date:** YYYY-MM-DD
+**Status:** Done / In Progress / Blocked
 
-## 8. Limitations & Blockers (Nếu có)
+## Summary
 
-- Nêu rõ các giới hạn kỹ thuật hoặc phụ thuộc backend chưa hoàn tất.
-```
+[Mục tiêu và kết quả]
+
+## Architecture & Data Flow
+
+`page → aggregate hook → component; hook → service → DTO/model → API client → Backend`
+
+## API & DTO
+
+| Use case | Endpoint | DTO | Model |
+|---|---|---|---|
+
+## Logging & Data Protection
+
+[Event, operation ID, redaction]
+
+## Verification Results
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | PASS / FAIL / NOT RUN |
+| `npm run test:typecheck` | PASS / FAIL / NOT RUN |
+| `npm test` | PASS / FAIL / NOT RUN |
+| `npm run lint` | PASS / FAIL / NOT RUN |
+| `npm run check:api` | PASS / FAIL / NOT RUN |
+| `npm run build` | PASS / FAIL / NOT RUN |
+| `docker build .` | PASS / FAIL / NOT RUN |
+
+## Limitations
+
+[Backend/service ngoài, E2E chưa chạy, warning còn lại]
+````
+
+## 7. Danh mục report
+
+- [Authentication](./authentication.md)
+- [Password](./password.md)
+- [Users profile](./users-profile.md)
+- [Frontend architecture refactor](./frontend-architecture-refactor.md)
