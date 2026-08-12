@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '../../../src/features/auth/types';
@@ -22,6 +23,7 @@ vi.mock('../../../src/features/auth/components/SessionControls', () => ({
 
 import { RequireRole } from '../../../src/routes/RouteGuards';
 import { TeacherLayout } from '../../../src/layouts/TeacherLayout';
+import { AppRouter } from '../../../src/routes/AppRoutes';
 
 const teacher: SessionUser = {
   id: 'teacher-1',
@@ -41,7 +43,7 @@ function renderGuardedRoute() {
   );
 }
 
-describe('quyền truy cập và CTA Create Class', () => {
+describe('quyền truy cập và Teacher workspace', () => {
   beforeEach(() => { authState.user = null; });
 
   it('chuyển Guest về Login và giữ returnTo', () => {
@@ -59,18 +61,43 @@ describe('quyền truy cập và CTA Create Class', () => {
     expect(screen.getByText('Trang tạo lớp')).toBeInTheDocument();
   });
 
-  it('hiển thị CTA Tạo lớp trong Teacher header trước khu vực thông báo', () => {
+  it('hiển thị topbar Kiet, tái dùng thông báo/tài khoản và dock đúng route', () => {
     authState.user = teacher;
     renderWithProviders(
       <Routes>
         <Route path="/teacher" element={<TeacherLayout />}>
-          <Route path="profile" element={<div>Tổng quan</div>} />
+          <Route path="overview" element={<div>Tổng quan</div>} />
         </Route>
       </Routes>,
-      { route: '/teacher/profile' },
+      { route: '/teacher/overview' },
     );
-    const cta = screen.getByRole('link', { name: /Tạo lớp/ });
-    expect(cta).toHaveAttribute('href', '/teacher/classes/new');
-    expect(cta.compareDocumentPosition(screen.getByText('Thông báo')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Trang chủ/ })).toHaveAttribute('href', '/teacher/overview');
+    expect(screen.getAllByRole('link', { name: /Học viên/ })[0]).toHaveAttribute('href', '/teacher/students');
+    expect(screen.getAllByTitle('Đang phát triển')).toHaveLength(8);
+    expect(screen.getAllByTitle('Đang phát triển')[0]).toBeDisabled();
+    expect(screen.getByText('Thông báo')).toBeInTheDocument();
+    expect(screen.getByText('Tài khoản')).toBeInTheDocument();
+  });
+
+  it('lưu trạng thái thu gọn của bottom dock', async () => {
+    authState.user = teacher;
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/teacher" element={<TeacherLayout />}>
+          <Route path="overview" element={<div>Tổng quan</div>} />
+        </Route>
+      </Routes>,
+      { route: '/teacher/overview' },
+    );
+    await user.click(screen.getByRole('button', { name: 'Thu gọn thanh điều hướng nhanh' }));
+    expect(window.localStorage.getItem('teacherDockCollapsed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Mở thanh điều hướng nhanh' })).toBeInTheDocument();
+  });
+
+  it('đưa Teacher từ /teacher đến Teacher Overview mới', async () => {
+    authState.user = teacher;
+    renderWithProviders(<AppRouter />, { route: '/teacher' });
+    expect(await screen.findByRole('heading', { name: 'Tổng quan lớp Toán 9A' })).toBeInTheDocument();
   });
 });

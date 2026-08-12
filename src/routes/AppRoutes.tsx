@@ -23,6 +23,7 @@ import { StudentOverviewPage } from '../pages/student/StudentOverviewPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
 import { TeacherNotificationsPage } from '../pages/teacher/TeacherNotificationsPage';
 import { CreateClassPage } from '../pages/teacher/CreateClassPage';
+import { TeacherOverviewPage } from '../pages/teacher/TeacherOverviewPage';
 
 const TeacherTuitionPage = lazy(() => import('../pages/teacher/TeacherTuitionPage').then((module) => ({
   default: module.TeacherTuitionPage,
@@ -54,7 +55,8 @@ export function AppRouter() {
         </Route>
 
         <Route path="teacher" element={<RequireRole role="teacher"><TeacherLayout /></RequireRole>}>
-          <Route index element={<Navigate to="profile" replace />} />
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<TeacherOverviewPage />} />
           <Route path="students" element={<TeacherStudentsPage />} />
           <Route path="tuition" element={<TeacherTuitionPage />} />
           <Route path="notifications" element={<TeacherNotificationsPage />} />
