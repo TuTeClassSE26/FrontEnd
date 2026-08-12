@@ -1,4 +1,4 @@
-import { Button, Input, Spin, Tag } from 'antd';
+import { Button, Input, Spin } from 'antd';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
