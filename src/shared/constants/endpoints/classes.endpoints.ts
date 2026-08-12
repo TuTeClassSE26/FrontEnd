@@ -2,4 +2,9 @@ export const CLASS_ENDPOINTS = {
   createOptions: '/api/classes/create-options',
   images: '/api/classes/images',
   create: '/api/classes',
+  studentOverview: (classId?: string) =>
+    classId
+      ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`
+      : '/api/classes/student-overview',
+  join: '/api/classes/join',
 } as const;

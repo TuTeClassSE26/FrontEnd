@@ -5,12 +5,13 @@ export const APP_ROUTES = {
   login: '/login',
   forbidden: '/forbidden',
   adminDashboard: '/admin',
+  studentOverview: '/student/overview',
   studentProfile: '/student/profile',
   teacherProfile: '/teacher/profile',
 } as const;
 
 export function dashboardPath(role: UserRole) {
   if (role === 'teacher') return APP_ROUTES.teacherProfile;
-  if (role === 'student') return APP_ROUTES.studentProfile;
+  if (role === 'student') return APP_ROUTES.studentOverview;
   return APP_ROUTES.adminDashboard;
 }

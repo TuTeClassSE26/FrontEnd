@@ -43,6 +43,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const login = useCallback(async (input: LoginInput) => {
     const authenticatedUser = await loginRequest(input);
     setUser(authenticatedUser);
+
+    // Immediately fetch full profile so avatarUrl & full user details load without page reload
+    try {
+      const fullUser = await getCurrentSession();
+      if (fullUser) {
+        setUser(fullUser);
+        return fullUser;
+      }
+    } catch {
+      // Ignore network fallback
+    }
+
     return authenticatedUser;
   }, []);
 

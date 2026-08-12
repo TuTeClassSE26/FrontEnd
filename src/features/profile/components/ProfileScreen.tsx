@@ -1,4 +1,4 @@
-import { Button, Input, Spin, Tag } from 'antd';
+import { Button, Input, Spin } from 'antd';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
@@ -163,9 +163,9 @@ export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
                   <h2 className="my-profile-title">
                     Hồ sơ của tôi{' '}
                     {profile?.emailVerified && (
-                      <Tag color="success" icon={<CheckCircleOutlined />}>
-                        Đã xác thực email
-                      </Tag>
+                      <span className="profile-verified-badge">
+                        <CheckCircleOutlined /> Đã xác thực email
+                      </span>
                     )}
                   </h2>
                   <p className="my-profile-sub">Xem và quản lý thông tin cá nhân của bạn.</p>
@@ -224,14 +224,6 @@ export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
                   <span className="my-profile-user-role">
                     {isTeacher ? 'Giáo viên' : isStudent ? 'Học sinh' : effectiveRole}
                   </span>
-
-                  <button
-                    type="button"
-                    className="btn-change-avatar-text"
-                    onClick={openAvatarModal}
-                  >
-                    Đổi ảnh đại diện
-                  </button>
 
                   <div className="my-profile-col-divider" />
 

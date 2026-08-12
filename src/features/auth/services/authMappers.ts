@@ -32,11 +32,13 @@ export function mapRole(roleName: unknown): UserRole {
 function mapAuthUser(responseDto: AuthResponseDto): SessionUser {
   const user = responseDto.user;
   if (!user) throw new AuthApiError('UNKNOWN', 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.');
+  const rawAvatar = (user as unknown as Record<string, unknown>).avatarUrl;
   return {
     id: requiredString(user.userId, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.'),
     fullName: requiredString(user.fullName, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.'),
     email: normalizeEmail(requiredString(user.email, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.')),
     role: mapRole(user.roleName),
+    avatarUrl: typeof rawAvatar === 'string' && rawAvatar.length > 0 ? rawAvatar : undefined,
   };
 }
 
@@ -57,7 +59,7 @@ export function mapProfileToSessionUser(responseDto: UserProfileDto): SessionUse
     fullName: requiredString(responseDto.fullName, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.'),
     email: normalizeEmail(requiredString(responseDto.email, 'Dữ liệu hồ sơ do máy chủ trả về không đầy đủ.')),
     role: mapRole(responseDto.roleName),
-    avatarUrl: typeof responseDto.avatarUrl === 'string' ? responseDto.avatarUrl : undefined,
+    avatarUrl: typeof responseDto.avatarUrl === 'string' && responseDto.avatarUrl.length > 0 ? responseDto.avatarUrl : undefined,
   };
 }
 
