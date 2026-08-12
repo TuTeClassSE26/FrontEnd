@@ -143,4 +143,37 @@ describe('createClassService contract', () => {
       traceId: 'trace-from-header',
     });
   });
+
+  it('gửi request tạo mã mời đúng contract và chuẩn hóa response', async () => {
+    let invitationRequestBody: unknown;
+    const invitationResponse = {
+      invitationId: 'inv-123',
+      classId: 'class-456',
+      inviteCode: '12345678',
+      inviteToken: 'U0VjdXJlVG9rZW4',
+      inviteLink: 'http://localhost:8081/join-class?token=U0VjdXJlVG9rZW4',
+      maxUses: 10,
+      usedCount: 0,
+      expiresAt: '2026-09-12T04:59:34.800Z',
+      isActive: true,
+      createdByUserId: 'user-789',
+      createdAt: '2026-08-12T04:59:34.800Z',
+    };
+
+    server.use(http.post(`${apiBaseUrl}/api/classes/class-456/invitations`, async ({ request }) => {
+      invitationRequestBody = await request.json();
+      return HttpResponse.json(invitationResponse, { status: 201 });
+    }));
+
+    const result = await createClassService.createInvitation('class-456', {
+      maxUses: 10,
+      expiresAt: '2026-09-12T04:59:34.800Z',
+    });
+
+    expect(result).toEqual(invitationResponse);
+    expect(invitationRequestBody).toEqual({
+      maxUses: 10,
+      expiresAt: '2026-09-12T04:59:34.800Z',
+    });
+  });
 });

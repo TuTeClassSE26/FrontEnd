@@ -53,19 +53,24 @@ export function CreateClassForm({
 }: CreateClassFormProps) {
   return (
     <section className="create-class-form-card" aria-labelledby="create-class-form-title">
-      <div className="create-class-form-card__progress" aria-label={`Bước ${step} trên 2`}>
-        <span className={step >= 1 ? 'is-active' : ''}>1</span>
-        <i className={step === 2 ? 'is-active' : ''} />
-        <span className={step === 2 ? 'is-active' : ''}>2</span>
+      <div className="create-class-form-card__stepper" aria-label={`Bước ${step} trên 2`}>
+        <div className={`create-class-form-card__step-item ${step >= 1 ? 'is-active' : ''}`}>
+          <span className="create-class-form-card__step-num">1</span>
+          <span className="create-class-form-card__step-label">Thông tin lớp</span>
+        </div>
+        <div className={`create-class-form-card__step-line ${step === 2 ? 'is-active' : ''}`} />
+        <div className={`create-class-form-card__step-item ${step === 2 ? 'is-active' : ''}`}>
+          <span className="create-class-form-card__step-num">2</span>
+          <span className="create-class-form-card__step-label">Cài đặt & Mời học sinh</span>
+        </div>
       </div>
 
       <div className="create-class-form-card__intro">
-        <span className="create-class-form-card__step">Bước {step} / 2</span>
-        <h2 id="create-class-form-title">{step === 1 ? 'Thông tin cơ bản' : 'Thiết lập lớp học'}</h2>
+        <h2 id="create-class-form-title">{step === 1 ? 'Thông tin cơ bản' : 'Cài đặt lớp học'}</h2>
         <p>
           {step === 1
-            ? 'Đặt tên và chọn ảnh đại diện cho lớp học.'
-            : 'Chọn môn học, khối lớp và quyền hoạt động của học sinh.'}
+            ? 'Nhập thông tin cơ bản cho lớp học của bạn.'
+            : 'Thiết lập quyền hoạt động và tương tác của học sinh trong lớp.'}
         </p>
       </div>
 
@@ -80,6 +85,16 @@ export function CreateClassForm({
       )}
       {!generalError && traceId && <p className="create-class-trace">Mã tra cứu: {traceId}</p>}
 
+      {isOptionsError && step === 1 && (
+        <Alert
+          className="create-class-form-card__alert"
+          type="error"
+          showIcon
+          title="Không thể tải danh mục tạo lớp"
+          description={<Button size="small" onClick={onRetryOptions}>Thử lại</Button>}
+        />
+      )}
+
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -91,7 +106,7 @@ export function CreateClassForm({
         {step === 1 ? (
           <>
             <div className="create-class-field">
-              <label htmlFor="create-class-name">Tên lớp <span aria-hidden="true">*</span></label>
+              <label htmlFor="create-class-name">Tên lớp <span aria-hidden="true" className="required-star">*</span></label>
               <Input
                 id="create-class-name"
                 value={values.className}
@@ -107,38 +122,94 @@ export function CreateClassForm({
               {errors.className && <p id="create-class-name-error" className="create-class-field__error">{errors.className}</p>}
             </div>
 
+            <div className="create-class-fields-row">
+              <div className="create-class-field">
+                <label htmlFor="create-class-subject">Môn học <span aria-hidden="true" className="required-star">*</span></label>
+                <Select
+                  id="create-class-subject"
+                  value={values.subjectId || undefined}
+                  status={errors.subjectId ? 'error' : undefined}
+                  aria-invalid={Boolean(errors.subjectId)}
+                  aria-describedby={errors.subjectId ? 'create-class-subject-error' : undefined}
+                  placeholder="Chọn môn học"
+                  loading={isOptionsLoading}
+                  disabled={isSubmitting || isOptionsLoading || isOptionsError}
+                  options={(options?.subjects ?? []).map((subject) => ({ value: subject.subjectId, label: subject.subjectName }))}
+                  onChange={(value) => onFieldChange('subjectId', value)}
+                />
+                {errors.subjectId && <p id="create-class-subject-error" className="create-class-field__error">{errors.subjectId}</p>}
+              </div>
+
+              <div className="create-class-field">
+                <label htmlFor="create-class-grade">Khối lớp <span aria-hidden="true" className="required-star">*</span></label>
+                <Select
+                  id="create-class-grade"
+                  value={values.gradeLevel || undefined}
+                  status={errors.gradeLevel ? 'error' : undefined}
+                  aria-invalid={Boolean(errors.gradeLevel)}
+                  aria-describedby={errors.gradeLevel ? 'create-class-grade-error' : undefined}
+                  placeholder="Chọn khối lớp"
+                  loading={isOptionsLoading}
+                  disabled={isSubmitting || isOptionsLoading || isOptionsError}
+                  options={(options?.gradeLevels ?? []).map((grade) => ({ value: grade.value, label: grade.displayLabel }))}
+                  onChange={(value) => onFieldChange('gradeLevel', value)}
+                />
+                {errors.gradeLevel && <p id="create-class-grade-error" className="create-class-field__error">{errors.gradeLevel}</p>}
+              </div>
+            </div>
+
             <div className="create-class-field">
               <label htmlFor="create-class-image">Ảnh lớp <span className="create-class-field__optional">(không bắt buộc)</span></label>
-              <div className="create-class-image-field">
+              <div className="create-class-dropzone">
                 {imagePreviewUrl ? (
-                  <img src={imagePreviewUrl} alt="Xem trước ảnh lớp" />
-                ) : (
-                  <div className="create-class-image-field__placeholder"><UploadOutlined /> Chưa chọn ảnh</div>
-                )}
-                <div className="create-class-image-field__actions">
-                  <label htmlFor="create-class-image" className="create-class-image-field__button">
-                    <UploadOutlined /> {imagePreviewUrl ? 'Chọn ảnh khác' : 'Chọn ảnh'}
-                  </label>
-                  {imagePreviewUrl && (
+                  <div className="create-class-dropzone__preview">
+                    <img src={imagePreviewUrl} alt="Ảnh lớp đã chọn" />
                     <Button type="text" danger icon={<DeleteOutlined />} onClick={() => onImageChange(null)}>
                       Xóa ảnh
                     </Button>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <label htmlFor="create-class-image" className="create-class-dropzone__content">
+                    <UploadOutlined className="create-class-dropzone__icon" />
+                    <span className="create-class-dropzone__text">Kéo thả ảnh vào đây</span>
+                    <span className="create-class-dropzone__subtext"> hoặc </span>
+                    <span className="create-class-dropzone__btn">Chọn ảnh</span>
+                  </label>
+                )}
+                <input
+                  id="create-class-image"
+                  className="create-class-image-field__input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isSubmitting}
+                  onChange={(event) => {
+                    onImageChange(event.target.files?.[0] ?? null);
+                    event.target.value = '';
+                  }}
+                />
               </div>
-              <input
-                id="create-class-image"
-                className="create-class-image-field__input"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={isSubmitting}
-                onChange={(event) => {
-                  onImageChange(event.target.files?.[0] ?? null);
-                  event.target.value = '';
-                }}
-              />
               {errors.imageFile && <p className="create-class-field__error">{errors.imageFile}</p>}
-              <span className="create-class-field__hint">JPG, PNG hoặc WebP; tối đa 5 MB.</span>
+              <span className="create-class-field__hint">JPG, PNG hoặc WebP. Tối đa 5 MB.</span>
+            </div>
+
+            <div className="create-class-field">
+              <div className="create-class-field__label-row">
+                <label htmlFor="create-class-description">Mô tả lớp</label>
+              </div>
+              <TextArea
+                id="create-class-description"
+                value={values.description}
+                status={errors.description ? 'error' : undefined}
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={errors.description ? 'create-class-description-error' : undefined}
+                rows={4}
+                maxLength={2000}
+                showCount
+                placeholder="Mục tiêu, nội dung chính hoặc ghi chú cho lớp học..."
+                disabled={isSubmitting}
+                onChange={(event) => onFieldChange('description', event.target.value)}
+              />
+              {errors.description && <p id="create-class-description-error" className="create-class-field__error">{errors.description}</p>}
             </div>
 
             <div className="create-class-form-card__actions">
@@ -150,72 +221,7 @@ export function CreateClassForm({
           </>
         ) : (
           <>
-            {isOptionsError && (
-              <Alert
-                className="create-class-form-card__alert"
-                type="error"
-                showIcon
-                title="Không thể tải danh mục tạo lớp"
-                description={<Button size="small" onClick={onRetryOptions}>Thử lại</Button>}
-              />
-            )}
-
-            <div className="create-class-field">
-              <label htmlFor="create-class-subject">Môn học <span aria-hidden="true">*</span></label>
-              <Select
-                id="create-class-subject"
-                value={values.subjectId || undefined}
-                status={errors.subjectId ? 'error' : undefined}
-                aria-invalid={Boolean(errors.subjectId)}
-                aria-describedby={errors.subjectId ? 'create-class-subject-error' : undefined}
-                placeholder="Chọn môn học"
-                loading={isOptionsLoading}
-                disabled={isSubmitting || isOptionsLoading || isOptionsError}
-                options={(options?.subjects ?? []).map((subject) => ({ value: subject.subjectId, label: subject.subjectName }))}
-                onChange={(value) => onFieldChange('subjectId', value)}
-              />
-              {errors.subjectId && <p id="create-class-subject-error" className="create-class-field__error">{errors.subjectId}</p>}
-            </div>
-
-            <div className="create-class-field">
-              <label htmlFor="create-class-grade">Khối lớp <span aria-hidden="true">*</span></label>
-              <Select
-                id="create-class-grade"
-                value={values.gradeLevel || undefined}
-                status={errors.gradeLevel ? 'error' : undefined}
-                aria-invalid={Boolean(errors.gradeLevel)}
-                aria-describedby={errors.gradeLevel ? 'create-class-grade-error' : undefined}
-                placeholder="Chọn khối lớp"
-                loading={isOptionsLoading}
-                disabled={isSubmitting || isOptionsLoading || isOptionsError}
-                options={(options?.gradeLevels ?? []).map((grade) => ({ value: grade.value, label: grade.displayLabel }))}
-                onChange={(value) => onFieldChange('gradeLevel', value)}
-              />
-              {errors.gradeLevel && <p id="create-class-grade-error" className="create-class-field__error">{errors.gradeLevel}</p>}
-            </div>
-
-            <div className="create-class-field">
-              <div className="create-class-field__label-row">
-                <label htmlFor="create-class-description">Mô tả</label>
-                <span>{Array.from(values.description).length}/2.000</span>
-              </div>
-              <TextArea
-                id="create-class-description"
-                value={values.description}
-                status={errors.description ? 'error' : undefined}
-                aria-invalid={Boolean(errors.description)}
-                aria-describedby={errors.description ? 'create-class-description-error' : undefined}
-                rows={5}
-                maxLength={2000}
-                placeholder="Mục tiêu, nội dung chính hoặc ghi chú cho lớp học…"
-                disabled={isSubmitting}
-                onChange={(event) => onFieldChange('description', event.target.value)}
-              />
-              {errors.description && <p id="create-class-description-error" className="create-class-field__error">{errors.description}</p>}
-            </div>
-
             <div className="create-class-settings" aria-label="Cài đặt lớp học">
-              <h3>Cài đặt lớp học</h3>
               <SettingRow
                 label="Yêu cầu phê duyệt học sinh"
                 description="Giáo viên duyệt trước khi học sinh vào lớp."

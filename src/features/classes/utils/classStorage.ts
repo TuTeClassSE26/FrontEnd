@@ -1,4 +1,5 @@
 import type {
+  ClassInvitation,
   CreateClassDraft,
   CreateClassFormValues,
   CreateClassStep,
@@ -7,6 +8,7 @@ import type {
 
 export const createClassDraftStorageKey = 'tuteclass.classes.create.draft';
 export const lastCreatedClassStorageKey = 'tuteclass.classes.create.last-created';
+export const lastCreatedInvitationStorageKey = 'tuteclass.classes.create.last-invitation';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -23,6 +25,8 @@ function isNullableString(value: unknown): value is string | null {
 function isCreateClassDraft(value: unknown): value is CreateClassDraft {
   if (!isRecord(value) || (value.step !== 1 && value.step !== 2) || !isRecord(value.values)) return false;
   const item = value.values;
+  const validMaxUses = item.maxUses === undefined || item.maxUses === null || typeof item.maxUses === 'number';
+  const validExpiresAt = item.expiresAt === undefined || isNullableString(item.expiresAt);
   return isString(item.className)
     && isNullableString(item.uploadedImageUrl)
     && isString(item.subjectId)
@@ -31,7 +35,9 @@ function isCreateClassDraft(value: unknown): value is CreateClassDraft {
     && typeof item.requireStudentApproval === 'boolean'
     && typeof item.preventStudentLeave === 'boolean'
     && typeof item.allowStudentViewGrades === 'boolean'
-    && typeof item.disableFeed === 'boolean';
+    && typeof item.disableFeed === 'boolean'
+    && validMaxUses
+    && validExpiresAt;
 }
 
 function isCreatedClass(value: unknown): value is CreatedClass {
@@ -52,6 +58,22 @@ function isCreatedClass(value: unknown): value is CreatedClass {
     && !Number.isNaN(Date.parse(value.createdAt));
 }
 
+function isClassInvitation(value: unknown): value is ClassInvitation {
+  if (!isRecord(value)) return false;
+  const validMaxUses = value.maxUses === null || typeof value.maxUses === 'number';
+  return isString(value.invitationId)
+    && isString(value.classId)
+    && isString(value.inviteCode)
+    && isString(value.inviteToken)
+    && isString(value.inviteLink)
+    && validMaxUses
+    && typeof value.usedCount === 'number'
+    && isNullableString(value.expiresAt)
+    && typeof value.isActive === 'boolean'
+    && isString(value.createdByUserId)
+    && isString(value.createdAt);
+}
+
 function readJson<T>(key: string, guard: (value: unknown) => value is T): T | null {
   try {
     const raw = window.sessionStorage.getItem(key);
@@ -66,7 +88,16 @@ function readJson<T>(key: string, guard: (value: unknown) => value is T): T | nu
 }
 
 export function readCreateClassDraft(): CreateClassDraft | null {
-  return readJson(createClassDraftStorageKey, isCreateClassDraft);
+  const draft = readJson(createClassDraftStorageKey, isCreateClassDraft);
+  if (!draft) return null;
+  return {
+    ...draft,
+    values: {
+      ...draft.values,
+      maxUses: draft.values.maxUses ?? null,
+      expiresAt: draft.values.expiresAt ?? null,
+    },
+  };
 }
 
 export function saveCreateClassDraft(values: CreateClassFormValues, step: CreateClassStep) {
@@ -80,6 +111,8 @@ export function saveCreateClassDraft(values: CreateClassFormValues, step: Create
     preventStudentLeave: values.preventStudentLeave,
     allowStudentViewGrades: values.allowStudentViewGrades,
     disableFeed: values.disableFeed,
+    maxUses: values.maxUses,
+    expiresAt: values.expiresAt,
   };
   const draft: CreateClassDraft = { step, values: persistedValues };
   window.sessionStorage.setItem(createClassDraftStorageKey, JSON.stringify(draft));
@@ -99,4 +132,16 @@ export function saveLastCreatedClass(createdClass: CreatedClass) {
 
 export function clearLastCreatedClass() {
   window.sessionStorage.removeItem(lastCreatedClassStorageKey);
+}
+
+export function readLastCreatedInvitation(): ClassInvitation | null {
+  return readJson(lastCreatedInvitationStorageKey, isClassInvitation);
+}
+
+export function saveLastCreatedInvitation(invitation: ClassInvitation) {
+  window.sessionStorage.setItem(lastCreatedInvitationStorageKey, JSON.stringify(invitation));
+}
+
+export function clearLastCreatedInvitation() {
+  window.sessionStorage.removeItem(lastCreatedInvitationStorageKey);
 }

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type {
+  ClassInvitationDto as GeneratedClassInvitationDto,
   ClassSettingsRequest as GeneratedClassSettingsRequest,
   CreateClassOptionsDto as GeneratedCreateClassOptionsDto,
   CreateClassRequest as GeneratedCreateClassRequest,
   CreateClassResultDto as GeneratedCreateClassResultDto,
+  GenerateClassInvitationRequest as GeneratedGenerateClassInvitationRequest,
   GradeLevelOptionDto as GeneratedGradeLevelOptionDto,
   ProblemDetails as GeneratedProblemDetails,
   SubjectOptionDto as GeneratedSubjectOptionDto,
@@ -17,6 +19,8 @@ export type CreateClassResponseDto = GeneratedCreateClassResultDto;
 export type UploadClassImageResponseDto = GeneratedUploadClassImageResponse;
 export type ClassSettingsRequestDto = GeneratedClassSettingsRequest;
 export type ClassProblemDetailsDto = GeneratedProblemDetails;
+export type ClassInvitationResponseDto = GeneratedClassInvitationDto;
+export type GenerateClassInvitationRequestDto = GeneratedGenerateClassInvitationRequest;
 export type GradeLevelValue = NonNullable<GeneratedGradeLevelOptionDto['value']>;
 export type SubjectIdValue = NonNullable<GeneratedSubjectOptionDto['subjectId']>;
 
@@ -44,6 +48,20 @@ export interface ClassSettings {
   allowFeedActivity: boolean;
 }
 
+export interface ClassInvitation {
+  invitationId: string;
+  classId: string;
+  inviteCode: string;
+  inviteToken: string;
+  inviteLink: string;
+  maxUses: number | null;
+  usedCount: number;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdByUserId: string;
+  createdAt: string;
+}
+
 export interface CreateClassFormValues {
   className: string;
   imageFile: File | null;
@@ -55,6 +73,8 @@ export interface CreateClassFormValues {
   preventStudentLeave: boolean;
   allowStudentViewGrades: boolean;
   disableFeed: boolean;
+  maxUses: number | null;
+  expiresAt: string | null;
 }
 
 export interface CreateClassCommand {
@@ -91,6 +111,8 @@ export interface CreateClassValidationErrors {
   subjectId?: string;
   gradeLevel?: string;
   description?: string;
+  maxUses?: string;
+  expiresAt?: string;
 }
 
 export type CreateClassEditableField = Exclude<
@@ -103,6 +125,8 @@ export interface CreateClassFlowController {
   values: CreateClassFormValues;
   options: CreateClassOptions | null;
   createdClass: CreatedClass | null;
+  createdInvitation: ClassInvitation | null;
+  teacherName?: string;
   errors: CreateClassValidationErrors;
   generalError: string | null;
   traceId: string | null;
