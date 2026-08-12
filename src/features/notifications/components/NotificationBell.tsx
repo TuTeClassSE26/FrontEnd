@@ -1,9 +1,10 @@
 import { Badge, Button, Popover, Spin } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
+import type { ReactNode } from 'react';
 import type { NotificationBellController } from '../types/notification.types';
 import { NotificationList } from './NotificationList';
 
-export function NotificationBell({ flow }: { flow: NotificationBellController }) {
+export function NotificationBell({ flow, triggerIcon }: { flow: NotificationBellController; triggerIcon?: ReactNode }) {
   if (!flow.role) return null;
 
   const content = flow.isLoading ? <div className="notification-popover-loading"><Spin /></div> : (
@@ -22,7 +23,7 @@ export function NotificationBell({ flow }: { flow: NotificationBellController })
       <Popover content={content} trigger="click" placement="bottomRight">
         <Button type="text" className="notification-bell" aria-label="Mở thông báo">
           <Badge count={flow.unreadCount} size="small" overflowCount={99}>
-            <BellOutlined />
+            {triggerIcon ?? <BellOutlined />}
           </Badge>
         </Button>
       </Popover>

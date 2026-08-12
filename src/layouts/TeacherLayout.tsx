@@ -1,37 +1,59 @@
-import { Link, Outlet } from 'react-router-dom';
-import { HomeOutlined, CalendarOutlined, CheckSquareOutlined, BookOutlined, MessageOutlined, PlusOutlined } from '@ant-design/icons';
+import type { ReactNode } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NotificationBell } from '../features/notifications/components/NotificationBell';
 import { useNotificationBellFlow } from '../features/notifications/hooks/useNotificationBellFlow';
 import { SessionControls } from '../features/auth/components/SessionControls';
 import { useSessionControls } from '../features/auth/hooks/useSessionControls';
-import { PublicHeader } from '../components/common/PublicHeader';
+import { TeacherWorkspaceDock } from './teacher/TeacherWorkspaceDock';
+import { TeacherWorkspaceIcon } from './teacher/TeacherWorkspaceIcon';
+import './teacher/teacherWorkspace.css';
 
-const teacherLinks = [
-  { to: '/teacher/profile', label: 'Tổng quan', icon: <HomeOutlined /> },
-  { to: '/teacher/profile', label: 'Lịch học', icon: <CalendarOutlined /> },
-  { to: '/teacher/profile', label: 'Bài tập', icon: <CheckSquareOutlined /> },
-  { to: '/teacher/profile', label: 'Tài liệu', icon: <BookOutlined /> },
-  { to: '/teacher/profile', label: 'Trao đổi', icon: <MessageOutlined /> },
-];
+interface TeacherTopbarItemProps {
+  label: string;
+  icon: ReactNode;
+  to?: string;
+}
+
+function TeacherTopbarItem({ label, icon, to }: TeacherTopbarItemProps) {
+  if (!to) return <button type="button" className="teacher-workspace__nav-link" disabled title="Đang phát triển">{icon}<span>{label}</span></button>;
+  return <NavLink to={to} className={({ isActive }) => `teacher-workspace__nav-link${isActive ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>;
+}
 
 export function TeacherLayout() {
   const sessionControls = useSessionControls();
   const notificationBell = useNotificationBellFlow();
+  const location = useLocation();
+  const isTeacherOverview = location.pathname === '/teacher/overview';
+
   return (
-    <div className="role-shell role-shell--teacher">
-      <PublicHeader
-        links={teacherLinks}
-        actions={
-          <>
-            <Link className="teacher-create-class-cta" to="/teacher/classes/new">
-              <PlusOutlined /> <span>Tạo lớp</span>
-            </Link>
-            <NotificationBell flow={notificationBell} />
-            <SessionControls auth={sessionControls} />
-          </>
-        }
-      />
-      <Outlet />
+    <div className="teacher-workspace">
+      <header className="teacher-workspace__topbar">
+        <NavLink to="/teacher/overview" className="teacher-workspace__brand" aria-label="TuteClass Teacher Workspace">
+          <img src="/assets/lam/logo-rmbg.png" alt="TuteClass" />
+        </NavLink>
+        <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
+          <TeacherTopbarItem label="Trang chủ" icon={<TeacherWorkspaceIcon name="home" />} to="/teacher/overview" />
+          <TeacherTopbarItem label="Lịch" icon={<TeacherWorkspaceIcon name="calendar" />} />
+          <TeacherTopbarItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to="/teacher/students" />
+          <TeacherTopbarItem label="Bài tập" icon={<TeacherWorkspaceIcon name="file" />} />
+          <TeacherTopbarItem label="Báo cáo" icon={<TeacherWorkspaceIcon name="chart" />} />
+        </nav>
+        <label className="teacher-workspace__search">
+          <TeacherWorkspaceIcon name="search" />
+          <input disabled aria-label="Tìm kiếm lớp, học sinh, bài tập" placeholder="Tìm kiếm lớp, học sinh, bài tập..." />
+        </label>
+        <div className="teacher-workspace__actions">
+          <NavLink to="/teacher/classes/new" className="teacher-workspace__create-class">
+            <span aria-hidden="true">+</span> Tạo lớp
+          </NavLink>
+          <NotificationBell flow={notificationBell} triggerIcon={<TeacherWorkspaceIcon name="bell" />} />
+          <SessionControls auth={sessionControls} />
+        </div>
+      </header>
+      <div className={`teacher-workspace__main${isTeacherOverview ? ' teacher-workspace__main--overview' : ''}`}>
+        <Outlet />
+      </div>
+      <TeacherWorkspaceDock />
     </div>
   );
 }
