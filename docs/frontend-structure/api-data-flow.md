@@ -50,6 +50,8 @@ Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi 
 | Tải form `/teacher/classes/new` | `CreateClassPage` | `useCreateClassFlow` → `useCreateClassOptions` | `CreateClassScreen`, `CreateClassForm` | `createClassService.getOptions` | `CLASS_ENDPOINTS.createOptions` | `CreateClassOptionsDto` → runtime-checked `CreateClassOptions` |
 | Chọn ảnh | `CreateClassPage` | `useCreateClassFlow` → `useUploadClassImage` | `CreateClassForm`, `ClassPreviewCard` | `createClassService.uploadImage` | `CLASS_ENDPOINTS.images` | multipart `file` → `UploadClassImageResponse` → URL |
 | Submit bước 2 | `CreateClassPage` | `useCreateClassFlow` → `useCreateClass` | `CreateClassScreen` | `createClassService.create` | `CLASS_ENDPOINTS.create` | `CreateClassRequest` → runtime-checked `CreateClassResultDto` |
+| Student overview `/student/overview` | `StudentOverviewPage` | `useStudentOverviewFlow` | `StudentOverviewScreen`, `JoinClassModal` | `studentOverviewService.getStudentOverview/joinClassByCodeOrLink` | `CLASS_ENDPOINTS.studentOverview`, `CLASS_ENDPOINTS.join` | `StudentOverviewResponseDto`, `JoinClassResponse` |
+| Join link `/join-class?token=...` | `JoinClassPage` | `useJoinClassLink` | route status UI | `studentOverviewService.joinClassByCodeOrLink` | `CLASS_ENDPOINTS.join` | `JoinClassResponse` |
 
 `create-options` là nguồn duy nhất cho Subject và Grade. FE gửi `Grade12` nhưng giữ đúng response `"12"` trong model kết quả; label số được hiển thị thành “Lớp 12”. Draft lưu trong `sessionStorage` nhưng không lưu `File`; URL đã upload được giữ để retry không upload lại.
 
