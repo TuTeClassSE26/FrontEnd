@@ -7,7 +7,7 @@ import { useSessionControls } from '../features/auth/hooks/useSessionControls';
 import { PublicHeader } from '../components/common/PublicHeader';
 
 const studentLinks = [
-  { to: '/student/profile', label: 'Tổng quan', icon: <HomeOutlined /> },
+  { to: '/student/overview', label: 'Tổng quan', icon: <HomeOutlined /> },
   { to: '/student/profile', label: 'Lịch học', icon: <CalendarOutlined /> },
   { to: '/student/profile', label: 'Bài tập', icon: <CheckSquareOutlined /> },
   { to: '/student/profile', label: 'Tài liệu', icon: <BookOutlined /> },
