@@ -20,6 +20,7 @@ import { VerifyEmailPage } from '../pages/public/VerifyEmailPage';
 import { ForbiddenPage } from '../pages/public/ForbiddenPage';
 import { StudentNotificationsPage } from '../pages/student/StudentNotificationsPage';
 import { StudentOverviewPage } from '../pages/student/StudentOverviewPage';
+import { JoinClassPage } from '../pages/student/JoinClassPage';
 import { TeacherStudentsPage } from '../pages/teacher/TeacherStudentsPage';
 import { TeacherNotificationsPage } from '../pages/teacher/TeacherNotificationsPage';
 import { CreateClassPage } from '../pages/teacher/CreateClassPage';
@@ -52,6 +53,8 @@ export function AppRouter() {
           <Route path="notifications" element={<StudentNotificationsPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
+
+        <Route path="join-class" element={<RequireRole role="student"><JoinClassPage /></RequireRole>} />
 
         <Route path="teacher" element={<RequireRole role="teacher"><TeacherLayout /></RequireRole>}>
           <Route index element={<Navigate to="profile" replace />} />

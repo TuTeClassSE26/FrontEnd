@@ -1,4 +1,4 @@
-import type { StudentOverviewResponse } from './models';
+import type { JoinClassResponse, StudentOverviewResponse } from './models';
 
 export interface StudentOverviewFlowController {
   data?: StudentOverviewResponse;
@@ -7,6 +7,6 @@ export interface StudentOverviewFlowController {
   error: Error | null;
   selectedClassId?: string | null;
   onSelectClass: (classId: string) => void;
-  onJoinClass: (codeOrLink: string) => Promise<void>;
+  onJoinClass: (codeOrLink: string) => Promise<JoinClassResponse>;
   refetch: () => Promise<unknown>;
 }

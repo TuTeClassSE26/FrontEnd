@@ -30,7 +30,7 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
         ├── UpcomingAssignmentsPanel.tsx (Bài tập sắp nộp)
         └── StudyPlanPanel.tsx (Kế hoạch học tập)
         │
-        ├── (Gọi xử lý dữ liệu qua Service)
+        ├── (Gọi xử lý dữ liệu qua Hook Controller)
         ▼
 [Service & API Layer]
   └── src/features/student/studentoverview/services/studentOverviewService.ts
@@ -51,9 +51,11 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
 ### Chi tiết vai trò từng file:
 - **`StudentOverviewPage.tsx`**: Trang cấp Route (Page container), khởi tạo hook `useStudentOverviewFlow()` và truyền flow controller xuống màn hình chính.
 - **`useStudentOverview.ts`**: Quản lý state `selectedClassId`, sử dụng `useQuery` để fetch/refetch dữ liệu từ API và cung cấp hàm handler `onJoinClass`.
+- **`JoinClassPage.tsx`**: Route nhận link `/join-class?token=...`, gọi hook xử lý link mời và hiển thị trạng thái đang xử lý/thành công/lỗi.
+- **`useJoinClassLink.ts`**: Đọc query `token`, gọi join API qua service, thông báo kết quả và điều hướng về tổng quan lớp vừa tham gia.
 - **`StudentOverviewScreen.tsx`**: Component hiển thị chính (Pure Presentation), điều phối các panel con và popup `JoinClassModal`.
 - **`JoinClassModal.tsx`**: Modal nhập mã lớp hoặc link mời, nhận handler `onJoin` từ flow controller và hiển thị thông báo lỗi trực tiếp.
-- **`studentOverviewService.ts`**: Thực hiện các thao tác HTTP request tới Backend REST API, bổ sung cơ chế dự phòng (fallback) và ghi nhận log hệ thống.
+- **`studentOverviewService.ts`**: Thực hiện các thao tác HTTP request tới Backend REST API, chuẩn hóa payload/lỗi và ghi nhận log hệ thống.
 - **`studentOverviewValidation.ts`**: Chứa hàm `validateClassId` và `sanitizeClassId` phục vụ kiểm tra dữ liệu trước khi gửi đi.
 
 ---
@@ -84,10 +86,11 @@ Feature tích hợp các Endpoint đăng ký tại `src/shared/constants/endpoin
 - **Request Payload:**
   ```json
   {
-    "codeOrLink": "MATH9A"
+    "invitation": "MATH9A"
   }
   ```
-- **Response Status:** `200 OK` (Tham gia thành công) hoặc `400/404` (Mã không hợp lệ/Hết hạn).
+- **Response Status:** `201 Created` (Tham gia thành công) hoặc `400/401/403/404/409`.
+- **Response DTO chính:** `JoinClassResponse` gồm `classId`, `classStudentId`, `studentId`, `className`, `enrollmentStatus`, `joinedAt`.
 
 ---
 
@@ -102,9 +105,9 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
 | `fetch.started` | `INFO` | Bắt đầu gọi API lấy tổng quan | `{ url: string }` |
 | `fetch.succeeded` | `INFO` | API phản hồi dữ liệu thành công | `{ selectedClassId: string, classesCount: number, hasOverview: boolean }` |
 | `fetch.fallback_mock` | `WARN` | Lỗi mạng/404/500 khi fetch API (Chuyển sang Mock dự phòng) | `{ url: string, error: string \| Error }` |
-| `join.started` | `INFO` | Bấm nút Tham gia lớp từ Popup | `{ input: string }` |
-| `join.succeeded` | `INFO` | API Backend phản hồi tham gia lớp thành công | `{ input: string }` |
-| `join.fallback_mock_success` | `WARN` | Môi trường Dev/Backend chưa có endpoint `/join` | `{ input: string, error: string \| Error }` |
+| `join.started` | `INFO` | Bấm nút Tham gia lớp hoặc mở link mời | Không log mã/token mời |
+| `join.succeeded` | `INFO` | API Backend phản hồi tham gia lớp thành công | `{ classId: string, classStudentId: string }` |
+| `join.failed` | `WARN` | Backend trả lỗi khi tham gia lớp | `{ error: string \| Error }` |
 
 ---
 
@@ -133,15 +136,14 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
 ---
 
 #### Kịch Bản 2: Lỗi Nhập Mã Lớp / Link Mời Sai Hoặc Hết Hạn Trong Popup (`JoinClassModal`)
-- **Nguyên nhân:** Học sinh không nhập thông tin (để trống) hoặc nhập mã/link không hợp lệ/đã hết hạn lượt dùng.
+- **Nguyên nhân:** Học sinh không nhập thông tin (để trống) hoặc nhập mã/link không hợp lệ, hết hạn, đủ lượt dùng, sai quyền, chưa đăng nhập hoặc đã tham gia lớp.
 - **Mẫu Log Ghi Ra System:**
   ```json
   {
     "timestamp": "2026-08-12T15:46:12.456Z",
     "namespace": "StudentOverviewService",
-    "event": "join.fallback_mock_success",
+    "event": "join.failed",
     "payload": {
-      "input": "INVALID_CODE_123",
       "error": "Mã lớp hoặc link mời không hợp lệ hoặc đã hết hạn."
     }
   }
@@ -150,8 +152,12 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
   1. **Lỗi để trống:** Nếu học sinh bấm "Tham gia lớp" mà chưa nhập cả 2 ô, hiển thị dòng cảnh báo đỏ:
      - **Thông báo UI:** `"Vui lòng nhập mã lớp hoặc dán link mời."`
   2. **Lỗi từ Backend/API:** Nếu mã không tồn tại, Popup giữ nguyên trạng thái mở và hiển thị dòng lỗi đỏ nổi bật ngay trên đường gạch ngang divider:
-     - **Thông báo UI:** `"Mã lớp hoặc link mời không hợp lệ hoặc đã hết hạn."`
+     - **Thông báo UI:** FE hiển thị thông báo theo HTTP status từ Backend, ví dụ `409` là `"Bạn đã tham gia lớp học này rồi."`
      - Học sinh có thể bôi đen sửa lại mã ngay lập tức mà không bị mất dữ liệu vừa nhập.
+
+#### Kịch Bản 2b: Học Sinh Mở Link Mời (`/join-class?token=...`)
+- **Thành công:** Trang hiển thị trạng thái thành công ngắn, toast `"Đã tham gia lớp {className}."`, sau đó điều hướng về `/student/overview?classId={classId}`.
+- **Lỗi:** Trang giữ lại trạng thái lỗi kèm nút **Về tổng quan lớp** để học sinh quay lại màn chính.
 
 ---
 
