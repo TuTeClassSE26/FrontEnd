@@ -9,7 +9,7 @@ Frontend React + TypeScript cho hệ thống quản lý lớp học TuteClass. D
 | Authentication | Backend API | Login, register, email verification, OTP reset password, Google GIS và session |
 | Users/Profile | Backend API | Hồ sơ, ngân hàng Teacher, avatar, đổi mật khẩu và active sessions |
 | Health | Backend API | `GET /api/Health/ping` |
-| Classes | Mock nội bộ | Backend chưa công bố Create Class contract trong OpenAPI |
+| Classes | Backend API | Wizard tạo lớp, options động, upload ảnh và lưu draft/success trong phiên |
 | Notifications | Mock mặc định | Có provisional API adapter nhưng chưa có OpenAPI contract |
 
 Frontend không tự đoán endpoint hoặc DTO production cho feature chưa có contract Backend.
@@ -37,7 +37,7 @@ Route → Page → aggregate Hook → Feature Component
 - `openapi/openapi.json`: snapshot đầy đủ của Backend contract, không sửa thủ công.
 - `tests/architecture`: kiểm tra tự động các ranh giới kiến trúc và đường dẫn cũ.
 
-Ngoài Auth, DTO alias và type FE được đặt cùng nhau theo use case, ví dụ `profile.types.ts`, `sessions.types.ts` và `health.types.ts`; không dùng type barrel. Auth giữ `dto/models/controllers/sdk` như ngoại lệ vì token, session, Google Identity và mapping bảo mật. Generated schema vẫn được quản lý theo domain Backend: Auth, Users và Health.
+Ngoài Auth, DTO alias và type FE được đặt cùng nhau theo use case, ví dụ `profile.types.ts`, `sessions.types.ts`, `health.types.ts` và `create-class.types.ts`; không dùng type barrel. Auth giữ `dto/models/controllers/sdk` như ngoại lệ vì token, session, Google Identity và mapping bảo mật. Generated schema được quản lý theo domain Backend: Auth, Users, Health và Classes.
 
 Đọc chi tiết tại:
 
@@ -50,7 +50,7 @@ Ngoài Auth, DTO alias và type FE được đặt cùng nhau theo use case, ví
 
 - Node.js 22
 - npm 10 trở lên
-- Backend TuteClass khi sử dụng Auth/Profile/Health API
+- Backend TuteClass khi sử dụng Auth/Profile/Health/Classes API
 - Docker Desktop nếu chạy production container
 
 ## Cài đặt và chạy local
@@ -72,7 +72,6 @@ Sau khi thay đổi biến `VITE_*`, cần khởi động lại Vite vì các gi
 | `VITE_API_BASE_URL` | `http://localhost:8080` | Base URL của Backend API |
 | `VITE_GOOGLE_CLIENT_ID` | Rỗng | Web OAuth Client ID dùng cho Google Identity Services |
 | `VITE_NOTIFICATION_MODE` | `mock` | `mock` hoặc provisional API mode của Notifications |
-| `VITE_CLASS_MODE` | `mock` | `mock`; API mode khóa submit cho đến khi Backend có contract |
 | `FRONTEND_PORT` | `8081` | Cổng host khi chạy Docker Compose |
 
 Không đặt Client Secret, JWT secret, mật khẩu database hoặc dữ liệu bí mật trong biến `VITE_*`; chúng xuất hiện trong bundle trình duyệt. Không commit `.env`.
@@ -107,7 +106,7 @@ Có thể build image độc lập:
 docker build .
 ```
 
-Các build argument hiện được Dockerfile hỗ trợ trực tiếp là `VITE_API_BASE_URL`, `VITE_NOTIFICATION_MODE` và `VITE_GOOGLE_CLIENT_ID`. Classes giữ fallback `mock` trong production image hiện tại.
+Các build argument hiện được Dockerfile hỗ trợ trực tiếp là `VITE_API_BASE_URL`, `VITE_NOTIFICATION_MODE` và `VITE_GOOGLE_CLIENT_ID`.
 
 ## OpenAPI và DTO
 
@@ -151,7 +150,7 @@ Cấu trúc test:
 - `tests/mocks`: MSW handlers.
 - `tests/test-utils`: render helpers cho Router, React Query và ThemeProvider.
 
-Kết quả verification gần nhất: 22 Vitest files/131 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
+Kết quả verification gần nhất: 22 Vitest files/140 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
 
 ## Logging và bảo vệ dữ liệu
 
@@ -168,6 +167,6 @@ Kết quả verification gần nhất: 22 Vitest files/131 tests; typecheck, tes
 - [Authentication](./docs/Report/authentication.md)
 - [Password flows](./docs/Report/password.md)
 - [Users/Profile](./docs/Report/users-profile.md)
-- [Create Class mock research](./docs/class-management/Nghien_cuu_Create_Class_FE.md)
+- [Create Class integration](./docs/class-management/Nghien_cuu_Create_Class_FE.md)
 
 Các file `.docx` trong `docs` là tài liệu lịch sử. Markdown và OpenAPI hiện hành là nguồn tham chiếu chính.

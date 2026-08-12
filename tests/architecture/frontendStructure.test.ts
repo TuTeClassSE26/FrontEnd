@@ -146,6 +146,7 @@ describe('frontend architecture boundaries', () => {
       'src/features/notifications/hooks/useNotifications.ts',
       'src/features/classes/storage.ts',
       'src/features/classes/validation.ts',
+      'src/features/classes/services/classesApi.ts',
       'src/shared/hooks/useApiHealth.ts',
       'src/features/profile/dto.ts',
       'src/features/profile/types.ts',
@@ -168,6 +169,10 @@ describe('frontend architecture boundaries', () => {
       })
       .map((path) => relative(root, path));
     const gitkeep = filesUnder(sourceRoot).filter((path) => path.endsWith('.gitkeep')).map((path) => relative(root, path));
-    expect({ forbidden, featureRootScaffolds, gitkeep }).toEqual({ forbidden: [], featureRootScaffolds: [], gitkeep: [] });
+    const retiredClassMode = filesUnder(sourceRoot)
+      .filter((path) => /\.tsx?$/.test(path) && /VITE_CLASS_MODE/.test(readFileSync(path, 'utf8')))
+      .map((path) => relative(root, path));
+    expect({ forbidden, featureRootScaffolds, gitkeep, retiredClassMode })
+      .toEqual({ forbidden: [], featureRootScaffolds: [], gitkeep: [], retiredClassMode: [] });
   });
 });

@@ -1,12 +1,20 @@
-export type CreateClassErrorCode =
-  | 'DUPLICATE_CLASS_NAME'
-  | 'NETWORK_ERROR'
-  | 'CLASS_API_UNAVAILABLE'
-  | 'VALIDATION_ERROR';
+export class CreateClassApiError extends Error {
+  readonly status?: number;
+  readonly traceId?: string;
+  readonly fieldErrors?: Record<string, string[]>;
 
-export class CreateClassError extends Error {
-  constructor(public readonly code: CreateClassErrorCode, message: string) {
+  constructor(
+    message: string,
+    options: {
+      status?: number;
+      traceId?: string;
+      fieldErrors?: Record<string, string[]>;
+    } = {},
+  ) {
     super(message);
-    this.name = 'CreateClassError';
+    this.name = 'CreateClassApiError';
+    this.status = options.status;
+    this.traceId = options.traceId;
+    this.fieldErrors = options.fieldErrors;
   }
 }

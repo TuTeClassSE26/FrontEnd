@@ -61,7 +61,7 @@ Folder trong `<feature>` là tùy nhu cầu. Feature UI đơn giản không bắ
 | `pages/` | Route entry, gọi aggregate hook, truyền controller | Axios, service, storage, DTO hoặc mapper |
 | `features/*/components` | UI và callback props | Hook/service/API call của feature |
 | `features/*/hooks` | State, query/mutation, validation flow, navigation | JSX nghiệp vụ hoặc Axios trực tiếp |
-| `features/*/services` | API/mock adapter, payload, DTO validation, mapper | React state/render |
+| `features/*/services` | API/provisional adapter, payload, DTO validation, mapper | React state/render |
 | `features/*/types` | Contract dùng chung trong feature | Helper/validation có code xử lý |
 | `features/*/utils` | Helper/validation riêng của một feature | Helper được nhiều feature sử dụng |
 | `services/` | Transport, token storage và logging toàn ứng dụng | Business logic của một feature |
@@ -103,7 +103,7 @@ Không được:
 ## 6. DTO và endpoint
 
 - `openapi/openapi.json` là snapshot contract Backend, không sửa thủ công.
-- Generated declarations nằm trong `src/shared/api/generated/` theo domain Auth, Users và Health.
+- Generated declarations nằm trong `src/shared/api/generated/` theo domain Auth, Users, Health và Classes.
 - BE sở hữu request/response DTO; FE alias trực tiếp generated type trong `<use-case>.types.ts`.
 - Khi DTO đúng hoàn toàn nhu cầu FE, service dùng trực tiếp và không tạo model/mapper trùng lặp.
 - Chỉ giữ model/mapper khi đổi tên/cấu trúc, chuẩn hóa, tách dữ liệu nhạy cảm hoặc kiểm tra runtime thật sự cần thiết.

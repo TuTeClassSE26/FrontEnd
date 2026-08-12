@@ -1,14 +1,23 @@
-import { useMutation } from '@tanstack/react-query';
-import { createClass } from '../services/classesApi';
-import type { CreateClassInput, MockCreateClassScenario } from '../types/create-class.types';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { createClassService } from '../services/createClassService';
+import type { CreateClassCommand } from '../types/create-class.types';
 
-interface CreateClassMutationInput {
-  input: CreateClassInput;
-  scenario: MockCreateClassScenario;
+export const createClassOptionsQueryKey = ['classes', 'create-options'] as const;
+
+export function useCreateClassOptions(enabled = true) {
+  return useQuery({
+    queryKey: createClassOptionsQueryKey,
+    queryFn: () => createClassService.getOptions(),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
+export function useUploadClassImage() {
+  return useMutation({ mutationFn: (file: File) => createClassService.uploadImage(file) });
 }
 
 export function useCreateClass() {
-  return useMutation({
-    mutationFn: ({ input, scenario }: CreateClassMutationInput) => createClass(input, scenario),
-  });
+  return useMutation({ mutationFn: (command: CreateClassCommand) => createClassService.create(command) });
 }

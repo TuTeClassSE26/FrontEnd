@@ -43,11 +43,20 @@ Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi 
 |---|---|---|---|---|---|---|
 | `/health` | `HealthPage` | `useApiHealth` | `HealthStatus` | `healthService` | `HEALTH_ENDPOINTS.ping` | `health.types.ts` → `ApiHealth` |
 
+## Classes
+
+| Route/use case | Page | Aggregate/use-case Hook | Component | Service | Endpoint | DTO/model |
+|---|---|---|---|---|---|---|
+| Tải form `/teacher/classes/new` | `CreateClassPage` | `useCreateClassFlow` → `useCreateClassOptions` | `CreateClassScreen`, `CreateClassForm` | `createClassService.getOptions` | `CLASS_ENDPOINTS.createOptions` | `CreateClassOptionsDto` → runtime-checked `CreateClassOptions` |
+| Chọn ảnh | `CreateClassPage` | `useCreateClassFlow` → `useUploadClassImage` | `CreateClassForm`, `ClassPreviewCard` | `createClassService.uploadImage` | `CLASS_ENDPOINTS.images` | multipart `file` → `UploadClassImageResponse` → URL |
+| Submit bước 2 | `CreateClassPage` | `useCreateClassFlow` → `useCreateClass` | `CreateClassScreen` | `createClassService.create` | `CLASS_ENDPOINTS.create` | `CreateClassRequest` → runtime-checked `CreateClassResultDto` |
+
+`create-options` là nguồn duy nhất cho Subject và Grade. FE gửi `Grade12` nhưng giữ đúng response `"12"` trong model kết quả; label số được hiển thị thành “Lớp 12”. Draft lưu trong `sessionStorage` nhưng không lưu `File`; URL đã upload được giữ để retry không upload lại.
+
 ## Feature mock/provisional hoặc không cần API
 
 | Route/feature | Page → Hook → Component | Nguồn dữ liệu | Quy tắc |
 |---|---|---|---|
-| `/teacher/classes/new` | `CreateClassPage → useCreateClassFlow → CreateClassScreen` | `classesApi` mock + session storage | Không đoán endpoint/DTO Backend; type nội bộ nằm trong `create-class.types.ts` |
 | Notifications | role page/layout → notification flow hook → center/bell | Mock mặc định; API adapter provisional | Model/filter/controller nằm trong `notification.types.ts`; không được gọi là generated DTO |
 | Landing | `LandingPage → useLandingFlow → LandingScreen` | State/DOM interaction nội bộ | Type dùng chung nằm trong `landing.types.ts`; không tạo service vì không có request |
 | Learning Progress, Teaching, Tuition | role page/layout → UI component | UI hiện có | Không tạo hook/service rỗng nếu chưa có nghiệp vụ tương ứng |

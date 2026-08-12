@@ -218,7 +218,7 @@ PR chỉ được merge khi:
 - Service chỉ giữ runtime guard/model khi contract cần chuyển đổi hoặc OpenAPI chưa biểu diễn đúng `required/nullable`.
 - Không tạo scaffold hoặc `.gitkeep` không cần thiết.
 - Auth/API log không làm lộ password, OTP, token, authorization, email đầy đủ hoặc PII.
-- Classes/Notifications không tự nhận model mock là Backend contract.
+- Classes phải lấy DTO từ generated OpenAPI và giữ runtime guard khi Swagger chưa mô tả đúng required/nullable; Notifications không tự nhận model mock là Backend contract.
 
 ## 10. Trường hợp khẩn cấp
 

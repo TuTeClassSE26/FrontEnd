@@ -4,7 +4,6 @@ import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './mocks/server';
 
 vi.stubEnv('VITE_NOTIFICATION_MODE', 'mock');
-vi.stubEnv('VITE_CLASS_MODE', 'mock');
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

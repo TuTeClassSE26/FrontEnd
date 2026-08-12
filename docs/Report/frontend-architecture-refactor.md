@@ -30,8 +30,8 @@ Route → Page → Aggregate Hook → Feature Component
 - Auth pages gọi `useLogin`, `useRegister`, email/password hooks và `useGoogleAuth`, sau đó truyền controller vào form/Google button.
 - `ProfilePage` gọi `useProfileFlow`; `ProfileScreen` và `ActiveSessionsPanel` chỉ nhận controller/props.
 - Landing, Health, Create Class và Notifications đều có aggregate flow hook do page/layout sở hữu.
-- Auth/Profile service vẫn tách theo API use case; Classes giữ mock, Notifications giữ mock mặc định/provisional API adapter.
-- Generated DTO theo domain Auth/Users/Health được alias theo use case: Auth dùng `types/dto`, còn feature khác đặt alias cùng type FE trong `<use-case>.types.ts`.
+- Auth/Profile service vẫn tách theo API use case; Classes dùng Backend thật, Notifications giữ mock mặc định/provisional API adapter.
+- Generated DTO theo domain Auth/Users/Health/Classes được alias theo use case: Auth dùng `types/dto`, còn feature khác đặt alias cùng type FE trong `<use-case>.types.ts`.
 
 Ma trận đầy đủ: [API data flow](../frontend-structure/api-data-flow.md).
 
@@ -51,7 +51,7 @@ Logger giữ contract `createLogger(scope)` và operation ID. API client chỉ g
 |---|---|
 | `npm run typecheck` | PASS |
 | `npm run test:typecheck` | PASS |
-| `npm test` | PASS — 22 files, 131 tests |
+| `npm test` | PASS — 22 files, 140 tests |
 | `npm run lint` | PASS — 0 errors, 3 Fast Refresh warnings |
 | `npm run check:api` | PASS |
 | `npm run build` | PASS |
@@ -62,7 +62,7 @@ OpenAPI drift check chuẩn hóa LF/CRLF khi so sánh để không báo stale gi
 
 ## Limitations
 
-- Classes vẫn mock vì Swagger chưa có contract.
+- Swagger Classes chưa biểu diễn chính xác mọi `required/nullable`; service dùng runtime guard và contract tests, không sửa generated schema thủ công.
 - Notifications mặc định mock; API adapter chỉ provisional cho đến khi Backend công bố OpenAPI tag.
 - Google sign-in và email delivery thật chưa được kiểm tra với external provider trong verification tự động; SDK lifecycle và API contract có Vitest mock/contract test.
 - Hai `.docx` trong `docs` được giữ nguyên làm lịch sử; Markdown là nguồn chuẩn.

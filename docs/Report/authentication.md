@@ -59,7 +59,7 @@ Axios gắn Bearer token. Khi request bảo vệ trả `401`, interceptor refres
 ## OpenAPI
 
 - Snapshot: `openapi/openapi.json`.
-- Generated: `auth.schema.d.ts`, `users.schema.d.ts`, `health.schema.d.ts`.
+- Generated theo toàn dự án: `auth.schema.d.ts`, `users.schema.d.ts`, `health.schema.d.ts`, `classes.schema.d.ts`.
 - Generated schema giữ theo Backend domain; feature DTO alias theo use case.
 - `npm run check:api` phát hiện drift nhưng không ghi file.
 
@@ -73,7 +73,7 @@ Axios gắn Bearer token. Khi request bảo vệ trả `401`, interceptor refres
 
 ## Verification
 
-Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 22 Vitest files/131 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
+Kết quả chung nằm tại [Frontend architecture refactor](./frontend-architecture-refactor.md): 22 Vitest files/140 tests, typecheck, lint, OpenAPI drift check, production build và Docker build đều PASS.
 
 ## Limitations
 
