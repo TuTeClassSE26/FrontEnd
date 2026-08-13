@@ -46,6 +46,15 @@ function avatarToneClass(initials: string): string {
   return toneMap[initials] || '';
 }
 
+function resultSummary(page: number, pageSize: number, totalCount: number): string {
+  if (totalCount <= 0) return '0 yêu cầu';
+  const safePage = Math.max(1, page);
+  const safePageSize = Math.max(1, pageSize);
+  const start = (safePage - 1) * safePageSize + 1;
+  const end = Math.min(safePage * safePageSize, totalCount);
+  return `Hiển thị ${start}-${end} / ${totalCount} yêu cầu`;
+}
+
 export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScreenProps) {
   const menuItems: MenuProps['items'] = flow.classList.map((cls) => ({
     key: cls.id,
@@ -78,9 +87,6 @@ export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScree
                 </span>
               </Dropdown>
             </h1>
-            <p className="teacher-approvals-sub">
-              Duyệt hoặc từ chối các yêu cầu xin vào lớp của học sinh.
-            </p>
           </div>
 
           <button
@@ -115,36 +121,43 @@ export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScree
         {/* Card Content */}
         <section className="teacher-approvals-card">
           <div className="teacher-approvals-card-head">
-            <div className="teacher-approvals-card-info">
-              <h2>Danh sách yêu cầu tham gia</h2>
-              <p>
-                {flow.className
-                  ? `Các yêu cầu tham gia của học sinh trong lớp ${flow.className}.`
-                  : 'Danh sách các học sinh đang chờ phê duyệt vào lớp.'}
-              </p>
-            </div>
-
             <div className="teacher-approvals-filter-group">
-              <span className="teacher-approvals-filter-label">Trạng thái</span>
-              <Select
-                className="teacher-approvals-filter-select"
-                value={flow.statusFilter}
-                onChange={flow.setStatusFilter}
-                options={[
-                  { value: 'all', label: 'Tất cả trạng thái' },
-                  { value: 'pending', label: 'Chờ duyệt' },
-                  { value: 'approved', label: 'Đã duyệt' },
-                  { value: 'rejected', label: 'Đã từ chối' },
-                ]}
-              />
               <Input
+                className="teacher-approvals-search-input"
                 placeholder="Tìm học sinh, email..."
                 prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
                 value={flow.searchTerm}
                 onChange={(e) => flow.setSearchTerm(e.target.value)}
                 allowClear
-                style={{ width: 220, borderRadius: 12, height: 40 }}
               />
+              <div className="teacher-approvals-status-filter">
+                <span className="teacher-approvals-filter-label">Trạng thái</span>
+                <Select
+                  className="teacher-approvals-filter-select"
+                  aria-label="Trạng thái"
+                  value={flow.statusFilter}
+                  onChange={flow.setStatusFilter}
+                  options={[
+                    { value: 'all', label: 'Tất cả trạng thái' },
+                    { value: 'pending', label: 'Chờ duyệt' },
+                    { value: 'approved', label: 'Đã duyệt' },
+                    { value: 'rejected', label: 'Đã từ chối' },
+                  ]}
+                />
+              </div>
+              <div className="teacher-approvals-sort-filter">
+                <span className="teacher-approvals-filter-label">Sắp xếp</span>
+                <Select
+                  className="teacher-approvals-sort-select"
+                  aria-label="Sắp xếp"
+                  value={flow.sortOption}
+                  onChange={flow.setSortOption}
+                  options={[
+                    { value: 'newest', label: 'Mới nhất trước' },
+                    { value: 'oldest', label: 'Cũ nhất trước' },
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -158,7 +171,6 @@ export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScree
             <div className="teacher-approvals-empty">
               <InboxOutlined className="teacher-approvals-empty-icon" />
               <h3>Không có yêu cầu tham gia nào</h3>
-              <p>Hiện tại không có học sinh nào đang chờ duyệt vào lớp học này.</p>
             </div>
           ) : (
             <div className="teacher-approvals-table-wrap">
@@ -265,8 +277,11 @@ export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScree
           )}
 
           {/* Pagination */}
-          {flow.totalCount > flow.pageSize && (
-            <div className="teacher-approvals-pagination">
+          <div className="teacher-approvals-list-footer">
+            <span className="teacher-approvals-result-summary">
+              {resultSummary(flow.page, flow.pageSize, flow.totalCount)}
+            </span>
+            {flow.totalCount > flow.pageSize && (
               <Pagination
                 current={flow.page}
                 pageSize={flow.pageSize}
@@ -274,8 +289,8 @@ export function ClassApprovalRequestsScreen({ flow }: ClassApprovalRequestsScree
                 onChange={flow.setPage}
                 showSizeChanger={false}
               />
-            </div>
-          )}
+            )}
+          </div>
         </section>
       </div>
     </main>

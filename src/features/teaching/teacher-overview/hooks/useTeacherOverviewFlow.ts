@@ -7,14 +7,14 @@ import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { teacherOverviewDemoService } from '../services/teacherOverviewDemoService';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/teacher-overview.types';
 
-function toOverviewClass(item: TeacherOwnedClass, index: number): TeacherOverviewClass {
+function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
   return {
     id: item.classId,
     name: item.className,
     imageUrl: item.imageUrl,
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
-    pendingApprovalCount: [2, 0, 4, 1][index % 4],
+    pendingApprovalCount: item.pendingApprovalCount,
     tone: item.tone,
   };
 }
