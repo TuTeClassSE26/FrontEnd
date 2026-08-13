@@ -8,6 +8,7 @@ export interface JoinRequestItem {
   email: string;
   avatarUrl?: string | null;
   requestedAt: string;
+  status?: EnrollmentStatus | null;
 }
 
 export interface JoinRequestsListResponse {
@@ -64,9 +65,13 @@ export interface JoinRequestsQuery {
   classId: string;
   q?: string;
   status?: string;
+  sortBy?: 'requestedAt';
+  sortDirection?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
 }
+
+export type JoinRequestsSortOption = 'newest' | 'oldest';
 
 export interface TeacherClassDrawerItem {
   id: string;
@@ -87,6 +92,7 @@ export interface JoinRequestsFlowController {
   pageSize: number;
   searchTerm: string;
   statusFilter: string;
+  sortOption: JoinRequestsSortOption;
   isLoading: boolean;
   isError: boolean;
   errorMessage: string | null;
@@ -97,6 +103,7 @@ export interface JoinRequestsFlowController {
   selectClass: (classId: string, className: string) => void;
   setSearchTerm: (value: string) => void;
   setStatusFilter: (value: string) => void;
+  setSortOption: (value: JoinRequestsSortOption) => void;
   setPage: (page: number) => void;
   handleApprove: (studentId: string, fullName: string) => Promise<void>;
   handleReject: (studentId: string, fullName: string) => Promise<void>;

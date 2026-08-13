@@ -12,8 +12,8 @@ function requiredString(value: unknown, field: string) {
   return value.trim();
 }
 
-function requiredCount(value: unknown) {
-  if (!Number.isInteger(value) || typeof value !== 'number' || value < 0) throw new Error('Phản hồi máy chủ có studentCount không hợp lệ.');
+function requiredCount(value: unknown, field = 'studentCount') {
+  if (!Number.isInteger(value) || typeof value !== 'number' || value < 0) throw new Error(`Phản hồi máy chủ có ${field} không hợp lệ.`);
   return value;
 }
 
@@ -21,7 +21,8 @@ export function normalizeTeacherClasses(responseDto: readonly TeacherClassMineDt
   return responseDto.map((item, index) => ({
     classId: requiredString(item.classId, `items[${index}].classId`),
     className: requiredString(item.className, `items[${index}].className`),
-    studentCount: requiredCount(item.studentCount),
+    studentCount: requiredCount(item.studentCount, `items[${index}].studentCount`),
+    pendingApprovalCount: requiredCount(item.pendingApprovalCount, `items[${index}].pendingApprovalCount`),
     imageUrl: typeof item.imageUrl === 'string' && item.imageUrl.trim() ? item.imageUrl : null,
     tone: tones[index % tones.length],
   }));

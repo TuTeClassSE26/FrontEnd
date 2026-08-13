@@ -51,8 +51,12 @@ describe('joinRequestsService API Contract', () => {
 
   it('lấy danh sách yêu cầu tham gia và chuẩn hóa dữ liệu', async () => {
     server.use(
-      http.get(`${apiBaseUrl}/api/classes/${classId}/join-requests`, () =>
-        HttpResponse.json(listResponse),
+      http.get(`${apiBaseUrl}/api/classes/${classId}/join-requests`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('sortBy')).toBeNull();
+        expect(url.searchParams.get('sortDirection')).toBeNull();
+        return HttpResponse.json(listResponse);
+      },
       ),
     );
 
@@ -74,6 +78,43 @@ describe('joinRequestsService API Contract', () => {
       page: 1,
       pageSize: 20,
       totalCount: 1,
+    });
+  });
+
+  it('gửi sort requestedAt khi query yêu cầu', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/classes/${classId}/join-requests`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('sortBy')).toBe('requestedAt');
+        expect(url.searchParams.get('sortDirection')).toBe('desc');
+        return HttpResponse.json(listResponse);
+      }),
+    );
+
+    await expect(joinRequestsService.getJoinRequests({
+      classId,
+      sortBy: 'requestedAt',
+      sortDirection: 'desc',
+    })).resolves.toMatchObject({ classId, totalCount: 1 });
+  });
+
+  it('gửi status khi query yêu cầu', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/classes/${classId}/join-requests`, ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get('status')).toBe('Active');
+        return HttpResponse.json({
+          ...listResponse,
+          items: [{ ...listResponse.items[0], status: 'Active' }],
+        });
+      }),
+    );
+
+    await expect(joinRequestsService.getJoinRequests({
+      classId,
+      status: 'Active',
+    })).resolves.toMatchObject({
+      items: [expect.objectContaining({ status: 'Active' })],
     });
   });
 

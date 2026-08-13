@@ -6,6 +6,7 @@ import { JoinRequestsApiError } from '../types/errors';
 import type {
   JoinRequestsFlowController,
   JoinRequestsQuery,
+  JoinRequestsSortOption,
   TeacherClassDrawerItem,
 } from '../types/join-requests.types';
 import {
@@ -21,6 +22,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
   const safeClassId = classId || '';
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortOption, setSortOption] = useState<JoinRequestsSortOption>('newest');
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
@@ -57,13 +59,28 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
   }, [isClassDrawerOpen]);
 
   const queryParams: JoinRequestsQuery = useMemo(
-    () => ({
-      classId: safeClassId,
-      q: searchTerm.trim() || undefined,
-      page,
-      pageSize,
-    }),
-    [safeClassId, searchTerm, page, pageSize],
+    () => {
+      const requestedAtSort =
+        sortOption === 'newest'
+          ? { sortBy: 'requestedAt' as const, sortDirection: 'desc' as const }
+          : { sortBy: 'requestedAt' as const, sortDirection: 'asc' as const };
+      return {
+        classId: safeClassId,
+        q: searchTerm.trim() || undefined,
+        status:
+          statusFilter === 'pending'
+            ? 'Pending'
+            : statusFilter === 'approved'
+              ? 'Active'
+              : statusFilter === 'rejected'
+                ? 'Rejected'
+                : undefined,
+        ...requestedAtSort,
+        page,
+        pageSize,
+      };
+    },
+    [safeClassId, searchTerm, statusFilter, sortOption, page, pageSize],
   );
 
   const { data, isLoading, isError, error, refetch } = useJoinRequestsQuery(queryParams);
@@ -129,29 +146,20 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     }
   };
 
-  const rawItems = data?.items;
-
   const items = useMemo(() => {
-    if (!rawItems) return [];
-    return rawItems
-      .map((item) => {
-        const action = actionResults.get(item.studentId);
-        if (action) {
-          return {
-            ...item,
-            status: action.status,
-            actionResult: action,
-          };
-        }
-        return item;
-      })
-      .filter((item) => {
-        if (statusFilter === 'pending') return item.status === 'Pending';
-        if (statusFilter === 'approved') return item.status === 'Active';
-        if (statusFilter === 'rejected') return item.status === 'Rejected';
-        return true;
-      });
-  }, [rawItems, actionResults, statusFilter]);
+    if (!data?.items) return [];
+    return data.items.map((item) => {
+      const action = actionResults.get(item.studentId);
+      if (action) {
+        return {
+          ...item,
+          status: action.status,
+          actionResult: action,
+        };
+      }
+      return item;
+    });
+  }, [data?.items, actionResults]);
 
   const errorMessage = isError
     ? error instanceof Error
@@ -177,6 +185,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     pageSize,
     searchTerm,
     statusFilter,
+    sortOption,
     isLoading,
     isError,
     errorMessage,
@@ -186,7 +195,8 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     closeClassDrawer: () => setIsClassDrawerOpen(false),
     selectClass,
     setSearchTerm,
-    setStatusFilter,
+    setStatusFilter: (value) => { setStatusFilter(value); setPage(1); },
+    setSortOption: (value) => { setSortOption(value); setPage(1); },
     setPage,
     handleApprove,
     handleReject,

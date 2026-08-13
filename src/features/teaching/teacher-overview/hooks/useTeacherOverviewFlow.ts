@@ -15,6 +15,7 @@ function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
     imageUrl: item.imageUrl,
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
+    pendingApprovalCount: item.pendingApprovalCount,
     tone: item.tone,
   };
 }

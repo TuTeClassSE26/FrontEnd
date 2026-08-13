@@ -2,13 +2,33 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { joinRequestsService } from '../services/joinRequestsService';
 import type { JoinRequestsQuery } from '../types/join-requests.types';
 
-export function joinRequestsQueryKey(classId: string, q?: string, page?: number, pageSize?: number) {
-  return ['teaching', 'class-approvals', classId, { q: q || '', page: page || 1, pageSize: pageSize || 20 }] as const;
+export function joinRequestsQueryKey(
+  classId: string,
+  q?: string,
+  status?: string,
+  page?: number,
+  pageSize?: number,
+  sortBy?: string,
+  sortDirection?: string,
+) {
+  return [
+    'teaching',
+    'class-approvals',
+    classId,
+    {
+      q: q || '',
+      status: status || '',
+      page: page || 1,
+      pageSize: pageSize || 20,
+      sortBy: sortBy || '',
+      sortDirection: sortDirection || '',
+    },
+  ] as const;
 }
 
 export function useJoinRequestsQuery(query: JoinRequestsQuery) {
   return useQuery({
-    queryKey: joinRequestsQueryKey(query.classId, query.q, query.page, query.pageSize),
+    queryKey: joinRequestsQueryKey(query.classId, query.q, query.status, query.page, query.pageSize, query.sortBy, query.sortDirection),
     queryFn: () => joinRequestsService.getJoinRequests(query),
     enabled: Boolean(query.classId),
   });
