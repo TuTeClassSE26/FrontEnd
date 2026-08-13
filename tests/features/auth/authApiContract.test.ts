@@ -39,10 +39,11 @@ async function loadApiMode() {
 
 describe('Auth API contract với Backend thật', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     window.sessionStorage.clear();
   });
 
-  it('đăng nhập, ánh xạ role và lưu cặp JWT trong sessionStorage', async () => {
+  it('đăng nhập, ánh xạ role và lưu cặp JWT trong localStorage', async () => {
     let requestBody: unknown;
     server.use(http.post('http://localhost:8080/api/auth/login', async ({ request }) => {
       requestBody = await request.json();

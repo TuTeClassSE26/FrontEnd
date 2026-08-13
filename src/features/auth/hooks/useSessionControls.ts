@@ -20,10 +20,10 @@ export function useSessionControls() {
     setIsPending(true);
     try {
       await logout();
-      navigate('/', { replace: true });
     } catch (error) {
       messageApi.error(error instanceof Error ? error.message : 'Không thể đăng xuất. Vui lòng thử lại.');
     } finally {
+      navigate('/', { replace: true });
       setIsPending(false);
     }
   };
