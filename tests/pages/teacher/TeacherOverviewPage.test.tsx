@@ -15,8 +15,8 @@ const secondClassId = '55555555-5555-5555-5555-555555555502';
 function mockMyClasses() {
   server.use(
     http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: null },
-      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null },
+      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, pendingApprovalCount: 3, imageUrl: null },
+      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, pendingApprovalCount: 0, imageUrl: null },
     ])),
     http.get(`http://localhost:8080/api/classes/${firstClassId}/invitations`, () => HttpResponse.json({
       classId: firstClassId, className: 'Toán 9A',

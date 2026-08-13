@@ -7,7 +7,7 @@ import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { teacherOverviewDemoService } from '../services/teacherOverviewDemoService';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/teacher-overview.types';
 
-function toOverviewClass(item: TeacherOwnedClass, index: number): TeacherOverviewClass {
+function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
   return {
     id: item.classId,
     name: item.className,
@@ -15,8 +15,6 @@ function toOverviewClass(item: TeacherOwnedClass, index: number): TeacherOvervie
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
     pendingApprovalCount: item.pendingApprovalCount,
-    inviteCode: ['9264 1880', '7348 2516', '6182 9047', '4519 6732'][index % 4],
-    inviteLink: `https://tuteclass.local/join/${item.classId}`,
     tone: item.tone,
   };
 }
