@@ -1,9 +1,11 @@
 import { Modal } from 'antd';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { createLogger, createOperationId } from '../../../services/logger';
-import { APP_ROUTES } from '../../../shared/constants/routes';
+import { QUERY_KEYS } from '../../../shared/constants/queryKeys';
+import { APP_ROUTES, teacherOverviewPath } from '../../../shared/constants/routes';
 import type {
   ClassInvitation,
   CreateClassEditableField,
@@ -61,6 +63,7 @@ function useTeacherDisplayName(): string {
 
 export function useCreateClassFlow(): CreateClassFlowController {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const teacherName = useTeacherDisplayName();
   const [modal, modalContextHolder] = Modal.useModal();
   const [{ step: initialStep, values: initialValues }] = useState(initialFlowState);
@@ -260,6 +263,17 @@ export function useCreateClassFlow(): CreateClassFlowController {
     navigate(APP_ROUTES.teacherProfile);
   };
 
+  const goToCreatedClassOverview = () => {
+    if (!createdClass) return;
+    const target = teacherOverviewPath(createdClass.classId);
+    clearCreateClassDraft();
+    clearLastCreatedClass();
+    clearLastCreatedInvitation();
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.teacherClassesMine });
+    logger.info('navigate', { target, classId: createdClass.classId });
+    navigate(target);
+  };
+
   const handleCancel = () => {
     if (!hasCreateClassDraftData(values)) return leaveCreateFlow();
     modal.confirm({
@@ -310,6 +324,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
     handleSubmit,
     handleCancel,
     handleCreateAnother,
+    goToCreatedClassOverview,
     leaveCreateFlow,
     goBack: step === 2 ? previousStep : () => navigate(-1),
     refetchOptions: () => { void optionsQuery.refetch(); },

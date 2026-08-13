@@ -6,13 +6,12 @@ import {
   ClockCircleOutlined,
   CreditCardOutlined,
   CopyOutlined,
-  PlusOutlined,
   SettingOutlined,
   StarOutlined,
-  TeamOutlined,
 } from '@ant-design/icons';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
 import type { TeacherOverviewFlowController, TeacherOverviewTone } from '../types/teacher-overview.types';
 import './teacherOverview.css';
 
@@ -37,6 +36,12 @@ function QrPlaceholder() {
 export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   const [copiedField, setCopiedField] = useState<'code' | 'link' | null>(null);
   const selectedClass = flow.selectedClass;
+  if (flow.isLoadingClasses) return <main className="teacher-overview teacher-overview--state">Đang tải lớp học...</main>;
+  if (flow.classesError) return <main className="teacher-overview teacher-overview--state">Không thể tải danh sách lớp. Vui lòng thử lại.</main>;
+  if (!selectedClass) {
+    const hasUnavailableSelection = flow.classes.length > 0;
+    return <main className="teacher-overview teacher-overview--state"><h1>{hasUnavailableSelection ? 'Lớp đã chọn không khả dụng' : 'Chưa có lớp học'}</h1><p>{hasUnavailableSelection ? 'Lớp này không thuộc danh sách lớp của bạn hoặc không còn tồn tại.' : 'Hãy tạo lớp đầu tiên để bắt đầu quản lý học viên.'}</p><Link to={hasUnavailableSelection ? '/teacher/overview' : '/teacher/classes/new'}>{hasUnavailableSelection ? 'Về trang tổng quan' : 'Tạo lớp'}</Link></main>;
+  }
   const classId = selectedClass.id;
   const kpis = flow.data.kpisByClassId[classId] ?? [];
   const schedules = flow.data.schedulesByClassId[classId] ?? [];
@@ -60,10 +65,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
       <div className="teacher-overview__content">
         <header className="teacher-overview-page-head">
           <div>
-            <button className="teacher-overview-title-switch" type="button" onClick={flow.openClassDrawer} aria-expanded={flow.isClassDrawerOpen} aria-controls="teacher-class-drawer">
-              <h1>Tổng quan lớp <strong>{selectedClass.name}</strong></h1>
-              <span className="teacher-overview-title-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>
-            </button>
+            <TeacherClassSelector heading="Tổng quan lớp" selectedClass={{ classId: selectedClass.id, className: selectedClass.name, studentCount: selectedClass.studentCount, imageUrl: selectedClass.imageUrl, tone: selectedClass.tone }} classes={flow.classes.map((item) => ({ classId: item.id, className: item.name, studentCount: item.studentCount, imageUrl: item.imageUrl, tone: item.tone }))} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} />
             <p>Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋</p>
           </div>
           <div className="teacher-overview-header-actions">
@@ -96,12 +98,6 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
           </section>
         </section>
       </div>
-
-      {flow.isClassDrawerOpen && <button type="button" className="teacher-overview-drawer-overlay" aria-label="Đóng danh sách lớp" onClick={flow.closeClassDrawer} />}
-      <aside id="teacher-class-drawer" className={`teacher-overview-drawer ${flow.isClassDrawerOpen ? 'is-open' : ''}`} aria-hidden={!flow.isClassDrawerOpen}>
-        <header><h2>Lớp của tôi</h2><button type="button" onClick={flow.closeClassDrawer} aria-label="Đóng danh sách lớp">×</button></header>
-        <div className="teacher-overview-class-list">{flow.data.classes.map((item) => <button key={item.id} type="button" onClick={() => flow.selectClass(item.id)} className={`teacher-overview-class-card teacher-overview-class-card--${item.tone} ${item.id === classId ? 'is-selected' : ''}`}><span className="teacher-overview-card-pin" /><strong>{item.name}</strong><span>{item.teacherName}</span><small><TeamOutlined /> {item.studentCount} học sinh</small></button>)}<Link to="/teacher/classes/new" className="teacher-overview-add-class"><PlusOutlined /> Thêm lớp</Link></div>
-      </aside>
 
       {flow.isInviteDialogOpen && <div className="teacher-overview-invite-overlay" role="presentation" onMouseDown={flow.closeInviteDialog}><section className="teacher-overview-invite-dialog" role="dialog" aria-modal="true" aria-labelledby="teacher-invite-title" onMouseDown={(event) => event.stopPropagation()}><button type="button" className="teacher-overview-invite__close" onClick={flow.closeInviteDialog} aria-label="Đóng mã mời">×</button><h2 id="teacher-invite-title">Mã mời vào lớp</h2><p>Chia sẻ mã này để học viên tham gia <strong>{selectedClass.name}</strong>.</p><QrPlaceholder /><dl><div><dt>Mã mời</dt><dd><span>{selectedClass.inviteCode}</span><button className="teacher-overview-invite__copy" type="button" onClick={() => copyInviteValue(selectedClass.inviteCode, 'code')} aria-label="Sao chép mã mời"><CopyOutlined /></button></dd></div><div><dt>Link mời</dt><dd><span>{selectedClass.inviteLink}</span><button className="teacher-overview-invite__copy" type="button" onClick={() => copyInviteValue(selectedClass.inviteLink, 'link')} aria-label="Sao chép link mời"><CopyOutlined /></button></dd></div></dl>{copiedField && <span className="teacher-overview-invite__copied" role="status">Đã sao chép {copiedField === 'code' ? 'mã mời' : 'link mời'}</span>}<Link to={settingsPath} className="teacher-overview-invite__settings"><SettingOutlined /> Cài đặt mã mời</Link></section></div>}
     </main>

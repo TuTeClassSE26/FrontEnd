@@ -1,5 +1,6 @@
 export const CLASS_ENDPOINTS = {
   createOptions: '/api/classes/create-options',
+  mine: '/api/classes/mine',
   images: '/api/classes/images',
   create: '/api/classes',
   invitations: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/invitations`,

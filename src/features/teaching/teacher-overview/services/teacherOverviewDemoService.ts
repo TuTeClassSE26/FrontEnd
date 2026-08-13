@@ -2,12 +2,6 @@ import type { TeacherOverviewData } from '../types/teacher-overview.types';
 
 // Temporary UI data. Replace this module with the Teacher Overview API service once BE publishes its contract.
 const teacherOverviewDemoData: TeacherOverviewData = {
-  classes: [
-    { id: 'math-9a', name: 'Toán 9A', teacherName: 'Cô Lan', studentCount: 30, pendingApprovalCount: 2, inviteCode: '9264 1880', inviteLink: 'https://tuteclass.local/join/TOAN9A-01', tone: 'amber' },
-    { id: 'web-k12', name: 'Web Foundation K12', teacherName: 'Cô Lan', studentCount: 24, pendingApprovalCount: 0, inviteCode: '7348 2516', inviteLink: 'https://tuteclass.local/join/WEBK12-02', tone: 'blue' },
-    { id: 'physics-9a', name: 'Vật lý 9A', teacherName: 'Thầy Minh', studentCount: 28, pendingApprovalCount: 4, inviteCode: '6182 9047', inviteLink: 'https://tuteclass.local/join/LY9A-03', tone: 'rose' },
-    { id: 'literature-9a', name: 'Ngữ văn 9A', teacherName: 'Cô Hoa', studentCount: 26, pendingApprovalCount: 1, inviteCode: '4519 6732', inviteLink: 'https://tuteclass.local/join/VAN9A-04', tone: 'violet' },
-  ],
   kpisByClassId: {
     'math-9a': [
       { label: 'Mã mời vào lớp', value: '9264 1880', badge: 'Chia sẻ', tone: 'green' },

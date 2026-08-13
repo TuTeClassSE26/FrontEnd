@@ -7,6 +7,7 @@
  * Domain: Classes
  * Source operations used to select DTOs:
  * - GET /api/classes/create-options
+ * - GET /api/classes/mine
  * - GET /api/classes/student-overview
  * - GET /api/classes/{classId}/students
  * - GET /api/classes/{classId}/students/{studentId}
@@ -255,6 +256,14 @@ export type components = {
             readonly subjectId?: string;
             readonly subjectName?: string | null;
         };
+        readonly TeacherClassMineDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly imageUrl?: string | null;
+            /** Format: int32 */
+            readonly studentCount?: number;
+        };
         readonly UploadClassImageResponse: {
             readonly imageUrl?: string | null;
         };
@@ -294,6 +303,7 @@ export type StudentOverviewModalsStubDto = components['schemas']['StudentOvervie
 export type StudentStudyPlanStubDto = components['schemas']['StudentStudyPlanStubDto'];
 export type SubjectOptionDto = components['schemas']['SubjectOptionDto'];
 export type SubjectSummaryDto = components['schemas']['SubjectSummaryDto'];
+export type TeacherClassMineDto = components['schemas']['TeacherClassMineDto'];
 export type UploadClassImageResponse = components['schemas']['UploadClassImageResponse'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

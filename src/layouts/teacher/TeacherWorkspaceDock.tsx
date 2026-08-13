@@ -1,7 +1,8 @@
 import { DownOutlined } from '@ant-design/icons';
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { TeacherWorkspaceIcon } from './TeacherWorkspaceIcon';
+import { teacherOverviewPath } from '../../shared/constants/routes';
 
 interface DockItemProps {
   label: string;
@@ -18,6 +19,10 @@ function DockItem({ label, icon, to }: DockItemProps) {
 
 export function TeacherWorkspaceDock() {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const location = useLocation();
+  const classId = new URLSearchParams(location.search).get('classId');
+  const overviewPath = teacherOverviewPath(classId ?? undefined);
+  const studentsPath = `/teacher/students${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
 
   useEffect(() => {
     setIsCollapsed(window.localStorage.getItem('teacherDockCollapsed') === 'true');
@@ -38,9 +43,9 @@ export function TeacherWorkspaceDock() {
         <path d="M 56 0 L 468 0 A 26 26 0 0 1 494 26 A 30 30 0 0 0 524 56 L 0 56 A 30 30 0 0 0 30 26 A 26 26 0 0 1 56 0 Z" />
         </svg>
       <nav className="teacher-workspace-dock__nav" aria-label="Điều hướng nhanh giáo viên">
-        <DockItem label="Tổng quan" icon={<TeacherWorkspaceIcon name="grid" />} to="/teacher/overview" />
+        <DockItem label="Tổng quan" icon={<TeacherWorkspaceIcon name="grid" />} to={overviewPath} />
         <DockItem label="Lịch dạy" icon={<TeacherWorkspaceIcon name="calendar" />} />
-        <DockItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to="/teacher/students" />
+        <DockItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to={studentsPath} />
         <DockItem label="Học phí" icon={<TeacherWorkspaceIcon name="card" />} to="/teacher/tuition" />
         <DockItem label="Bài tập" icon={<TeacherWorkspaceIcon name="file" />} />
         <DockItem label="Tài liệu" icon={<TeacherWorkspaceIcon name="book" />} />

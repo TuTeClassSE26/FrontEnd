@@ -50,11 +50,14 @@ Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi 
 | Tải form `/teacher/classes/new` | `CreateClassPage` | `useCreateClassFlow` → `useCreateClassOptions` | `CreateClassScreen`, `CreateClassForm` | `createClassService.getOptions` | `CLASS_ENDPOINTS.createOptions` | `CreateClassOptionsDto` → runtime-checked `CreateClassOptions` |
 | Chọn ảnh | `CreateClassPage` | `useCreateClassFlow` → `useUploadClassImage` | `CreateClassForm`, `ClassPreviewCard` | `createClassService.uploadImage` | `CLASS_ENDPOINTS.images` | multipart `file` → `UploadClassImageResponse` → URL |
 | Submit bước 2 | `CreateClassPage` | `useCreateClassFlow` → `useCreateClass` | `CreateClassScreen` | `createClassService.create` | `CLASS_ENDPOINTS.create` | `CreateClassRequest` → runtime-checked `CreateClassResultDto` |
+| Chọn lớp Teacher ở Overview/Student List | `TeacherOverviewPage`, `TeacherStudentsPage` | `useTeacherClasses` | `TeacherClassSelector` | `teacherClassesService.getMine` | `CLASS_ENDPOINTS.mine` | `TeacherClassMineDto[]` → runtime-checked `TeacherOwnedClass[]`; `classId` trên URL là nguồn chọn lớp |
 | Teacher Student List `/teacher/students?classId=<uuid>` | `TeacherStudentsPage` | `useTeacherStudentList` | `TeacherStudentListScreen` | `teacherStudentListService.getStudents` | `CLASS_ENDPOINTS.classStudents(classId)` | `ClassStudentsListDto` → runtime-checked `TeacherStudentListData` |
 | Student overview `/student/overview` | `StudentOverviewPage` | `useStudentOverviewFlow` | `StudentOverviewScreen`, `JoinClassModal` | `studentOverviewService.getStudentOverview/joinClassByCodeOrLink` | `CLASS_ENDPOINTS.studentOverview`, `CLASS_ENDPOINTS.join` | `StudentOverviewResponseDto`, `JoinClassResponse` |
 | Join link `/join-class?token=...` | `JoinClassPage` | `useJoinClassLink` | route status UI | `studentOverviewService.joinClassByCodeOrLink` | `CLASS_ENDPOINTS.join` | `JoinClassResponse` |
 
 `create-options` là nguồn duy nhất cho Subject và Grade. FE gửi `Grade12` nhưng giữ đúng response `"12"` trong model kết quả; label số được hiển thị thành “Lớp 12”. Draft lưu trong `sessionStorage` nhưng không lưu `File`; URL đã upload được giữ để retry không upload lại.
+
+`GET /api/classes/mine` luôn lấy Teacher hiện tại từ JWT: FE không gửi `teacherId`. Khi URL Overview hoặc Student List chưa có `classId`, hook thay URL bằng lớp đầu tiên Backend trả về (`replace`). Nếu `classId` không nằm trong danh sách `/mine`, FE hiển thị “Lớp đã chọn không khả dụng” và tuyệt đối không gọi endpoint danh sách học viên.
 
 ## Feature mock/provisional hoặc không cần API
 
