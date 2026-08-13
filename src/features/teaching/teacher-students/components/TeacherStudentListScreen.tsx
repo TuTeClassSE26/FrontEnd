@@ -1,5 +1,6 @@
 import { Alert, Button, Input, Pagination, Select, Spin, Tooltip } from 'antd';
-import { FileAddOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, FileAddOutlined, PlusOutlined, SearchOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
 import type { TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
@@ -24,7 +25,20 @@ function DisabledAction({ children, icon }: { children: string; icon: React.Reac
   return <Tooltip title="Đang phát triển"><Button disabled icon={icon}>{children}</Button></Tooltip>;
 }
 
+function DisabledFilter({ label, value }: { label: string; value: string }) {
+  return <Tooltip title="Đang phát triển"><span className="teacher-student-list__disabled-filter"><Select aria-label={label} value={value} disabled options={[{ value, label: value }]} /></span></Tooltip>;
+}
+
+function StudentGridCard({ student }: { student: TeacherStudentRow }) {
+  return <article className="teacher-student-list__grid-card">
+    <StudentIdentity student={student} />
+    <div className="teacher-student-list__grid-meta"><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span><span>Tham gia {formatJoinedAt(student.joinedAt)}</span></div>
+    <div className="teacher-student-list__grid-metrics"><span>Chuyên cần <MetricUnavailable /></span><span>Điểm TB <MetricUnavailable /></span></div>
+  </article>;
+}
+
 export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListController }) {
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   if (flow.isLoadingClasses) return <main className="teacher-student-list teacher-student-list--state"><Spin size="large" /></main>;
   if (flow.classesError) return <main className="teacher-student-list teacher-student-list--state"><Alert type="error" message="Không thể tải danh sách lớp." /></main>;
   if (!flow.classes.length) {
@@ -84,21 +98,30 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
               { value: 'Left', label: 'Đã rời lớp' },
               { value: 'Removed', label: 'Đã bị xóa' },
             ]} />
+            <DisabledFilter label="Nhóm học lực" value="Nhóm học lực" />
+            <DisabledFilter label="Sắp xếp" value="Sắp xếp: Mặc định" />
+            <div className="teacher-student-list__view-toggle" role="group" aria-label="Chế độ xem danh sách học viên">
+              <Tooltip title="Danh sách"><Button type="text" aria-label="Hiển thị dạng danh sách" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'is-active' : ''} icon={<UnorderedListOutlined />} onClick={() => setViewMode('list')} /></Tooltip>
+              <Tooltip title="Thẻ"><Button type="text" aria-label="Hiển thị dạng thẻ" aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'is-active' : ''} icon={<AppstoreOutlined />} onClick={() => setViewMode('grid')} /></Tooltip>
+            </div>
             {flow.isFetching && <Spin size="small" />}
           </div>
-          <div className="teacher-student-list__table-wrap">
-            <table>
-              <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th></tr></thead>
-              <tbody>
-                {data.items.map((student) => <tr key={student.studentId}>
-                  <td><StudentIdentity student={student} /></td>
-                  <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
-                  <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
-                </tr>)}
-                {data.items.length === 0 && <tr><td colSpan={8}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
-              </tbody>
-            </table>
-          </div>
+          {viewMode === 'list' ? <div className="teacher-student-list__table-wrap">
+              <table>
+                <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th></tr></thead>
+                <tbody>
+                  {data.items.map((student) => <tr key={student.studentId}>
+                    <td><StudentIdentity student={student} /></td>
+                    <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
+                    <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
+                  </tr>)}
+                  {data.items.length === 0 && <tr><td colSpan={8}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
+                </tbody>
+              </table>
+            </div> : <div className="teacher-student-list__grid" role="region" aria-label="Danh sách học viên dạng thẻ">
+              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} />)}
+              {data.items.length === 0 && <div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div>}
+            </div>}
           <footer className="teacher-student-list__pagination"><span>{data.totalCount} kết quả</span><Pagination current={data.page} total={data.totalCount} pageSize={data.pageSize} showSizeChanger={false} onChange={flow.setPage} disabled={totalPages === 1} /></footer>
         </section>
 

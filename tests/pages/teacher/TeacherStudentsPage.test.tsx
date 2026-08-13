@@ -42,6 +42,26 @@ describe('TeacherStudentsPage', () => {
     expect(screen.getAllByText('Chưa có dữ liệu').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Thêm học viên/ })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Lọc trạng thái' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Nhóm học lực' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Sắp xếp' })).toBeDisabled();
+  });
+
+  it('switches list/grid locally without issuing another students request', async () => {
+    const user = userEvent.setup();
+    const request = vi.fn();
+    server.use(http.get(endpoint, () => { request(); return HttpResponse.json(payload); }));
+    renderPage(`/teacher/students?classId=${classId}`);
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Hiển thị dạng thẻ' }));
+    expect(screen.getByRole('region', { name: 'Danh sách học viên dạng thẻ' })).toBeInTheDocument();
+    expect(screen.getByText(/Tham gia 01\/08\/2026/)).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Hiển thị dạng danh sách' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('changes class from the Student List selector and loads that class only', async () => {
