@@ -114,6 +114,13 @@ function requiredDate(value: unknown, field: string): string {
   return date;
 }
 
+function enrollmentStatus(value: unknown): JoinRequestRow['status'] {
+  if (value === 'Pending' || value === 'Active' || value === 'Rejected' || value === 'Left' || value === 'Removed') {
+    return value;
+  }
+  return 'Pending';
+}
+
 function initials(fullName: string): string {
   const parts = fullName.split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'HS';
@@ -130,7 +137,7 @@ function mapItem(item: JoinRequestItem, index: number): JoinRequestRow {
     avatarUrl: typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl.trim() : null,
     requestedAt: requiredDate(item.requestedAt, `items[${index}].requestedAt`),
     initials: initials(fullName),
-    status: 'Pending',
+    status: enrollmentStatus(item.status),
   };
 }
 
@@ -206,6 +213,9 @@ export const joinRequestsService = {
         {
           params: {
             q: query.q || undefined,
+            status: query.status || undefined,
+            sortBy: query.sortBy,
+            sortDirection: query.sortDirection,
             page: query.page || 1,
             pageSize: query.pageSize || 20,
           },

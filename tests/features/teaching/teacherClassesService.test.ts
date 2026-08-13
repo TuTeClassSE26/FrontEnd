@@ -8,18 +8,18 @@ const endpoint = 'http://localhost:8080/api/classes/mine';
 describe('teacherClassesService', () => {
   it('calls /mine and maps the generated DTO after runtime validation', async () => {
     server.use(http.get(endpoint, () => HttpResponse.json([
-      { classId: '55555555-5555-5555-5555-555555555501', className: 'Lớp Toán 9A', studentCount: 30, imageUrl: null },
-      { classId: '55555555-5555-5555-5555-555555555502', className: 'Web Foundation K12', studentCount: 24, imageUrl: 'https://cdn.example/class.jpg' },
+      { classId: '55555555-5555-5555-5555-555555555501', className: 'Lớp Toán 9A', studentCount: 30, pendingApprovalCount: 3, imageUrl: null },
+      { classId: '55555555-5555-5555-5555-555555555502', className: 'Web Foundation K12', studentCount: 24, pendingApprovalCount: 0, imageUrl: 'https://cdn.example/class.jpg' },
     ])));
 
     await expect(teacherClassesService.getMine()).resolves.toEqual([
-      expect.objectContaining({ className: 'Lớp Toán 9A', studentCount: 30, imageUrl: null, tone: 'amber' }),
-      expect.objectContaining({ className: 'Web Foundation K12', imageUrl: 'https://cdn.example/class.jpg', tone: 'blue' }),
+      expect.objectContaining({ className: 'Lớp Toán 9A', studentCount: 30, pendingApprovalCount: 3, imageUrl: null, tone: 'amber' }),
+      expect.objectContaining({ className: 'Web Foundation K12', pendingApprovalCount: 0, imageUrl: 'https://cdn.example/class.jpg', tone: 'blue' }),
     ]);
   });
 
   it('rejects a malformed optional Swagger response instead of exposing it to UI', async () => {
-    server.use(http.get(endpoint, () => HttpResponse.json([{ classId: 'id', className: '', studentCount: -1, imageUrl: null }])));
+    server.use(http.get(endpoint, () => HttpResponse.json([{ classId: 'id', className: '', studentCount: -1, pendingApprovalCount: 0, imageUrl: null }])));
     await expect(teacherClassesService.getMine()).rejects.toThrow('className');
   });
 

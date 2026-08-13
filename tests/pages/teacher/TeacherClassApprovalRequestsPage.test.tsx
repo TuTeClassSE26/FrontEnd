@@ -80,6 +80,7 @@ describe('TeacherClassApprovalRequestsPage', () => {
     expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
     expect(screen.getByText('Trần Bảo Long')).toBeInTheDocument();
     expect(screen.getByText('minhanh@gmail.com')).toBeInTheDocument();
+    expect(screen.getByText('Hiển thị 1-2 / 2 yêu cầu')).toBeInTheDocument();
     expect(screen.getAllByText('Chờ duyệt')).toHaveLength(2);
   });
 
@@ -118,5 +119,31 @@ describe('TeacherClassApprovalRequestsPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Quay lại tổng quan lớp/ }));
     expect(await screen.findByText('Teacher Overview Target')).toBeInTheDocument();
+  });
+
+  it('đổi sắp xếp yêu cầu tham gia qua API params', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Nguyễn Minh Anh');
+
+    await user.click(screen.getByRole('combobox', { name: /Sắp xếp/i }));
+    await user.click(screen.getByText('Cũ nhất trước'));
+
+    await waitFor(() => {
+      expect(serviceMocks.getJoinRequests).toHaveBeenLastCalledWith(expect.objectContaining({
+        sortBy: 'requestedAt',
+        sortDirection: 'asc',
+      }));
+    });
+
+    await user.click(screen.getByRole('combobox', { name: /Sắp xếp/i }));
+    await user.click(screen.getByText('Mới nhất trước'));
+
+    await waitFor(() => {
+      expect(serviceMocks.getJoinRequests).toHaveBeenLastCalledWith(expect.objectContaining({
+        sortBy: 'requestedAt',
+        sortDirection: 'desc',
+      }));
+    });
   });
 });

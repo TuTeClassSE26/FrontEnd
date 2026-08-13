@@ -12,7 +12,7 @@ function toOverviewClass(item: TeacherOwnedClass, index: number): TeacherOvervie
     imageUrl: item.imageUrl,
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
-    pendingApprovalCount: [2, 0, 4, 1][index % 4],
+    pendingApprovalCount: item.pendingApprovalCount,
     inviteCode: ['9264 1880', '7348 2516', '6182 9047', '4519 6732'][index % 4],
     inviteLink: `https://tuteclass.local/join/${item.classId}`,
     tone: item.tone,
