@@ -95,13 +95,13 @@ describe('TeacherOverviewPage', () => {
     expect(screen.getByRole('heading', { name: 'Cài đặt mã mời' })).toBeInTheDocument();
   });
 
-  it('shows the pending approval badge and opens its placeholder page', async () => {
+  it('shows the pending approval badge and opens its approval requests page', async () => {
     const user = userEvent.setup();
     renderPage();
 
     expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('2');
     await user.click(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i }));
-    expect(screen.getByRole('heading', { name: 'Duyệt học sinh' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Quản lý yêu cầu theo lớp/i })).toBeInTheDocument();
   });
 
   it('copies the invitation code and invitation link', async () => {
