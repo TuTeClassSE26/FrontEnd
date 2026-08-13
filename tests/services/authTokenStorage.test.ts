@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   authTokenStorageKey,
+  clearExplicitLogoutMarker,
   clearAuthTokens,
+  explicitLogoutStorageKey,
+  hasExplicitLogoutMarker,
+  markExplicitLogout,
   readAuthTokens,
   releaseAuthRefreshLock,
   tryAcquireAuthRefreshLock,
@@ -54,5 +58,16 @@ describe('authTokenStorage', () => {
     releaseAuthRefreshLock('tab-a');
 
     expect(tryAcquireAuthRefreshLock('tab-b')).toBe(true);
+  });
+
+  it('marks an explicit logout in this tab only and can consume the marker', () => {
+    markExplicitLogout();
+
+    expect(hasExplicitLogoutMarker()).toBe(true);
+    expect(window.sessionStorage.getItem(explicitLogoutStorageKey)).toBe('1');
+    expect(window.localStorage.getItem(explicitLogoutStorageKey)).toBeNull();
+
+    clearExplicitLogoutMarker();
+    expect(hasExplicitLogoutMarker()).toBe(false);
   });
 });

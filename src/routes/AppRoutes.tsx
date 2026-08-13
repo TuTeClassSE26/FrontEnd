@@ -37,7 +37,7 @@ export function AppRouter() {
     <Suspense fallback={<div className="route-loader"><Spin size="large" /></div>}>
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route index element={<LandingPage />} />
+          <Route index element={<RequireGuest><LandingPage /></RequireGuest>} />
           <Route path="login" element={<RequireGuest><LoginPage /></RequireGuest>} />
           <Route path="register" element={<RequireGuest><RegisterPage /></RequireGuest>} />
           <Route path="register/check-email" element={<RequireGuest><CheckEmailPage /></RequireGuest>} />

@@ -2,6 +2,7 @@ import { message } from 'antd';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
+import { markExplicitLogout } from '../../../services/authTokenStorage';
 
 export function useSessionControls() {
   const { user, logout } = useAuth();
@@ -18,6 +19,7 @@ export function useSessionControls() {
 
   const signOut = async () => {
     setIsPending(true);
+    markExplicitLogout();
     try {
       await logout();
     } catch (error) {

@@ -15,6 +15,8 @@ Ngoài Auth, service import trực tiếp `types/<use-case>.types.ts`, nơi DTO 
 
 ## Authentication
 
+`AuthResponseDto.user.isFirstLogin` là cờ do Backend sở hữu, chỉ dùng ngay sau `login` hoặc `google`. Auth mapper runtime-validate cờ này và trả `AuthenticatedLoginResult`: Teacher/Student lần đầu vào Profile; các lần sau dùng `returnTo` hợp lệ cùng role hoặc Overview. Cờ không được lưu trong `SessionUser` hay browser storage.
+
 | Route/use case | Page | Aggregate/use-case Hook | Component | Service | Endpoint | DTO/model |
 |---|---|---|---|---|---|---|
 | `/login` | `LoginPage` | `useLogin`, `useGoogleAuth` | `LoginForm`, `GoogleAuthButton` | `authLoginService`, `authGoogleService`, `googleIdentityService` | `AUTH_ENDPOINTS.login/google` | `login.dto.ts`, `google-auth.dto.ts` → `SessionUser` |

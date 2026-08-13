@@ -32,6 +32,7 @@ export type components = {
         readonly AuthUserDto: {
             readonly email?: string | null;
             readonly fullName?: string | null;
+            readonly isFirstLogin?: boolean;
             readonly roleName?: string | null;
             /** Format: uuid */
             readonly userId?: string;

@@ -12,6 +12,7 @@ const authResponse = {
     fullName: 'Nguyễn Minh An',
     email: 'minh.an@example.com',
     roleName: 'Teacher',
+    isFirstLogin: false,
   },
 };
 
@@ -43,6 +44,18 @@ describe('Auth API contract với Backend thật', () => {
     window.sessionStorage.clear();
   });
 
+  it('rejects an Auth response without isFirstLogin before storing tokens', async () => {
+    server.use(http.post('http://localhost:8080/api/auth/login', () => HttpResponse.json({
+      ...authResponse,
+      user: { ...authResponse.user, isFirstLogin: undefined },
+    })));
+    const { authApi, tokenStorage } = await loadApiMode();
+
+    await expect(authApi.login({ email: 'minh.an@example.com', password: 'Password1!' }))
+      .rejects.toMatchObject({ code: 'UNKNOWN' });
+    expect(tokenStorage.readAuthTokens()).toBeNull();
+  });
+
   it('đăng nhập, ánh xạ role và lưu cặp JWT trong localStorage', async () => {
     let requestBody: unknown;
     server.use(http.post('http://localhost:8080/api/auth/login', async ({ request }) => {
@@ -52,7 +65,7 @@ describe('Auth API contract với Backend thật', () => {
     const { authApi, tokenStorage } = await loadApiMode();
 
     await expect(authApi.login({ email: ' MINH.AN@EXAMPLE.COM ', password: 'Password1!' }))
-      .resolves.toMatchObject({ id: authResponse.user.userId, role: 'teacher' });
+      .resolves.toMatchObject({ user: { id: authResponse.user.userId, role: 'teacher' }, isFirstLogin: false });
     expect(requestBody).toEqual({ email: 'minh.an@example.com', password: 'Password1!' });
     expect(tokenStorage.readAuthTokens()).toMatchObject({
       accessToken: authResponse.accessToken,
@@ -339,7 +352,7 @@ describe('Auth API contract với Backend thật', () => {
     const { authApi } = await loadApiMode();
 
     await expect(authApi.loginWithGoogleIdToken('google-id-token-test'))
-      .resolves.toMatchObject({ role: 'student' });
+      .resolves.toMatchObject({ user: { role: 'student' }, isFirstLogin: false });
     expect(requestBody).toEqual({ idToken: 'google-id-token-test' });
   });
 
@@ -352,7 +365,7 @@ describe('Auth API contract với Backend thật', () => {
     const { authApi } = await loadApiMode();
 
     await expect(authApi.loginWithGoogle({ idToken: 'google-id-token-test', role: 'teacher' }))
-      .resolves.toMatchObject({ role: 'teacher' });
+      .resolves.toMatchObject({ user: { role: 'teacher' }, isFirstLogin: false });
     expect(requestBody).toEqual({ idToken: 'google-id-token-test', role: 'Teacher' });
   });
 
@@ -365,7 +378,7 @@ describe('Auth API contract với Backend thật', () => {
     const { authApi } = await loadApiMode();
 
     await expect(authApi.loginWithGoogle({ idToken: 'google-id-token-test', role: 'teacher' }))
-      .resolves.toMatchObject({ role: 'teacher' });
+      .resolves.toMatchObject({ user: { role: 'teacher' }, isFirstLogin: false });
     expect(requestBody).toEqual({ idToken: 'google-id-token-test', role: 'Teacher' });
   });
 });
