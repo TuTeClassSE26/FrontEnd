@@ -82,7 +82,7 @@ Auth là ngoại lệ duy nhất, giữ `dto/models/controllers/sdk` do token, s
 | `notifications/` | Danh sách, preference và stream; mock là mặc định, API adapter hiện là provisional |
 | `landing/` | Landing screen, section và tương tác/scroll; không tạo service vì không gọi API |
 | `learning-progress/` | UI tiến độ học tập hiện có |
-| `teaching/` | UI nghiệp vụ giảng dạy hiện có |
+| `teaching/` | Nghiệp vụ giảng dạy; hiện có Teacher Student List dùng Backend thật qua `teacher-students/` |
 | `tuition/` | UI học phí hiện có |
 
 Các compatibility barrel cũ đã được xóa sau khi toàn bộ source và test chuyển sang import module theo use case.

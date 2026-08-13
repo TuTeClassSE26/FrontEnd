@@ -3,6 +3,7 @@ export const CLASS_ENDPOINTS = {
   images: '/api/classes/images',
   create: '/api/classes',
   invitations: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/invitations`,
+  classStudents: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/students`,
   studentOverview: (classId?: string) =>
     classId
       ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`

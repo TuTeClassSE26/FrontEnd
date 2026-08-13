@@ -1,0 +1,134 @@
+import axios from 'axios';
+import { apiClient } from '../../../../services/apiClient';
+import { createLogger, createOperationId } from '../../../../services/logger';
+import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
+import type {
+  AvailabilityStubDto,
+  ClassStudentsListResponseDto,
+  EnrollmentStatus,
+  TeacherStudentListData,
+  TeacherStudentListQuery,
+  TeacherStudentRow,
+  UnavailableMetric,
+} from '../types/student-list.types';
+import { TeacherStudentListApiError } from '../types/errors';
+
+const logger = createLogger('TeacherStudentList');
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+function requiredString(value: unknown, field: string) {
+  if (typeof value !== 'string' || !value.trim()) throw new TeacherStudentListApiError(`Phản hồi máy chủ thiếu trường ${field}.`);
+  return value.trim();
+}
+
+function requiredNumber(value: unknown, field: string) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new TeacherStudentListApiError(`Phản hồi máy chủ có trường ${field} không hợp lệ.`);
+  }
+  return value;
+}
+
+function requiredDate(value: unknown, field: string) {
+  const date = requiredString(value, field);
+  if (Number.isNaN(Date.parse(date))) throw new TeacherStudentListApiError(`Phản hồi máy chủ có trường ${field} không hợp lệ.`);
+  return date;
+}
+
+function mapStatus(value: unknown): EnrollmentStatus {
+  if (value === 'Active' || value === 'Left' || value === 'Removed') return value;
+  throw new TeacherStudentListApiError('Phản hồi máy chủ có trạng thái học viên không hợp lệ.');
+}
+
+function mapUnavailableMetric(value: AvailabilityStubDto | undefined, field: string): UnavailableMetric {
+  if (value?.available !== false) throw new TeacherStudentListApiError(`Phản hồi máy chủ có metric ${field} không hợp lệ.`);
+  return { available: false };
+}
+
+function initials(fullName: string) {
+  return fullName.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]?.toUpperCase()).join('');
+}
+
+function enrollmentLabel(status: EnrollmentStatus) {
+  if (status === 'Active') return 'Đang học';
+  if (status === 'Left') return 'Đã rời lớp';
+  return 'Đã bị xóa';
+}
+
+function mapStudent(item: NonNullable<ClassStudentsListResponseDto['items']>[number], index: number): TeacherStudentRow {
+  const fullName = requiredString(item.fullName, `items[${index}].fullName`);
+  const enrollmentStatus = mapStatus(item.enrollmentStatus);
+  return {
+    studentId: requiredString(item.studentId, `items[${index}].studentId`),
+    fullName,
+    email: requiredString(item.email, `items[${index}].email`),
+    avatarUrl: typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl : null,
+    initials: initials(fullName),
+    enrollmentStatus,
+    enrollmentLabel: enrollmentLabel(enrollmentStatus),
+    joinedAt: requiredDate(item.joinedAt, `items[${index}].joinedAt`),
+    metrics: {
+      attendance: mapUnavailableMetric(item.metrics?.attendance, `items[${index}].metrics.attendance`),
+      score: mapUnavailableMetric(item.metrics?.score, `items[${index}].metrics.score`),
+      homework: mapUnavailableMetric(item.metrics?.homework, `items[${index}].metrics.homework`),
+      fee: mapUnavailableMetric(item.metrics?.fee, `items[${index}].metrics.fee`),
+      insight: mapUnavailableMetric(item.metrics?.insight, `items[${index}].metrics.insight`),
+    },
+  };
+}
+
+export function normalizeTeacherStudentList(responseDto: ClassStudentsListResponseDto): TeacherStudentListData {
+  if (!Array.isArray(responseDto.items) || !responseDto.summary) {
+    throw new TeacherStudentListApiError('Phản hồi danh sách học viên không hợp lệ.');
+  }
+  const summary = responseDto.summary;
+  return {
+    classId: requiredString(responseDto.classId, 'classId'),
+    className: requiredString(responseDto.className, 'className'),
+    summary: {
+      totalStudents: requiredNumber(summary.totalStudents, 'summary.totalStudents'),
+      activeCount: requiredNumber(summary.activeCount, 'summary.activeCount'),
+      inactiveCount: requiredNumber(summary.inactiveCount, 'summary.inactiveCount'),
+      avgAttendance: mapUnavailableMetric(summary.avgAttendance, 'summary.avgAttendance'),
+      avgScore: mapUnavailableMetric(summary.avgScore, 'summary.avgScore'),
+    },
+    items: responseDto.items.map(mapStudent),
+    page: requiredNumber(responseDto.page, 'page'),
+    pageSize: requiredNumber(responseDto.pageSize, 'pageSize'),
+    totalCount: requiredNumber(responseDto.totalCount, 'totalCount'),
+  };
+}
+
+function mapError(error: unknown) {
+  if (!axios.isAxiosError(error)) return new TeacherStudentListApiError('Không thể tải danh sách học viên. Vui lòng thử lại.');
+  const status = error.response?.status;
+  const data = asRecord(error.response?.data);
+  const title = typeof data?.title === 'string' && data.title ? data.title : undefined;
+  if (status === 403) return new TeacherStudentListApiError('Bạn không có quyền xem danh sách học viên của lớp này.', status);
+  if (status === 404) return new TeacherStudentListApiError('Không tìm thấy lớp học này.', status);
+  if (status === 401) return new TeacherStudentListApiError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', status);
+  return new TeacherStudentListApiError(title ?? 'Không thể tải danh sách học viên. Vui lòng thử lại.', status);
+}
+
+export const teacherStudentListService = {
+  async getStudents(query: TeacherStudentListQuery): Promise<TeacherStudentListData> {
+    const operationId = createOperationId('teacher-students');
+    logger.info('list.started', { classId: query.classId, status: query.status ?? 'all', page: query.page }, operationId);
+    try {
+      const response = await apiClient.get<ClassStudentsListResponseDto>(CLASS_ENDPOINTS.classStudents(query.classId), {
+        params: { q: query.q || undefined, status: query.status, page: query.page, pageSize: query.pageSize },
+      });
+      const data = normalizeTeacherStudentList(response.data);
+      logger.info('list.succeeded', { classId: data.classId, status: query.status ?? 'all', page: data.page, totalCount: data.totalCount }, operationId);
+      return data;
+    } catch (error) {
+      const mapped = mapError(error);
+      logger.error('list.failed', { classId: query.classId, status: query.status ?? 'all', page: query.page, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+};

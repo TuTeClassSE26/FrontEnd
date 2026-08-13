@@ -8,8 +8,11 @@
  * Source operations used to select DTOs:
  * - GET /api/classes/create-options
  * - GET /api/classes/student-overview
+ * - GET /api/classes/{classId}/students
+ * - GET /api/classes/{classId}/students/{studentId}
  * - POST /api/classes
  * - POST /api/classes/images
+ * - POST /api/classes/join
  * - POST /api/classes/{classId}/invitations
  */
 export type paths = Record<string, never>;
@@ -51,6 +54,85 @@ export type components = {
             readonly allowStudentViewGrades?: boolean;
             readonly requireStudentApproval?: boolean;
         };
+        readonly ClassStudentDetailDto: {
+            readonly avatarUrl?: string | null;
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly email?: string | null;
+            readonly enrollmentStatus?: string | null;
+            readonly fullName?: string | null;
+            readonly gradeLevel?: string | null;
+            /** Format: date-time */
+            readonly joinedAt?: string;
+            readonly phone?: string | null;
+            readonly profile?: components["schemas"]["ClassStudentProfileDto"];
+            /** Format: uuid */
+            readonly studentId?: string;
+            readonly summary?: components["schemas"]["ClassStudentDetailSummaryDto"];
+            readonly tabs?: components["schemas"]["ClassStudentDetailTabsDto"];
+        };
+        readonly ClassStudentDetailSummaryDto: {
+            readonly attendance?: components["schemas"]["AvailabilityStubDto"];
+            readonly rank?: components["schemas"]["AvailabilityStubDto"];
+            readonly score?: components["schemas"]["AvailabilityStubDto"];
+        };
+        readonly ClassStudentDetailTabsDto: {
+            readonly homework?: components["schemas"]["AvailabilityStubDto"];
+            readonly messages?: components["schemas"]["AvailabilityStubDto"];
+            readonly notes?: components["schemas"]["AvailabilityStubDto"];
+            readonly overview?: components["schemas"]["AvailabilityStubDto"];
+            readonly progress?: components["schemas"]["AvailabilityStubDto"];
+            readonly tuition?: components["schemas"]["AvailabilityStubDto"];
+        };
+        readonly ClassStudentListItemDto: {
+            readonly avatarUrl?: string | null;
+            readonly email?: string | null;
+            readonly enrollmentStatus?: string | null;
+            readonly fullName?: string | null;
+            /** Format: date-time */
+            readonly joinedAt?: string;
+            readonly metrics?: components["schemas"]["ClassStudentListMetricsDto"];
+            /** Format: uuid */
+            readonly studentId?: string;
+        };
+        readonly ClassStudentListMetricsDto: {
+            readonly attendance?: components["schemas"]["AvailabilityStubDto"];
+            readonly fee?: components["schemas"]["AvailabilityStubDto"];
+            readonly homework?: components["schemas"]["AvailabilityStubDto"];
+            readonly insight?: components["schemas"]["AvailabilityStubDto"];
+            readonly score?: components["schemas"]["AvailabilityStubDto"];
+        };
+        readonly ClassStudentProfileDto: {
+            /** Format: date-time */
+            readonly dateOfBirth?: string | null;
+            readonly parentName?: string | null;
+            readonly parentPhone?: string | null;
+            readonly schoolName?: string | null;
+        };
+        readonly ClassStudentsListDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly items?: readonly components["schemas"]["ClassStudentListItemDto"][] | null;
+            /** Format: int32 */
+            readonly page?: number;
+            /** Format: int32 */
+            readonly pageSize?: number;
+            readonly summary?: components["schemas"]["ClassStudentsSummaryDto"];
+            /** Format: int32 */
+            readonly totalCount?: number;
+        };
+        readonly ClassStudentsSummaryDto: {
+            /** Format: int32 */
+            readonly activeCount?: number;
+            readonly avgAttendance?: components["schemas"]["AvailabilityStubDto"];
+            readonly avgScore?: components["schemas"]["AvailabilityStubDto"];
+            /** Format: int32 */
+            readonly inactiveCount?: number;
+            /** Format: int32 */
+            readonly totalStudents?: number;
+        };
         readonly CreateClassOptionsDto: {
             readonly gradeLevels?: readonly components["schemas"]["GradeLevelOptionDto"][] | null;
             readonly subjects?: readonly components["schemas"]["SubjectOptionDto"][] | null;
@@ -86,6 +168,21 @@ export type components = {
         readonly GradeLevelOptionDto: {
             readonly label?: string | null;
             readonly value?: string | null;
+        };
+        readonly JoinClassRequest: {
+            readonly invitation?: string | null;
+        };
+        readonly JoinClassResultDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            /** Format: uuid */
+            readonly classStudentId?: string;
+            readonly enrollmentStatus?: string | null;
+            /** Format: date-time */
+            readonly joinedAt?: string;
+            /** Format: uuid */
+            readonly studentId?: string;
         };
         readonly ProblemDetails: {
             readonly detail?: string | null;
@@ -172,11 +269,21 @@ export type AvailabilityStubDto = components['schemas']['AvailabilityStubDto'];
 export type ClassInvitationDto = components['schemas']['ClassInvitationDto'];
 export type ClassSettingsDto = components['schemas']['ClassSettingsDto'];
 export type ClassSettingsRequest = components['schemas']['ClassSettingsRequest'];
+export type ClassStudentDetailDto = components['schemas']['ClassStudentDetailDto'];
+export type ClassStudentDetailSummaryDto = components['schemas']['ClassStudentDetailSummaryDto'];
+export type ClassStudentDetailTabsDto = components['schemas']['ClassStudentDetailTabsDto'];
+export type ClassStudentListItemDto = components['schemas']['ClassStudentListItemDto'];
+export type ClassStudentListMetricsDto = components['schemas']['ClassStudentListMetricsDto'];
+export type ClassStudentProfileDto = components['schemas']['ClassStudentProfileDto'];
+export type ClassStudentsListDto = components['schemas']['ClassStudentsListDto'];
+export type ClassStudentsSummaryDto = components['schemas']['ClassStudentsSummaryDto'];
 export type CreateClassOptionsDto = components['schemas']['CreateClassOptionsDto'];
 export type CreateClassRequest = components['schemas']['CreateClassRequest'];
 export type CreateClassResultDto = components['schemas']['CreateClassResultDto'];
 export type GenerateClassInvitationRequest = components['schemas']['GenerateClassInvitationRequest'];
 export type GradeLevelOptionDto = components['schemas']['GradeLevelOptionDto'];
+export type JoinClassRequest = components['schemas']['JoinClassRequest'];
+export type JoinClassResultDto = components['schemas']['JoinClassResultDto'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type ScheduleCalendarStubDto = components['schemas']['ScheduleCalendarStubDto'];
 export type StudentClassOverviewDetailDto = components['schemas']['StudentClassOverviewDetailDto'];
