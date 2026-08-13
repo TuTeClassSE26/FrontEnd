@@ -1,14 +1,17 @@
+import type { TeacherClassTone } from '../../teacher-classes/types/teacher-classes.types';
+
 export type TeacherOverviewTone = 'green' | 'amber' | 'rose' | 'blue' | 'violet';
 
 export interface TeacherOverviewClass {
   id: string;
   name: string;
+  imageUrl: string | null;
   teacherName: string;
   studentCount: number;
   pendingApprovalCount: number;
   inviteCode: string;
   inviteLink: string;
-  tone: TeacherOverviewTone;
+  tone: TeacherClassTone;
 }
 
 export interface TeacherOverviewKpi {
@@ -34,7 +37,6 @@ export interface TeacherOverviewTask {
 }
 
 export interface TeacherOverviewData {
-  classes: TeacherOverviewClass[];
   kpisByClassId: Record<string, TeacherOverviewKpi[]>;
   schedulesByClassId: Record<string, TeacherOverviewScheduleItem[]>;
   tasksByClassId: Record<string, TeacherOverviewTask[]>;
@@ -45,7 +47,10 @@ export type TeacherOverviewPanelTab = 'tasks' | 'notes';
 
 export interface TeacherOverviewFlowController {
   data: TeacherOverviewData;
-  selectedClass: TeacherOverviewClass;
+  classes: TeacherOverviewClass[];
+  selectedClass: TeacherOverviewClass | null;
+  isLoadingClasses: boolean;
+  classesError: Error | null;
   isClassDrawerOpen: boolean;
   isInviteDialogOpen: boolean;
   activePanelTab: TeacherOverviewPanelTab;

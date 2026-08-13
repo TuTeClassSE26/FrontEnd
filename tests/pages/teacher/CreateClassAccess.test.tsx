@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import type { SessionUser } from '../../../src/features/auth/types';
 import { renderWithProviders } from '../../test-utils/render';
 
@@ -24,6 +25,7 @@ vi.mock('../../../src/features/auth/components/SessionControls', () => ({
 import { RequireRole } from '../../../src/routes/RouteGuards';
 import { TeacherLayout } from '../../../src/layouts/TeacherLayout';
 import { AppRouter } from '../../../src/routes/AppRoutes';
+import { server } from '../../mocks/server';
 
 const teacher: SessionUser = {
   id: 'teacher-1',
@@ -69,11 +71,11 @@ describe('quyền truy cập và Teacher workspace', () => {
           <Route path="overview" element={<div>Tổng quan</div>} />
         </Route>
       </Routes>,
-      { route: '/teacher/overview' },
+      { route: '/teacher/overview?classId=55555555-5555-5555-5555-555555555501' },
     );
-    expect(screen.getByRole('link', { name: /Trang chủ/ })).toHaveAttribute('href', '/teacher/overview');
+    expect(screen.getByRole('link', { name: /Trang chủ/ })).toHaveAttribute('href', '/teacher/overview?classId=55555555-5555-5555-5555-555555555501');
     expect(screen.getByRole('link', { name: /Tạo lớp/ })).toHaveAttribute('href', '/teacher/classes/new');
-    expect(screen.getAllByRole('link', { name: /Học viên/ })[0]).toHaveAttribute('href', '/teacher/students');
+    expect(screen.getAllByRole('link', { name: /Học viên/ })[0]).toHaveAttribute('href', '/teacher/students?classId=55555555-5555-5555-5555-555555555501');
     expect(screen.getAllByTitle('Đang phát triển')).toHaveLength(8);
     expect(screen.getAllByTitle('Đang phát triển')[0]).toBeDisabled();
     expect(screen.getByTestId('teacher-dock-cradle')).toHaveAttribute('viewBox', '0 0 524 56');
@@ -102,6 +104,9 @@ describe('quyền truy cập và Teacher workspace', () => {
 
   it('đưa Teacher từ /teacher đến Teacher Overview mới', async () => {
     authState.user = teacher;
+    server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
+      { classId: '55555555-5555-5555-5555-555555555501', className: 'Toán 9A', studentCount: 30, imageUrl: null },
+    ])));
     renderWithProviders(<AppRouter />, { route: '/teacher' });
     expect(await screen.findByRole('heading', { name: 'Tổng quan lớp Toán 9A' })).toBeInTheDocument();
   });

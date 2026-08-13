@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -7,6 +8,7 @@ import { server } from '../../mocks/server';
 import { renderWithProviders } from '../../test-utils/render';
 
 const classId = '55555555-5555-5555-5555-555555555501';
+const secondClassId = '55555555-5555-5555-5555-555555555502';
 const endpoint = `http://localhost:8080/api/classes/${classId}/students`;
 
 const payload = {
@@ -17,16 +19,20 @@ const payload = {
 };
 
 function renderPage(route: string) {
+  server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
+    { classId, className: 'Lớp Toán 9A', studentCount: 1, imageUrl: null },
+    { classId: secondClassId, className: 'Lớp Văn 9A', studentCount: 0, imageUrl: null },
+  ])));
   return renderWithProviders(<Routes><Route path="/teacher/students" element={<TeacherStudentsPage />} /><Route path="/teacher/overview" element={<div>Tổng quan</div>} /></Routes>, { route });
 }
 
 describe('TeacherStudentsPage', () => {
-  it('không gọi API khi thiếu classId', () => {
+  it('chooses the first owned class when classId is absent', async () => {
     const request = vi.fn();
-    server.use(http.get('http://localhost:8080/api/classes/:classId/students', request));
+    server.use(http.get(endpoint, () => { request(); return HttpResponse.json(payload); }));
     renderPage('/teacher/students');
-    expect(screen.getByRole('heading', { name: 'Chưa chọn lớp học' })).toBeInTheDocument();
-    expect(request).not.toHaveBeenCalled();
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it('hiển thị dữ liệu thật, filter và action chưa có API bị disabled', async () => {
@@ -36,5 +42,28 @@ describe('TeacherStudentsPage', () => {
     expect(screen.getAllByText('Chưa có dữ liệu').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Thêm học viên/ })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Lọc trạng thái' })).toBeInTheDocument();
+  });
+
+  it('changes class from the Student List selector and loads that class only', async () => {
+    const user = userEvent.setup();
+    const secondEndpoint = `http://localhost:8080/api/classes/${secondClassId}/students`;
+    server.use(
+      http.get(endpoint, () => HttpResponse.json(payload)),
+      http.get(secondEndpoint, () => HttpResponse.json({ ...payload, classId: secondClassId, className: 'Lớp Văn 9A', items: [], totalCount: 0, summary: { ...payload.summary, totalStudents: 0, activeCount: 0 } })),
+    );
+    renderPage(`/teacher/students?classId=${classId}`);
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Học viên lớp Lớp Toán 9A/i }));
+    await user.click(screen.getByRole('button', { name: /Lớp Văn 9A/i }));
+    expect(await screen.findByRole('button', { name: /Học viên lớp Lớp Văn 9A/i })).toBeInTheDocument();
+    expect(await screen.findByText('Không có học viên phù hợp với bộ lọc hiện tại.')).toBeInTheDocument();
+  });
+
+  it('does not call the students endpoint for a class outside /mine', async () => {
+    const request = vi.fn();
+    server.use(http.get('http://localhost:8080/api/classes/:requestedClassId/students', () => { request(); return HttpResponse.json(payload); }));
+    renderPage('/teacher/students?classId=not-owned');
+    expect(await screen.findByRole('heading', { name: 'Lớp đã chọn không khả dụng' })).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
   });
 });

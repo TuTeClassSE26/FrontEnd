@@ -1,6 +1,7 @@
 import { Alert, Button, Input, Pagination, Select, Spin, Tooltip } from 'antd';
 import { FileAddOutlined, PlusOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
+import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
 import type { TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
 import './teacherStudentList.css';
 
@@ -24,11 +25,16 @@ function DisabledAction({ children, icon }: { children: string; icon: React.Reac
 }
 
 export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListController }) {
-  if (!flow.classId || !flow.isClassIdValid) {
+  if (flow.isLoadingClasses) return <main className="teacher-student-list teacher-student-list--state"><Spin size="large" /></main>;
+  if (flow.classesError) return <main className="teacher-student-list teacher-student-list--state"><Alert type="error" message="Không thể tải danh sách lớp." /></main>;
+  if (!flow.classes.length) {
+    return <main className="teacher-student-list teacher-student-list--state"><TeamOutlined /><h1>Chưa có lớp học</h1><p>Hãy tạo lớp đầu tiên để quản lý học viên.</p><Link to="/teacher/classes/new">Tạo lớp</Link></main>;
+  }
+  if (!flow.classId || !flow.isClassIdValid || !flow.selectedClass) {
     return (
       <main className="teacher-student-list teacher-student-list--state">
-        <TeamOutlined /><h1>Chưa chọn lớp học</h1>
-        <p>Danh sách học viên cần mã lớp hợp lệ trên URL để tải dữ liệu.</p>
+        <TeamOutlined /><h1>Lớp đã chọn không khả dụng</h1>
+        <p>Lớp này không thuộc danh sách lớp của bạn hoặc không còn tồn tại.</p>
         <Link to="/teacher/overview">Về trang tổng quan</Link>
       </main>
     );
@@ -43,7 +49,7 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
       <header className="teacher-student-list__header">
         <div>
           <span className="teacher-student-list__header-icon"><TeamOutlined /></span>
-          <div><h1>Học viên <strong>{data?.className ?? 'đang tải...'}</strong></h1><p>Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ.</p></div>
+          <div><TeacherClassSelector heading="Học viên lớp" selectedClass={flow.selectedClass} classes={flow.classes} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} /><p>Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ.</p></div>
         </div>
         <div className="teacher-student-list__actions">
           <DisabledAction icon={<PlusOutlined />}>Thêm học viên</DisabledAction>

@@ -25,17 +25,20 @@ export function TeacherLayout() {
   const location = useLocation();
   const isTeacherOverview = location.pathname === '/teacher/overview';
   const isTeacherStudents = location.pathname === '/teacher/students';
+  const classId = new URLSearchParams(location.search).get('classId');
+  const overviewPath = `/teacher/overview${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
+  const studentsPath = `/teacher/students${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
 
   return (
     <div className="teacher-workspace">
       <header className="teacher-workspace__topbar">
-        <NavLink to="/teacher/overview" className="teacher-workspace__brand" aria-label="TuteClass Teacher Workspace">
+        <NavLink to={overviewPath} className="teacher-workspace__brand" aria-label="TuteClass Teacher Workspace">
           <img src="/assets/lam/logo-rmbg.png" alt="TuteClass" />
         </NavLink>
         <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
-          <TeacherTopbarItem label="Trang chủ" icon={<TeacherWorkspaceIcon name="home" />} to="/teacher/overview" />
+          <TeacherTopbarItem label="Trang chủ" icon={<TeacherWorkspaceIcon name="home" />} to={overviewPath} />
           <TeacherTopbarItem label="Lịch" icon={<TeacherWorkspaceIcon name="calendar" />} />
-          <TeacherTopbarItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to="/teacher/students" />
+          <TeacherTopbarItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<TeacherWorkspaceIcon name="file" />} />
           <TeacherTopbarItem label="Báo cáo" icon={<TeacherWorkspaceIcon name="chart" />} />
         </nav>
