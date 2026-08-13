@@ -6,15 +6,29 @@
 /**
  * Domain: Classes
  * Source operations used to select DTOs:
+ * - DELETE /api/classes/{classId}/notes/{noteId}
+ * - DELETE /api/classes/{classId}/todos/{todoId}
  * - GET /api/classes/create-options
  * - GET /api/classes/mine
  * - GET /api/classes/student-overview
+ * - GET /api/classes/{classId}/invitations
+ * - GET /api/classes/{classId}/join-requests
+ * - GET /api/classes/{classId}/notes
  * - GET /api/classes/{classId}/students
  * - GET /api/classes/{classId}/students/{studentId}
+ * - GET /api/classes/{classId}/todos
  * - POST /api/classes
  * - POST /api/classes/images
  * - POST /api/classes/join
+ * - POST /api/classes/join/preview
  * - POST /api/classes/{classId}/invitations
+ * - POST /api/classes/{classId}/join-requests/{studentId}/approve
+ * - POST /api/classes/{classId}/join-requests/{studentId}/reject
+ * - POST /api/classes/{classId}/notes
+ * - POST /api/classes/{classId}/todos
+ * - PUT /api/classes/{classId}/invitations/{invitationId}
+ * - PUT /api/classes/{classId}/notes/{noteId}
+ * - PUT /api/classes/{classId}/todos/{todoId}
  */
 export type paths = Record<string, never>;
 export type webhooks = Record<string, never>;
@@ -42,6 +56,46 @@ export type components = {
             readonly maxUses?: number | null;
             /** Format: int32 */
             readonly usedCount?: number;
+        };
+        readonly ClassInvitationsListDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly items?: readonly components["schemas"]["ClassInvitationDto"][] | null;
+        };
+        readonly ClassJoinRequestItemDto: {
+            readonly avatarUrl?: string | null;
+            readonly email?: string | null;
+            readonly fullName?: string | null;
+            /** Format: date-time */
+            readonly requestedAt?: string;
+            /** Format: uuid */
+            readonly studentId?: string;
+        };
+        readonly ClassJoinRequestsDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly items?: readonly components["schemas"]["ClassJoinRequestItemDto"][] | null;
+            /** Format: int32 */
+            readonly page?: number;
+            /** Format: int32 */
+            readonly pageSize?: number;
+            /** Format: int32 */
+            readonly totalCount?: number;
+        };
+        readonly ClassNoteDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly content?: string | null;
+            /** Format: date-time */
+            readonly createdAt?: string;
+            /** Format: uuid */
+            readonly createdByUserId?: string;
+            /** Format: uuid */
+            readonly noteId?: string;
+            /** Format: date-time */
+            readonly updatedAt?: string | null;
         };
         readonly ClassSettingsDto: {
             readonly allowFeedActivity?: boolean;
@@ -134,6 +188,25 @@ export type components = {
             /** Format: int32 */
             readonly totalStudents?: number;
         };
+        readonly ClassTodoDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            /** Format: date-time */
+            readonly createdAt?: string;
+            /** Format: date-time */
+            readonly dueAt?: string | null;
+            readonly isCompleted?: boolean;
+            /** Format: uuid */
+            readonly ownerUserId?: string;
+            readonly title?: string | null;
+            /** Format: uuid */
+            readonly todoId?: string;
+            /** Format: date-time */
+            readonly updatedAt?: string | null;
+        };
+        readonly CreateClassNoteRequest: {
+            readonly content?: string | null;
+        };
         readonly CreateClassOptionsDto: {
             readonly gradeLevels?: readonly components["schemas"]["GradeLevelOptionDto"][] | null;
             readonly subjects?: readonly components["schemas"]["SubjectOptionDto"][] | null;
@@ -160,6 +233,11 @@ export type components = {
             readonly status?: string | null;
             readonly subject?: components["schemas"]["SubjectSummaryDto"];
         };
+        readonly CreateClassTodoRequest: {
+            /** Format: date-time */
+            readonly dueAt?: string | null;
+            readonly title?: string | null;
+        };
         readonly GenerateClassInvitationRequest: {
             /** Format: date-time */
             readonly expiresAt?: string | null;
@@ -169,6 +247,17 @@ export type components = {
         readonly GradeLevelOptionDto: {
             readonly label?: string | null;
             readonly value?: string | null;
+        };
+        readonly JoinClassPreviewDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly gradeLevel?: string | null;
+            readonly imageUrl?: string | null;
+            readonly requireStudentApproval?: boolean;
+            readonly status?: string | null;
+            readonly subjectName?: string | null;
+            readonly teacherDisplayName?: string | null;
         };
         readonly JoinClassRequest: {
             readonly invitation?: string | null;
@@ -184,6 +273,19 @@ export type components = {
             readonly joinedAt?: string;
             /** Format: uuid */
             readonly studentId?: string;
+        };
+        readonly ManageJoinRequestResultDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            /** Format: uuid */
+            readonly classStudentId?: string;
+            readonly enrollmentStatus?: string | null;
+            /** Format: date-time */
+            readonly joinedAt?: string;
+            /** Format: uuid */
+            readonly studentId?: string;
+            /** Format: date-time */
+            readonly updatedAt?: string | null;
         };
         readonly ProblemDetails: {
             readonly detail?: string | null;
@@ -264,6 +366,22 @@ export type components = {
             /** Format: int32 */
             readonly studentCount?: number;
         };
+        readonly UpdateClassInvitationRequest: {
+            /** Format: date-time */
+            readonly expiresAt?: string | null;
+            readonly isActive?: boolean;
+            /** Format: int32 */
+            readonly maxUses?: number | null;
+        };
+        readonly UpdateClassNoteRequest: {
+            readonly content?: string | null;
+        };
+        readonly UpdateClassTodoRequest: {
+            /** Format: date-time */
+            readonly dueAt?: string | null;
+            readonly isCompleted?: boolean;
+            readonly title?: string | null;
+        };
         readonly UploadClassImageResponse: {
             readonly imageUrl?: string | null;
         };
@@ -276,6 +394,10 @@ export type components = {
 };
 export type AvailabilityStubDto = components['schemas']['AvailabilityStubDto'];
 export type ClassInvitationDto = components['schemas']['ClassInvitationDto'];
+export type ClassInvitationsListDto = components['schemas']['ClassInvitationsListDto'];
+export type ClassJoinRequestItemDto = components['schemas']['ClassJoinRequestItemDto'];
+export type ClassJoinRequestsDto = components['schemas']['ClassJoinRequestsDto'];
+export type ClassNoteDto = components['schemas']['ClassNoteDto'];
 export type ClassSettingsDto = components['schemas']['ClassSettingsDto'];
 export type ClassSettingsRequest = components['schemas']['ClassSettingsRequest'];
 export type ClassStudentDetailDto = components['schemas']['ClassStudentDetailDto'];
@@ -286,13 +408,18 @@ export type ClassStudentListMetricsDto = components['schemas']['ClassStudentList
 export type ClassStudentProfileDto = components['schemas']['ClassStudentProfileDto'];
 export type ClassStudentsListDto = components['schemas']['ClassStudentsListDto'];
 export type ClassStudentsSummaryDto = components['schemas']['ClassStudentsSummaryDto'];
+export type ClassTodoDto = components['schemas']['ClassTodoDto'];
+export type CreateClassNoteRequest = components['schemas']['CreateClassNoteRequest'];
 export type CreateClassOptionsDto = components['schemas']['CreateClassOptionsDto'];
 export type CreateClassRequest = components['schemas']['CreateClassRequest'];
 export type CreateClassResultDto = components['schemas']['CreateClassResultDto'];
+export type CreateClassTodoRequest = components['schemas']['CreateClassTodoRequest'];
 export type GenerateClassInvitationRequest = components['schemas']['GenerateClassInvitationRequest'];
 export type GradeLevelOptionDto = components['schemas']['GradeLevelOptionDto'];
+export type JoinClassPreviewDto = components['schemas']['JoinClassPreviewDto'];
 export type JoinClassRequest = components['schemas']['JoinClassRequest'];
 export type JoinClassResultDto = components['schemas']['JoinClassResultDto'];
+export type ManageJoinRequestResultDto = components['schemas']['ManageJoinRequestResultDto'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type ScheduleCalendarStubDto = components['schemas']['ScheduleCalendarStubDto'];
 export type StudentClassOverviewDetailDto = components['schemas']['StudentClassOverviewDetailDto'];
@@ -304,6 +431,9 @@ export type StudentStudyPlanStubDto = components['schemas']['StudentStudyPlanStu
 export type SubjectOptionDto = components['schemas']['SubjectOptionDto'];
 export type SubjectSummaryDto = components['schemas']['SubjectSummaryDto'];
 export type TeacherClassMineDto = components['schemas']['TeacherClassMineDto'];
+export type UpdateClassInvitationRequest = components['schemas']['UpdateClassInvitationRequest'];
+export type UpdateClassNoteRequest = components['schemas']['UpdateClassNoteRequest'];
+export type UpdateClassTodoRequest = components['schemas']['UpdateClassTodoRequest'];
 export type UploadClassImageResponse = components['schemas']['UploadClassImageResponse'];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

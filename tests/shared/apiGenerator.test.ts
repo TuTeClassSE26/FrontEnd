@@ -46,9 +46,11 @@ describe('OpenAPI domain generator', { timeout: 20_000 }, () => {
     expect(users).not.toContain('/api/auth/login');
     expect(health).toContain('* - GET /api/Health/ping');
     expect(classes).toContain('* - GET /api/classes/create-options');
+    expect(classes).toContain('* - GET /api/classes/{classId}/invitations');
     expect(classes).toContain('* - POST /api/classes/images');
     expect(classes).toContain('CreateClassOptionsDto');
     expect(classes).toContain('CreateClassResultDto');
+    expect(classes).toContain('ClassInvitationsListDto');
     expect(classes).toContain('GradeLevelOptionDto');
     expect(classes).toContain('SubjectOptionDto');
     expect(classes).not.toContain('/api/auth/login');
@@ -56,7 +58,7 @@ describe('OpenAPI domain generator', { timeout: 20_000 }, () => {
     expect(auth).not.toContain('readonly post:');
     expect(auth.split('\n').length).toBeLessThan(180);
     expect(users.split('\n').length).toBeLessThan(150);
-    expect(classes.split('\n').length).toBeLessThan(350);
+    expect(classes.split('\n').length).toBeLessThan(500);
 
     runGenerator(directory);
     expect(readFileSync(join(generatedDirectory, 'auth.schema.d.ts'), 'utf8')).toBe(auth);

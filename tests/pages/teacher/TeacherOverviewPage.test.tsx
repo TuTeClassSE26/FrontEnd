@@ -13,10 +13,29 @@ const firstClassId = '55555555-5555-5555-5555-555555555501';
 const secondClassId = '55555555-5555-5555-5555-555555555502';
 
 function mockMyClasses() {
-  server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-    { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: null },
-    { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null },
-  ])));
+  server.use(
+    http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
+      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: null },
+      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null },
+    ])),
+    http.get(`http://localhost:8080/api/classes/${firstClassId}/invitations`, () => HttpResponse.json({
+      classId: firstClassId, className: 'Toán 9A',
+      items: [{ invitationId: '11111111-1111-1111-1111-111111111111', classId: firstClassId, inviteCode: '12345678', inviteLink: 'https://be.example/join/first-token', isActive: true, expiresAt: null, createdAt: '2026-08-13T00:00:00.000Z' }],
+    })),
+    http.get(`http://localhost:8080/api/classes/${secondClassId}/invitations`, () => HttpResponse.json({
+      classId: secondClassId, className: 'Web Foundation K12',
+      items: [{ invitationId: '22222222-2222-2222-2222-222222222222', classId: secondClassId, inviteCode: '87654321', inviteLink: 'https://be.example/join/second-token', isActive: true, expiresAt: null, createdAt: '2026-08-13T00:00:00.000Z' }],
+    })),
+    http.get(`http://localhost:8080/api/classes/${firstClassId}/todos`, () => HttpResponse.json([
+      { todoId: 'todo-1', classId: firstClassId, title: 'Chấm bài kiểm tra', isCompleted: true, dueAt: null, createdAt: '2026-08-13T00:00:00.000Z', updatedAt: null },
+      { todoId: 'todo-2', classId: firstClassId, title: 'Chuẩn bị slide', isCompleted: false, dueAt: '2026-08-15T00:00:00.000Z', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: null },
+    ])),
+    http.get(`http://localhost:8080/api/classes/${secondClassId}/todos`, () => HttpResponse.json([])),
+    http.get(`http://localhost:8080/api/classes/${firstClassId}/notes`, () => HttpResponse.json([
+      { noteId: 'note-1', classId: firstClassId, content: 'Ghi chú lớp thật', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: null },
+    ])),
+    http.get(`http://localhost:8080/api/classes/${secondClassId}/notes`, () => HttpResponse.json([])),
+  );
 }
 
 function renderPage(route = '/teacher/overview') {
@@ -49,7 +68,7 @@ describe('TeacherOverviewPage', () => {
     expect(screen.queryByRole('heading', { name: 'Lớp của tôi' })).not.toBeInTheDocument();
   });
 
-  it('đóng drawer bằng Escape, đổi tab và chỉ dùng dữ liệu UI demo', async () => {
+  it('đóng drawer bằng Escape và đổi sang ghi chú lấy từ Backend', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -59,7 +78,7 @@ describe('TeacherOverviewPage', () => {
     expect(screen.queryByRole('heading', { name: 'Lớp của tôi' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ghi chú/i }));
-    expect(screen.getByText(/Lớp đã cải thiện rõ rệt/)).toBeInTheDocument();
+    expect(await screen.findByText('Ghi chú lớp thật')).toBeInTheDocument();
   });
 
   it('điều hướng đến Create Class từ drawer', async () => {
@@ -72,22 +91,22 @@ describe('TeacherOverviewPage', () => {
     expect(screen.getByText('Tạo lớp mới')).toBeInTheDocument();
   });
 
-  it('renders four KPIs and switches the mock invitation with the selected class', async () => {
+  it('renders four KPIs and switches the real invitation with the selected class', async () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByRole('button', { name: /9264 1880/ });
+    await screen.findByRole('button', { name: /12345678/ });
     expect(document.querySelectorAll('.teacher-overview-kpi')).toHaveLength(4);
     expect(screen.queryByText(/Tình trạng lớp học/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /9264 1880/ }));
+    await user.click(screen.getByRole('button', { name: /12345678/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
     await user.click(screen.getByRole('button', { name: /Web Foundation K12/i }));
-    await user.click(screen.getByRole('button', { name: /7348 2516/ }));
-    expect(screen.getByText(`https://tuteclass.local/join/${secondClassId}`)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /87654321/ }));
+    expect(screen.getByText('https://be.example/join/second-token')).toBeInTheDocument();
   });
 
   it('opens the class settings placeholder from the header', async () => {
@@ -103,8 +122,8 @@ describe('TeacherOverviewPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByRole('button', { name: /9264 1880/ });
-    await user.click(screen.getByRole('button', { name: /9264 1880/ }));
+    await screen.findByRole('button', { name: /12345678/ });
+    await user.click(screen.getByRole('button', { name: /12345678/ }));
     await user.click(screen.getByRole('link', { name: /Cài đặt mã mời/i }));
     expect(screen.getByRole('heading', { name: 'Cài đặt mã mời' })).toBeInTheDocument();
   });
@@ -125,19 +144,48 @@ describe('TeacherOverviewPage', () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     renderPage();
 
-    await screen.findByRole('button', { name: /9264 1880/ });
-    await user.click(screen.getByRole('button', { name: /9264 1880/ }));
+    await screen.findByRole('button', { name: /12345678/ });
+    await user.click(screen.getByRole('button', { name: /12345678/ }));
     await user.click(screen.getByRole('button', { name: 'Sao chép mã mời' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Đã sao chép mã mời');
     await user.click(screen.getByRole('button', { name: 'Sao chép link mời' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Đã sao chép link mời');
 
-    expect(writeText).toHaveBeenNthCalledWith(1, '9264 1880');
-    expect(writeText).toHaveBeenNthCalledWith(2, `https://tuteclass.local/join/${firstClassId}`);
+    expect(writeText).toHaveBeenNthCalledWith(1, '12345678');
+    expect(writeText).toHaveBeenNthCalledWith(2, 'https://be.example/join/first-token');
   });
 
   it('keeps an unavailable classId out of the mock overview data', async () => {
     renderPage('/teacher/overview?classId=not-owned');
     expect(await screen.findByRole('heading', { name: 'Lớp đã chọn không khả dụng' })).toBeInTheDocument();
+  });
+
+  it('hiển thị todo thật, cho phép mở form thêm việc và tick hoàn thành', async () => {
+    const user = userEvent.setup();
+    const updateTodo = vi.fn(() => HttpResponse.json({ todoId: 'todo-2', classId: firstClassId, title: 'Chuẩn bị slide', isCompleted: true, dueAt: '2026-08-15T00:00:00.000Z', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: null }));
+    server.use(http.put(`http://localhost:8080/api/classes/${firstClassId}/todos/todo-2`, updateTodo));
+    renderPage();
+
+    expect(await screen.findByText('Chấm bài kiểm tra')).toBeInTheDocument();
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Đánh dấu chưa hoàn thành: Chấm bài kiểm tra/i })).toHaveClass('is-completed');
+    expect(screen.getByRole('button', { name: /Đánh dấu hoàn thành: Chuẩn bị slide/i })).not.toHaveClass('is-completed');
+    await user.click(screen.getByRole('button', { name: /Đánh dấu hoàn thành: Chuẩn bị slide/i }));
+    expect(updateTodo).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Thêm việc cần làm' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Thêm việc cần làm');
+    expect(screen.getByText('0/500')).toBeInTheDocument();
+  });
+
+  it('renders the note character count outside the textarea footer area', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('Chấm bài kiểm tra');
+    await user.click(screen.getByRole('button', { name: /Ghi chú/i }));
+    await user.click(screen.getByRole('button', { name: 'Thêm ghi chú' }));
+    expect(screen.getByText('0/2000')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nội dung'), 'Nội dung mới');
+    expect(screen.getByText('12/2000')).toBeInTheDocument();
   });
 });

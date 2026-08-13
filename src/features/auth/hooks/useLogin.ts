@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import { dashboardPath } from '../../../shared/constants/routes';
+import { postLoginPath } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
-import { isSafeReturnTo } from '../services/authMappers';
 import { AuthApiError } from '../types/errors';
 import type { RegistrationRole } from '../types/models/identity.models';
 import type { LoginInput } from '../types/models/login.models';
@@ -19,12 +18,12 @@ export function useLogin() {
   const [googleRole, setGoogleRole] = useState<RegistrationRole>('student');
   const [externalError, setExternalError] = useState<string>();
   const requestedReturnTo = new URLSearchParams(location.search).get('returnTo');
-  const returnTo = isSafeReturnTo(requestedReturnTo) ? requestedReturnTo : null;
+  const returnTo = requestedReturnTo;
 
   const mutation = useMutation({
     mutationFn: ({ input }: { input: LoginInput; operationId: string }) => login(input),
     onSuccess: (user, variables) => {
-      const target = returnTo ?? dashboardPath(user.role);
+      const target = postLoginPath(user.role, returnTo);
       logger.info('login.succeeded', { role: user.role, target }, variables.operationId);
       navigate(target, { replace: true });
     },

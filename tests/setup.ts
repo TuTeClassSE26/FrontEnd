@@ -32,6 +32,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  window.localStorage.clear();
   window.sessionStorage.clear();
   vi.restoreAllMocks();
 });

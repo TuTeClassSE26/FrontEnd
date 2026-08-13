@@ -22,3 +22,17 @@ export function dashboardPath(role: UserRole) {
   if (role === 'student') return APP_ROUTES.studentOverview;
   return APP_ROUTES.adminDashboard;
 }
+
+export function postLoginPath(role: UserRole, returnTo: string | null | undefined) {
+  if (!isRoleRoute(role, returnTo)) return dashboardPath(role);
+  return returnTo;
+}
+
+function isRoleRoute(role: UserRole, returnTo: string | null | undefined): returnTo is string {
+  if (!returnTo?.startsWith('/') || returnTo.startsWith('//') || returnTo.includes('\\')) return false;
+  const pathname = returnTo.split(/[?#]/, 1)[0];
+
+  if (role === 'teacher') return pathname === '/teacher' || pathname.startsWith('/teacher/');
+  if (role === 'student') return pathname === '/student' || pathname.startsWith('/student/') || pathname === '/join-class';
+  return pathname === '/admin' || pathname.startsWith('/admin/');
+}

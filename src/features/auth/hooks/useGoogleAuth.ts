@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { dashboardPath } from '../../../shared/constants/routes';
+import { postLoginPath } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { googleIdentityService } from '../services/googleIdentityService';
 import { loginWithGoogle } from '../services/authGoogleService';
-import { isSafeReturnTo } from '../services/authMappers';
 import type { GoogleOAuthStartInput } from '../types/models/google-auth.models';
 import type { GoogleCredentialResponse } from '../types/sdk/google-identity.types';
 
@@ -45,7 +44,7 @@ export function useGoogleAuth({ intent, role, termsAccepted, returnTo, disabled,
     logger.info('backend.login_started', { role: roleRef.current }, operationId);
     void loginWithGoogle({ idToken: response.credential, role: roleRef.current })
       .then((user) => {
-        const target = isSafeReturnTo(returnToRef.current) ? returnToRef.current : dashboardPath(user.role);
+        const target = postLoginPath(user.role, returnToRef.current);
         logger.info('backend.login_succeeded', { role: user.role, target }, operationId);
         window.location.assign(target);
       })
