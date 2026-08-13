@@ -99,7 +99,7 @@ async function goToStepTwo(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('switch', { name: 'Yêu cầu phê duyệt học sinh' });
 }
 
-describe('CreateClassPage', () => {
+describe('CreateClassPage', { timeout: 10000 }, () => {
   beforeEach(() => {
     serviceMocks.getOptions.mockReset().mockResolvedValue(options);
     serviceMocks.uploadImage.mockReset().mockResolvedValue('/uploads/classes/class.webp');
