@@ -5,6 +5,7 @@ import { TeacherStudentListApiError } from '../../../src/features/teaching/teach
 import { server } from '../../mocks/server';
 
 const classId = '55555555-5555-5555-5555-555555555501';
+const studentId = '22222222-2222-2222-2222-222222222202';
 
 function response() {
   return {
@@ -16,6 +17,17 @@ function response() {
       enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z',
       metrics: { attendance: { available: false }, score: { available: false }, homework: { available: false }, fee: { available: false }, insight: { available: false } },
     }], page: 1, pageSize: 20, totalCount: 2,
+  };
+}
+
+function detailResponse() {
+  return {
+    classId, className: 'Lớp Toán 9A', gradeLevel: '9', studentId,
+    fullName: 'Nguyễn Minh Anh', email: 'student@example.com', phone: null, avatarUrl: null,
+    enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z',
+    profile: { dateOfBirth: null, schoolName: 'THPT TuteClass', parentName: null, parentPhone: null },
+    summary: { score: { available: false }, attendance: { available: false }, rank: { available: false } },
+    tabs: { overview: { available: false }, progress: { available: false }, homework: { available: false }, messages: { available: false }, tuition: { available: false }, notes: { available: false } },
   };
 }
 
@@ -46,5 +58,17 @@ describe('teacherStudentListService', () => {
     server.use(http.get(`http://localhost:8080/api/classes/${classId}/students`, () => new HttpResponse(null, { status: 403 })));
     await expect(teacherStudentListService.getStudents({ classId, page: 1, pageSize: 20 }))
       .rejects.toMatchObject({ status: 403 });
+  });
+
+  it('gọi endpoint detail và map các trường nullable cùng metric stub', async () => {
+    server.use(http.get(`http://localhost:8080/api/classes/${classId}/students/${studentId}`, () => HttpResponse.json(detailResponse())));
+    await expect(teacherStudentListService.getStudentDetail(classId, studentId)).resolves.toMatchObject({
+      fullName: 'Nguyễn Minh Anh', initials: 'MA', phone: null, profile: { schoolName: 'THPT TuteClass' }, summary: { score: { available: false } },
+    });
+  });
+
+  it.each([401, 403, 404, 500])('map lỗi detail HTTP %i an toàn', async (status) => {
+    server.use(http.get(`http://localhost:8080/api/classes/${classId}/students/${studentId}`, () => new HttpResponse(null, { status })));
+    await expect(teacherStudentListService.getStudentDetail(classId, studentId)).rejects.toMatchObject({ status });
   });
 });
