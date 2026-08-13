@@ -40,7 +40,7 @@ export function useJoinRequestsQuery(query: JoinRequestsQuery) {
  */
 export function usePendingJoinRequestsCountQuery(classId: string | null | undefined) {
   return useQuery({
-    queryKey: joinRequestsQueryKey(classId ?? '', undefined, 1, 1),
+    queryKey: joinRequestsQueryKey(classId ?? '', undefined, undefined, 1, 1),
     queryFn: () => joinRequestsService.getJoinRequests({ classId: classId!, page: 1, pageSize: 1 }),
     enabled: Boolean(classId),
   });
