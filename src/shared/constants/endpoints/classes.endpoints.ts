@@ -19,4 +19,9 @@ export const CLASS_ENDPOINTS = {
       : '/api/classes/student-overview',
   joinPreview: '/api/classes/join/preview',
   join: '/api/classes/join',
+  joinRequests: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/join-requests`,
+  approveJoinRequest: (classId: string, studentId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/join-requests/${encodeURIComponent(studentId)}/approve`,
+  rejectJoinRequest: (classId: string, studentId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/join-requests/${encodeURIComponent(studentId)}/reject`,
 } as const;

@@ -1,7 +1,9 @@
 import { useParams } from 'react-router-dom';
-import { ClassApprovalRequestsPlaceholder } from '../../features/teaching/class-approvals/components/ClassApprovalRequestsPlaceholder';
+import { ClassApprovalRequestsScreen } from '../../features/teaching/class-approvals/components/ClassApprovalRequestsScreen';
+import { useJoinRequestsFlow } from '../../features/teaching/class-approvals/hooks/useJoinRequestsFlow';
 
 export function TeacherClassApprovalRequestsPage() {
   const { classId } = useParams();
-  return <ClassApprovalRequestsPlaceholder classId={classId} />;
+  const flow = useJoinRequestsFlow(classId);
+  return <ClassApprovalRequestsScreen flow={flow} />;
 }
