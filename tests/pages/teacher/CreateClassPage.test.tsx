@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateClassApiError } from '../../../src/features/classes/types/errors';
 import type {
@@ -22,6 +23,7 @@ vi.mock('../../../src/features/classes/services/createClassService', () => ({
 }));
 
 import { CreateClassPage } from '../../../src/pages/teacher/CreateClassPage';
+import { QUERY_KEYS } from '../../../src/shared/constants/queryKeys';
 
 const options: CreateClassOptions = {
   subjects: [{ subjectId: 'subject-math', subjectName: 'Toán' }],
@@ -62,13 +64,19 @@ const createdInvitation = {
   createdAt: '2026-08-12T07:00:00.000Z',
 };
 
-function renderPage() {
+function OverviewLocation() {
+  const location = useLocation();
+  return <div data-testid="teacher-overview-location">{location.pathname}{location.search}</div>;
+}
+
+function renderPage(queryClient?: QueryClient) {
   return renderWithProviders(
     <Routes>
       <Route path="/teacher/classes/new" element={<CreateClassPage />} />
       <Route path="/teacher/profile" element={<div>Teacher overview</div>} />
+      <Route path="/teacher/overview" element={<OverviewLocation />} />
     </Routes>,
-    { route: '/teacher/classes/new' },
+    { route: '/teacher/classes/new', queryClient },
   );
 }
 
@@ -251,10 +259,12 @@ describe('CreateClassPage', () => {
     await waitFor(() => expect(window.sessionStorage.getItem('tuteclass.classes.create.draft')).toContain('nâng cao'));
   });
 
-  it('khôi phục success sau refresh, tạo lớp khác và về tổng quan', async () => {
+  it('khôi phục success sau refresh, tạo lớp khác và mở đúng lớp mới tạo ở tổng quan', async () => {
     window.sessionStorage.setItem('tuteclass.classes.create.last-created', JSON.stringify(createdClass));
     const user = userEvent.setup();
-    renderPage();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(QUERY_KEYS.teacherClassesMine, []);
+    renderPage(queryClient);
     expect(screen.getByRole('heading', { name: 'Tạo lớp thành công!' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Tạo lớp khác/ }));
     expect(screen.getByRole('heading', { name: 'Tạo lớp học mới' })).toBeInTheDocument();
@@ -263,6 +273,7 @@ describe('CreateClassPage', () => {
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     await screen.findByRole('heading', { name: 'Tạo lớp thành công!' });
     await user.click(screen.getByRole('button', { name: 'Về tổng quan' }));
-    expect(await screen.findByText('Teacher overview')).toBeInTheDocument();
+    expect(await screen.findByTestId('teacher-overview-location')).toHaveTextContent('/teacher/overview?classId=class-1');
+    expect(queryClient.getQueryState(QUERY_KEYS.teacherClassesMine)?.isInvalidated).toBe(true);
   });
 });

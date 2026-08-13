@@ -2,6 +2,7 @@ import { DownOutlined } from '@ant-design/icons';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { TeacherWorkspaceIcon } from './TeacherWorkspaceIcon';
+import { teacherOverviewPath } from '../../shared/constants/routes';
 
 interface DockItemProps {
   label: string;
@@ -20,7 +21,7 @@ export function TeacherWorkspaceDock() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const location = useLocation();
   const classId = new URLSearchParams(location.search).get('classId');
-  const overviewPath = `/teacher/overview${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
+  const overviewPath = teacherOverviewPath(classId ?? undefined);
   const studentsPath = `/teacher/students${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
 
   useEffect(() => {

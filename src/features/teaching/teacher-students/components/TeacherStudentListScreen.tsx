@@ -48,7 +48,6 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
     <main className="teacher-student-list" aria-label="Danh sách học viên lớp">
       <header className="teacher-student-list__header">
         <div>
-          <span className="teacher-student-list__header-icon"><TeamOutlined /></span>
           <div><TeacherClassSelector heading="Học viên lớp" selectedClass={flow.selectedClass} classes={flow.classes} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} /><p>Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ.</p></div>
         </div>
         <div className="teacher-student-list__actions">

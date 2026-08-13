@@ -6,6 +6,7 @@ import { SessionControls } from '../features/auth/components/SessionControls';
 import { useSessionControls } from '../features/auth/hooks/useSessionControls';
 import { TeacherWorkspaceDock } from './teacher/TeacherWorkspaceDock';
 import { TeacherWorkspaceIcon } from './teacher/TeacherWorkspaceIcon';
+import { teacherOverviewPath } from '../shared/constants/routes';
 import './teacher/teacherWorkspace.css';
 
 interface TeacherTopbarItemProps {
@@ -26,7 +27,7 @@ export function TeacherLayout() {
   const isTeacherOverview = location.pathname === '/teacher/overview';
   const isTeacherStudents = location.pathname === '/teacher/students';
   const classId = new URLSearchParams(location.search).get('classId');
-  const overviewPath = `/teacher/overview${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
+  const overviewPath = teacherOverviewPath(classId ?? undefined);
   const studentsPath = `/teacher/students${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`;
 
   return (
