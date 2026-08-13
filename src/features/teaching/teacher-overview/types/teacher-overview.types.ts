@@ -5,13 +5,15 @@ export interface TeacherOverviewClass {
   name: string;
   teacherName: string;
   studentCount: number;
+  pendingApprovalCount: number;
+  inviteCode: string;
+  inviteLink: string;
   tone: TeacherOverviewTone;
 }
 
 export interface TeacherOverviewKpi {
   label: string;
   value: string;
-  detail: string;
   badge: string;
   tone: TeacherOverviewTone;
 }
@@ -21,15 +23,6 @@ export interface TeacherOverviewScheduleItem {
   weekday: string;
   title: string;
   detail: string;
-}
-
-export interface TeacherOverviewClassStatus {
-  totalStudents: number;
-  learningStrong: number;
-  needsSupport: number;
-  atRisk: number;
-  onTimeSubmissionRate: string;
-  attendanceRate: string;
 }
 
 export interface TeacherOverviewTask {
@@ -44,7 +37,6 @@ export interface TeacherOverviewData {
   classes: TeacherOverviewClass[];
   kpisByClassId: Record<string, TeacherOverviewKpi[]>;
   schedulesByClassId: Record<string, TeacherOverviewScheduleItem[]>;
-  statusesByClassId: Record<string, TeacherOverviewClassStatus>;
   tasksByClassId: Record<string, TeacherOverviewTask[]>;
   notesByClassId: Record<string, string[]>;
 }
@@ -55,9 +47,12 @@ export interface TeacherOverviewFlowController {
   data: TeacherOverviewData;
   selectedClass: TeacherOverviewClass;
   isClassDrawerOpen: boolean;
+  isInviteDialogOpen: boolean;
   activePanelTab: TeacherOverviewPanelTab;
   openClassDrawer: () => void;
   closeClassDrawer: () => void;
+  openInviteDialog: () => void;
+  closeInviteDialog: () => void;
   selectClass: (classId: string) => void;
   setActivePanelTab: (tab: TeacherOverviewPanelTab) => void;
 }
