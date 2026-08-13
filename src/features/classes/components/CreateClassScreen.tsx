@@ -28,7 +28,7 @@ export function CreateClassScreen({ flow }: { flow: CreateClassFlowController })
     handleSubmit,
     handleCancel,
     handleCreateAnother,
-    leaveCreateFlow,
+    goToCreatedClassOverview,
     goBack,
     refetchOptions,
   } = flow;
@@ -96,7 +96,7 @@ export function CreateClassScreen({ flow }: { flow: CreateClassFlowController })
           )}
 
           <div className="create-class-success__actions">
-            <Button size="large" onClick={leaveCreateFlow}>Về tổng quan</Button>
+            <Button size="large" onClick={goToCreatedClassOverview}>Về tổng quan</Button>
             <Button type="primary" size="large" icon={<PlusOutlined />} onClick={handleCreateAnother}>
               Tạo lớp khác
             </Button>

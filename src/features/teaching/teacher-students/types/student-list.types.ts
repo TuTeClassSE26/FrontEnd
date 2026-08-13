@@ -5,6 +5,7 @@ import type {
   ClassStudentsListDto as GeneratedClassStudentsListDto,
   ClassStudentsSummaryDto as GeneratedClassStudentsSummaryDto,
 } from '../../../../shared/api/generated/classes.schema';
+import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 
 export type ClassStudentsListResponseDto = GeneratedClassStudentsListDto;
 export type ClassStudentsSummaryDto = GeneratedClassStudentsSummaryDto;
@@ -65,6 +66,11 @@ export interface TeacherStudentListData {
 export interface TeacherStudentListController {
   classId: string | null;
   isClassIdValid: boolean;
+  classes: TeacherOwnedClass[];
+  selectedClass: TeacherOwnedClass | null;
+  isLoadingClasses: boolean;
+  classesError: Error | null;
+  isClassDrawerOpen: boolean;
   searchInput: string;
   status: StudentListStatusFilter;
   data: TeacherStudentListData | undefined;
@@ -75,4 +81,7 @@ export interface TeacherStudentListController {
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
   retry: () => void;
+  openClassDrawer: () => void;
+  closeClassDrawer: () => void;
+  selectClass: (classId: string) => void;
 }

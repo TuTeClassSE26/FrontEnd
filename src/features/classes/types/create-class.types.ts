@@ -146,6 +146,7 @@ export interface CreateClassFlowController {
   handleSubmit: () => Promise<void>;
   handleCancel: () => void;
   handleCreateAnother: () => void;
+  goToCreatedClassOverview: () => void;
   leaveCreateFlow: () => void;
   goBack: () => void;
   refetchOptions: () => void;
