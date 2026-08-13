@@ -38,24 +38,6 @@ const teacherOverviewDemoData: TeacherOverviewData = {
     'physics-9a': [{ day: '16', weekday: 'Th 6', title: 'Vật lý 9A · Điện học', detail: '17:30 – 19:00 · Phòng online 3' }],
     'literature-9a': [{ day: '18', weekday: 'CN', title: 'Ngữ văn 9A · Nghị luận', detail: '09:00 – 10:30 · Phòng online 2' }],
   },
-  tasksByClassId: {
-    'math-9a': [
-      { id: 'm1', label: 'Chấm bài kiểm tra chương 3', completed: true },
-      { id: 'm2', label: 'Nhắc học sinh nộp bài tập tuần 18', completed: true },
-      { id: 'm3', label: 'Soạn bài luyện tập Đại số', completed: true },
-      { id: 'm4', label: 'Gửi thông báo khóa ôn cho phụ huynh', completed: false, dueLabel: 'Hôm nay', tone: 'rose' },
-      { id: 'm5', label: 'Chuẩn bị slide bài mới', completed: false, dueLabel: 'Thứ 5', tone: 'amber' },
-    ],
-    'web-k12': [{ id: 'w1', label: 'Kiểm tra project tuần 4', completed: false, dueLabel: 'Ngày mai', tone: 'amber' }],
-    'physics-9a': [{ id: 'p1', label: 'Chuẩn bị thí nghiệm điện học', completed: false, dueLabel: 'Thứ 6', tone: 'blue' }],
-    'literature-9a': [{ id: 'l1', label: 'Đọc bài nghị luận của học sinh', completed: true }],
-  },
-  notesByClassId: {
-    'math-9a': ['Lớp đã cải thiện rõ rệt về bài tập hình học.', 'Cân nhắc nhắc một số bạn nộp bài đúng hạn hơn.', 'Chuẩn bị nội dung ôn tập giữa kỳ vào tuần tới.'],
-    'web-k12': ['Nhóm project đang phối hợp tốt.', 'Cần dành thêm thời gian cho phần JavaScript cơ bản.'],
-    'physics-9a': ['Nên gửi video minh họa bài tập về nhà.'],
-    'literature-9a': ['Lớp thảo luận tích cực trong buổi gần nhất.'],
-  },
 };
 
 export const teacherOverviewDemoService = {

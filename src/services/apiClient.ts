@@ -1,6 +1,13 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { clearAuthTokens, readAuthTokens, writeAuthTokens } from './authTokenStorage';
+import {
+  clearAuthTokens,
+  readAuthTokens,
+  releaseAuthRefreshLock,
+  tryAcquireAuthRefreshLock,
+  waitForAuthTokenUpdate,
+  writeAuthTokens,
+} from './authTokenStorage';
 import { createLogger, createOperationId, safeRequestPath } from './logger';
 import type { AuthResponseDto } from '../shared/api/generated/auth.schema';
 import { AUTH_ENDPOINTS } from '../shared/constants/endpoints';
@@ -27,6 +34,9 @@ const refreshClient = axios.create({
 });
 
 let refreshPromise: Promise<string> | null = null;
+const refreshLockOwnerId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+  ? crypto.randomUUID()
+  : `tab-${Math.random().toString(36).slice(2)}`;
 
 function canRefreshRequest(config: RetryableRequestConfig | undefined) {
   if (!config || config._authRetry) return false;
@@ -40,12 +50,34 @@ async function refreshAccessToken() {
   const tokens = readAuthTokens();
   if (!tokens?.refreshToken) throw new Error('Missing refresh token.');
 
+  refreshPromise = refreshAcrossTabs(tokens)
+    .then((accessToken) => accessToken)
+    .catch((error) => {
+      clearAuthTokens();
+      window.dispatchEvent(new Event('tuteclass:unauthorized'));
+      throw error;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
+async function refreshAcrossTabs(tokens: NonNullable<ReturnType<typeof readAuthTokens>>) {
+  if (!tryAcquireAuthRefreshLock(refreshLockOwnerId)) {
+    const updatedTokens = await waitForAuthTokenUpdate(tokens.refreshToken);
+    if (updatedTokens) return updatedTokens.accessToken;
+    if (!tryAcquireAuthRefreshLock(refreshLockOwnerId)) throw new Error('Timed out waiting for another tab to refresh the session.');
+  }
+
   const operationId = createOperationId();
   const startedAt = performance.now();
   sessionLogger.info('refresh.started', undefined, operationId);
 
-  refreshPromise = refreshClient
-    .post<AuthResponseDto>(AUTH_ENDPOINTS.refresh, { refreshToken: tokens.refreshToken })
+  try {
+    return await refreshClient
+      .post<AuthResponseDto>(AUTH_ENDPOINTS.refresh, { refreshToken: tokens.refreshToken })
     .then(({ data }) => {
       const accessToken = requireRefreshString(data.accessToken, 'accessToken');
       const refreshToken = requireRefreshString(data.refreshToken, 'refreshToken');
@@ -61,20 +93,16 @@ async function refreshAccessToken() {
       return accessToken;
     })
     .catch((error) => {
-      clearAuthTokens();
-      window.dispatchEvent(new Event('tuteclass:unauthorized'));
       sessionLogger.error('refresh.failed', {
         durationMs: Math.round(performance.now() - startedAt),
         status: axios.isAxiosError(error) ? error.response?.status : undefined,
         error,
       }, operationId);
       throw error;
-    })
-    .finally(() => {
-      refreshPromise = null;
     });
-
-  return refreshPromise;
+  } finally {
+    releaseAuthRefreshLock(refreshLockOwnerId);
+  }
 }
 
 export const apiClient = axios.create({

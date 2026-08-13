@@ -5,7 +5,9 @@ export interface StoredAuthTokens {
   refreshTokenExpiresAt: string;
 }
 
-const authTokenStorageKey = 'tuteclass.auth.tokens';
+export const authTokenStorageKey = 'tuteclass.auth.tokens';
+export const authRefreshLockStorageKey = 'tuteclass.auth.refresh-lock';
+const legacyAuthTokenStorageKey = authTokenStorageKey;
 
 function isStoredAuthTokens(value: unknown): value is StoredAuthTokens {
   if (!value || typeof value !== 'object') return false;
@@ -22,14 +24,17 @@ function isStoredAuthTokens(value: unknown): value is StoredAuthTokens {
 
 export function readAuthTokens(): StoredAuthTokens | null {
   try {
-    const raw = window.sessionStorage.getItem(authTokenStorageKey);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isStoredAuthTokens(parsed)) {
-      window.sessionStorage.removeItem(authTokenStorageKey);
-      return null;
+    const localTokens = readTokens(window.localStorage);
+    if (localTokens) return localTokens;
+
+    const legacyTokens = readTokens(window.sessionStorage);
+    if (legacyTokens) {
+      window.localStorage.setItem(authTokenStorageKey, JSON.stringify(legacyTokens));
+      window.sessionStorage.removeItem(legacyAuthTokenStorageKey);
+      return legacyTokens;
     }
-    return parsed;
+
+    return null;
   } catch {
     return null;
   }
@@ -38,9 +43,11 @@ export function readAuthTokens(): StoredAuthTokens | null {
 export function writeAuthTokens(tokens: StoredAuthTokens | null) {
   try {
     if (tokens) {
-      window.sessionStorage.setItem(authTokenStorageKey, JSON.stringify(tokens));
+      window.localStorage.setItem(authTokenStorageKey, JSON.stringify(tokens));
+      window.sessionStorage.removeItem(legacyAuthTokenStorageKey);
     } else {
-      window.sessionStorage.removeItem(authTokenStorageKey);
+      window.localStorage.removeItem(authTokenStorageKey);
+      window.sessionStorage.removeItem(legacyAuthTokenStorageKey);
     }
   } catch {
     // Storage can be unavailable in hardened/private browser contexts.
@@ -49,5 +56,72 @@ export function writeAuthTokens(tokens: StoredAuthTokens | null) {
 
 export function clearAuthTokens() {
   writeAuthTokens(null);
+}
+
+export function tryAcquireAuthRefreshLock(ownerId: string, ttlMs = 15_000) {
+  try {
+    const now = Date.now();
+    const current = readRefreshLock();
+    if (current && current.ownerId !== ownerId && current.expiresAt > now) return false;
+
+    window.localStorage.setItem(authRefreshLockStorageKey, JSON.stringify({ ownerId, expiresAt: now + ttlMs }));
+    return readRefreshLock()?.ownerId === ownerId;
+  } catch {
+    return true;
+  }
+}
+
+export function releaseAuthRefreshLock(ownerId: string) {
+  try {
+    if (readRefreshLock()?.ownerId === ownerId) window.localStorage.removeItem(authRefreshLockStorageKey);
+  } catch {
+    // Storage can be unavailable in hardened/private browser contexts.
+  }
+}
+
+export function waitForAuthTokenUpdate(previousRefreshToken: string, timeoutMs = 15_000): Promise<StoredAuthTokens | null> {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const intervalId = window.setInterval(() => {
+      const tokens = readAuthTokens();
+      if (tokens && tokens.refreshToken !== previousRefreshToken) finish(tokens);
+      else if (Date.now() - startedAt >= timeoutMs) finish(null);
+    }, 100);
+
+    const finish = (tokens: StoredAuthTokens | null) => {
+      window.clearInterval(intervalId);
+      resolve(tokens);
+    };
+  });
+}
+
+function readTokens(storage: Storage): StoredAuthTokens | null {
+  const raw = storage.getItem(authTokenStorageKey);
+  if (!raw) return null;
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isStoredAuthTokens(parsed)) return parsed;
+  } catch {
+    // Invalid persisted data is removed below.
+  }
+
+  storage.removeItem(authTokenStorageKey);
+  return null;
+}
+
+function readRefreshLock(): { ownerId: string; expiresAt: number } | null {
+  const raw = window.localStorage.getItem(authRefreshLockStorageKey);
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object') return null;
+    const candidate = value as { ownerId?: unknown; expiresAt?: unknown };
+    if (typeof candidate.ownerId === 'string' && typeof candidate.expiresAt === 'number') return candidate as { ownerId: string; expiresAt: number };
+  } catch {
+    // Invalid persisted data is removed below.
+  }
+  window.localStorage.removeItem(authRefreshLockStorageKey);
+  return null;
 }
 

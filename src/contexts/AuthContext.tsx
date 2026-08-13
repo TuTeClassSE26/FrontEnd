@@ -1,9 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { login as loginRequest } from '../features/auth/services/authLoginService';
 import { getCurrentSession, logout as logoutRequest } from '../features/auth/services/authSessionService';
 import type { LoginInput, SessionUser } from '../features/auth/types';
+import { authTokenStorageKey } from '../services/authTokenStorage';
+import { dashboardPath } from '../shared/constants/routes';
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -18,7 +21,9 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [user, setUser] = useState<SessionUser | null>(null);
+  const userRef = useRef<SessionUser | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
   const refreshSession = useCallback(async () => {
@@ -32,6 +37,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [refreshSession]);
 
   useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  useEffect(() => {
     const handleUnauthorized = () => {
       setUser(null);
       queryClient.clear();
@@ -39,6 +48,41 @@ export function AuthProvider({ children }: PropsWithChildren) {
     window.addEventListener('tuteclass:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('tuteclass:unauthorized', handleUnauthorized);
   }, [queryClient]);
+
+  useEffect(() => {
+    const handleSessionStorageChange = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage || event.key !== authTokenStorageKey) return;
+
+      queryClient.clear();
+      if (event.newValue === null) {
+        setUser(null);
+        navigate('/', { replace: true });
+        return;
+      }
+
+      void getCurrentSession()
+        .then((currentUser) => {
+          if (!currentUser) {
+            setUser(null);
+            navigate('/', { replace: true });
+            return;
+          }
+
+          const previousUser = userRef.current;
+          setUser(currentUser);
+          if (previousUser && (previousUser.id !== currentUser.id || previousUser.role !== currentUser.role)) {
+            navigate(dashboardPath(currentUser.role), { replace: true });
+          }
+        })
+        .catch(() => {
+          setUser(null);
+          navigate('/', { replace: true });
+        });
+    };
+
+    window.addEventListener('storage', handleSessionStorageChange);
+    return () => window.removeEventListener('storage', handleSessionStorageChange);
+  }, [navigate, queryClient]);
 
   const login = useCallback(async (input: LoginInput) => {
     const authenticatedUser = await loginRequest(input);

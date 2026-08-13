@@ -74,6 +74,9 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
   user-select: none;
   transition: opacity 0.2s ease;
 }
@@ -566,45 +569,59 @@
   cursor: pointer;
 }
 
-/* Floating Dock Bar at bottom center */
+/* Student class drawer — mirrors Teacher selector geometry but uses Student fields. */
+.student-class-drawer-overlay { position: fixed; z-index: 60; inset: 0; border: 0; background: rgb(14 25 39 / 42%); }
+.student-class-drawer { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; display: flex; width: min(375px, 92vw); flex-direction: column; padding: 25px 28px; overflow: auto; border-radius: 0 21px 21px 0; color: #173f6f; background: #fffaf1; box-shadow: 18px 0 50px -22px rgb(14 17 24 / 50%); transform: translateX(-105%); transition: transform .26s cubic-bezier(.4, 0, .2, 1); }
+.student-class-drawer.is-open { transform: translateX(0); }
+.student-class-drawer header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 17px; }
+.student-class-drawer h2 { margin: 0; color: #073d7b; font-size: 24px; }
+.student-class-drawer header button { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #ecd8bb; border-radius: 13px; color: #486582; background: #fff; font-size: 27px; cursor: pointer; }
+.student-class-drawer__list { display: grid; gap: 29px; padding: 11px 3px 18px; overflow-y: auto; }
+.student-class-drawer__card { position: relative; display: grid; min-height: 138px; align-content: start; gap: 7px; padding: 31px 21px 17px; border: 0; border-radius: 13px; color: #52677f; box-shadow: 0 10px 18px rgb(55 66 85 / 11%); text-align: left; cursor: pointer; }
+.student-class-drawer__card strong { color: #1e2a3a; font-size: 20px; }.student-class-drawer__card > span { font-size: 14px; }.student-class-drawer__card small { margin-top: 7px; color: #52677f; font-size: 14px; }
+.student-class-drawer__card--0 { background: #fff5c9; }.student-class-drawer__card--1 { background: #d8eaff; }.student-class-drawer__card--2 { background: #fbdbe6; }.student-class-drawer__card--3 { background: #e6dcff; }
+.student-class-drawer__card.is-selected { outline: 3px solid #ff5d13; }.student-class-drawer__pin { position: absolute; top: -10px; left: 50%; width: 20px; height: 20px; border-radius: 50%; background: #f25d78; box-shadow: 0 4px 7px rgb(156 39 68 / 30%); }
+.student-class-drawer__join { display: grid; min-height: 102px; place-content: center; gap: 8px; border: 2px dashed #c4d3e4; border-radius: 11px; color: #6f85a1; background: transparent; font-size: 17px; font-weight: 700; cursor: pointer; }
+
+/* Floating Student dock: six-item cradle, narrower than the eight-item Teacher dock. */
 .student-dock-wrap {
   position: fixed;
-  bottom: 8px;
+  bottom: 0;
   left: 50%;
+  width: 392px;
+  height: 56px;
   transform: translateX(-50%);
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  background: #ffffff;
-  border: 1px solid var(--so-line);
-  border-radius: 999px;
-  box-shadow: 0 10px 28px rgba(15, 47, 102, 0.12);
+  z-index: 35;
 }
+
+.student-dock-cradle { position: absolute; inset: 0; display: block; width: 100%; height: 100%; filter: drop-shadow(0 -6px 16px rgb(29 35 48 / 12%)); }.student-dock-cradle path { fill: #fffdf9; }
+.student-dock-nav { position: absolute; z-index: 1; right: 0; bottom: 5px; left: 0; display: flex; width: 292px; height: 42px; align-items: center; justify-content: center; gap: 8px; margin: auto; }
 
 .student-dock-item {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   color: var(--so-ink-soft);
-  font-size: 15px;
-  transition: all 0.2s ease;
+  font-size: 18px;
+  transition: transform .18s ease, background .18s ease;
   text-decoration: none;
 }
 
-.student-dock-item:hover,
-.student-dock-item.active {
-  background: var(--so-accent-soft);
-  color: var(--so-accent);
-}
+.student-dock-item:hover { transform: translateY(-4px); }
+.student-dock-item:nth-child(1) { color: #18a66a; background: #e3f8ec; }.student-dock-item:nth-child(2) { color: #2876ef; background: #e3efff; }.student-dock-item:nth-child(3) { color: #ef4c8c; background: #ffe4ee; }.student-dock-item:nth-child(4) { color: #8859ef; background: #eee7ff; }.student-dock-item:nth-child(5) { color: #2876ef; background: #e3efff; }.student-dock-item:nth-child(6) { color: #f19a1a; background: #fff0d6; }
 
 .student-dock-item.active-home {
   background: #0b2f66;
   color: #ffffff;
+  box-shadow: 0 12px 22px -8px rgb(11 61 122 / 80%);
+  transform: translateY(-6px);
 }
+
+.student-overview__unavailable-class { display: grid; min-height: 320px; place-content: center; gap: 12px; padding: 24px; text-align: center; }.student-overview__unavailable-class h3,.student-overview__unavailable-class p { margin: 0; }.student-overview__unavailable-class p { color: var(--so-ink-soft); }.student-overview__unavailable-class > div { display: flex; justify-content: center; gap: 10px; }.student-overview__secondary-action { padding: 0 18px; border: 1px solid #d0dbe7; border-radius: 999px; color: var(--so-ink); background: #fff; font-weight: 800; cursor: pointer; }
+
+@media (max-width: 560px) { .student-dock-wrap { width: min(392px, 100vw); }.student-dock-nav { width: 292px; max-width: calc(100vw - 16px); gap: 4px; }.student-dock-item { width: 37px; height: 37px; font-size: 16px; }.student-class-drawer { padding: 22px 20px; } }
 
 /* Join Class Modal Container matching Image 1 */
 .student-join-modal-wrapper .ant-modal-content {

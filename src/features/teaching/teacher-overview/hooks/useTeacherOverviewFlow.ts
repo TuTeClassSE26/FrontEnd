@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses';
 import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
+import { useTeacherClassInvitation } from './useTeacherClassInvitation';
+import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { teacherOverviewDemoService } from '../services/teacherOverviewDemoService';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/teacher-overview.types';
 
@@ -28,20 +30,27 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
   const classes = useMemo(() => (teacherClasses.data ?? []).map(toOverviewClass), [teacherClasses.data]);
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
+  const invitationQuery = useTeacherClassInvitation(selectedClass?.id ?? null);
+  const activity = useTeacherClassActivity(selectedClass?.id ?? null);
   const demoData = teacherOverviewDemoService.getData();
   const demoClassId = Object.keys(demoData.kpisByClassId)[0];
   const data = useMemo(() => {
     if (!selectedClass || !demoClassId) return demoData;
+    const invitationKpi = invitationQuery.isLoading
+      ? { value: 'Đang tải…', badge: '...' }
+      : invitationQuery.isError
+        ? { value: 'Không thể tải', badge: 'Thử lại' }
+        : invitationQuery.data
+          ? { value: invitationQuery.data.inviteCode, badge: 'Chia sẻ' }
+          : { value: 'Chưa có mã mời', badge: 'Cài đặt' };
     const kpis = (demoData.kpisByClassId[demoClassId] ?? []).map((kpi) => (
-      kpi.label === 'Mã mời vào lớp' ? { ...kpi, value: selectedClass.inviteCode } : kpi
+      kpi.label === 'Mã mời vào lớp' ? { ...kpi, ...invitationKpi } : kpi
     ));
     return {
       kpisByClassId: { [selectedClass.id]: kpis },
       schedulesByClassId: { [selectedClass.id]: demoData.schedulesByClassId[demoClassId] ?? [] },
-      tasksByClassId: { [selectedClass.id]: demoData.tasksByClassId[demoClassId] ?? [] },
-      notesByClassId: { [selectedClass.id]: demoData.notesByClassId[demoClassId] ?? [] },
     };
-  }, [demoClassId, demoData, selectedClass]);
+  }, [demoClassId, demoData, invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, selectedClass]);
 
   useEffect(() => {
     if (!teacherClasses.data?.length || requestedClassId) return;
@@ -69,6 +78,10 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
     selectedClass,
     isLoadingClasses: teacherClasses.isLoading,
     classesError: teacherClasses.error instanceof Error ? teacherClasses.error : null,
+    invitation: invitationQuery.data ?? null,
+    isInvitationLoading: invitationQuery.isLoading,
+    invitationError: invitationQuery.error instanceof Error ? invitationQuery.error : null,
+    activity,
     isClassDrawerOpen,
     isInviteDialogOpen,
     activePanelTab,
@@ -76,6 +89,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
     closeClassDrawer: () => setIsClassDrawerOpen(false),
     openInviteDialog: () => setIsInviteDialogOpen(true),
     closeInviteDialog: () => setIsInviteDialogOpen(false),
+    retryInvitation: () => { void invitationQuery.refetch(); },
     selectClass: (classId) => {
       setSearchParams({ classId }, { replace: true });
       setIsClassDrawerOpen(false);
