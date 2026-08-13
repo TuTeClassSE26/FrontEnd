@@ -19,6 +19,8 @@ export function createEmptyClassForm(): CreateClassFormValues {
     preventStudentLeave: false,
     allowStudentViewGrades: false,
     disableFeed: false,
+    maxUses: null,
+    expiresAt: null,
   };
 }
 
@@ -49,34 +51,57 @@ export function validateClassImage(file: File | null): string | undefined {
   return undefined;
 }
 
-export function validateCreateClassStepOne(values: CreateClassFormValues): CreateClassValidationErrors {
+export function validateCreateClassStepOne(
+  values: CreateClassFormValues,
+  options: CreateClassOptions | null = null,
+): CreateClassValidationErrors {
   const normalized = normalizeCreateClassForm(values);
   const errors: CreateClassValidationErrors = {};
-  if (!normalized.className) errors.className = 'Vui lòng nhập tên lớp.';
-  else if (Array.from(normalized.className).length > 255) errors.className = 'Tên lớp không được vượt quá 255 ký tự.';
+
+  if (!normalized.className) {
+    errors.className = 'Vui lòng nhập tên lớp.';
+  } else if (Array.from(normalized.className).length > 255) {
+    errors.className = 'Tên lớp không được vượt quá 255 ký tự.';
+  }
+
+  if (!normalized.subjectId) {
+    errors.subjectId = 'Vui lòng chọn môn học.';
+  } else if (options && !options.subjects.some((subject) => subject.subjectId === normalized.subjectId)) {
+    errors.subjectId = 'Môn học không hợp lệ. Vui lòng chọn lại.';
+  }
+
+  if (!normalized.gradeLevel) {
+    errors.gradeLevel = 'Vui lòng chọn khối lớp.';
+  } else if (options && !options.gradeLevels.some((grade) => grade.value === normalized.gradeLevel)) {
+    errors.gradeLevel = 'Khối lớp không hợp lệ. Vui lòng chọn lại.';
+  }
 
   const imageError = validateClassImage(values.imageFile);
   if (imageError) errors.imageFile = imageError;
+
+  if (Array.from(normalized.description).length > 2000) {
+    errors.description = 'Mô tả không được vượt quá 2.000 ký tự.';
+  }
+
   return errors;
 }
 
 export function validateCreateClassStepTwo(
   values: CreateClassFormValues,
-  options: CreateClassOptions | null,
 ): CreateClassValidationErrors {
-  const normalized = normalizeCreateClassForm(values);
   const errors: CreateClassValidationErrors = {};
-  if (!normalized.subjectId) errors.subjectId = 'Vui lòng chọn môn học.';
-  else if (!options?.subjects.some((subject) => subject.subjectId === normalized.subjectId)) {
-    errors.subjectId = 'Môn học không hợp lệ. Vui lòng chọn lại.';
+
+  if (values.maxUses !== null && values.maxUses <= 0) {
+    errors.maxUses = 'Số lượt dùng tối đa phải lớn hơn 0.';
   }
-  if (!normalized.gradeLevel) errors.gradeLevel = 'Vui lòng chọn khối lớp.';
-  else if (!options?.gradeLevels.some((grade) => grade.value === normalized.gradeLevel)) {
-    errors.gradeLevel = 'Khối lớp không hợp lệ. Vui lòng chọn lại.';
+
+  if (values.expiresAt !== null) {
+    const timestamp = Date.parse(values.expiresAt);
+    if (Number.isNaN(timestamp) || timestamp <= Date.now()) {
+      errors.expiresAt = 'Thời điểm hết hạn phải ở tương lai.';
+    }
   }
-  if (Array.from(normalized.description).length > 2000) {
-    errors.description = 'Mô tả không được vượt quá 2.000 ký tự.';
-  }
+
   return errors;
 }
 
@@ -85,8 +110,8 @@ export function validateCreateClassForm(
   options: CreateClassOptions | null,
 ): CreateClassValidationErrors {
   return {
-    ...validateCreateClassStepOne(values),
-    ...validateCreateClassStepTwo(values, options),
+    ...validateCreateClassStepOne(values, options),
+    ...validateCreateClassStepTwo(values),
   };
 }
 
@@ -105,7 +130,9 @@ export function hasCreateClassDraftData(values: CreateClassFormValues) {
       || values.requireStudentApproval
       || values.preventStudentLeave
       || values.allowStudentViewGrades
-      || values.disableFeed,
+      || values.disableFeed
+      || values.maxUses !== null
+      || Boolean(values.expiresAt),
   );
 }
 
@@ -121,6 +148,8 @@ export function mapBackendValidationErrors(fieldErrors?: Record<string, string[]
     else if (field === 'gradelevel') mapped.gradeLevel = message;
     else if (field === 'description') mapped.description = message;
     else if (field === 'imageurl' || field === 'file') mapped.imageFile = message;
+    else if (field === 'maxuses') mapped.maxUses = message;
+    else if (field === 'expiresat') mapped.expiresAt = message;
   }
   return mapped;
 }

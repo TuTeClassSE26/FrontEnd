@@ -14,6 +14,7 @@ const serviceMocks = vi.hoisted(() => ({
   getOptions: vi.fn(),
   uploadImage: vi.fn(),
   create: vi.fn(),
+  createInvitation: vi.fn(),
 }));
 
 vi.mock('../../../src/features/classes/services/createClassService', () => ({
@@ -47,6 +48,20 @@ const createdClass: CreatedClass = {
   createdAt: '2026-08-12T07:00:00.000Z',
 };
 
+const createdInvitation = {
+  invitationId: 'inv-1',
+  classId: 'class-1',
+  inviteCode: '12345678',
+  inviteToken: 'token123',
+  inviteLink: 'http://localhost:8081/join-class?token=token123',
+  maxUses: 10,
+  usedCount: 0,
+  expiresAt: null,
+  isActive: true,
+  createdByUserId: 'user-1',
+  createdAt: '2026-08-12T07:00:00.000Z',
+};
+
 function renderPage() {
   return renderWithProviders(
     <Routes>
@@ -57,21 +72,23 @@ function renderPage() {
   );
 }
 
-async function goToStepTwo(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText(/Tên lớp/), '  Toán   12A1  ');
-  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-  await screen.findByRole('combobox', { name: /Môn học/ });
-}
-
 async function selectOption(user: ReturnType<typeof userEvent.setup>, label: RegExp, option: string) {
-  await user.click(screen.getByRole('combobox', { name: label }));
+  const combobox = await screen.findByRole('combobox', { name: label });
+  await user.click(combobox);
   await user.click(await screen.findByText(option, { selector: '.ant-select-item-option-content' }));
 }
 
-async function fillStepTwo(user: ReturnType<typeof userEvent.setup>) {
+async function fillStepOne(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText(/Tên lớp/), '  Toán   12A1  ');
   await selectOption(user, /Môn học/, 'Toán');
   await selectOption(user, /Khối lớp/, 'Lớp 12');
-  await user.type(screen.getByLabelText('Mô tả'), 'Ôn thi cuối kỳ');
+  await user.type(screen.getByLabelText('Mô tả lớp'), 'Ôn thi cuối kỳ');
+}
+
+async function goToStepTwo(user: ReturnType<typeof userEvent.setup>) {
+  await fillStepOne(user);
+  await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await screen.findByRole('switch', { name: 'Yêu cầu phê duyệt học sinh' });
 }
 
 describe('CreateClassPage', () => {
@@ -79,6 +96,7 @@ describe('CreateClassPage', () => {
     serviceMocks.getOptions.mockReset().mockResolvedValue(options);
     serviceMocks.uploadImage.mockReset().mockResolvedValue('/uploads/classes/class.webp');
     serviceMocks.create.mockReset().mockResolvedValue(createdClass);
+    serviceMocks.createInvitation.mockReset().mockResolvedValue(createdInvitation);
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:class-preview') });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   });
@@ -89,10 +107,8 @@ describe('CreateClassPage', () => {
     expect(screen.queryByText(/Dữ liệu giả lập/)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Tên lớp/), 'Vật lý 10');
-    const preview = screen.getByLabelText('Xem trước thẻ lớp');
+    const preview = screen.getByLabelText('Xem trước và cấu hình mã mời');
     expect(within(preview).getByRole('heading', { name: 'Vật lý 10' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-    expect(await screen.findByRole('combobox', { name: /Môn học/ })).toBeInTheDocument();
     await selectOption(user, /Khối lớp/, 'Lớp 12');
     expect(within(preview).getByText('Lớp 12')).toBeInTheDocument();
   });
@@ -102,21 +118,15 @@ describe('CreateClassPage', () => {
     renderPage();
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
     expect(await screen.findByText('Vui lòng nhập tên lớp.')).toBeInTheDocument();
-    expect(serviceMocks.create).not.toHaveBeenCalled();
-
-    await user.type(screen.getByLabelText(/Tên lớp/), 'Toán 12A1');
-    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-    await screen.findByRole('combobox', { name: /Môn học/ });
-    await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
-    expect(await screen.findByText('Vui lòng chọn môn học.')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng chọn môn học.')).toBeInTheDocument();
     expect(screen.getByText('Vui lòng chọn khối lớp.')).toBeInTheDocument();
+    expect(serviceMocks.create).not.toHaveBeenCalled();
   });
 
   it('gửi payload đã trim, nullable và đảo đúng hai settings', async () => {
     const user = userEvent.setup();
     renderPage();
     await goToStepTwo(user);
-    await fillStepTwo(user);
     await user.click(screen.getByRole('switch', { name: 'Yêu cầu phê duyệt học sinh' }));
     await user.click(screen.getByRole('switch', { name: 'Chặn học sinh tự rời lớp' }));
     await user.click(screen.getByRole('switch', { name: 'Cho phép học sinh xem bảng điểm' }));
@@ -138,6 +148,7 @@ describe('CreateClassPage', () => {
       },
     };
     expect(serviceMocks.create).toHaveBeenCalledWith(expectedCommand);
+    expect(serviceMocks.createInvitation).toHaveBeenCalledWith('class-1', { maxUses: null, expiresAt: null });
   });
 
   it('upload ảnh trước và retry create không upload lại', async () => {
@@ -149,9 +160,10 @@ describe('CreateClassPage', () => {
     await user.type(screen.getByLabelText(/Tên lớp/), 'Toán 12A1');
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     await user.upload(input, new File(['image'], 'class.webp', { type: 'image/webp' }));
-    expect(screen.getByAltText('Xem trước ảnh lớp')).toHaveAttribute('src', 'blob:class-preview');
+    expect(screen.getByAltText('Ảnh lớp đã chọn')).toHaveAttribute('src', 'blob:class-preview');
+    await selectOption(user, /Môn học/, 'Toán');
+    await selectOption(user, /Khối lớp/, 'Lớp 12');
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
-    await fillStepTwo(user);
 
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     expect(await screen.findByText(/Máy chủ tạm thời lỗi/)).toBeInTheDocument();
@@ -168,14 +180,12 @@ describe('CreateClassPage', () => {
     const user = userEvent.setup();
     renderPage();
     await goToStepTwo(user);
-    await fillStepTwo(user);
     const submit = screen.getByRole('button', { name: 'Tạo lớp học' });
     await user.click(submit);
     fireEvent.submit(submit.closest('form')!);
     expect(serviceMocks.create).toHaveBeenCalledTimes(1);
     await act(async () => rejectCreate(new CreateClassApiError('Conflict', { status: 409 })));
     expect(await screen.findByText('Bạn đã có một lớp với tên này.')).toBeInTheDocument();
-    expect(screen.getByText('Bước 1 / 2')).toBeInTheDocument();
   });
 
   it('map lỗi validation 400 về field không phân biệt casing', async () => {
@@ -186,7 +196,6 @@ describe('CreateClassPage', () => {
     const user = userEvent.setup();
     renderPage();
     await goToStepTwo(user);
-    await fillStepTwo(user);
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     expect(await screen.findByText('Khối lớp từ Backend không hợp lệ.')).toBeInTheDocument();
   });
@@ -199,7 +208,6 @@ describe('CreateClassPage', () => {
     const user = userEvent.setup();
     renderPage();
     await goToStepTwo(user);
-    await fillStepTwo(user);
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();
   });
@@ -209,7 +217,6 @@ describe('CreateClassPage', () => {
     const user = userEvent.setup();
     renderPage();
     await goToStepTwo(user);
-    await fillStepTwo(user);
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     expect(await screen.findByText('Môn học không còn tồn tại. Vui lòng chọn lại.')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: /Môn học/ })).toHaveValue('');
@@ -218,7 +225,7 @@ describe('CreateClassPage', () => {
 
   it('khôi phục draft hợp lệ, loại subject/grade đã biến mất và lưu lại thay đổi', async () => {
     window.sessionStorage.setItem('tuteclass.classes.create.draft', JSON.stringify({
-      step: 2,
+      step: 1,
       values: {
         className: 'Ngữ văn 8',
         uploadedImageUrl: null,
@@ -229,16 +236,18 @@ describe('CreateClassPage', () => {
         preventStudentLeave: false,
         allowStudentViewGrades: false,
         disableFeed: false,
+        maxUses: null,
+        expiresAt: null,
       },
     }));
     const user = userEvent.setup();
     renderPage();
-    expect(screen.getByLabelText('Mô tả')).toHaveValue('Đọc hiểu');
+    expect(screen.getByLabelText('Mô tả lớp')).toHaveValue('Đọc hiểu');
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: /Môn học/ })).toHaveValue('');
       expect(screen.getByRole('combobox', { name: /Khối lớp/ })).toHaveValue('');
     });
-    await user.type(screen.getByLabelText('Mô tả'), ' nâng cao');
+    await user.type(screen.getByLabelText('Mô tả lớp'), ' nâng cao');
     await waitFor(() => expect(window.sessionStorage.getItem('tuteclass.classes.create.draft')).toContain('nâng cao'));
   });
 
@@ -251,7 +260,6 @@ describe('CreateClassPage', () => {
     expect(screen.getByRole('heading', { name: 'Tạo lớp học mới' })).toBeInTheDocument();
 
     await goToStepTwo(user);
-    await fillStepTwo(user);
     await user.click(screen.getByRole('button', { name: 'Tạo lớp học' }));
     await screen.findByRole('heading', { name: 'Tạo lớp thành công!' });
     await user.click(screen.getByRole('button', { name: 'Về tổng quan' }));

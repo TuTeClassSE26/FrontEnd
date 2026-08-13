@@ -3,39 +3,35 @@ import type { TeacherOverviewData } from '../types/teacher-overview.types';
 // Temporary UI data. Replace this module with the Teacher Overview API service once BE publishes its contract.
 const teacherOverviewDemoData: TeacherOverviewData = {
   classes: [
-    { id: 'math-9a', name: 'Toán 9A', teacherName: 'Cô Lan', studentCount: 30, tone: 'amber' },
-    { id: 'web-k12', name: 'Web Foundation K12', teacherName: 'Cô Lan', studentCount: 24, tone: 'blue' },
-    { id: 'physics-9a', name: 'Vật lý 9A', teacherName: 'Thầy Minh', studentCount: 28, tone: 'rose' },
-    { id: 'literature-9a', name: 'Ngữ văn 9A', teacherName: 'Cô Hoa', studentCount: 26, tone: 'violet' },
+    { id: 'math-9a', name: 'Toán 9A', teacherName: 'Cô Lan', studentCount: 30, pendingApprovalCount: 2, inviteCode: '9264 1880', inviteLink: 'https://tuteclass.local/join/TOAN9A-01', tone: 'amber' },
+    { id: 'web-k12', name: 'Web Foundation K12', teacherName: 'Cô Lan', studentCount: 24, pendingApprovalCount: 0, inviteCode: '7348 2516', inviteLink: 'https://tuteclass.local/join/WEBK12-02', tone: 'blue' },
+    { id: 'physics-9a', name: 'Vật lý 9A', teacherName: 'Thầy Minh', studentCount: 28, pendingApprovalCount: 4, inviteCode: '6182 9047', inviteLink: 'https://tuteclass.local/join/LY9A-03', tone: 'rose' },
+    { id: 'literature-9a', name: 'Ngữ văn 9A', teacherName: 'Cô Hoa', studentCount: 26, pendingApprovalCount: 1, inviteCode: '4519 6732', inviteLink: 'https://tuteclass.local/join/VAN9A-04', tone: 'violet' },
   ],
   kpisByClassId: {
     'math-9a': [
-      { label: 'Điểm trung bình lớp', value: '8.2', detail: 'Cập nhật 12/05', badge: '+0.3', tone: 'green' },
-      { label: 'Học phí đã nộp', value: '28 /30', detail: 'Còn 2 bạn chưa nộp', badge: '93%', tone: 'amber' },
-      { label: 'Bài cần chấm', value: '6 bài', detail: 'Trước buổi học tới', badge: 'Gấp', tone: 'rose' },
-      { label: 'Lịch dạy tiếp theo', value: 'Thứ 5, 14:00', detail: 'Còn 2 ngày nữa', badge: 'Sắp tới', tone: 'blue' },
-      { label: 'Tiến độ dạy', value: '18 /20', detail: 'Còn 2 buổi cuối kỳ', badge: '90%', tone: 'violet' },
+      { label: 'Mã mời vào lớp', value: '9264 1880', badge: 'Chia sẻ', tone: 'green' },
+      { label: 'Học phí đã nộp', value: '28 /30', badge: '93%', tone: 'amber' },
+      { label: 'Bài cần chấm', value: '6 bài', badge: 'Gấp', tone: 'rose' },
+      { label: 'Tiến độ dạy', value: '18 /20', badge: '90%', tone: 'violet' },
     ],
     'web-k12': [
-      { label: 'Điểm trung bình lớp', value: '8.5', detail: 'Cập nhật hôm nay', badge: '+0.2', tone: 'green' },
-      { label: 'Học phí đã nộp', value: '23 /24', detail: 'Còn 1 bạn chưa nộp', badge: '96%', tone: 'amber' },
-      { label: 'Bài cần chấm', value: '4 bài', detail: 'Trước thứ Sáu', badge: 'Mới', tone: 'rose' },
-      { label: 'Lịch dạy tiếp theo', value: 'Thứ 4, 19:30', detail: 'Tối nay', badge: 'Sắp tới', tone: 'blue' },
-      { label: 'Tiến độ dạy', value: '10 /12', detail: 'Đang đúng kế hoạch', badge: '83%', tone: 'violet' },
+      { label: 'Mã mời vào lớp', value: '7348 2516', badge: 'Chia sẻ', tone: 'green' },
+      { label: 'Học phí đã nộp', value: '23 /24', badge: '96%', tone: 'amber' },
+      { label: 'Bài cần chấm', value: '4 bài', badge: 'Mới', tone: 'rose' },
+      { label: 'Tiến độ dạy', value: '10 /12', badge: '83%', tone: 'violet' },
     ],
     'physics-9a': [
-      { label: 'Điểm trung bình lớp', value: '7.9', detail: 'Cập nhật 11/05', badge: '+0.1', tone: 'green' },
-      { label: 'Học phí đã nộp', value: '25 /28', detail: 'Còn 3 bạn chưa nộp', badge: '89%', tone: 'amber' },
-      { label: 'Bài cần chấm', value: '8 bài', detail: 'Trước buổi học tới', badge: 'Gấp', tone: 'rose' },
-      { label: 'Lịch dạy tiếp theo', value: 'Thứ 6, 17:30', detail: 'Còn 3 ngày nữa', badge: 'Sắp tới', tone: 'blue' },
-      { label: 'Tiến độ dạy', value: '14 /18', detail: 'Cần thêm 4 buổi', badge: '78%', tone: 'violet' },
+      { label: 'Mã mời vào lớp', value: '6182 9047', badge: 'Chia sẻ', tone: 'green' },
+      { label: 'Học phí đã nộp', value: '25 /28', badge: '89%', tone: 'amber' },
+      { label: 'Bài cần chấm', value: '8 bài', badge: 'Gấp', tone: 'rose' },
+      { label: 'Tiến độ dạy', value: '14 /18', badge: '78%', tone: 'violet' },
     ],
     'literature-9a': [
-      { label: 'Điểm trung bình lớp', value: '8.1', detail: 'Cập nhật 10/05', badge: '+0.4', tone: 'green' },
-      { label: 'Học phí đã nộp', value: '26 /26', detail: 'Đã hoàn tất tháng này', badge: '100%', tone: 'amber' },
-      { label: 'Bài cần chấm', value: '3 bài', detail: 'Hạn thứ Năm', badge: 'Mới', tone: 'rose' },
-      { label: 'Lịch dạy tiếp theo', value: 'Chủ nhật, 09:00', detail: 'Cuối tuần này', badge: 'Sắp tới', tone: 'blue' },
-      { label: 'Tiến độ dạy', value: '16 /18', detail: 'Còn 2 buổi cuối kỳ', badge: '89%', tone: 'violet' },
+      { label: 'Mã mời vào lớp', value: '4519 6732', badge: 'Chia sẻ', tone: 'green' },
+      { label: 'Học phí đã nộp', value: '26 /26', badge: '100%', tone: 'amber' },
+      { label: 'Bài cần chấm', value: '3 bài', badge: 'Mới', tone: 'rose' },
+      { label: 'Tiến độ dạy', value: '16 /18', badge: '89%', tone: 'violet' },
     ],
   },
   schedulesByClassId: {
@@ -47,12 +43,6 @@ const teacherOverviewDemoData: TeacherOverviewData = {
     'web-k12': [{ day: '13', weekday: 'Th 3', title: 'Web Foundation · DOM', detail: '19:30 – 21:00 · Phòng online 1' }],
     'physics-9a': [{ day: '16', weekday: 'Th 6', title: 'Vật lý 9A · Điện học', detail: '17:30 – 19:00 · Phòng online 3' }],
     'literature-9a': [{ day: '18', weekday: 'CN', title: 'Ngữ văn 9A · Nghị luận', detail: '09:00 – 10:30 · Phòng online 2' }],
-  },
-  statusesByClassId: {
-    'math-9a': { totalStudents: 30, learningStrong: 20, needsSupport: 7, atRisk: 3, onTimeSubmissionRate: '96%', attendanceRate: '90%' },
-    'web-k12': { totalStudents: 24, learningStrong: 18, needsSupport: 5, atRisk: 1, onTimeSubmissionRate: '98%', attendanceRate: '94%' },
-    'physics-9a': { totalStudents: 28, learningStrong: 16, needsSupport: 8, atRisk: 4, onTimeSubmissionRate: '89%', attendanceRate: '86%' },
-    'literature-9a': { totalStudents: 26, learningStrong: 19, needsSupport: 6, atRisk: 1, onTimeSubmissionRate: '97%', attendanceRate: '92%' },
   },
   tasksByClassId: {
     'math-9a': [

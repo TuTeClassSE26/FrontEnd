@@ -3,6 +3,8 @@ import { apiClient } from '../../../services/apiClient';
 import { CLASS_ENDPOINTS } from '../../../shared/constants/endpoints';
 import type {
   ClassGradeLevelOption,
+  ClassInvitation,
+  ClassInvitationResponseDto,
   ClassProblemDetailsDto,
   ClassSettings,
   CreateClassCommand,
@@ -11,6 +13,7 @@ import type {
   CreateClassRequestDto,
   CreateClassResponseDto,
   CreatedClass,
+  GenerateClassInvitationRequestDto,
   UploadClassImageResponseDto,
 } from '../types/create-class.types';
 import { CreateClassApiError } from '../types/errors';
@@ -104,6 +107,24 @@ export function normalizeCreatedClass(responseDto: CreateClassResponseDto): Crea
   };
 }
 
+export function normalizeClassInvitation(responseDto: ClassInvitationResponseDto): ClassInvitation {
+  const response = asRecord(responseDto);
+  if (!response) throw new CreateClassApiError('Phản hồi mã mời không hợp lệ.');
+  return {
+    invitationId: requireString(responseDto.invitationId, 'invitationId'),
+    classId: requireString(responseDto.classId, 'classId'),
+    inviteCode: requireString(responseDto.inviteCode, 'inviteCode'),
+    inviteToken: requireString(responseDto.inviteToken, 'inviteToken'),
+    inviteLink: requireString(responseDto.inviteLink, 'inviteLink'),
+    maxUses: typeof responseDto.maxUses === 'number' ? responseDto.maxUses : null,
+    usedCount: typeof responseDto.usedCount === 'number' ? responseDto.usedCount : 0,
+    expiresAt: requireNullableString(response, 'expiresAt'),
+    isActive: requireBoolean(responseDto.isActive, 'isActive'),
+    createdByUserId: requireString(responseDto.createdByUserId, 'createdByUserId'),
+    createdAt: requireDate(responseDto.createdAt, 'createdAt'),
+  };
+}
+
 function readFieldErrors(value: unknown): Record<string, string[]> | undefined {
   const record = asRecord(value);
   if (!record) return undefined;
@@ -177,5 +198,19 @@ export const createClassService = {
       const response = await apiClient.post<CreateClassResponseDto>(CLASS_ENDPOINTS.create, requestDto);
       return normalizeCreatedClass(response.data);
     }, 'Không thể tạo lớp học.');
+  },
+
+  createInvitation(classId: string, request: { maxUses: number | null; expiresAt: string | null }): Promise<ClassInvitation> {
+    return withCreateClassError(async () => {
+      const requestDto: GenerateClassInvitationRequestDto = {
+        maxUses: request.maxUses,
+        expiresAt: request.expiresAt,
+      };
+      const response = await apiClient.post<ClassInvitationResponseDto>(
+        CLASS_ENDPOINTS.invitations(classId),
+        requestDto,
+      );
+      return normalizeClassInvitation(response.data);
+    }, 'Không thể tạo mã mời tham gia lớp.');
   },
 };

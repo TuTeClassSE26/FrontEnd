@@ -34,3 +34,6 @@ BackEnd/
 # Local UI/SRS references (maintained outside this frontend repository)
 KietTuteClassFE/
 /Reports.docx
+
+# Local FE-to-BE handoff notes
+docs/fe-be-handoff/

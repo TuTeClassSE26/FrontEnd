@@ -1,9 +1,11 @@
 import { Modal } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../contexts/AuthContext';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { APP_ROUTES } from '../../../shared/constants/routes';
 import type {
+  ClassInvitation,
   CreateClassEditableField,
   CreateClassFlowController,
   CreateClassFormValues,
@@ -14,10 +16,13 @@ import { CreateClassApiError } from '../types/errors';
 import {
   clearCreateClassDraft,
   clearLastCreatedClass,
+  clearLastCreatedInvitation,
   readCreateClassDraft,
   readLastCreatedClass,
+  readLastCreatedInvitation,
   saveCreateClassDraft,
   saveLastCreatedClass,
+  saveLastCreatedInvitation,
 } from '../utils/classStorage';
 import {
   createEmptyClassForm,
@@ -29,7 +34,7 @@ import {
   validateCreateClassForm,
   validateCreateClassStepOne,
 } from '../utils/classValidation';
-import { useCreateClass, useCreateClassOptions, useUploadClassImage } from './useCreateClass';
+import { useCreateClass, useCreateClassInvitation, useCreateClassOptions, useUploadClassImage } from './useCreateClass';
 
 const logger = createLogger('classes.create');
 
@@ -45,13 +50,24 @@ function errorMessageWithTrace(message: string, traceId?: string) {
   return traceId ? `${message} Mã tra cứu: ${traceId}` : message;
 }
 
+function useTeacherDisplayName(): string {
+  try {
+    const auth = useAuth();
+    return auth.user?.fullName || 'Minh Anh';
+  } catch {
+    return 'Minh Anh';
+  }
+}
+
 export function useCreateClassFlow(): CreateClassFlowController {
   const navigate = useNavigate();
+  const teacherName = useTeacherDisplayName();
   const [modal, modalContextHolder] = Modal.useModal();
   const [{ step: initialStep, values: initialValues }] = useState(initialFlowState);
   const [step, setStep] = useState<CreateClassStep>(initialStep);
   const [values, setValues] = useState<CreateClassFormValues>(initialValues);
   const [createdClass, setCreatedClass] = useState(() => readLastCreatedClass());
+  const [createdInvitation, setCreatedInvitation] = useState<ClassInvitation | null>(() => readLastCreatedInvitation());
   const [errors, setErrors] = useState<CreateClassValidationErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [traceId, setTraceId] = useState<string | null>(null);
@@ -60,6 +76,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
   const optionsQuery = useCreateClassOptions(!createdClass);
   const uploadMutation = useUploadClassImage();
   const createMutation = useCreateClass();
+  const createInvitationMutation = useCreateClassInvitation();
   const options = optionsQuery.data ?? null;
 
   useEffect(() => {
@@ -118,7 +135,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
 
   const nextStep = () => {
     const normalized = normalizeCreateClassForm(values);
-    const validationErrors = validateCreateClassStepOne(normalized);
+    const validationErrors = validateCreateClassStepOne(normalized, options);
     setValues(normalized);
     setErrors(validationErrors);
     clearMessages();
@@ -137,7 +154,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
   };
 
   const handleSubmit = async () => {
-    if (submittingRef.current || uploadMutation.isPending || createMutation.isPending) return;
+    if (submittingRef.current || uploadMutation.isPending || createMutation.isPending || createInvitationMutation.isPending) return;
     const operationId = createOperationId('class-create');
     const normalized = normalizeCreateClassForm(values);
     const validationErrors = validateCreateClassForm(normalized, options);
@@ -145,7 +162,9 @@ export function useCreateClassFlow(): CreateClassFlowController {
     setErrors(validationErrors);
     clearMessages();
     if (hasCreateClassValidationErrors(validationErrors)) {
-      if (validationErrors.className || validationErrors.imageFile) setStep(1);
+      if (validationErrors.className || validationErrors.subjectId || validationErrors.gradeLevel || validationErrors.imageFile || validationErrors.description) {
+        setStep(1);
+      }
       logger.warn('validation.failed', { step, fields: Object.keys(validationErrors) }, operationId);
       return;
     }
@@ -180,6 +199,23 @@ export function useCreateClassFlow(): CreateClassFlowController {
           allowFeedActivity: !normalized.disableFeed,
         },
       });
+
+      let invitation: ClassInvitation | null = null;
+      try {
+        invitation = await createInvitationMutation.mutateAsync({
+          classId: result.classId,
+          request: {
+            maxUses: normalized.maxUses,
+            expiresAt: normalized.expiresAt,
+          },
+        });
+        saveLastCreatedInvitation(invitation);
+        setCreatedInvitation(invitation);
+        logger.info('invitation.create.succeeded', { inviteCode: invitation.inviteCode }, operationId);
+      } catch (inviteError) {
+        logger.warn('invitation.create.failed', { error: inviteError }, operationId);
+      }
+
       clearCreateClassDraft();
       saveLastCreatedClass(result);
       setCreatedClass(result);
@@ -196,10 +232,13 @@ export function useCreateClassFlow(): CreateClassFlowController {
       } else if (apiError.status === 404) {
         setErrors((current) => ({ ...current, subjectId: 'Môn học không còn tồn tại. Vui lòng chọn lại.' }));
         setValues((current) => ({ ...current, subjectId: '' }));
+        setStep(1);
         void optionsQuery.refetch();
       } else if (apiError.status === 400 && hasCreateClassValidationErrors(backendErrors)) {
         setErrors((current) => ({ ...current, ...backendErrors }));
-        if (backendErrors.className || backendErrors.imageFile) setStep(1);
+        if (backendErrors.className || backendErrors.subjectId || backendErrors.gradeLevel || backendErrors.imageFile || backendErrors.description) {
+          setStep(1);
+        }
       } else if (apiError.status === 401) {
         setGeneralError(errorMessageWithTrace('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', apiError.traceId));
       } else if (apiError.status === 403) {
@@ -216,6 +255,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
   const leaveCreateFlow = () => {
     clearCreateClassDraft();
     clearLastCreatedClass();
+    clearLastCreatedInvitation();
     logger.info('navigate', { target: APP_ROUTES.teacherProfile });
     navigate(APP_ROUTES.teacherProfile);
   };
@@ -234,10 +274,13 @@ export function useCreateClassFlow(): CreateClassFlowController {
 
   const handleCreateAnother = () => {
     clearLastCreatedClass();
+    clearLastCreatedInvitation();
     clearCreateClassDraft();
     uploadMutation.reset();
     createMutation.reset();
+    createInvitationMutation.reset();
     setCreatedClass(null);
+    setCreatedInvitation(null);
     setStep(1);
     setValues(createEmptyClassForm());
     setErrors({});
@@ -249,13 +292,15 @@ export function useCreateClassFlow(): CreateClassFlowController {
     values,
     options,
     createdClass,
+    createdInvitation,
+    teacherName,
     errors,
     generalError,
     traceId,
     imagePreviewUrl,
     isOptionsLoading: optionsQuery.isLoading,
     isOptionsError: optionsQuery.isError,
-    isSubmitting: uploadMutation.isPending || createMutation.isPending,
+    isSubmitting: uploadMutation.isPending || createMutation.isPending || createInvitationMutation.isPending,
     isUploading: uploadMutation.isPending,
     modalContextHolder,
     handleFieldChange,
