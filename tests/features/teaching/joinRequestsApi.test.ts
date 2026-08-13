@@ -77,6 +77,22 @@ describe('joinRequestsService API Contract', () => {
     });
   });
 
+  it('gửi page và pageSize để lấy số yêu cầu chờ duyệt', async () => {
+    let requestedUrl = '';
+    server.use(
+      http.get(`${apiBaseUrl}/api/classes/${classId}/join-requests`, ({ request }) => {
+        requestedUrl = request.url;
+        return HttpResponse.json({ ...listResponse, pageSize: 1, totalCount: 7 });
+      }),
+    );
+
+    const result = await joinRequestsService.getJoinRequests({ classId, page: 1, pageSize: 1 });
+    const url = new URL(requestedUrl);
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('pageSize')).toBe('1');
+    expect(result.totalCount).toBe(7);
+  });
+
   it('phê duyệt yêu cầu thành công', async () => {
     server.use(
       http.post(`${apiBaseUrl}/api/classes/${classId}/join-requests/${studentId}/approve`, () =>
@@ -137,6 +153,19 @@ describe('joinRequestsService API Contract', () => {
     await expect(joinRequestsService.getJoinRequests({ classId })).rejects.toMatchObject({
       status: 403,
       message: 'Bạn không có quyền quản lý yêu cầu tham gia của lớp học này.',
+    });
+  });
+
+  it('does not return demo join requests when the API fails', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/classes/math-9a/join-requests`, () =>
+        HttpResponse.json({ status: 500, title: 'Server error' }, { status: 500 }),
+      ),
+    );
+
+    await expect(joinRequestsService.getJoinRequests({ classId: 'math-9a' })).rejects.toMatchObject({
+      status: 500,
+      message: 'Server error',
     });
   });
 });

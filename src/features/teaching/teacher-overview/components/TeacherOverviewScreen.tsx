@@ -157,7 +157,18 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
           </div>
           <div className="teacher-overview-header-actions">
             <Link className="teacher-overview-settings-link" to={settingsPath} aria-label="Cài đặt lớp"><SettingOutlined /></Link>
-            <Link className="teacher-overview-approval-link" to={approvalsPath} state={{ className: selectedClass.name }} aria-label="Duyệt học sinh vào lớp"><ClockCircleOutlined /><span>Duyệt</span></Link>
+            <Link
+              className="teacher-overview-approval-link"
+              to={approvalsPath}
+              state={{ className: selectedClass.name }}
+              aria-label={flow.pendingApprovalCount && flow.pendingApprovalCount > 0
+                ? `Duyệt học sinh vào lớp, ${flow.pendingApprovalCount} yêu cầu chờ duyệt`
+                : 'Duyệt học sinh vào lớp'}
+            >
+              <ClockCircleOutlined />
+              <span>Duyệt</span>
+              {flow.pendingApprovalCount && flow.pendingApprovalCount > 0 ? <b aria-hidden="true">{flow.pendingApprovalCount}</b> : null}
+            </Link>
             <div className="teacher-overview-date-pill"><span>{formatCurrentDate()}</span><CalendarOutlined /></div>
           </div>
         </header>

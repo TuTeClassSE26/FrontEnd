@@ -16,7 +16,6 @@ export interface TeacherOverviewClass {
   imageUrl: string | null;
   teacherName: string;
   studentCount: number;
-  pendingApprovalCount: number;
   tone: TeacherClassTone;
 }
 
@@ -59,6 +58,7 @@ export interface TeacherOverviewFlowController {
   invitation: TeacherClassInvitation | null;
   isInvitationLoading: boolean;
   invitationError: Error | null;
+  pendingApprovalCount: number | null;
   activity: TeacherClassActivityController;
   isClassDrawerOpen: boolean;
   isInviteDialogOpen: boolean;

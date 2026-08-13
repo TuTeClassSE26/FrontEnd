@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CreateClassFormValues, CreateClassOptions } from '../../../src/features/classes/types/create-class.types';
 import {
   createEmptyClassForm,
@@ -7,8 +7,28 @@ import {
   normalizeCreateClassForm,
   toGradeOptionValue,
   validateClassImage,
+  validateClassImageContent,
   validateCreateClassForm,
 } from '../../../src/features/classes/utils/classValidation';
+
+function mockImageResult({ width = 800, height = 600, fails = false } = {}) {
+  class MockImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    naturalWidth = width;
+    naturalHeight = height;
+
+    set src(_: string) {
+      queueMicrotask(() => {
+        if (fails) this.onerror?.();
+        else this.onload?.();
+      });
+    }
+  }
+  vi.stubGlobal('Image', MockImage);
+}
+
+afterEach(() => vi.unstubAllGlobals());
 
 const options: CreateClassOptions = {
   subjects: [{ subjectId: 'subject-1', subjectName: 'Toán' }],
@@ -54,11 +74,21 @@ describe('Create Class validation', () => {
     expect(validateCreateClassForm({ ...validForm, description: 'A'.repeat(2001) }, options).description).toContain('2.000');
   });
 
-  it('chỉ nhận JPEG/PNG/WebP tối đa 5 MB', () => {
+  it('chỉ nhận JPEG/PNG/WebP từ 10 KB đến 5 MB', () => {
     expect(validateClassImage(new File(['x'], 'class.gif', { type: 'image/gif' }))).toContain('JPG');
+    expect(validateClassImage(new File(['x'], 'class.webp', { type: 'image/webp' }))).toContain('10 KB');
     expect(validateClassImage(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'class.png', { type: 'image/png' })))
       .toContain('5 MB');
-    expect(validateClassImage(new File(['x'], 'class.webp', { type: 'image/webp' }))).toBeUndefined();
+    expect(validateClassImage(new File([new Uint8Array(10 * 1024)], 'class.webp', { type: 'image/webp' }))).toBeUndefined();
+  });
+
+  it('chỉ nhận ảnh mà trình duyệt giải mã được', async () => {
+    const validFile = new File([new Uint8Array(10 * 1024)], 'class.webp', { type: 'image/webp' });
+    mockImageResult();
+    await expect(validateClassImageContent(validFile)).resolves.toBeUndefined();
+
+    mockImageResult({ fails: true });
+    await expect(validateClassImageContent(validFile)).resolves.toContain('bị hỏng');
   });
 
   it('map field error không phân biệt PascalCase/camelCase', () => {

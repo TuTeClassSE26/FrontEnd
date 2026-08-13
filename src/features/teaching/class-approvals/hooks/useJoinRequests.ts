@@ -14,6 +14,18 @@ export function useJoinRequestsQuery(query: JoinRequestsQuery) {
   });
 }
 
+/**
+ * The Backend returns only pending join requests from this endpoint.  Fetching
+ * one item is therefore enough for consumers that only need the pending count.
+ */
+export function usePendingJoinRequestsCountQuery(classId: string | null | undefined) {
+  return useQuery({
+    queryKey: joinRequestsQueryKey(classId ?? '', undefined, 1, 1),
+    queryFn: () => joinRequestsService.getJoinRequests({ classId: classId!, page: 1, pageSize: 1 }),
+    enabled: Boolean(classId),
+  });
+}
+
 export function useApproveJoinRequestMutation() {
   const queryClient = useQueryClient();
   return useMutation({

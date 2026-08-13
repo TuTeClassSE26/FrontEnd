@@ -73,7 +73,6 @@ export interface TeacherClassDrawerItem {
   name: string;
   teacherName: string;
   studentCount: number;
-  pendingApprovalCount: number;
   tone: 'green' | 'amber' | 'blue' | 'rose' | 'violet';
 }
 

@@ -33,6 +33,7 @@ import {
   mapBackendValidationErrors,
   normalizeCreateClassForm,
   validateClassImage,
+  validateClassImageContent,
   validateCreateClassForm,
   validateCreateClassStepOne,
 } from '../utils/classValidation';
@@ -75,7 +76,10 @@ export function useCreateClassFlow(): CreateClassFlowController {
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [traceId, setTraceId] = useState<string | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(values.uploadedImageUrl);
+  const [isImageValidating, setIsImageValidating] = useState(false);
+  const [invalidImageSelectionError, setInvalidImageSelectionError] = useState<string | null>(null);
   const submittingRef = useRef(false);
+  const imageSelectionVersionRef = useRef(0);
   const optionsQuery = useCreateClassOptions(!createdClass);
   const uploadMutation = useUploadClassImage();
   const createMutation = useCreateClass();
@@ -130,15 +134,55 @@ export function useCreateClassFlow(): CreateClassFlowController {
     clearMessages();
   };
 
-  const handleImageChange = (file: File | null) => {
-    setValues((current) => ({ ...current, imageFile: file, uploadedImageUrl: null }));
-    setErrors((current) => ({ ...current, imageFile: validateClassImage(file) }));
+  const handleImageChange = async (file: File | null) => {
+    const selectionVersion = ++imageSelectionVersionRef.current;
     clearMessages();
+
+    if (!file) {
+      setIsImageValidating(false);
+      setInvalidImageSelectionError(null);
+      setValues((current) => ({ ...current, imageFile: null, uploadedImageUrl: null }));
+      setErrors((current) => ({ ...current, imageFile: undefined }));
+      return;
+    }
+
+    const basicValidationError = validateClassImage(file);
+    if (basicValidationError) {
+      setIsImageValidating(false);
+      setInvalidImageSelectionError(basicValidationError);
+      setErrors((current) => ({ ...current, imageFile: basicValidationError }));
+      return;
+    }
+
+    setIsImageValidating(true);
+    const contentValidationError = await validateClassImageContent(file);
+    if (selectionVersion !== imageSelectionVersionRef.current) return;
+
+    setIsImageValidating(false);
+    if (contentValidationError) {
+      setInvalidImageSelectionError(contentValidationError);
+      setErrors((current) => ({ ...current, imageFile: contentValidationError }));
+      return;
+    }
+
+    setInvalidImageSelectionError(null);
+    setValues((current) => ({ ...current, imageFile: file, uploadedImageUrl: null }));
+    setErrors((current) => ({ ...current, imageFile: undefined }));
   };
+
+  const collectStepOneValidationErrors = (formValues: CreateClassFormValues) => ({
+    ...validateCreateClassStepOne(formValues, options),
+    ...(invalidImageSelectionError ? { imageFile: invalidImageSelectionError } : {}),
+  });
+
+  const collectFormValidationErrors = (formValues: CreateClassFormValues) => ({
+    ...validateCreateClassForm(formValues, options),
+    ...(invalidImageSelectionError ? { imageFile: invalidImageSelectionError } : {}),
+  });
 
   const nextStep = () => {
     const normalized = normalizeCreateClassForm(values);
-    const validationErrors = validateCreateClassStepOne(normalized, options);
+    const validationErrors = collectStepOneValidationErrors(normalized);
     setValues(normalized);
     setErrors(validationErrors);
     clearMessages();
@@ -160,7 +204,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
     if (submittingRef.current || uploadMutation.isPending || createMutation.isPending || createInvitationMutation.isPending) return;
     const operationId = createOperationId('class-create');
     const normalized = normalizeCreateClassForm(values);
-    const validationErrors = validateCreateClassForm(normalized, options);
+    const validationErrors = collectFormValidationErrors(normalized);
     setValues(normalized);
     setErrors(validationErrors);
     clearMessages();
@@ -174,6 +218,19 @@ export function useCreateClassFlow(): CreateClassFlowController {
     if (!options) {
       setGeneralError('Danh mục tạo lớp chưa sẵn sàng. Vui lòng tải lại và thử lại.');
       return;
+    }
+
+    if (normalized.imageFile && !normalized.uploadedImageUrl) {
+      setIsImageValidating(true);
+      const imageContentError = await validateClassImageContent(normalized.imageFile);
+      setIsImageValidating(false);
+      if (imageContentError) {
+        setInvalidImageSelectionError(imageContentError);
+        setErrors((current) => ({ ...current, imageFile: imageContentError }));
+        setStep(1);
+        logger.warn('validation.failed', { step: 1, fields: ['imageFile'] }, operationId);
+        return;
+      }
     }
 
     submittingRef.current = true;
@@ -312,13 +369,18 @@ export function useCreateClassFlow(): CreateClassFlowController {
     generalError,
     traceId,
     imagePreviewUrl,
+    isImageValidating,
     isOptionsLoading: optionsQuery.isLoading,
     isOptionsError: optionsQuery.isError,
-    isSubmitting: uploadMutation.isPending || createMutation.isPending || createInvitationMutation.isPending,
+    isSubmitting: isImageValidating || uploadMutation.isPending || createMutation.isPending || createInvitationMutation.isPending,
     isUploading: uploadMutation.isPending,
     modalContextHolder,
     handleFieldChange,
     handleImageChange,
+    clearInvalidImageSelection: () => {
+      setInvalidImageSelectionError(null);
+      setErrors((current) => ({ ...current, imageFile: undefined }));
+    },
     nextStep,
     previousStep,
     handleSubmit,
