@@ -7,5 +7,6 @@ export const CLASS_ENDPOINTS = {
     classId
       ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`
       : '/api/classes/student-overview',
+  joinPreview: '/api/classes/join/preview',
   join: '/api/classes/join',
 } as const;

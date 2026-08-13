@@ -1,7 +1,8 @@
 import { apiClient } from '../../../../services/apiClient';
 import { createLogger } from '../../../../services/logger';
 import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
-import type { JoinClassResponse, StudentOverviewResponseDto } from '../types';
+import type { StudentOverviewResponseDto } from '../types/dto';
+import type { JoinClassPreviewDto, JoinClassRequest, JoinClassResponse } from '../types/models';
 import axios from 'axios';
 
 const logger = createLogger('StudentOverviewService');
@@ -108,20 +109,6 @@ function enrichOverviewResponse(data: StudentOverviewResponseDto, classId?: stri
   };
 }
 
-function normalizeInvitationInput(input: string) {
-  const trimmed = input.trim();
-
-  try {
-    const url = new URL(trimmed, window.location.origin);
-    const token = url.searchParams.get('token');
-    if (token) return token.trim();
-  } catch {
-    // Plain invite codes or tokens are not URLs.
-  }
-
-  return trimmed;
-}
-
 function getJoinClassErrorMessage(error: unknown) {
   if (!axios.isAxiosError(error)) {
     return 'Không thể tham gia lớp học. Vui lòng thử lại.';
@@ -163,11 +150,27 @@ export const studentOverviewService = {
     }
   },
 
+  async previewJoinClass(input: string): Promise<JoinClassPreviewDto> {
+    const request: JoinClassRequest = { invitation: input.trim() };
+    logger.info('join.preview.started');
+    try {
+      const response = await apiClient.post<JoinClassPreviewDto>(CLASS_ENDPOINTS.joinPreview, request);
+      logger.info('join.preview.succeeded', {
+        classId: response.data.classId,
+        status: response.data.status,
+      });
+      return response.data;
+    } catch (error) {
+      logger.warn('join.preview.failed', { error });
+      throw new Error(getJoinClassErrorMessage(error), { cause: error });
+    }
+  },
+
   async joinClassByCodeOrLink(input: string): Promise<JoinClassResponse> {
-    const invitation = normalizeInvitationInput(input);
+    const request: JoinClassRequest = { invitation: input.trim() };
     logger.info('join.started');
     try {
-      const response = await apiClient.post<JoinClassResponse>(CLASS_ENDPOINTS.join, { invitation });
+      const response = await apiClient.post<JoinClassResponse>(CLASS_ENDPOINTS.join, request);
       logger.info('join.succeeded', {
         classId: response.data.classId,
         classStudentId: response.data.classStudentId,

@@ -33,7 +33,7 @@ function getCurrentDateLabel() {
 }
 
 export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ flow }) => {
-  const { data, isLoading, isError, error, refetch, selectedClassId, onSelectClass, onJoinClass } = flow;
+  const { data, isLoading, isError, error, refetch, selectedClassId, onSelectClass, onPreviewJoinClass, onJoinClass } = flow;
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   if (isLoading) {
@@ -153,7 +153,12 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
       <JoinClassModal
         open={isJoinModalOpen}
         onClose={() => setIsJoinModalOpen(false)}
+        onPreview={onPreviewJoinClass}
         onJoin={onJoinClass}
+        onGoToClass={(classId) => {
+          onSelectClass(classId);
+          setIsJoinModalOpen(false);
+        }}
         onSuccess={() => void refetch()}
       />
     </div>

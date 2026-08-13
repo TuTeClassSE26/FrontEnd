@@ -93,6 +93,8 @@ Content-Type: application/json
 }
 ```
 
+*Lưu ý về `settings.requireStudentApproval`:* Field này là cấu hình policy của lớp tại thời điểm tạo lớp. FE gửi trong `POST /api/classes`; Backend lưu cùng class settings. Generate invitation không nhận và không quyết định policy này.
+
 ---
 
 ### 1.4 Sinh mã/link mời tham gia lớp học
@@ -110,6 +112,7 @@ Content-Type: application/json
 }
 ```
 *Lưu ý:* `maxUses` nhận `null` (không giới hạn lượt dùng) hoặc số nguyên dương. `expiresAt` nhận `null` (không hết hạn) hoặc ISO 8601 string.
+Endpoint này chỉ sinh mã/link mời và giới hạn sử dụng. FE dùng mã/link này để gọi preview trước, sau đó mới gọi join. Việc học sinh vào lớp ngay hay chờ duyệt được quyết định khi học sinh gọi `POST /api/classes/join`, dựa trên `settings.requireStudentApproval` của lớp.
 
 **Response `201 Created`**:
 ```json
@@ -155,14 +158,50 @@ Teacher submit form
 
 ---
 
-### 2.2 Quản lý Draft & State Persistence (`sessionStorage`)
+### 2.2 Luồng học sinh dùng mã/link mời và phê duyệt
+```text
+Student nhập invite code/link hoặc mở /join-class?token=...
+  │
+  ├──► FE gọi preview: POST /api/classes/join/preview
+  │      └── Payload: { invitation: inviteCode hoặc full inviteLink }
+  │      └── Backend parse token nếu invitation là full link
+  │      └── Nhận thông tin lớp + status Available | AlreadyJoined | Pending
+  │
+  ├──► Nếu status = AlreadyJoined
+  │      └── FE hiển thị "Bạn đã ở trong lớp này" và nút Vào lớp
+  │
+  ├──► Nếu status = Pending
+  │      └── FE hiển thị yêu cầu đang chờ giáo viên duyệt
+  │
+  └──► Nếu status = Available và Student xác nhận
+         │
+         └──► POST /api/classes/join
+                └── Payload: { invitation: inviteCode hoặc full inviteLink }
+         │
+         ├── Nếu class.settings.requireStudentApproval = false
+         │      └── Backend tạo enrollment Active
+         │      └── FE hiển thị tham gia thành công và cho vào lớp
+         │
+         └── Nếu class.settings.requireStudentApproval = true
+                └── Backend tạo enrollment Pending
+                └── FE hiển thị yêu cầu đã gửi, chờ giáo viên duyệt
+                └── FE không điều hướng vào màn hình lớp như trạng thái Active
+```
+
+`JoinClassPreviewDto.status` dùng `"Available"`, `"AlreadyJoined"` hoặc `"Pending"`. `JoinClassResultDto.enrollmentStatus` dùng `"Active"` hoặc `"Pending"`. Backend trả `"Active"` cho lớp cho phép vào ngay và `"Pending"` cho lớp yêu cầu giáo viên duyệt trước.
+
+`invitation` trong preview/join nhận mã mời hoặc full link mời. Nếu là full link như `http://localhost:8081/join-class?token=...`, Backend tự extract query `token` để tìm invitation; FE không bắt buộc tự tách token trước khi gửi.
+
+---
+
+### 2.3 Quản lý Draft & State Persistence (`sessionStorage`)
 - **`tuteclass.classes.create.draft`**: Lưu tạm dữ liệu Form và Bước hiện tại mỗi khi giáo viên nhập thông tin. Tự động khôi phục khi F5/refresh trang.
 - **Loại bỏ thuộc tính hỏng**: Khi khôi phục draft, nếu `subjectId` hoặc `gradeLevel` không còn nằm trong danh mục `create-options` trả về từ Backend, trường đó sẽ tự động đặt lại rỗng (`""`).
 - **`tuteclass.classes.create.last-created` & `last-invitation`**: Lưu kết quả tạo thành công gần nhất để khôi phục giao diện màn hình kết quả sau khi F5.
 
 ---
 
-### 2.3 Xử lý lỗi API & Cơ chế Fallback (Error Mapping)
+### 2.4 Xử lý lỗi API & Cơ chế Fallback (Error Mapping)
 
 | HTTP Status | Nguyên nhân | Hành vi xử lý trên FE |
 | :--- | :--- | :--- |
