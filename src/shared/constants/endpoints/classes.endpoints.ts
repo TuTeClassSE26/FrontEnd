@@ -4,6 +4,12 @@ export const CLASS_ENDPOINTS = {
   images: '/api/classes/images',
   create: '/api/classes',
   invitations: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/invitations`,
+  notes: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/notes`,
+  note: (classId: string, noteId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/notes/${encodeURIComponent(noteId)}`,
+  todos: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/todos`,
+  todo: (classId: string, todoId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/todos/${encodeURIComponent(todoId)}`,
   classStudents: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/students`,
   classStudentDetail: (classId: string, studentId: string) =>
     `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`,

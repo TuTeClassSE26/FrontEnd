@@ -33,7 +33,7 @@ function getCurrentDateLabel() {
 }
 
 export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ flow }) => {
-  const { data, isLoading, isError, error, refetch, selectedClassId, onSelectClass, onPreviewJoinClass, onJoinClass } = flow;
+  const { data, isLoading, isError, error, refetch, selectedClassId, isClassSelectionValid, onSelectClass, onPreviewJoinClass, onJoinClass } = flow;
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   if (isLoading) {
@@ -65,6 +65,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
   const teacherDisplayName = overview?.teacherDisplayName || classes.find((c) => c.classId === currentClassId)?.teacherDisplayName || 'Cô Nguyễn Lan';
 
   const hasNoClasses = classes.length === 0 && !overview;
+  const hasUnavailableClass = Boolean(selectedClassId && classes.length && !isClassSelectionValid);
 
   return (
     <div className="student-content-shell">
@@ -75,6 +76,11 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
           <button className="student-join-primary" type="button" onClick={() => setIsJoinModalOpen(true)}>
             <PlusOutlined /> Tham gia lớp học ngay
           </button>
+        </div>
+      ) : hasUnavailableClass ? (
+        <div className="student-overview__unavailable-class">
+          <h3>Lớp đã chọn không khả dụng</h3><p>Lớp này không nằm trong danh sách lớp bạn đang tham gia.</p>
+          <div><button type="button" className="student-join-primary" onClick={() => onSelectClass(classes[0].classId)}>Xem lớp hợp lệ</button><button type="button" className="student-overview__secondary-action" onClick={() => setIsJoinModalOpen(true)}>Tham gia lớp</button></div>
         </div>
       ) : (
         <>
@@ -88,6 +94,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
                     classes={classes}
                     selectedClassId={currentClassId}
                     onSelectClass={onSelectClass}
+                    onJoinClass={() => setIsJoinModalOpen(true)}
                   />
                 </h1>
               </div>
@@ -126,7 +133,9 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
           </div>
 
           {/* Floating Quick Dock Bar at bottom center */}
-          <div className="student-dock-wrap">
+          <div className="student-dock-wrap" aria-label="Điều hướng nhanh học viên">
+            <svg className="student-dock-cradle" viewBox="0 0 392 56" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M 56 0 L 336 0 A 26 26 0 0 1 362 26 A 30 30 0 0 0 392 56 L 0 56 A 30 30 0 0 0 30 26 A 26 26 0 0 1 56 0 Z" /></svg>
+            <nav className="student-dock-nav">
             <Link to="/student/overview" className="student-dock-item active-home" title="Tổng quan">
               <AppstoreOutlined />
             </Link>
@@ -145,6 +154,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
             <span className="student-dock-item" title="Trợ lý AI" style={{ cursor: 'pointer' }}>
               <StarOutlined />
             </span>
+            </nav>
           </div>
         </>
       )}

@@ -1,4 +1,12 @@
 import type { TeacherClassTone } from '../../teacher-classes/types/teacher-classes.types';
+import type { TeacherClassActivityController } from './class-notes-todos.types';
+import type {
+  ClassInvitationDto as GeneratedClassInvitationDto,
+  ClassInvitationsListDto as GeneratedClassInvitationsListDto,
+} from '../../../../shared/api/generated/classes.schema';
+
+export type ClassInvitationDto = GeneratedClassInvitationDto;
+export type ClassInvitationsListDto = GeneratedClassInvitationsListDto;
 
 export type TeacherOverviewTone = 'green' | 'amber' | 'rose' | 'blue' | 'violet';
 
@@ -9,9 +17,16 @@ export interface TeacherOverviewClass {
   teacherName: string;
   studentCount: number;
   pendingApprovalCount: number;
+  tone: TeacherClassTone;
+}
+
+export interface TeacherClassInvitation {
+  invitationId: string;
+  classId: string;
   inviteCode: string;
   inviteLink: string;
-  tone: TeacherClassTone;
+  expiresAt: string | null;
+  createdAt: string;
 }
 
 export interface TeacherOverviewKpi {
@@ -28,19 +43,9 @@ export interface TeacherOverviewScheduleItem {
   detail: string;
 }
 
-export interface TeacherOverviewTask {
-  id: string;
-  label: string;
-  completed: boolean;
-  dueLabel?: string;
-  tone?: TeacherOverviewTone;
-}
-
 export interface TeacherOverviewData {
   kpisByClassId: Record<string, TeacherOverviewKpi[]>;
   schedulesByClassId: Record<string, TeacherOverviewScheduleItem[]>;
-  tasksByClassId: Record<string, TeacherOverviewTask[]>;
-  notesByClassId: Record<string, string[]>;
 }
 
 export type TeacherOverviewPanelTab = 'tasks' | 'notes';
@@ -51,6 +56,10 @@ export interface TeacherOverviewFlowController {
   selectedClass: TeacherOverviewClass | null;
   isLoadingClasses: boolean;
   classesError: Error | null;
+  invitation: TeacherClassInvitation | null;
+  isInvitationLoading: boolean;
+  invitationError: Error | null;
+  activity: TeacherClassActivityController;
   isClassDrawerOpen: boolean;
   isInviteDialogOpen: boolean;
   activePanelTab: TeacherOverviewPanelTab;
@@ -58,6 +67,7 @@ export interface TeacherOverviewFlowController {
   closeClassDrawer: () => void;
   openInviteDialog: () => void;
   closeInviteDialog: () => void;
+  retryInvitation: () => void;
   selectClass: (classId: string) => void;
   setActivePanelTab: (tab: TeacherOverviewPanelTab) => void;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { studentOverviewService } from '../services/studentOverviewService';
@@ -6,10 +6,9 @@ import type { StudentOverviewFlowController } from '../types/controllers';
 import { isPendingEnrollmentStatus } from '../types/models';
 
 export function useStudentOverview(): StudentOverviewFlowController {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const initialClassId = searchParams.get('classId');
-  const [selectedClassId, setSelectedClassId] = useState<string | null>(initialClassId);
+  const selectedClassId = searchParams.get('classId')?.trim() || null;
 
   const query = useQuery({
     queryKey: ['student-overview', selectedClassId],
@@ -17,14 +16,20 @@ export function useStudentOverview(): StudentOverviewFlowController {
     staleTime: 5 * 60 * 1000,
   });
 
-  const handleSelectClass = (classId: string) => {
-    setSelectedClassId(classId);
-  };
+  const classes = query.data?.classes ?? [];
+  const defaultClassId = classes.find((item) => item.classId === query.data?.selectedClassId)?.classId ?? classes[0]?.classId;
+  const isClassSelectionValid = !selectedClassId || classes.some((item) => item.classId === selectedClassId);
+
+  useEffect(() => {
+    if (!selectedClassId && defaultClassId) setSearchParams({ classId: defaultClassId }, { replace: true });
+  }, [defaultClassId, selectedClassId, setSearchParams]);
+
+  const handleSelectClass = (classId: string) => setSearchParams({ classId });
 
   const handleJoinClass = async (codeOrLink: string) => {
     const joinedClass = await studentOverviewService.joinClassByCodeOrLink(codeOrLink);
     if (!isPendingEnrollmentStatus(joinedClass.enrollmentStatus)) {
-      setSelectedClassId(joinedClass.classId);
+      setSearchParams({ classId: joinedClass.classId });
     }
     await queryClient.invalidateQueries({ queryKey: ['student-overview'] });
     return joinedClass;
@@ -39,7 +44,8 @@ export function useStudentOverview(): StudentOverviewFlowController {
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error as Error | null,
-    selectedClassId: selectedClassId || query.data?.selectedClassId,
+    selectedClassId: selectedClassId ?? defaultClassId ?? query.data?.selectedClassId,
+    isClassSelectionValid,
     onSelectClass: handleSelectClass,
     onPreviewJoinClass: handlePreviewJoinClass,
     onJoinClass: handleJoinClass,
