@@ -7,6 +7,7 @@ export interface StoredAuthTokens {
 
 export const authTokenStorageKey = 'tuteclass.auth.tokens';
 export const authRefreshLockStorageKey = 'tuteclass.auth.refresh-lock';
+export const explicitLogoutStorageKey = 'tuteclass.auth.explicit-logout';
 const legacyAuthTokenStorageKey = authTokenStorageKey;
 
 function isStoredAuthTokens(value: unknown): value is StoredAuthTokens {
@@ -56,6 +57,31 @@ export function writeAuthTokens(tokens: StoredAuthTokens | null) {
 
 export function clearAuthTokens() {
   writeAuthTokens(null);
+}
+
+/** Marks an intentional logout in this tab without storing user or token data. */
+export function markExplicitLogout() {
+  try {
+    window.sessionStorage.setItem(explicitLogoutStorageKey, '1');
+  } catch {
+    // Storage can be unavailable in hardened/private browser contexts.
+  }
+}
+
+export function hasExplicitLogoutMarker() {
+  try {
+    return window.sessionStorage.getItem(explicitLogoutStorageKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearExplicitLogoutMarker() {
+  try {
+    window.sessionStorage.removeItem(explicitLogoutStorageKey);
+  } catch {
+    // Storage can be unavailable in hardened/private browser contexts.
+  }
 }
 
 export function tryAcquireAuthRefreshLock(ownerId: string, ttlMs = 15_000) {

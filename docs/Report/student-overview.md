@@ -1,8 +1,8 @@
 # Báo Cáo Kỹ Thuật: Tính Năng Student Overview (Tổng Quan Lớp Học)
 
-**Ngày cập nhật:** 2026-08-12  
+**Ngày cập nhật:** 2026-08-14
 **Phạm vi:** Feature-based Architecture `src/features/student/studentoverview/`  
-**Trạng thái:** Tích hợp thành công (0 Lỗi TypeCheck, 131/131 Tests Pass)
+**Trạng thái:** Tích hợp Student Todo thật (0 lỗi TypeCheck, 230/230 Vitest pass)
 
 ---
 
@@ -28,7 +28,7 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
         ├── OverviewKpiCards.tsx (5 thẻ KPI chỉ số)
         ├── UpcomingSchedulePanel.tsx (Lịch học sắp tới)
         ├── UpcomingAssignmentsPanel.tsx (Bài tập sắp nộp)
-        └── StudyPlanPanel.tsx (Kế hoạch học tập)
+        └── StudyPlanPanel.tsx (Todo cá nhân theo lớp)
         │
         ├── (Gọi xử lý dữ liệu qua Hook Controller)
         ▼
@@ -37,6 +37,8 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
         ├── src/shared/constants/endpoints/classes.endpoints.ts (Registry Endpoints)
         ├── src/services/apiClient.ts (HTTP Transport client)
         └── src/services/logger.ts (System Logger)
+  └── src/features/student/studentoverview/hooks/useStudentClassTodos.ts
+        └── src/features/student/studentoverview/services/studentTodoService.ts
         │
         ├── (Validate & Sanitize dữ liệu)
         ▼
@@ -44,6 +46,7 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
   ├── src/features/student/studentoverview/utils/studentOverviewValidation.ts
   ├── src/features/student/studentoverview/types/models.ts
   ├── src/features/student/studentoverview/types/controllers.ts
+  ├── src/features/student/studentoverview/types/student-todos.types.ts
   ├── src/features/student/studentoverview/types/errors.ts
   └── src/features/student/studentoverview/types/dto/studentOverview.dto.ts
 ```
@@ -56,6 +59,7 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
 - **`StudentOverviewScreen.tsx`**: Component hiển thị chính (Pure Presentation), điều phối các panel con và popup `JoinClassModal`.
 - **`JoinClassModal.tsx`**: Modal nhập mã lớp hoặc link mời, nhận handler `onJoin` từ flow controller và hiển thị thông báo lỗi trực tiếp.
 - **`studentOverviewService.ts`**: Thực hiện các thao tác HTTP request tới Backend REST API, chuẩn hóa payload/lỗi và ghi nhận log hệ thống.
+- **`useStudentClassTodos.ts` / `studentTodoService.ts`**: Query và CRUD Todo của `currentUser` trong đúng `classId` đang chọn; component không gọi API trực tiếp.
 - **`studentOverviewValidation.ts`**: Chứa hàm `validateClassId` và `sanitizeClassId` phục vụ kiểm tra dữ liệu trước khi gửi đi.
 
 ---
@@ -128,6 +132,14 @@ Feature tích hợp các Endpoint đăng ký tại `src/shared/constants/endpoin
   - `"Pending"`: lớp đang bật `settings.requireStudentApproval`. BE đã tạo yêu cầu tham gia chờ giáo viên duyệt; FE hiển thị `"Yêu cầu tham gia đã được gửi, chờ giáo viên duyệt."`, không chọn lớp này làm lớp đang xem và không điều hướng vào màn hình lớp như trạng thái active.
 - **Xác nhận trước khi join:** FE không gọi endpoint join ngay khi học sinh nhập mã/link hoặc mở route `/join-class?token=...`. FE gọi preview trước, hiển thị thông tin lớp trong `JoinClassModal`, sau đó học sinh xác nhận mới gọi `POST /api/classes/join`.
 
+### 2.4. Kế hoạch học tập cá nhân (Todo)
+
+- **Endpoint:** `GET/POST /api/classes/{classId}/todos`, `PUT/DELETE /api/classes/{classId}/todos/{todoId}`.
+- **Nguồn chọn lớp:** `classId` trên `/student/overview?classId=...`; hook chỉ gọi khi lớp thuộc danh sách lớp Student hiện tại.
+- **Request:** tạo `{ "title", "dueAt" }`; cập nhật `{ "title", "isCompleted", "dueAt" }`. FE không gửi `ownerUserId`.
+- **Quyền và dữ liệu:** Backend lấy user từ JWT, nên một Student chỉ đọc/sửa/xóa Todo của chính mình trong lớp đó. Đổi lớp sẽ dùng query cache khác và tải Todo của lớp mới.
+- **UI:** checkbox vuông để tick, popup thêm/sửa, xác nhận xóa, empty/loading/error/retry. Không còn Todo mock hoặc local state.
+
 ---
 
 ## 3. Chi Tiết Nhật Ký Hoạt Động (Logs) & Quy Trình Xử Lý Lỗi (Error Handling)
@@ -147,6 +159,7 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
 | `join.started` | `INFO` | Bấm nút Tham gia lớp hoặc mở link mời | Không log mã/token mời |
 | `join.succeeded` | `INFO` | API Backend phản hồi tham gia lớp thành công | `{ classId: string, classStudentId: string }` |
 | `join.failed` | `WARN` | Backend trả lỗi khi tham gia lớp | `{ error: string \| Error }` |
+| `get/create/update/delete.*` | `INFO`/`ERROR` | CRUD Todo cá nhân | `{ classId, todoId?, status? }`; không log title/payload |
 
 ---
 
@@ -217,6 +230,10 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
 
 ## 4. Xác Minh Kiểm Thử & Biên Dịch (Verification)
 
-- **TypeScript Compilation:** `npm run typecheck` $\rightarrow$ `PASS` (0 Lỗi).
-- **Vitest Architecture & Unit Tests:** `npm test` $\rightarrow$ `PASS` (131/131 Tests Pass).
-- **Production Build:** `npm run build` $\rightarrow$ `PASS` (Build đóng gói hoàn tất).
+- **TypeScript Compilation:** `npm run typecheck` $\rightarrow$ `PASS`.
+- **Test typecheck:** `npm run test:typecheck` $\rightarrow$ `PASS`.
+- **Vitest:** `npm test` $\rightarrow$ `PASS` (230/230).
+- **Lint:** `npm run lint` $\rightarrow$ `PASS` (3 cảnh báo Fast Refresh có sẵn).
+- **OpenAPI drift:** `npm run check:api` $\rightarrow$ `PASS`.
+- **Production Build:** `npm run build` $\rightarrow$ `PASS`.
+- **Docker Build:** `docker build .` $\rightarrow$ `PASS`.

@@ -56,6 +56,16 @@ Module bên trong Auth import trực tiếp file sở hữu type. `types/index.t
 
 Axios gắn Bearer token. Khi request bảo vệ trả `401`, interceptor refresh rotation một lần, kiểm tra token/date, lưu cặp token mới rồi retry. Refresh thất bại xóa token và phát unauthorized event.
 
+### Điều hướng lần đăng nhập đầu tiên
+
+`POST /api/auth/login` và `POST /api/auth/google` trả `user.isFirstLogin`. Backend sở hữu giá trị này qua `Users.LastLoginAt`; FE không lưu hoặc tự thay đổi cờ.
+
+- Teacher/Student đăng nhập lần đầu luôn vào Profile, bỏ qua `returnTo`.
+- Các lần sau chỉ dùng `returnTo` an toàn, đúng role; nếu không thì vào Overview theo role.
+- Admin luôn vào dashboard Admin.
+
+`AuthenticatedLoginResult` chỉ tồn tại ngay sau login. `SessionUser`, session hydrate và refresh không giữ `isFirstLogin`.
+
 ## OpenAPI
 
 - Snapshot: `openapi/openapi.json`.

@@ -18,12 +18,14 @@ interface CreateClassFormProps {
   generalError: string | null;
   traceId: string | null;
   imagePreviewUrl: string | null;
+  isImageValidating: boolean;
   isOptionsLoading: boolean;
   isOptionsError: boolean;
   isSubmitting: boolean;
   isUploading: boolean;
   onFieldChange: <K extends CreateClassEditableField>(field: K, value: CreateClassFormValues[K]) => void;
-  onImageChange: (file: File | null) => void;
+  onImageChange: (file: File | null) => Promise<void>;
+  onClearInvalidImageSelection: () => void;
   onNext: () => void;
   onBack: () => void;
   onRetryOptions: () => void;
@@ -39,12 +41,14 @@ export function CreateClassForm({
   generalError,
   traceId,
   imagePreviewUrl,
+  isImageValidating,
   isOptionsLoading,
   isOptionsError,
   isSubmitting,
   isUploading,
   onFieldChange,
   onImageChange,
+  onClearInvalidImageSelection,
   onNext,
   onBack,
   onRetryOptions,
@@ -164,7 +168,7 @@ export function CreateClassForm({
                 {imagePreviewUrl ? (
                   <div className="create-class-dropzone__preview">
                     <img src={imagePreviewUrl} alt="Ảnh lớp đã chọn" />
-                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => onImageChange(null)}>
+                    <Button type="text" danger icon={<DeleteOutlined />} onClick={() => void onImageChange(null)}>
                       Xóa ảnh
                     </Button>
                   </div>
@@ -183,13 +187,14 @@ export function CreateClassForm({
                   accept="image/jpeg,image/png,image/webp"
                   disabled={isSubmitting}
                   onChange={(event) => {
-                    onImageChange(event.target.files?.[0] ?? null);
+                    void onImageChange(event.target.files?.[0] ?? null);
                     event.target.value = '';
                   }}
                 />
               </div>
-              {errors.imageFile && <p className="create-class-field__error">{errors.imageFile}</p>}
-              <span className="create-class-field__hint">JPG, PNG hoặc WebP. Tối đa 5 MB.</span>
+              {errors.imageFile && <div className="create-class-field__error"><p>{errors.imageFile}</p>{!values.imageFile && <Button type="link" size="small" onClick={onClearInvalidImageSelection}>Bỏ ảnh lỗi</Button>}</div>}
+              <span className="create-class-field__hint">JPG, PNG hoặc WebP; từ 10 KB đến 5 MB.</span>
+              {isImageValidating && <span className="create-class-field__hint" role="status">Đang kiểm tra ảnh...</span>}
             </div>
 
             <div className="create-class-field">

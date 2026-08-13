@@ -15,6 +15,8 @@ Ngoài Auth, service import trực tiếp `types/<use-case>.types.ts`, nơi DTO 
 
 ## Authentication
 
+`AuthResponseDto.user.isFirstLogin` là cờ do Backend sở hữu, chỉ dùng ngay sau `login` hoặc `google`. Auth mapper runtime-validate cờ này và trả `AuthenticatedLoginResult`: Teacher/Student lần đầu vào Profile; các lần sau dùng `returnTo` hợp lệ cùng role hoặc Overview. Cờ không được lưu trong `SessionUser` hay browser storage.
+
 | Route/use case | Page | Aggregate/use-case Hook | Component | Service | Endpoint | DTO/model |
 |---|---|---|---|---|---|---|
 | `/login` | `LoginPage` | `useLogin`, `useGoogleAuth` | `LoginForm`, `GoogleAuthButton` | `authLoginService`, `authGoogleService`, `googleIdentityService` | `AUTH_ENDPOINTS.login/google` | `login.dto.ts`, `google-auth.dto.ts` → `SessionUser` |
@@ -50,10 +52,11 @@ Refresh `401` là ngoại lệ hạ tầng: interceptor trong `apiClient` gọi 
 | Tải form `/teacher/classes/new` | `CreateClassPage` | `useCreateClassFlow` → `useCreateClassOptions` | `CreateClassScreen`, `CreateClassForm` | `createClassService.getOptions` | `CLASS_ENDPOINTS.createOptions` | `CreateClassOptionsDto` → runtime-checked `CreateClassOptions` |
 | Chọn ảnh | `CreateClassPage` | `useCreateClassFlow` → `useUploadClassImage` | `CreateClassForm`, `ClassPreviewCard` | `createClassService.uploadImage` | `CLASS_ENDPOINTS.images` | multipart `file` → `UploadClassImageResponse` → URL |
 | Submit bước 2 | `CreateClassPage` | `useCreateClassFlow` → `useCreateClass` | `CreateClassScreen` | `createClassService.create` | `CLASS_ENDPOINTS.create` | `CreateClassRequest` → runtime-checked `CreateClassResultDto` |
-| Chọn lớp Teacher ở Overview/Student List | `TeacherOverviewPage`, `TeacherStudentsPage` | `useTeacherClasses` | `TeacherClassSelector` | `teacherClassesService.getMine` | `CLASS_ENDPOINTS.mine` | `TeacherClassMineDto[]` → runtime-checked `TeacherOwnedClass[]`, gồm `studentCount` và `pendingApprovalCount`; `classId` trên URL là nguồn chọn lớp |
+| Chọn lớp Teacher ở Overview/Student List | `TeacherOverviewPage`, `TeacherStudentsPage` | `useTeacherClasses` | `TeacherClassSelector` | `teacherClassesService.getMine` | `CLASS_ENDPOINTS.mine` | `TeacherClassMineDto[]` → runtime-checked `TeacherOwnedClass[]`, gồm `studentCount`; `classId` trên URL là nguồn chọn lớp |
 | Teacher Student List `/teacher/students?classId=<uuid>` | `TeacherStudentsPage` | `useTeacherStudentList` | `TeacherStudentListScreen` | `teacherStudentListService.getStudents` | `CLASS_ENDPOINTS.classStudents(classId)` | `ClassStudentsListDto` → runtime-checked `TeacherStudentListData` |
 | Teacher Approval Requests `/teacher/classes/:classId/approval-requests` | `TeacherClassApprovalRequestsPage` | `useJoinRequestsFlow` → `useJoinRequestsQuery`/approve/reject mutations | `ClassApprovalRequestsScreen` | `joinRequestsService.getJoinRequests/approveJoinRequest/rejectJoinRequest` | `CLASS_ENDPOINTS.joinRequests/approveJoinRequest/rejectJoinRequest` | `ClassJoinRequestsDto` → runtime-checked `JoinRequestsListData`; query hỗ trợ `q`, `status`, `sortBy=requestedAt`, `sortDirection`, `page`, `pageSize` |
 | Student overview `/student/overview` | `StudentOverviewPage` | `useStudentOverviewFlow` | `StudentOverviewScreen`, `JoinClassModal` | `studentOverviewService.getStudentOverview/joinClassByCodeOrLink` | `CLASS_ENDPOINTS.studentOverview`, `CLASS_ENDPOINTS.join` | `StudentOverviewResponseDto`, `JoinClassResponse` |
+| Student Todo `/student/overview?classId=<uuid>` | `StudentOverviewPage` | `useStudentOverviewFlow` → `useStudentClassTodos` | `StudyPlanPanel` | `studentTodoService` | `CLASS_ENDPOINTS.todos/todo(classId, todoId)` | Generated `ClassTodoDto`, create/update DTO → runtime-checked `StudentClassTodo`; Todo chỉ của current Student trong lớp URL |
 | Join link `/join-class?token=...` | `JoinClassPage` | `useJoinClassLink` | route status UI | `studentOverviewService.joinClassByCodeOrLink` | `CLASS_ENDPOINTS.join` | `JoinClassResponse` |
 
 `create-options` là nguồn duy nhất cho Subject và Grade. FE gửi `Grade12` nhưng giữ đúng response `"12"` trong model kết quả; label số được hiển thị thành “Lớp 12”. Draft lưu trong `sessionStorage` nhưng không lưu `File`; URL đã upload được giữ để retry không upload lại.

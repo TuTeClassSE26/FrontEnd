@@ -153,12 +153,23 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
       <div className="teacher-overview__content">
         <header className="teacher-overview-page-head">
           <div>
-            <TeacherClassSelector heading="Tổng quan lớp" selectedClass={{ classId: selectedClass.id, className: selectedClass.name, studentCount: selectedClass.studentCount, pendingApprovalCount: selectedClass.pendingApprovalCount, imageUrl: selectedClass.imageUrl, tone: selectedClass.tone }} classes={flow.classes.map((item) => ({ classId: item.id, className: item.name, studentCount: item.studentCount, pendingApprovalCount: item.pendingApprovalCount, imageUrl: item.imageUrl, tone: item.tone }))} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} />
+            <TeacherClassSelector heading="Tổng quan lớp" selectedClass={{ classId: selectedClass.id, className: selectedClass.name, studentCount: selectedClass.studentCount, imageUrl: selectedClass.imageUrl, tone: selectedClass.tone }} classes={flow.classes.map((item) => ({ classId: item.id, className: item.name, studentCount: item.studentCount, imageUrl: item.imageUrl, tone: item.tone }))} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} />
             <p>Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋</p>
           </div>
           <div className="teacher-overview-header-actions">
             <Link className="teacher-overview-settings-link" to={classSettingsPath} aria-label="Cài đặt lớp"><SettingOutlined /></Link>
-            <Link className="teacher-overview-approval-link" to={approvalsPath} state={{ className: selectedClass.name }} aria-label="Duyệt học sinh vào lớp"><ClockCircleOutlined /><span>Duyệt</span>{selectedClass.pendingApprovalCount > 0 && <b>{selectedClass.pendingApprovalCount}</b>}</Link>
+            <Link
+              className="teacher-overview-approval-link"
+              to={approvalsPath}
+              state={{ className: selectedClass.name }}
+              aria-label={flow.pendingApprovalCount && flow.pendingApprovalCount > 0
+                ? `Duyệt học sinh vào lớp, ${flow.pendingApprovalCount} yêu cầu chờ duyệt`
+                : 'Duyệt học sinh vào lớp'}
+            >
+              <ClockCircleOutlined />
+              <span>Duyệt</span>
+              {flow.pendingApprovalCount && flow.pendingApprovalCount > 0 ? <b aria-hidden="true">{flow.pendingApprovalCount}</b> : null}
+            </Link>
             <div className="teacher-overview-date-pill"><span>{formatCurrentDate()}</span><CalendarOutlined /></div>
           </div>
         </header>

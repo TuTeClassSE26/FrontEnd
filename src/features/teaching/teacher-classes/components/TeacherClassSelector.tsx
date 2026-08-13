@@ -26,7 +26,7 @@ export function TeacherClassSelector({ heading, selectedClass, classes, isOpen, 
       <div className="teacher-overview-class-list">
         {classes.map((item) => <button key={item.classId} type="button" onClick={() => onSelect(item.classId)} className={`teacher-overview-class-card teacher-overview-class-card--${item.tone} ${item.classId === selectedClass.classId ? 'is-selected' : ''}`}>
           <span className="teacher-overview-card-pin" />
-          {item.imageUrl && <img className="teacher-overview-class-card__image" src={item.imageUrl} alt="" />}
+          {item.imageUrl && <img className="teacher-overview-class-card__image" src={item.imageUrl} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
           <strong>{item.className}</strong><small><TeamOutlined /> {item.studentCount} học sinh</small>
         </button>)}
         <Link to="/teacher/classes/new" className="teacher-overview-add-class"><PlusOutlined /> Thêm lớp</Link>

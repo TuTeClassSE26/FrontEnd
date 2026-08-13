@@ -12,7 +12,6 @@ export const handlers: RequestHandler[] = [
         requireStudentApproval: true,
         allowStudentInvite: true,
         studentCount: 30,
-        pendingApprovalCount: 2,
         createdAt: '2026-08-01T00:00:00Z',
         tone: 'amber',
       },

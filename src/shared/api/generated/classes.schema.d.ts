@@ -25,6 +25,7 @@
  * - POST /api/classes/{classId}/join-requests/{studentId}/approve
  * - POST /api/classes/{classId}/join-requests/{studentId}/reject
  * - POST /api/classes/{classId}/notes
+ * - POST /api/classes/{classId}/students/{studentId}/change-class
  * - POST /api/classes/{classId}/todos
  * - PUT /api/classes/{classId}/invitations/{invitationId}
  * - PUT /api/classes/{classId}/notes/{noteId}
@@ -36,6 +37,24 @@ export type components = {
     schemas: {
         readonly AvailabilityStubDto: {
             readonly available?: boolean;
+        };
+        readonly ChangeStudentClassRequest: {
+            /** Format: uuid */
+            readonly targetClassId?: string;
+        };
+        readonly ChangeStudentClassResultDto: {
+            /** Format: date-time */
+            readonly joinedAt?: string;
+            /** Format: uuid */
+            readonly sourceClassId?: string;
+            readonly sourceClassName?: string | null;
+            readonly sourceStatus?: string | null;
+            /** Format: uuid */
+            readonly studentId?: string;
+            /** Format: uuid */
+            readonly targetClassId?: string;
+            readonly targetClassName?: string | null;
+            readonly targetStatus?: string | null;
         };
         readonly ClassInvitationDto: {
             /** Format: uuid */
@@ -393,6 +412,8 @@ export type components = {
     pathItems: never;
 };
 export type AvailabilityStubDto = components['schemas']['AvailabilityStubDto'];
+export type ChangeStudentClassRequest = components['schemas']['ChangeStudentClassRequest'];
+export type ChangeStudentClassResultDto = components['schemas']['ChangeStudentClassResultDto'];
 export type ClassInvitationDto = components['schemas']['ClassInvitationDto'];
 export type ClassInvitationsListDto = components['schemas']['ClassInvitationsListDto'];
 export type ClassJoinRequestItemDto = components['schemas']['ClassJoinRequestItemDto'];

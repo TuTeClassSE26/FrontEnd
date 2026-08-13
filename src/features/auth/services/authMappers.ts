@@ -1,7 +1,7 @@
 import { writeAuthTokens } from '../../../services/authTokenStorage';
 import type { AuthResponseDto, UserProfileDto } from '../types/dto/session.dto';
 import { AuthApiError } from '../types/errors';
-import type { RegistrationRole, SessionUser, UserRole } from '../types/models/identity.models';
+import type { AuthenticatedLoginResult, RegistrationRole, SessionUser, UserRole } from '../types/models/identity.models';
 import { normalizeEmail } from '../utils/authValidation';
 
 export function requiredString(value: unknown, message: string) {
@@ -29,16 +29,23 @@ export function mapRole(roleName: unknown): UserRole {
   return role;
 }
 
-function mapAuthUser(responseDto: AuthResponseDto): SessionUser {
+function mapAuthUser(responseDto: AuthResponseDto): AuthenticatedLoginResult {
   const user = responseDto.user;
   if (!user) throw new AuthApiError('UNKNOWN', 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.');
   const rawAvatar = (user as unknown as Record<string, unknown>).avatarUrl;
+  const isFirstLogin = user.isFirstLogin;
+  if (typeof isFirstLogin !== 'boolean') {
+    throw new AuthApiError('UNKNOWN', 'Invalid auth session response.');
+  }
   return {
+    user: {
     id: requiredString(user.userId, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.'),
     fullName: requiredString(user.fullName, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.'),
     email: normalizeEmail(requiredString(user.email, 'Dữ liệu tài khoản do máy chủ trả về không đầy đủ.')),
     role: mapRole(user.roleName),
     avatarUrl: typeof rawAvatar === 'string' && rawAvatar.length > 0 ? rawAvatar : undefined,
+    },
+    isFirstLogin,
   };
 }
 
@@ -48,9 +55,9 @@ export function storeAuthResponse(responseDto: AuthResponseDto) {
   const refreshToken = requiredString(responseDto.refreshToken, message);
   const accessTokenExpiresAt = requiredDate(responseDto.accessTokenExpiresAt, message);
   const refreshTokenExpiresAt = requiredDate(responseDto.refreshTokenExpiresAt, message);
-  const user = mapAuthUser(responseDto);
+  const result = mapAuthUser(responseDto);
   writeAuthTokens({ accessToken, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt });
-  return user;
+  return result;
 }
 
 export function mapProfileToSessionUser(responseDto: UserProfileDto): SessionUser {

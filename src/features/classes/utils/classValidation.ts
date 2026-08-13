@@ -5,6 +5,7 @@ import type {
 } from '../types/create-class.types';
 
 export const maxClassImageSizeBytes = 5 * 1024 * 1024;
+export const minClassImageSizeBytes = 10 * 1024;
 export const allowedClassImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'] as const;
 
 export function createEmptyClassForm(): CreateClassFormValues {
@@ -47,8 +48,38 @@ export function validateClassImage(file: File | null): string | undefined {
   if (!allowedClassImageTypes.includes(file.type as (typeof allowedClassImageTypes)[number])) {
     return 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.';
   }
+  if (file.size < minClassImageSizeBytes) return 'Ảnh lớp phải có dung lượng tối thiểu 10 KB.';
   if (file.size > maxClassImageSizeBytes) return 'Ảnh lớp không được vượt quá 5 MB.';
   return undefined;
+}
+
+/** Validates that the browser can decode the selected image before preview/upload. */
+export function validateClassImageContent(file: File): Promise<string | undefined> {
+  const validationError = validateClassImage(file);
+  if (validationError) return Promise.resolve(validationError);
+
+  return new Promise((resolve) => {
+    let objectUrl: string;
+    try {
+      objectUrl = URL.createObjectURL(file);
+    } catch {
+      resolve('Không thể đọc file ảnh. Vui lòng chọn ảnh khác.');
+      return;
+    }
+
+    const image = new Image();
+    const cleanup = () => URL.revokeObjectURL(objectUrl);
+    image.onload = () => {
+      const isValid = image.naturalWidth > 0 && image.naturalHeight > 0;
+      cleanup();
+      resolve(isValid ? undefined : 'File ảnh không hợp lệ hoặc không có nội dung hiển thị được.');
+    };
+    image.onerror = () => {
+      cleanup();
+      resolve('File ảnh không hợp lệ hoặc đã bị hỏng. Vui lòng chọn ảnh khác.');
+    };
+    image.src = objectUrl;
+  });
 }
 
 export function validateCreateClassStepOne(

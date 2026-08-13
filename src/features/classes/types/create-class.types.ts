@@ -131,6 +131,7 @@ export interface CreateClassFlowController {
   generalError: string | null;
   traceId: string | null;
   imagePreviewUrl: string | null;
+  isImageValidating: boolean;
   isOptionsLoading: boolean;
   isOptionsError: boolean;
   isSubmitting: boolean;
@@ -140,7 +141,8 @@ export interface CreateClassFlowController {
     field: K,
     value: CreateClassFormValues[K],
   ) => void;
-  handleImageChange: (file: File | null) => void;
+  handleImageChange: (file: File | null) => Promise<void>;
+  clearInvalidImageSelection: () => void;
   nextStep: () => void;
   previousStep: () => void;
   handleSubmit: () => Promise<void>;

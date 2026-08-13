@@ -40,17 +40,6 @@ export interface UpcomingAssignmentItem {
   meta?: string;
 }
 
-export interface StudyPlanItem {
-  id: string;
-  text: string;
-  completed?: boolean;
-}
-
-export interface StudyPlanData {
-  available?: boolean;
-  items?: (string | StudyPlanItem)[];
-}
-
 export interface StudentOverviewData {
   classId: string;
   className: string;
@@ -60,7 +49,6 @@ export interface StudentOverviewData {
   kpis?: StudentOverviewKpis;
   upcomingSchedule?: UpcomingScheduleItem[];
   upcomingAssignments?: UpcomingAssignmentItem[];
-  studyPlan?: StudyPlanData;
 }
 
 export interface StudentOverviewResponse {

@@ -4,6 +4,7 @@ import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses
 import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
 import { useTeacherClassActivity } from './useTeacherClassActivity';
+import { usePendingJoinRequestsCountQuery } from '../../class-approvals/hooks/useJoinRequests';
 import { teacherOverviewDemoService } from '../services/teacherOverviewDemoService';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/teacher-overview.types';
 
@@ -14,7 +15,6 @@ function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
     imageUrl: item.imageUrl,
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
-    pendingApprovalCount: item.pendingApprovalCount,
     tone: item.tone,
   };
 }
@@ -29,6 +29,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
   const invitationQuery = useTeacherClassInvitation(selectedClass?.id ?? null);
+  const pendingApprovalCountQuery = usePendingJoinRequestsCountQuery(selectedClass?.id ?? null);
   const activity = useTeacherClassActivity(selectedClass?.id ?? null);
   const demoData = teacherOverviewDemoService.getData();
   const demoClassId = Object.keys(demoData.kpisByClassId)[0];
@@ -79,6 +80,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
     invitation: invitationQuery.data ?? null,
     isInvitationLoading: invitationQuery.isLoading,
     invitationError: invitationQuery.error instanceof Error ? invitationQuery.error : null,
+    pendingApprovalCount: pendingApprovalCountQuery.data?.totalCount ?? null,
     activity,
     isClassDrawerOpen,
     isInviteDialogOpen,

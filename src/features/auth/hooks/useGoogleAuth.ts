@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { postLoginPath } from '../../../shared/constants/routes';
+import { postLoginNavigation } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { googleIdentityService } from '../services/googleIdentityService';
 import { loginWithGoogle } from '../services/authGoogleService';
@@ -43,10 +43,14 @@ export function useGoogleAuth({ intent, role, termsAccepted, returnTo, disabled,
 
     logger.info('backend.login_started', { role: roleRef.current }, operationId);
     void loginWithGoogle({ idToken: response.credential, role: roleRef.current })
-      .then((user) => {
-        const target = postLoginPath(user.role, returnToRef.current);
-        logger.info('backend.login_succeeded', { role: user.role, target }, operationId);
-        window.location.assign(target);
+      .then((result) => {
+        const navigation = postLoginNavigation(result.user.role, returnToRef.current, result.isFirstLogin);
+        logger.info('backend.login_succeeded', {
+          role: result.user.role,
+          isFirstLogin: result.isFirstLogin,
+          destination: navigation.kind,
+        }, operationId);
+        window.location.assign(navigation.path);
       })
       .catch((reason: unknown) => {
         logger.error('backend.login_failed', { error: reason }, operationId);

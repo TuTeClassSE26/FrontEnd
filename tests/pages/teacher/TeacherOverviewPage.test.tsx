@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,8 +15,8 @@ const secondClassId = '55555555-5555-5555-5555-555555555502';
 function mockMyClasses() {
   server.use(
     http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, pendingApprovalCount: 3, imageUrl: null },
-      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, pendingApprovalCount: 0, imageUrl: null },
+      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: 'https://cdn.example/first-class.jpg' },
+      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null },
     ])),
     http.get(`http://localhost:8080/api/classes/${firstClassId}/invitations`, () => HttpResponse.json({
       classId: firstClassId, className: 'Toán 9A',
@@ -35,6 +35,20 @@ function mockMyClasses() {
       { noteId: 'note-1', classId: firstClassId, content: 'Ghi chú lớp thật', createdAt: '2026-08-13T00:00:00.000Z', updatedAt: null },
     ])),
     http.get(`http://localhost:8080/api/classes/${secondClassId}/notes`, () => HttpResponse.json([])),
+    http.get('http://localhost:8080/api/classes/:classId/join-requests', ({ params }) => {
+      const classId = String(params.classId);
+      const isFirstClass = classId === firstClassId;
+      return HttpResponse.json({
+        classId,
+        className: isFirstClass ? 'Toán 9A' : 'Web Foundation K12',
+        items: isFirstClass
+          ? [{ studentId: 'student-1', fullName: 'Nguyễn Minh Anh', email: 'minh-anh@example.test', avatarUrl: null, requestedAt: '2026-08-13T00:00:00.000Z' }]
+          : [],
+        page: 1,
+        pageSize: 1,
+        totalCount: isFirstClass ? 2 : 0,
+      });
+    }),
   );
 }
 
@@ -62,6 +76,9 @@ describe('TeacherOverviewPage', () => {
     expect(document.querySelector('.teacher-overview-title-chevron svg path')).toHaveAttribute('d', 'm6 9 6 6 6-6');
     await user.click(screen.getByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
     expect(screen.getByRole('heading', { name: 'Lớp của tôi' })).toBeInTheDocument();
+    const classImage = document.querySelector<HTMLImageElement>('.teacher-overview-class-card__image')!;
+    fireEvent.error(classImage);
+    expect(classImage).toHaveStyle({ display: 'none' });
     await user.click(screen.getByRole('button', { name: /Web Foundation K12/i }));
 
     expect(screen.getByRole('button', { name: /Tổng quan lớp Web Foundation K12/i })).toBeInTheDocument();
@@ -128,15 +145,32 @@ describe('TeacherOverviewPage', () => {
     expect(screen.getByRole('heading', { name: /Tạo mã mới/i })).toBeInTheDocument();
   });
 
-  it('shows the pending approval badge and opens its approval requests page', async () => {
+  it('shows the real pending approval badge for the selected class and opens its approval requests page', async () => {
     const user = userEvent.setup();
     renderPage();
 
     await screen.findByRole('link', { name: /Duyệt học sinh vào lớp/i });
     expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('Duyệt');
-    expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('3');
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('2');
+    });
     await user.click(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i }));
     expect(await screen.findByRole('heading', { name: /Quản lý yêu cầu theo lớp/i })).toBeInTheDocument();
+  });
+
+  it('does not retain the previous class approval count after switching classes', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await waitFor(() => {
+      expect(document.querySelector('.teacher-overview-approval-link b')).toHaveTextContent('2');
+    });
+    await user.click(screen.getByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
+    await user.click(screen.getByRole('button', { name: /Web Foundation K12/i }));
+
+    await waitFor(() => {
+      expect(document.querySelector('.teacher-overview-approval-link b')).toBeNull();
+    });
   });
 
   it('copies the invitation code and invitation link', async () => {

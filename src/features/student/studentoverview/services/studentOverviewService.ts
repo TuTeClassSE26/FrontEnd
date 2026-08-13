@@ -54,15 +54,6 @@ const getMockOverviewResponse = (classId?: string): StudentOverviewResponseDto =
         { id: '2', title: isClass2 ? 'Vocabulary Worksheet Unit 4' : 'Phiếu bài tập số 4 - Rút gọn căn thức', label: isClass2 ? 'Vocabulary Worksheet Unit 4' : 'Phiếu bài tập số 4 - Rút gọn căn thức', meta: 'Hạn tối mai', deadline: 'Tối mai' },
         { id: '3', title: isClass2 ? 'Grammar Quiz - Present Perfect' : 'Đề luyện tập trắc nghiệm chương 1', label: isClass2 ? 'Grammar Quiz - Present Perfect' : 'Đề luyện tập trắc nghiệm chương 1', meta: 'Hạn 16/08', deadline: '16/08' },
       ],
-      studyPlan: {
-        available: true,
-        items: [
-          { id: '1', text: isClass2 ? 'Practice 15 mins daily Shadowing' : 'Ôn tập lý thuyết hệ thức Vi-ét', completed: false },
-          { id: '2', text: isClass2 ? 'Learn 20 new vocabularies' : 'Hoàn thành 3 bài tập hình đường tròn', completed: false },
-          { id: '3', text: isClass2 ? 'Watch unit 3 review video' : 'Xem lại video bài giảng buổi 10', completed: true },
-          { id: '4', text: isClass2 ? 'Prepare questions for Q&A session' : 'Chuẩn bị câu hỏi cho buổi thảo luận tới', completed: false },
-        ],
-      },
     },
   };
 };
@@ -92,10 +83,6 @@ function enrichOverviewResponse(data: StudentOverviewResponseDto, classId?: stri
     ? data.overview.upcomingAssignments
     : defaultMock.overview?.upcomingAssignments;
 
-  const studyPlan = data.overview.studyPlan?.available && data.overview.studyPlan.items && data.overview.studyPlan.items.length > 0
-    ? data.overview.studyPlan
-    : defaultMock.overview?.studyPlan;
-
   return {
     ...data,
     overview: {
@@ -104,7 +91,6 @@ function enrichOverviewResponse(data: StudentOverviewResponseDto, classId?: stri
       kpis: enrichedKpis,
       upcomingSchedule: schedule,
       upcomingAssignments: assignments,
-      studyPlan: studyPlan,
     },
   };
 }

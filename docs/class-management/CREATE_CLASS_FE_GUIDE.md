@@ -54,7 +54,7 @@ Tất cả request cần Teacher JWT. URL phải lấy từ `CLASS_ENDPOINTS` tr
 FormData.append('file', file)
 ```
 
-- Cho phép JPEG/JPG, PNG, WebP; tối đa 5 MB.
+- Cho phép JPEG/JPG, PNG, WebP; từ 10 KB đến tối đa 5 MB. FE chỉ preview/upload ảnh mà trình duyệt giải mã được; không chọn ảnh vẫn gửi `imageUrl: null`.
 - Không tự đặt `Content-Type`: browser/Axios phải tự thêm multipart boundary.
 - Sau khi upload thành công, dùng nguyên `imageUrl` Backend trả về làm `imageUrl` trong request tạo lớp.
 
