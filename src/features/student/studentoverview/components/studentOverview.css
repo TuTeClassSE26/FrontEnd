@@ -556,7 +556,7 @@
   line-height: 1.4;
   cursor: pointer;
 }
-}
+
 
 .student-plan-list input[type="checkbox"] {
   width: 16px;
@@ -684,18 +684,10 @@
   border-color: #ffd59e;
 }
 
-/* 2 Column Form Fields */
 .student-join-modal-form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: 1fr;
   margin-top: 22px;
-}
-
-@media (max-width: 560px) {
-  .student-join-modal-form {
-    grid-template-columns: 1fr;
-  }
 }
 
 .student-join-modal-col {
@@ -736,51 +728,195 @@
   font-weight: 600;
 }
 
-/* Divider & Footer */
+.student-join-preview {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px;
+  border: 1px solid #d8e6dc;
+  border-radius: 24px;
+  background: #f3fbf6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.64);
+}
+
+.student-join-preview--modal {
+  margin-top: 24px;
+}
+
+.student-join-preview__media {
+  display: grid;
+  place-items: center;
+  width: 148px;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+  background: #d9f2e8;
+  color: #0b2f66;
+  font-weight: 900;
+  font-size: 34px;
+}
+
+.student-join-preview__body {
+  min-width: 0;
+}
+
+.student-join-preview__eyebrow {
+  color: #21b37b;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+
+.student-join-preview h3 {
+  margin: 5px 0 14px;
+  color: #0b2f66;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.student-join-preview__meta {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+}
+
+.student-join-preview__meta div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.student-join-preview__meta dt {
+  color: #6b7a90;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.student-join-preview__meta dd {
+  margin: 0;
+  color: #0b2f66;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.student-join-preview__notice {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #d8e6dc;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #0b2f66;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.student-join-preview__source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #d8e6dc;
+  color: #385178;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.student-join-preview__source strong {
+  min-width: 0;
+  color: #0b2f66;
+  overflow-wrap: anywhere;
+}
+
+.student-join-preview__source-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.student-join-preview__copy {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d8e6dc;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0b2f66;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex: 0 0 auto;
+}
+
+.student-join-preview__copy:hover {
+  border-color: #21b37b;
+  color: #21b37b;
+  box-shadow: 0 4px 12px rgba(33, 179, 123, 0.14);
+}
+
+@media (max-width: 560px) {
+  .student-join-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .student-join-preview__media {
+    width: 100%;
+    max-width: 180px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .student-join-preview__meta div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+/* Divider & shared actions */
 .student-join-modal-divider {
   border-top: 1px solid #ebd9c5;
   margin: 22px 0 20px;
 }
 
-.student-join-modal-footer {
+.student-join-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
-.student-join-modal-btn-cancel {
+.student-join-btn {
   height: 42px !important;
   padding: 0 24px !important;
   border-radius: 999px !important;
-  border: 1px solid #d0dbe7 !important;
-  background: #ffffff !important;
-  color: #0b2f66 !important;
   font-size: 14.5px !important;
   font-weight: 800 !important;
   transition: all 0.2s ease !important;
 }
 
-.student-join-modal-btn-cancel:hover {
+.student-join-btn--secondary {
+  border: 1px solid #d0dbe7 !important;
+  background: #ffffff !important;
+  color: #0b2f66 !important;
+}
+
+.student-join-btn--secondary:hover {
   background: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
   color: #0b2f66 !important;
 }
 
-.student-join-modal-btn-submit {
-  height: 42px !important;
+.student-join-btn--primary {
   padding: 0 28px !important;
-  border-radius: 999px !important;
   border: none !important;
   background: #0b2f66 !important;
   color: #ffffff !important;
-  font-size: 14.5px !important;
-  font-weight: 800 !important;
   box-shadow: 0 4px 14px rgba(11, 47, 102, 0.18) !important;
-  transition: all 0.25s ease !important;
 }
 
-.student-join-modal-btn-submit:hover {
+.student-join-btn--primary:hover {
   background: #ff5c00 !important;
   color: #ffffff !important;
   box-shadow: 0 6px 20px rgba(255, 92, 0, 0.35) !important;

@@ -69,11 +69,35 @@ export interface StudentOverviewResponse {
   overview?: StudentOverviewData | null;
 }
 
-export interface JoinClassResponse {
+export type JoinPreviewStatus = 'Available' | 'AlreadyJoined' | 'Pending';
+export type EnrollmentStatus = 'Active' | 'Pending';
+
+export interface JoinClassRequest {
+  invitation: string;
+}
+
+export interface JoinClassPreviewDto {
+  classId: string;
+  className: string;
+  subjectName: string;
+  gradeLevel: string;
+  teacherDisplayName: string;
+  imageUrl: string | null;
+  requireStudentApproval: boolean;
+  status: JoinPreviewStatus;
+}
+
+export interface JoinClassResultDto {
   classId: string;
   classStudentId: string;
   studentId: string;
   className: string;
-  enrollmentStatus: string;
+  enrollmentStatus: EnrollmentStatus;
   joinedAt: string;
+}
+
+export type JoinClassResponse = JoinClassResultDto;
+
+export function isPendingEnrollmentStatus(status?: string | null): boolean {
+  return status?.trim().toLowerCase() === 'pending';
 }
