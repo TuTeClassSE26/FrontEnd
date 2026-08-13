@@ -51,8 +51,8 @@ Luồng dữ liệu và điều khiển giữa các file được phân chia the
 ### Chi tiết vai trò từng file:
 - **`StudentOverviewPage.tsx`**: Trang cấp Route (Page container), khởi tạo hook `useStudentOverviewFlow()` và truyền flow controller xuống màn hình chính.
 - **`useStudentOverview.ts`**: Quản lý state `selectedClassId`, sử dụng `useQuery` để fetch/refetch dữ liệu từ API và cung cấp hàm handler `onJoinClass`.
-- **`JoinClassPage.tsx`**: Route nhận link `/join-class?token=...`, gọi hook xử lý link mời và hiển thị trạng thái đang xử lý/thành công/lỗi.
-- **`useJoinClassLink.ts`**: Đọc query `token`, gọi join API qua service, thông báo kết quả và điều hướng về tổng quan lớp vừa tham gia.
+- **`JoinClassPage.tsx`**: Route nhận link `/join-class?token=...`, gọi hook xử lý link mời và mở `JoinClassModal` trực tiếp ở bước xem trước.
+- **`useJoinClassLink.ts`**: Đọc query `token`, chuẩn bị full link ban đầu cho modal, gọi preview/join API qua service, xử lý kết quả và điều hướng về tổng quan lớp vừa tham gia.
 - **`StudentOverviewScreen.tsx`**: Component hiển thị chính (Pure Presentation), điều phối các panel con và popup `JoinClassModal`.
 - **`JoinClassModal.tsx`**: Modal nhập mã lớp hoặc link mời, nhận handler `onJoin` từ flow controller và hiển thị thông báo lỗi trực tiếp.
 - **`studentOverviewService.ts`**: Thực hiện các thao tác HTTP request tới Backend REST API, chuẩn hóa payload/lỗi và ghi nhận log hệ thống.
@@ -79,18 +79,54 @@ Feature tích hợp các Endpoint đăng ký tại `src/shared/constants/endpoin
   }
   ```
 
-### 2.2. Học sinh tham gia lớp học qua Mã lớp / Link mời
+### 2.2. Xem trước thông tin lớp trước khi tham gia
+- **HTTP Method:** `POST`
+- **Endpoint Pattern:** `/api/classes/join/preview`
+- **Endpoint Function:** `CLASS_ENDPOINTS.joinPreview`
+- **Request Payload:**
+  ```json
+  {
+    "invitation": "92898074"
+  }
+  ```
+- FE gửi một field duy nhất `invitation`, nhận **mã mời** hoặc **full link mời**. Nếu là full link, Backend tự extract query `token`.
+- **Response DTO chính:** `JoinClassPreviewDto`.
+  ```typescript
+  export type JoinPreviewStatus = 'Available' | 'AlreadyJoined' | 'Pending';
+
+  export interface JoinClassPreviewDto {
+    classId: string;
+    className: string;
+    subjectName: string;
+    gradeLevel: string;
+    teacherDisplayName: string;
+    imageUrl: string | null;
+    requireStudentApproval: boolean;
+    status: JoinPreviewStatus;
+  }
+  ```
+- **Giá trị `status`:**
+  - `"Available"`: hiển thị thông tin lớp và cho bấm **Xác nhận tham gia**.
+  - `"AlreadyJoined"`: hiển thị `"Bạn đã ở trong lớp này."`, ẩn nút xác nhận và hiện **Vào lớp**.
+  - `"Pending"`: hiển thị `"Yêu cầu tham gia đã được gửi, chờ giáo viên duyệt."`, không hiện nút xác nhận.
+
+### 2.3. Học sinh xác nhận tham gia lớp học
 - **HTTP Method:** `POST`
 - **Endpoint Pattern:** `/api/classes/join`
 - **Endpoint Function:** `CLASS_ENDPOINTS.join`
 - **Request Payload:**
   ```json
   {
-    "invitation": "MATH9A"
+    "invitation": "http://localhost:8081/join-class?token=..."
   }
   ```
-- **Response Status:** `201 Created` (Tham gia thành công) hoặc `400/401/403/404/409`.
-- **Response DTO chính:** `JoinClassResponse` gồm `classId`, `classStudentId`, `studentId`, `className`, `enrollmentStatus`, `joinedAt`.
+- FE chỉ gọi endpoint này sau khi preview thành công và học sinh bấm xác nhận.
+- **Response Status:** `201 Created` (tạo enrollment thành công) hoặc `400/401/403/404/409`.
+- **Response DTO chính:** `JoinClassResultDto` gồm `classId`, `classStudentId`, `studentId`, `className`, `enrollmentStatus`, `joinedAt`.
+- **Giá trị `enrollmentStatus`:**
+  - `"Active"`: học sinh đã vào lớp. FE hiển thị tham gia thành công, chọn lớp vừa join và route link mời điều hướng về `/student/overview?classId={classId}`.
+  - `"Pending"`: lớp đang bật `settings.requireStudentApproval`. BE đã tạo yêu cầu tham gia chờ giáo viên duyệt; FE hiển thị `"Yêu cầu tham gia đã được gửi, chờ giáo viên duyệt."`, không chọn lớp này làm lớp đang xem và không điều hướng vào màn hình lớp như trạng thái active.
+- **Xác nhận trước khi join:** FE không gọi endpoint join ngay khi học sinh nhập mã/link hoặc mở route `/join-class?token=...`. FE gọi preview trước, hiển thị thông tin lớp trong `JoinClassModal`, sau đó học sinh xác nhận mới gọi `POST /api/classes/join`.
 
 ---
 
@@ -105,6 +141,9 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
 | `fetch.started` | `INFO` | Bắt đầu gọi API lấy tổng quan | `{ url: string }` |
 | `fetch.succeeded` | `INFO` | API phản hồi dữ liệu thành công | `{ selectedClassId: string, classesCount: number, hasOverview: boolean }` |
 | `fetch.fallback_mock` | `WARN` | Lỗi mạng/404/500 khi fetch API (Chuyển sang Mock dự phòng) | `{ url: string, error: string \| Error }` |
+| `join.preview.started` | `INFO` | Bắt đầu xem trước thông tin lớp từ mã/link mời | Không log mã/token mời |
+| `join.preview.succeeded` | `INFO` | Preview trả thông tin lớp thành công | `{ classId: string, status: string }` |
+| `join.preview.failed` | `WARN` | Backend trả lỗi khi preview mã/link mời | `{ error: string \| Error }` |
 | `join.started` | `INFO` | Bấm nút Tham gia lớp hoặc mở link mời | Không log mã/token mời |
 | `join.succeeded` | `INFO` | API Backend phản hồi tham gia lớp thành công | `{ classId: string, classStudentId: string }` |
 | `join.failed` | `WARN` | Backend trả lỗi khi tham gia lớp | `{ error: string \| Error }` |
@@ -149,14 +188,20 @@ Mọi hoạt động gửi request, thành công, hoặc xử lý ngoại lệ t
   }
   ```
 - **Cách Hiển thị Lỗi trên UI Popup:**
-  1. **Lỗi để trống:** Nếu học sinh bấm "Tham gia lớp" mà chưa nhập cả 2 ô, hiển thị dòng cảnh báo đỏ:
+  1. **Lỗi để trống:** Nếu học sinh bấm "Xem thông tin lớp" mà chưa nhập mã/link, hiển thị dòng cảnh báo đỏ:
      - **Thông báo UI:** `"Vui lòng nhập mã lớp hoặc dán link mời."`
-  2. **Lỗi từ Backend/API:** Nếu mã không tồn tại, Popup giữ nguyên trạng thái mở và hiển thị dòng lỗi đỏ nổi bật ngay trên đường gạch ngang divider:
+  2. **Xem trước thông tin lớp:** Nếu học sinh đã nhập mã/link, FE gọi `POST /api/classes/join/preview`, hiển thị tên lớp, giáo viên, môn học, khối lớp và mã/link đang dùng.
+  3. **Xác nhận tham gia:** Chỉ khi preview `Available` và học sinh chọn **Xác nhận tham gia**, FE mới gửi `POST /api/classes/join`.
+  4. **Đã tham gia:** Nếu preview trả `AlreadyJoined`, modal báo `"Bạn đã ở trong lớp này."`, ẩn nút xác nhận và hiện nút **Vào lớp**.
+  5. **Đang chờ duyệt:** Nếu preview trả `Pending`, modal báo đang chờ giáo viên duyệt và không hiện nút xác nhận.
+  6. **Lỗi từ Backend/API:** Nếu mã không tồn tại, Popup giữ nguyên trạng thái mở và hiển thị dòng lỗi đỏ nổi bật ngay trên đường gạch ngang divider:
      - **Thông báo UI:** FE hiển thị thông báo theo HTTP status từ Backend, ví dụ `409` là `"Bạn đã tham gia lớp học này rồi."`
      - Học sinh có thể bôi đen sửa lại mã ngay lập tức mà không bị mất dữ liệu vừa nhập.
 
 #### Kịch Bản 2b: Học Sinh Mở Link Mời (`/join-class?token=...`)
+- **Xác nhận trước:** Route mở `JoinClassModal` trực tiếp ở bước preview, không tự gọi join khi vừa mở link. Nếu link thiếu token, modal mở ở bước nhập mã/link với ô input prefill `http://localhost:8081/join-class?token=`.
 - **Thành công:** Trang hiển thị trạng thái thành công ngắn, toast `"Đã tham gia lớp {className}."`, sau đó điều hướng về `/student/overview?classId={classId}`.
+- **Chờ duyệt:** Nếu response trả `enrollmentStatus = "Pending"`, trang hiển thị trạng thái thông tin `"Đã gửi yêu cầu tham gia"` với nội dung `"Yêu cầu tham gia đã được gửi, chờ giáo viên duyệt."`; FE không tự điều hướng vào lớp.
 - **Lỗi:** Trang giữ lại trạng thái lỗi kèm nút **Về tổng quan lớp** để học sinh quay lại màn chính.
 
 ---

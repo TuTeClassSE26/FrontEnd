@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { studentOverviewService } from '../services/studentOverviewService';
-import type { StudentOverviewFlowController } from '../types';
+import type { StudentOverviewFlowController } from '../types/controllers';
+import { isPendingEnrollmentStatus } from '../types/models';
 
 export function useStudentOverview(): StudentOverviewFlowController {
   const [searchParams] = useSearchParams();
@@ -22,10 +23,16 @@ export function useStudentOverview(): StudentOverviewFlowController {
 
   const handleJoinClass = async (codeOrLink: string) => {
     const joinedClass = await studentOverviewService.joinClassByCodeOrLink(codeOrLink);
-    setSelectedClassId(joinedClass.classId);
+    if (!isPendingEnrollmentStatus(joinedClass.enrollmentStatus)) {
+      setSelectedClassId(joinedClass.classId);
+    }
     await queryClient.invalidateQueries({ queryKey: ['student-overview'] });
     return joinedClass;
   };
+
+  const handlePreviewJoinClass = (codeOrLink: string) => (
+    studentOverviewService.previewJoinClass(codeOrLink)
+  );
 
   return {
     data: query.data,
@@ -34,6 +41,7 @@ export function useStudentOverview(): StudentOverviewFlowController {
     error: query.error as Error | null,
     selectedClassId: selectedClassId || query.data?.selectedClassId,
     onSelectClass: handleSelectClass,
+    onPreviewJoinClass: handlePreviewJoinClass,
     onJoinClass: handleJoinClass,
     refetch: query.refetch,
   };

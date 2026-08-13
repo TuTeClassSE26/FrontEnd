@@ -1,4 +1,4 @@
-import type { JoinClassResponse, StudentOverviewResponse } from './models';
+import type { JoinClassPreviewDto, JoinClassResponse, StudentOverviewResponse } from './models';
 
 export interface StudentOverviewFlowController {
   data?: StudentOverviewResponse;
@@ -7,6 +7,7 @@ export interface StudentOverviewFlowController {
   error: Error | null;
   selectedClassId?: string | null;
   onSelectClass: (classId: string) => void;
+  onPreviewJoinClass: (codeOrLink: string) => Promise<JoinClassPreviewDto>;
   onJoinClass: (codeOrLink: string) => Promise<JoinClassResponse>;
   refetch: () => Promise<unknown>;
 }
