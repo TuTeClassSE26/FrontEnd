@@ -1,17 +1,25 @@
 import { message } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { teacherOverviewDemoService } from '../../teacher-overview/services/teacherOverviewDemoService';
+import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses';
 import { JoinRequestsApiError } from '../types/errors';
 import type {
   JoinRequestsFlowController,
   JoinRequestsQuery,
+  TeacherClassDrawerItem,
 } from '../types/join-requests.types';
 import {
   useApproveJoinRequestMutation,
   useJoinRequestsQuery,
   useRejectJoinRequestMutation,
 } from './useJoinRequests';
+
+const defaultDemoClasses: TeacherClassDrawerItem[] = [
+  { id: 'math-9a', name: 'Toán 9A', teacherName: 'Cô Lan', studentCount: 30, pendingApprovalCount: 2, tone: 'amber' },
+  { id: 'web-k12', name: 'Web Foundation K12', teacherName: 'Cô Lan', studentCount: 24, pendingApprovalCount: 0, tone: 'blue' },
+  { id: 'physics-9a', name: 'Vật lý 9A', teacherName: 'Thầy Minh', studentCount: 28, pendingApprovalCount: 4, tone: 'rose' },
+  { id: 'literature-9a', name: 'Ngữ văn 9A', teacherName: 'Cô Hoa', studentCount: 26, pendingApprovalCount: 1, tone: 'violet' },
+];
 
 export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFlowController {
   const navigate = useNavigate();
@@ -29,7 +37,21 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     Map<string, { status: 'Active' | 'Rejected'; updatedAt: string }>
   >(new Map());
 
-  const overviewClasses = teacherOverviewDemoService.getData().classes;
+  const teacherClassesQuery = useTeacherClasses();
+
+  const classList: TeacherClassDrawerItem[] = useMemo(() => {
+    if (teacherClassesQuery.data && teacherClassesQuery.data.length > 0) {
+      return teacherClassesQuery.data.map((c, index) => ({
+        id: c.classId,
+        name: c.className,
+        teacherName: 'Giáo viên',
+        studentCount: c.studentCount,
+        pendingApprovalCount: [2, 0, 4, 1][index % 4],
+        tone: c.tone,
+      }));
+    }
+    return defaultDemoClasses;
+  }, [teacherClassesQuery.data]);
 
   useEffect(() => {
     if (!isClassDrawerOpen) return undefined;
@@ -55,7 +77,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
   const { data, isLoading, isError, error, refetch } = useJoinRequestsQuery(queryParams);
 
   const locationClassName = (location.state as { className?: string } | null)?.className;
-  const demoClass = overviewClasses.find((c) => c.id === safeClassId);
+  const demoClass = classList.find((c: TeacherClassDrawerItem) => c.id === safeClassId);
   const resolvedClassName = data?.className || locationClassName || demoClass?.name || 'Toán 9A';
 
   const approveMutation = useApproveJoinRequestMutation();
@@ -153,7 +175,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
   return {
     classId: safeClassId,
     className: resolvedClassName,
-    classList: overviewClasses,
+    classList,
     isClassDrawerOpen,
     items,
     totalCount: data?.totalCount || 0,

@@ -220,10 +220,10 @@ export const joinRequestsService = {
         logger.info('get_list.demo_fallback', { classId: query.classId }, operationId);
         const filteredItems = query.q
           ? demoData.items.filter(
-              (item) =>
-                item.fullName.toLowerCase().includes(query.q!.toLowerCase()) ||
-                item.email.toLowerCase().includes(query.q!.toLowerCase()),
-            )
+            (item) =>
+              item.fullName.toLowerCase().includes(query.q!.toLowerCase()) ||
+              item.email.toLowerCase().includes(query.q!.toLowerCase()),
+          )
           : demoData.items;
         return normalizeJoinRequestsList({
           classId: query.classId,

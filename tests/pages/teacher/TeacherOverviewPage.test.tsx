@@ -114,7 +114,7 @@ describe('TeacherOverviewPage', () => {
     renderPage();
 
     await screen.findByRole('link', { name: /Duyệt học sinh vào lớp/i });
-    expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('2');
+    expect(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i })).toHaveTextContent('Duyệt');
     await user.click(screen.getByRole('link', { name: /Duyệt học sinh vào lớp/i }));
     expect(await screen.findByRole('heading', { name: /Quản lý yêu cầu theo lớp/i })).toBeInTheDocument();
   });
