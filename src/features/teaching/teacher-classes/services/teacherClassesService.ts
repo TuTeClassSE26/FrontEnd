@@ -22,7 +22,6 @@ export function normalizeTeacherClasses(responseDto: readonly TeacherClassMineDt
     classId: requiredString(item.classId, `items[${index}].classId`),
     className: requiredString(item.className, `items[${index}].className`),
     studentCount: requiredCount(item.studentCount, `items[${index}].studentCount`),
-    pendingApprovalCount: requiredCount(item.pendingApprovalCount, `items[${index}].pendingApprovalCount`),
     imageUrl: typeof item.imageUrl === 'string' && item.imageUrl.trim() ? item.imageUrl : null,
     tone: tones[index % tones.length],
   }));

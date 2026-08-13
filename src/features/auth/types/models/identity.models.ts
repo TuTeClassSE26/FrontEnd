@@ -9,3 +9,9 @@ export interface SessionUser {
   role: UserRole;
   avatarUrl?: string;
 }
+
+/** Available only from a successful login response, not persisted session state. */
+export interface AuthenticatedLoginResult {
+  user: SessionUser;
+  isFirstLogin: boolean;
+}

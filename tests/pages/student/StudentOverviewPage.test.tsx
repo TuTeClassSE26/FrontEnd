@@ -28,10 +28,14 @@ function overviewPayload(classId: string) {
 }
 
 function renderPage(route = '/student/overview') {
-  server.use(http.get('http://localhost:8080/api/classes/student-overview', ({ request }) => {
+  server.use(http.get('http://localhost:8080/api/classes/:resource', ({ request, params }) => {
+    if (params.resource !== 'student-overview') return;
     const classId = new URL(request.url).searchParams.get('classId') ?? classA;
     return HttpResponse.json(overviewPayload(classId));
   }));
+  server.use(http.get('http://localhost:8080/api/classes/:classId/todos', ({ params }) => HttpResponse.json([
+    { todoId: `todo-${String(params.classId)}`, classId: String(params.classId), title: `Việc của lớp ${String(params.classId)}`, isCompleted: false, dueAt: null, createdAt: '2026-08-14T00:00:00.000Z', updatedAt: null },
+  ])));
   return renderWithProviders(<Routes><Route path="/student/overview" element={<><StudentOverviewPage /><LocationDisplay /></>} /></Routes>, { route });
 }
 
@@ -63,5 +67,15 @@ describe('StudentOverviewPage', () => {
   it('shows an explicit state instead of silently falling back for an unavailable classId', async () => {
     renderPage('/student/overview?classId=not-owned');
     expect(await screen.findByRole('heading', { name: 'Lớp đã chọn không khả dụng' })).toBeInTheDocument();
+  });
+
+  it('loads todos for the class selected in the URL and does not keep the previous class list', async () => {
+    const user = userEvent.setup();
+    renderPage(`/student/overview?classId=${classA}`);
+    expect(await screen.findByText(`Việc của lớp ${classA}`)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Toán 9A/ }));
+    await user.click(screen.getByRole('button', { name: /Tiếng Anh 9B/ }));
+    expect(await screen.findByText(`Việc của lớp ${classB}`)).toBeInTheDocument();
+    expect(screen.queryByText(`Việc của lớp ${classA}`)).not.toBeInTheDocument();
   });
 });

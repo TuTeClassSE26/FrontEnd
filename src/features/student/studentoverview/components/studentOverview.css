@@ -548,7 +548,8 @@
 }
 
 /* Study Plan Checkbox List Item */
-.student-plan-list label {
+.student-plan-list label,
+.student-plan-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -560,14 +561,25 @@
   cursor: pointer;
 }
 
-
-.student-plan-list input[type="checkbox"] {
+.student-plan-item > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.student-plan-item.is-completed > span { opacity: .6; text-decoration: line-through; }
+.student-plan-toggle {
   width: 16px;
   height: 16px;
-  accent-color: var(--so-accent);
+  display: grid;
+  flex: 0 0 16px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #8c99aa;
   border-radius: 4px;
+  color: #fff;
+  background: #fff;
   cursor: pointer;
 }
+.student-plan-toggle:disabled { cursor: wait; opacity: .55; }
+.student-plan-item.is-completed .student-plan-toggle { border-color: var(--so-accent); background: var(--so-accent); }
+.student-plan-more,.student-plan-add { border: 0; color: var(--so-ink-soft); background: transparent; cursor: pointer; }
+.student-plan-more { padding: 2px 4px; font-weight: 800; letter-spacing: 1px; }.student-plan-add { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--so-line); border-radius: 8px; }.student-plan-actions { display: flex; align-items: center; gap: 5px; }.student-plan-state { display: grid; min-height: 82px; place-content: center; gap: 10px; color: var(--so-muted); text-align: center; font-size: 13px; }.student-plan-state.is-error,.student-plan-error { color: #c33b32; }.student-plan-error { margin: 8px 0 0; font-size: 12px; }.student-todo-form { display: grid; gap: 8px; }.student-todo-form label { color: var(--so-ink); font-weight: 700; }.student-todo-form__count { color: var(--so-muted); font-size: 12px; text-align: right; }.student-todo-form input[type="datetime-local"] { min-height: 36px; padding: 0 9px; border: 1px solid var(--so-line); border-radius: 7px; color: var(--so-ink); background: #fff; }
 
 /* Student class drawer — mirrors Teacher selector geometry but uses Student fields. */
 .student-class-drawer-overlay { position: fixed; z-index: 60; inset: 0; border: 0; background: rgb(14 25 39 / 42%); }

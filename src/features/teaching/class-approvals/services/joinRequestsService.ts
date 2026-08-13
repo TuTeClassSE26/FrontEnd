@@ -15,77 +15,6 @@ import type {
 
 const logger = createLogger('JoinRequests');
 
-const demoJoinRequestsByClassId: Record<string, { className: string; items: JoinRequestItem[] }> = {
-  'math-9a': {
-    className: 'Toán 9A',
-    items: [
-      {
-        studentId: 'student-demo-1',
-        fullName: 'Nguyễn Minh Anh',
-        email: 'minhanh@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-13T10:00:00Z',
-      },
-      {
-        studentId: 'student-demo-2',
-        fullName: 'Trần Bảo Long',
-        email: 'tranbaolong@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-13T09:42:00Z',
-      },
-    ],
-  },
-  'physics-9a': {
-    className: 'Vật lý 9A',
-    items: [
-      {
-        studentId: 'student-demo-1',
-        fullName: 'Nguyễn Minh Anh',
-        email: 'minhanh@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-13T10:00:00Z',
-      },
-      {
-        studentId: 'student-demo-2',
-        fullName: 'Trần Bảo Long',
-        email: 'tranbaolong@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-13T09:42:00Z',
-      },
-      {
-        studentId: 'student-demo-3',
-        fullName: 'Lê Khánh Linh',
-        email: 'lekhanhlinh@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-12T21:30:00Z',
-      },
-      {
-        studentId: 'student-demo-4',
-        fullName: 'Mai Hoàng',
-        email: 'maihoang@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-12T19:05:00Z',
-      },
-    ],
-  },
-  'literature-9a': {
-    className: 'Ngữ văn 9A',
-    items: [
-      {
-        studentId: 'student-demo-1',
-        fullName: 'Nguyễn Minh Anh',
-        email: 'minhanh@gmail.com',
-        avatarUrl: null,
-        requestedAt: '2026-08-13T10:00:00Z',
-      },
-    ],
-  },
-  'web-k12': {
-    className: 'Web Foundation K12',
-    items: [],
-  },
-};
-
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -225,25 +154,6 @@ export const joinRequestsService = {
       logger.info('get_list.succeeded', { classId: data.classId, count: data.items.length, total: data.totalCount }, operationId);
       return data;
     } catch (error) {
-      const demoData = demoJoinRequestsByClassId[query.classId];
-      if (demoData) {
-        logger.info('get_list.demo_fallback', { classId: query.classId }, operationId);
-        const filteredItems = query.q
-          ? demoData.items.filter(
-            (item) =>
-              item.fullName.toLowerCase().includes(query.q!.toLowerCase()) ||
-              item.email.toLowerCase().includes(query.q!.toLowerCase()),
-          )
-          : demoData.items;
-        return normalizeJoinRequestsList({
-          classId: query.classId,
-          className: demoData.className,
-          items: filteredItems,
-          page: query.page || 1,
-          pageSize: query.pageSize || 20,
-          totalCount: filteredItems.length,
-        });
-      }
       const mapped = mapError(error, 'Không thể tải danh sách yêu cầu tham gia.');
       logger.error('get_list.failed', { classId: query.classId, status: mapped.status, error: mapped.message }, operationId);
       throw mapped;
@@ -253,16 +163,6 @@ export const joinRequestsService = {
   async approveJoinRequest(classId: string, studentId: string): Promise<ApproveJoinRequestResponse> {
     const operationId = createOperationId('join-requests-approve');
     logger.info('approve.started', { classId, studentId }, operationId);
-    if (studentId.startsWith('student-demo-') || demoJoinRequestsByClassId[classId]) {
-      return normalizeApproveResponse({
-        classId,
-        studentId,
-        classStudentId: `cs-${studentId}`,
-        enrollmentStatus: 'Active',
-        joinedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
     try {
       const response = await apiClient.post<ApproveJoinRequestResponse>(
         CLASS_ENDPOINTS.approveJoinRequest(classId, studentId),
@@ -280,16 +180,6 @@ export const joinRequestsService = {
   async rejectJoinRequest(classId: string, studentId: string): Promise<RejectJoinRequestResponse> {
     const operationId = createOperationId('join-requests-reject');
     logger.info('reject.started', { classId, studentId }, operationId);
-    if (studentId.startsWith('student-demo-') || demoJoinRequestsByClassId[classId]) {
-      return normalizeRejectResponse({
-        classId,
-        studentId,
-        classStudentId: `cs-${studentId}`,
-        enrollmentStatus: 'Rejected',
-        joinedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-    }
     try {
       const response = await apiClient.post<RejectJoinRequestResponse>(
         CLASS_ENDPOINTS.rejectJoinRequest(classId, studentId),

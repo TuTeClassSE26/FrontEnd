@@ -3,11 +3,11 @@ import { apiClient } from '../../../services/apiClient';
 import type { GoogleLoginRequestDto, GoogleLoginResponseDto } from '../types/dto/google-auth.dto';
 import { AuthApiError } from '../types/errors';
 import type { GoogleLoginInput } from '../types/models/google-auth.models';
-import type { SessionUser } from '../types/models/identity.models';
+import type { AuthenticatedLoginResult } from '../types/models/identity.models';
 import { toAuthError } from './authErrorMapper';
 import { mapGoogleRole, storeAuthResponse } from './authMappers';
 
-export async function loginWithGoogle(input: GoogleLoginInput): Promise<SessionUser> {
+export async function loginWithGoogle(input: GoogleLoginInput): Promise<AuthenticatedLoginResult> {
   const idToken = input.idToken.trim();
   if (!idToken) throw new AuthApiError('OAUTH_FAILED', 'Google không trả về ID token hợp lệ.');
   const requestDto: GoogleLoginRequestDto = { idToken, role: mapGoogleRole(input.role) };

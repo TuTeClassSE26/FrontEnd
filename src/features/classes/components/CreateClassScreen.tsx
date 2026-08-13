@@ -16,6 +16,7 @@ export function CreateClassScreen({ flow }: { flow: CreateClassFlowController })
     generalError,
     traceId,
     imagePreviewUrl,
+    isImageValidating,
     isOptionsLoading,
     isOptionsError,
     isSubmitting,
@@ -23,6 +24,7 @@ export function CreateClassScreen({ flow }: { flow: CreateClassFlowController })
     modalContextHolder,
     handleFieldChange,
     handleImageChange,
+    clearInvalidImageSelection,
     nextStep,
     previousStep,
     handleSubmit,
@@ -127,12 +129,14 @@ export function CreateClassScreen({ flow }: { flow: CreateClassFlowController })
             generalError={generalError}
             traceId={traceId}
             imagePreviewUrl={imagePreviewUrl}
+            isImageValidating={isImageValidating}
             isOptionsLoading={isOptionsLoading}
             isOptionsError={isOptionsError}
             isSubmitting={isSubmitting}
             isUploading={isUploading}
             onFieldChange={handleFieldChange}
             onImageChange={handleImageChange}
+            onClearInvalidImageSelection={clearInvalidImageSelection}
             onNext={nextStep}
             onBack={previousStep}
             onRetryOptions={refetchOptions}

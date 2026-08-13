@@ -18,14 +18,22 @@ export function teacherOverviewPath(classId?: string) {
 }
 
 export function dashboardPath(role: UserRole) {
-  if (role === 'teacher') return APP_ROUTES.teacherProfile;
+  if (role === 'teacher') return APP_ROUTES.teacherOverview;
   if (role === 'student') return APP_ROUTES.studentOverview;
   return APP_ROUTES.adminDashboard;
 }
 
-export function postLoginPath(role: UserRole, returnTo: string | null | undefined) {
-  if (!isRoleRoute(role, returnTo)) return dashboardPath(role);
-  return returnTo;
+export type PostLoginNavigationKind = 'profile' | 'returnTo' | 'dashboard';
+
+export function postLoginNavigation(role: UserRole, returnTo: string | null | undefined, isFirstLogin: boolean) {
+  if (isFirstLogin && role === 'teacher') return { path: APP_ROUTES.teacherProfile, kind: 'profile' } as const;
+  if (isFirstLogin && role === 'student') return { path: APP_ROUTES.studentProfile, kind: 'profile' } as const;
+  if (!isFirstLogin && isRoleRoute(role, returnTo)) return { path: returnTo, kind: 'returnTo' } as const;
+  return { path: dashboardPath(role), kind: 'dashboard' } as const;
+}
+
+export function postLoginPath(role: UserRole, returnTo: string | null | undefined, isFirstLogin = false) {
+  return postLoginNavigation(role, returnTo, isFirstLogin).path;
 }
 
 function isRoleRoute(role: UserRole, returnTo: string | null | undefined): returnTo is string {

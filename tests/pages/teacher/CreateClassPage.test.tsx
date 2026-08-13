@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreateClassApiError } from '../../../src/features/classes/types/errors';
 import type {
   CreateClassCommand,
@@ -64,6 +64,27 @@ const createdInvitation = {
   createdAt: '2026-08-12T07:00:00.000Z',
 };
 
+function validImageFile() {
+  return new File([new Uint8Array(10 * 1024)], 'class.webp', { type: 'image/webp' });
+}
+
+function mockImageDecode({ fails = false } = {}) {
+  class MockImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    naturalWidth = 800;
+    naturalHeight = 600;
+
+    set src(_: string) {
+      queueMicrotask(() => {
+        if (fails) this.onerror?.();
+        else this.onload?.();
+      });
+    }
+  }
+  vi.stubGlobal('Image', MockImage);
+}
+
 function OverviewLocation() {
   const location = useLocation();
   return <div data-testid="teacher-overview-location">{location.pathname}{location.search}</div>;
@@ -107,7 +128,10 @@ describe('CreateClassPage', { timeout: 10000 }, () => {
     serviceMocks.createInvitation.mockReset().mockResolvedValue(createdInvitation);
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:class-preview') });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    mockImageDecode();
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('giữ preview và điều hướng wizard hai bước với options từ Backend', async () => {
     const user = userEvent.setup();
@@ -167,8 +191,8 @@ describe('CreateClassPage', { timeout: 10000 }, () => {
     const { container } = renderPage();
     await user.type(screen.getByLabelText(/Tên lớp/), 'Toán 12A1');
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await user.upload(input, new File(['image'], 'class.webp', { type: 'image/webp' }));
-    expect(screen.getByAltText('Ảnh lớp đã chọn')).toHaveAttribute('src', 'blob:class-preview');
+    await user.upload(input, validImageFile());
+    await waitFor(() => expect(screen.getByAltText('Ảnh lớp đã chọn')).toHaveAttribute('src', 'blob:class-preview'));
     await selectOption(user, /Môn học/, 'Toán');
     await selectOption(user, /Khối lớp/, 'Lớp 12');
     await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
@@ -180,6 +204,27 @@ describe('CreateClassPage', { timeout: 10000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Tạo lớp thành công!' })).toBeInTheDocument();
     expect(serviceMocks.uploadImage).toHaveBeenCalledTimes(1);
     expect(serviceMocks.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('chặn ảnh hỏng trước preview, upload và tạo lớp', async () => {
+    mockImageDecode({ fails: true });
+    const user = userEvent.setup();
+    const { container } = renderPage();
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    await user.upload(input, validImageFile());
+    expect(await screen.findByText(/File ảnh không hợp lệ hoặc đã bị hỏng/i)).toBeInTheDocument();
+    expect(screen.queryByAltText('Ảnh lớp đã chọn')).not.toBeInTheDocument();
+
+    await fillStepOne(user);
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(screen.getByText(/File ảnh không hợp lệ hoặc đã bị hỏng/i)).toBeInTheDocument();
+    expect(serviceMocks.uploadImage).not.toHaveBeenCalled();
+    expect(serviceMocks.create).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Bỏ ảnh lỗi' }));
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    expect(await screen.findByRole('switch', { name: 'Yêu cầu phê duyệt học sinh' })).toBeInTheDocument();
   });
 
   it('chống double-submit và map lỗi duplicate về tên lớp ở bước 1', async () => {

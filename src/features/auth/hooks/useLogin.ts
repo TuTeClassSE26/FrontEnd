@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import { postLoginPath } from '../../../shared/constants/routes';
+import { postLoginNavigation } from '../../../shared/constants/routes';
 import { createLogger, createOperationId } from '../../../services/logger';
 import { AuthApiError } from '../types/errors';
 import type { RegistrationRole } from '../types/models/identity.models';
@@ -22,10 +22,14 @@ export function useLogin() {
 
   const mutation = useMutation({
     mutationFn: ({ input }: { input: LoginInput; operationId: string }) => login(input),
-    onSuccess: (user, variables) => {
-      const target = postLoginPath(user.role, returnTo);
-      logger.info('login.succeeded', { role: user.role, target }, variables.operationId);
-      navigate(target, { replace: true });
+    onSuccess: (result, variables) => {
+      const navigation = postLoginNavigation(result.user.role, returnTo, result.isFirstLogin);
+      logger.info('login.succeeded', {
+        role: result.user.role,
+        isFirstLogin: result.isFirstLogin,
+        destination: navigation.kind,
+      }, variables.operationId);
+      navigate(navigation.path, { replace: true });
     },
     onError: (reason, variables) => {
       const authError = reason instanceof AuthApiError ? reason : undefined;
@@ -40,7 +44,7 @@ export function useLogin() {
     setExternalError(undefined);
     const operationId = createOperationId();
     const input = { ...values, email: normalizeEmail(values.email) };
-    logger.info('login.submitted', { email: input.email }, operationId);
+    logger.info('login.submitted', { hasEmail: Boolean(input.email) }, operationId);
     try {
       await mutation.mutateAsync({ input, operationId });
     } catch {

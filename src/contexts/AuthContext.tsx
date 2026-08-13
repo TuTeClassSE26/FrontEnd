@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { login as loginRequest } from '../features/auth/services/authLoginService';
 import { getCurrentSession, logout as logoutRequest } from '../features/auth/services/authSessionService';
-import type { LoginInput, SessionUser } from '../features/auth/types';
+import type { AuthenticatedLoginResult, LoginInput, SessionUser } from '../features/auth/types';
 import { authTokenStorageKey } from '../services/authTokenStorage';
 import { dashboardPath } from '../shared/constants/routes';
 
@@ -12,7 +12,7 @@ interface AuthContextValue {
   user: SessionUser | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  login: (input: LoginInput) => Promise<SessionUser>;
+  login: (input: LoginInput) => Promise<AuthenticatedLoginResult>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<SessionUser | null>;
 }
@@ -85,21 +85,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [navigate, queryClient]);
 
   const login = useCallback(async (input: LoginInput) => {
-    const authenticatedUser = await loginRequest(input);
-    setUser(authenticatedUser);
+    const loginResult = await loginRequest(input);
+    setUser(loginResult.user);
 
     // Immediately fetch full profile so avatarUrl & full user details load without page reload
     try {
       const fullUser = await getCurrentSession();
       if (fullUser) {
         setUser(fullUser);
-        return fullUser;
       }
     } catch {
       // Ignore network fallback
     }
 
-    return authenticatedUser;
+    return loginResult;
   }, []);
 
   const logout = useCallback(async () => {
