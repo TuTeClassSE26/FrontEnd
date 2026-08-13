@@ -79,7 +79,8 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   const kpis = flow.data.kpisByClassId[classId] ?? [];
   const schedules = flow.data.schedulesByClassId[classId] ?? [];
   const { activity } = flow;
-  const settingsPath = `/teacher/classes/${encodeURIComponent(selectedClass.id)}/settings#invite-settings`;
+  const classSettingsPath = `/teacher/classes/${encodeURIComponent(selectedClass.id)}/settings`;
+  const inviteSettingsPath = `/teacher/classes/${encodeURIComponent(selectedClass.id)}/settings#invite-settings`;
   const approvalsPath = `/teacher/classes/${encodeURIComponent(selectedClass.id)}/approval-requests`;
   const copyInviteValue = async (value: string, field: 'code' | 'link') => {
     if (!navigator.clipboard) return;
@@ -97,7 +98,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
       return <div className="teacher-overview-invite__state"><p>Không thể tải mã mời của lớp này.</p><button type="button" onClick={flow.retryInvitation}>Thử lại</button></div>;
     }
     if (!flow.invitation) {
-      return <div className="teacher-overview-invite__state"><p>Chưa có mã mời hoạt động cho lớp này.</p><Link to={settingsPath} className="teacher-overview-invite__settings"><SettingOutlined /> Cài đặt mã mời</Link></div>;
+      return <div className="teacher-overview-invite__state"><p>Chưa có mã mời hoạt động cho lớp này.</p><Link to={inviteSettingsPath} className="teacher-overview-invite__settings"><SettingOutlined /> Cài đặt mã mời</Link></div>;
     }
 
     return <>
@@ -107,7 +108,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         <div><dt>Link mời</dt><dd><span>{flow.invitation.inviteLink}</span><button className="teacher-overview-invite__copy" type="button" onClick={() => copyInviteValue(flow.invitation!.inviteLink, 'link')} aria-label="Sao chép link mời"><CopyOutlined /></button></dd></div>
       </dl>
       {copiedField && <span className="teacher-overview-invite__copied" role="status">Đã sao chép {copiedField === 'code' ? 'mã mời' : 'link mời'}</span>}
-      <Link to={settingsPath} className="teacher-overview-invite__settings"><SettingOutlined /> Cài đặt mã mời</Link>
+      <Link to={inviteSettingsPath} className="teacher-overview-invite__settings"><SettingOutlined /> Cài đặt mã mời</Link>
     </>;
   })();
   const openTodoDialog = (todo?: TeacherClassTodo) => {
@@ -156,7 +157,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
             <p>Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋</p>
           </div>
           <div className="teacher-overview-header-actions">
-            <Link className="teacher-overview-settings-link" to={settingsPath} aria-label="Cài đặt lớp"><SettingOutlined /></Link>
+            <Link className="teacher-overview-settings-link" to={classSettingsPath} aria-label="Cài đặt lớp"><SettingOutlined /></Link>
             <Link className="teacher-overview-approval-link" to={approvalsPath} state={{ className: selectedClass.name }} aria-label="Duyệt học sinh vào lớp"><ClockCircleOutlined /><span>Duyệt</span>{selectedClass.pendingApprovalCount > 0 && <b>{selectedClass.pendingApprovalCount}</b>}</Link>
             <div className="teacher-overview-date-pill"><span>{formatCurrentDate()}</span><CalendarOutlined /></div>
           </div>

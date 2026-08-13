@@ -154,9 +154,10 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     }
   };
 
+  const rawItems = data?.items;
   const items = useMemo(() => {
-    if (!data?.items) return [];
-    return data.items.map((item) => {
+    if (!rawItems) return [];
+    return rawItems.map((item) => {
       const action = actionResults.get(item.studentId);
       if (action) {
         return {
@@ -167,7 +168,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
       }
       return item;
     });
-  }, [data?.items, actionResults]);
+  }, [rawItems, actionResults]);
 
   const errorMessage = isError
     ? error instanceof Error
