@@ -5,6 +5,8 @@ export const CLASS_ENDPOINTS = {
   create: '/api/classes',
   invitations: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/invitations`,
   classStudents: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/students`,
+  classStudentDetail: (classId: string, studentId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`,
   studentOverview: (classId?: string) =>
     classId
       ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`

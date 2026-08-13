@@ -9,12 +9,13 @@ import { renderWithProviders } from '../../test-utils/render';
 
 const classId = '55555555-5555-5555-5555-555555555501';
 const secondClassId = '55555555-5555-5555-5555-555555555502';
+const studentId = '22222222-2222-2222-2222-222222222202';
 const endpoint = `http://localhost:8080/api/classes/${classId}/students`;
 
 const payload = {
   classId, className: 'Lớp Toán 9A',
   summary: { totalStudents: 1, activeCount: 1, inactiveCount: 0, avgAttendance: { available: false }, avgScore: { available: false } },
-  items: [{ studentId: '22222222-2222-2222-2222-222222222202', fullName: 'Nguyễn Minh Anh', email: 'student@example.com', avatarUrl: null, enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z', metrics: { attendance: { available: false }, score: { available: false }, homework: { available: false }, fee: { available: false }, insight: { available: false } } }],
+  items: [{ studentId, fullName: 'Nguyễn Minh Anh', email: 'student@example.com', avatarUrl: null, enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z', metrics: { attendance: { available: false }, score: { available: false }, homework: { available: false }, fee: { available: false }, insight: { available: false } } }],
   page: 1, pageSize: 20, totalCount: 1,
 };
 
@@ -85,5 +86,62 @@ describe('TeacherStudentsPage', () => {
     renderPage('/teacher/students?classId=not-owned');
     expect(await screen.findByRole('heading', { name: 'Lớp đã chọn không khả dụng' })).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it('opens Student Detail from the row, renders Backend detail and closes with Escape', async () => {
+    const user = userEvent.setup();
+    const detailRequest = vi.fn();
+    server.use(
+      http.get(endpoint, () => HttpResponse.json(payload)),
+      http.get(`${endpoint}/${studentId}`, () => {
+        detailRequest();
+        return HttpResponse.json({
+          classId, className: 'Lớp Toán 9A', gradeLevel: '9', studentId,
+          fullName: 'Nguyễn Minh Anh', email: 'student@example.com', phone: '0900000000', avatarUrl: null,
+          enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z',
+          profile: { dateOfBirth: null, schoolName: 'THPT TuteClass', parentName: 'Nguyễn Văn A', parentPhone: null },
+          summary: { score: { available: false }, attendance: { available: false }, rank: { available: false } },
+          tabs: { overview: { available: false }, progress: { available: false }, homework: { available: false }, messages: { available: false }, tuition: { available: false }, notes: { available: false } },
+        });
+      }),
+    );
+    renderPage(`/teacher/students?classId=${classId}`);
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    expect(detailRequest).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Xem chi tiết Nguyễn Minh Anh' }));
+    expect(await screen.findByRole('dialog', { name: 'Chi tiết học viên' })).toBeInTheDocument();
+    expect(screen.getByText('THPT TuteClass')).toBeInTheDocument();
+    expect(screen.getAllByText('Dữ liệu minh hoạ').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Email:/)).toBeInTheDocument();
+    expect(screen.getByText(/SĐT phụ huynh:/)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tổng quan' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('tab', { name: 'Bài tập' }));
+    expect(screen.getByText('Danh sách bài tập và kết quả nộp bài sẽ hiển thị tại đây.')).toBeInTheDocument();
+    expect(detailRequest).toHaveBeenCalledTimes(1);
+    expect(detailRequest).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Chi tiết học viên' })).not.toBeInTheDocument();
+  });
+
+  it('opens Student Detail from Grid with keyboard', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(endpoint, () => HttpResponse.json(payload)),
+      http.get(`${endpoint}/${studentId}`, () => HttpResponse.json({
+        classId, className: 'Lớp Toán 9A', gradeLevel: '9', studentId,
+        fullName: 'Nguyễn Minh Anh', email: 'student@example.com', phone: null, avatarUrl: null,
+        enrollmentStatus: 'Active', joinedAt: '2026-08-01T00:00:00Z',
+        profile: { dateOfBirth: null, schoolName: null, parentName: null, parentPhone: null },
+        summary: { score: { available: false }, attendance: { available: false }, rank: { available: false } },
+        tabs: { overview: { available: false }, progress: { available: false }, homework: { available: false }, messages: { available: false }, tuition: { available: false }, notes: { available: false } },
+      })),
+    );
+    renderPage(`/teacher/students?classId=${classId}`);
+    await screen.findByText('Nguyễn Minh Anh');
+    await user.click(screen.getByRole('button', { name: 'Hiển thị dạng thẻ' }));
+    const card = screen.getByRole('button', { name: 'Xem chi tiết Nguyễn Minh Anh' });
+    card.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog', { name: 'Chi tiết học viên' })).toBeInTheDocument();
   });
 });

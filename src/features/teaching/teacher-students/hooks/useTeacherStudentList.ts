@@ -30,6 +30,7 @@ export function useTeacherStudentList(): TeacherStudentListController {
   const [searchInput, setSearchInputState] = useState(urlQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
 
   useEffect(() => { setSearchInputState(urlQuery); }, [urlQuery]);
   useEffect(() => {
@@ -46,6 +47,12 @@ export function useTeacherStudentList(): TeacherStudentListController {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [isClassDrawerOpen]);
+  useEffect(() => {
+    if (!selectedStudentId) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedStudentId(null); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedStudentId]);
 
   const query = useQuery({
     queryKey: ['teacher-class-students', selectedClass?.classId, debouncedQuery, status, page, pageSize],
@@ -57,6 +64,16 @@ export function useTeacherStudentList(): TeacherStudentListController {
     queryFn: () => teacherStudentListService.getStudents({
       classId: selectedClass!.classId, q: debouncedQuery || undefined, status: status === 'all' ? undefined : status, page, pageSize,
     }),
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ['teacher-class-student-detail', selectedClass?.classId, selectedStudentId],
+    enabled: Boolean(selectedClass && selectedStudentId),
+    retry: (attempt, error) => {
+      const statusCode = (error as { status?: number }).status;
+      return statusCode !== 401 && statusCode !== 403 && statusCode !== 404 && attempt < 1;
+    },
+    queryFn: () => teacherStudentListService.getStudentDetail(selectedClass!.classId, selectedStudentId!),
   });
 
   const updateParams = (changes: Record<string, string | undefined>) => {
@@ -81,12 +98,20 @@ export function useTeacherStudentList(): TeacherStudentListController {
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     error: query.error instanceof Error ? query.error : null,
+    selectedStudentId,
+    isStudentDetailOpen: Boolean(selectedStudentId),
+    studentDetail: detailQuery.data,
+    isStudentDetailLoading: detailQuery.isLoading,
+    studentDetailError: detailQuery.error instanceof Error ? detailQuery.error : null,
     setSearchInput: (value) => { setSearchInputState(value); updateParams({ q: value.trim() || undefined, page: undefined }); logger.info('search.changed', { classId: requestedClassId, hasQuery: Boolean(value.trim()) }); },
     setStatus: (value) => { updateParams({ status: value === 'all' ? undefined : value, page: undefined }); logger.info('status.changed', { classId: requestedClassId, status: value }); },
     setPage: (nextPage) => updateParams({ page: nextPage === 1 ? undefined : String(nextPage) }),
     retry: () => { void query.refetch(); },
     openClassDrawer: () => setIsClassDrawerOpen(true),
     closeClassDrawer: () => setIsClassDrawerOpen(false),
-    selectClass: (classId) => { setSearchParams({ classId }, { replace: true }); setIsClassDrawerOpen(false); },
+    selectClass: (classId) => { setSearchParams({ classId }, { replace: true }); setIsClassDrawerOpen(false); setSelectedStudentId(null); },
+    openStudentDetail: (studentId) => setSelectedStudentId(studentId),
+    closeStudentDetail: () => setSelectedStudentId(null),
+    retryStudentDetail: () => { void detailQuery.refetch(); },
   };
 }

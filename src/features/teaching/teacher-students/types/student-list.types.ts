@@ -1,7 +1,11 @@
 import type {
   AvailabilityStubDto as GeneratedAvailabilityStubDto,
+  ClassStudentDetailDto as GeneratedClassStudentDetailDto,
+  ClassStudentDetailSummaryDto as GeneratedClassStudentDetailSummaryDto,
+  ClassStudentDetailTabsDto as GeneratedClassStudentDetailTabsDto,
   ClassStudentListItemDto as GeneratedClassStudentListItemDto,
   ClassStudentListMetricsDto as GeneratedClassStudentListMetricsDto,
+  ClassStudentProfileDto as GeneratedClassStudentProfileDto,
   ClassStudentsListDto as GeneratedClassStudentsListDto,
   ClassStudentsSummaryDto as GeneratedClassStudentsSummaryDto,
 } from '../../../../shared/api/generated/classes.schema';
@@ -12,6 +16,10 @@ export type ClassStudentsSummaryDto = GeneratedClassStudentsSummaryDto;
 export type ClassStudentListItemDto = GeneratedClassStudentListItemDto;
 export type ClassStudentListMetricsDto = GeneratedClassStudentListMetricsDto;
 export type AvailabilityStubDto = GeneratedAvailabilityStubDto;
+export type ClassStudentDetailDto = GeneratedClassStudentDetailDto;
+export type ClassStudentDetailSummaryDto = GeneratedClassStudentDetailSummaryDto;
+export type ClassStudentDetailTabsDto = GeneratedClassStudentDetailTabsDto;
+export type ClassStudentProfileDto = GeneratedClassStudentProfileDto;
 
 export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
@@ -63,6 +71,40 @@ export interface TeacherStudentListData {
   totalCount: number;
 }
 
+export interface TeacherStudentDetail {
+  classId: string;
+  className: string;
+  gradeLevel: string;
+  studentId: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  initials: string;
+  enrollmentStatus: EnrollmentStatus;
+  enrollmentLabel: string;
+  joinedAt: string;
+  profile: {
+    dateOfBirth: string | null;
+    schoolName: string | null;
+    parentName: string | null;
+    parentPhone: string | null;
+  };
+  summary: {
+    score: UnavailableMetric;
+    attendance: UnavailableMetric;
+    rank: UnavailableMetric;
+  };
+  tabs: {
+    overview: UnavailableMetric;
+    progress: UnavailableMetric;
+    homework: UnavailableMetric;
+    messages: UnavailableMetric;
+    tuition: UnavailableMetric;
+    notes: UnavailableMetric;
+  };
+}
+
 export interface TeacherStudentListController {
   classId: string | null;
   isClassIdValid: boolean;
@@ -77,6 +119,11 @@ export interface TeacherStudentListController {
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
+  selectedStudentId: string | null;
+  isStudentDetailOpen: boolean;
+  studentDetail: TeacherStudentDetail | undefined;
+  isStudentDetailLoading: boolean;
+  studentDetailError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
@@ -84,4 +131,7 @@ export interface TeacherStudentListController {
   openClassDrawer: () => void;
   closeClassDrawer: () => void;
   selectClass: (classId: string) => void;
+  openStudentDetail: (studentId: string) => void;
+  closeStudentDetail: () => void;
+  retryStudentDetail: () => void;
 }
