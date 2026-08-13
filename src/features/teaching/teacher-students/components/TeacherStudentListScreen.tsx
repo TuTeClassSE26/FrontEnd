@@ -3,6 +3,7 @@ import { AppstoreOutlined, FileAddOutlined, PlusOutlined, SearchOutlined, TeamOu
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
+import { TeacherStudentDetailModal } from './TeacherStudentDetailModal';
 import type { TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
 import './teacherStudentList.css';
 
@@ -29,12 +30,12 @@ function DisabledFilter({ label, value }: { label: string; value: string }) {
   return <Tooltip title="Đang phát triển"><span className="teacher-student-list__disabled-filter"><Select aria-label={label} value={value} disabled options={[{ value, label: value }]} /></span></Tooltip>;
 }
 
-function StudentGridCard({ student }: { student: TeacherStudentRow }) {
-  return <article className="teacher-student-list__grid-card">
+function StudentGridCard({ student, onOpen }: { student: TeacherStudentRow; onOpen: (studentId: string) => void }) {
+  return <button type="button" className="teacher-student-list__grid-card" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => onOpen(student.studentId)}>
     <StudentIdentity student={student} />
     <div className="teacher-student-list__grid-meta"><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span><span>Tham gia {formatJoinedAt(student.joinedAt)}</span></div>
     <div className="teacher-student-list__grid-metrics"><span>Chuyên cần <MetricUnavailable /></span><span>Điểm TB <MetricUnavailable /></span></div>
-  </article>;
+  </button>;
 }
 
 export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListController }) {
@@ -57,6 +58,10 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
   const data = flow.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
   const isAccessError = flow.error && (('status' in flow.error) && (flow.error.status === 403 || flow.error.status === 404));
+  const openStudent = (student: TeacherStudentRow) => flow.openStudentDetail(student.studentId);
+  const openOnKeyboard = (event: React.KeyboardEvent<HTMLTableRowElement>, student: TeacherStudentRow) => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStudent(student); }
+  };
 
   return (
     <main className="teacher-student-list" aria-label="Danh sách học viên lớp">
@@ -110,7 +115,7 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
               <table>
                 <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th></tr></thead>
                 <tbody>
-                  {data.items.map((student) => <tr key={student.studentId}>
+                  {data.items.map((student) => <tr key={student.studentId} tabIndex={0} role="button" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => openStudent(student)} onKeyDown={(event) => openOnKeyboard(event, student)}>
                     <td><StudentIdentity student={student} /></td>
                     <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
                     <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
@@ -119,7 +124,7 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
                 </tbody>
               </table>
             </div> : <div className="teacher-student-list__grid" role="region" aria-label="Danh sách học viên dạng thẻ">
-              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} />)}
+              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} onOpen={flow.openStudentDetail} />)}
               {data.items.length === 0 && <div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div>}
             </div>}
           <footer className="teacher-student-list__pagination"><span>{data.totalCount} kết quả</span><Pagination current={data.page} total={data.totalCount} pageSize={data.pageSize} showSizeChanger={false} onChange={flow.setPage} disabled={totalPages === 1} /></footer>
@@ -130,6 +135,7 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
           <section><h2>Trợ lý AI</h2><p>Gợi ý tiến độ học tập sẽ xuất hiện khi Backend cung cấp dữ liệu insight.</p></section>
         </aside>
       </> : null}
+      {flow.isStudentDetailOpen ? <TeacherStudentDetailModal detail={flow.studentDetail} isLoading={flow.isStudentDetailLoading} error={flow.studentDetailError} onClose={flow.closeStudentDetail} onRetry={flow.retryStudentDetail} /> : null}
     </main>
   );
 }

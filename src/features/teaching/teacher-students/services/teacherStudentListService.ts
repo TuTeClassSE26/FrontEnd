@@ -4,11 +4,13 @@ import { createLogger, createOperationId } from '../../../../services/logger';
 import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
 import type {
   AvailabilityStubDto,
+  ClassStudentDetailDto,
   ClassStudentsListResponseDto,
   EnrollmentStatus,
   TeacherStudentListData,
   TeacherStudentListQuery,
   TeacherStudentRow,
+  TeacherStudentDetail,
   UnavailableMetric,
 } from '../types/student-list.types';
 import { TeacherStudentListApiError } from '../types/errors';
@@ -37,6 +39,16 @@ function requiredDate(value: unknown, field: string) {
   const date = requiredString(value, field);
   if (Number.isNaN(Date.parse(date))) throw new TeacherStudentListApiError(`Phản hồi máy chủ có trường ${field} không hợp lệ.`);
   return date;
+}
+
+function optionalString(value: unknown, field: string) {
+  if (value === null || value === undefined) return null;
+  return requiredString(value, field);
+}
+
+function optionalDate(value: unknown, field: string) {
+  if (value === null || value === undefined) return null;
+  return requiredDate(value, field);
 }
 
 function mapStatus(value: unknown): EnrollmentStatus {
@@ -103,13 +115,58 @@ export function normalizeTeacherStudentList(responseDto: ClassStudentsListRespon
   };
 }
 
-function mapError(error: unknown) {
+export function normalizeTeacherStudentDetail(responseDto: ClassStudentDetailDto): TeacherStudentDetail {
+  const profile = asRecord(responseDto.profile);
+  const summary = asRecord(responseDto.summary);
+  const tabs = asRecord(responseDto.tabs);
+  if (!profile || !summary || !tabs) {
+    throw new TeacherStudentListApiError('Phản hồi chi tiết học viên không hợp lệ.');
+  }
+
+  const fullName = requiredString(responseDto.fullName, 'fullName');
+  const enrollmentStatus = mapStatus(responseDto.enrollmentStatus);
+  return {
+    classId: requiredString(responseDto.classId, 'classId'),
+    className: requiredString(responseDto.className, 'className'),
+    gradeLevel: requiredString(responseDto.gradeLevel, 'gradeLevel'),
+    studentId: requiredString(responseDto.studentId, 'studentId'),
+    fullName,
+    email: requiredString(responseDto.email, 'email'),
+    phone: optionalString(responseDto.phone, 'phone'),
+    avatarUrl: optionalString(responseDto.avatarUrl, 'avatarUrl'),
+    initials: initials(fullName),
+    enrollmentStatus,
+    enrollmentLabel: enrollmentLabel(enrollmentStatus),
+    joinedAt: requiredDate(responseDto.joinedAt, 'joinedAt'),
+    profile: {
+      dateOfBirth: optionalDate(profile.dateOfBirth, 'profile.dateOfBirth'),
+      schoolName: optionalString(profile.schoolName, 'profile.schoolName'),
+      parentName: optionalString(profile.parentName, 'profile.parentName'),
+      parentPhone: optionalString(profile.parentPhone, 'profile.parentPhone'),
+    },
+    summary: {
+      score: mapUnavailableMetric(summary.score as AvailabilityStubDto | undefined, 'summary.score'),
+      attendance: mapUnavailableMetric(summary.attendance as AvailabilityStubDto | undefined, 'summary.attendance'),
+      rank: mapUnavailableMetric(summary.rank as AvailabilityStubDto | undefined, 'summary.rank'),
+    },
+    tabs: {
+      overview: mapUnavailableMetric(tabs.overview as AvailabilityStubDto | undefined, 'tabs.overview'),
+      progress: mapUnavailableMetric(tabs.progress as AvailabilityStubDto | undefined, 'tabs.progress'),
+      homework: mapUnavailableMetric(tabs.homework as AvailabilityStubDto | undefined, 'tabs.homework'),
+      messages: mapUnavailableMetric(tabs.messages as AvailabilityStubDto | undefined, 'tabs.messages'),
+      tuition: mapUnavailableMetric(tabs.tuition as AvailabilityStubDto | undefined, 'tabs.tuition'),
+      notes: mapUnavailableMetric(tabs.notes as AvailabilityStubDto | undefined, 'tabs.notes'),
+    },
+  };
+}
+
+function mapError(error: unknown, target: 'list' | 'detail' = 'list') {
   if (!axios.isAxiosError(error)) return new TeacherStudentListApiError('Không thể tải danh sách học viên. Vui lòng thử lại.');
   const status = error.response?.status;
   const data = asRecord(error.response?.data);
   const title = typeof data?.title === 'string' && data.title ? data.title : undefined;
   if (status === 403) return new TeacherStudentListApiError('Bạn không có quyền xem danh sách học viên của lớp này.', status);
-  if (status === 404) return new TeacherStudentListApiError('Không tìm thấy lớp học này.', status);
+  if (status === 404) return new TeacherStudentListApiError(target === 'detail' ? 'Không tìm thấy học viên trong lớp này.' : 'Không tìm thấy lớp học này.', status);
   if (status === 401) return new TeacherStudentListApiError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', status);
   return new TeacherStudentListApiError(title ?? 'Không thể tải danh sách học viên. Vui lòng thử lại.', status);
 }
@@ -128,6 +185,20 @@ export const teacherStudentListService = {
     } catch (error) {
       const mapped = mapError(error);
       logger.error('list.failed', { classId: query.classId, status: query.status ?? 'all', page: query.page, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+  async getStudentDetail(classId: string, studentId: string): Promise<TeacherStudentDetail> {
+    const operationId = createOperationId('teacher-student-detail');
+    logger.info('detail.started', { classId, studentId }, operationId);
+    try {
+      const response = await apiClient.get<ClassStudentDetailDto>(CLASS_ENDPOINTS.classStudentDetail(classId, studentId));
+      const data = normalizeTeacherStudentDetail(response.data);
+      logger.info('detail.succeeded', { classId: data.classId, studentId: data.studentId }, operationId);
+      return data;
+    } catch (error) {
+      const mapped = mapError(error, 'detail');
+      logger.error('detail.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },
