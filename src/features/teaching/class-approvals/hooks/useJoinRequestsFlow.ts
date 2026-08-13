@@ -137,9 +137,11 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
     }
   };
 
+  const rawItems = data?.items;
+
   const items = useMemo(() => {
-    if (!data?.items) return [];
-    return data.items
+    if (!rawItems) return [];
+    return rawItems
       .map((item) => {
         const action = actionResults.get(item.studentId);
         if (action) {
@@ -157,7 +159,7 @@ export function useJoinRequestsFlow(classId: string | undefined): JoinRequestsFl
         if (statusFilter === 'rejected') return item.status === 'Rejected';
         return true;
       });
-  }, [data?.items, actionResults, statusFilter]);
+  }, [rawItems, actionResults, statusFilter]);
 
   const errorMessage = isError
     ? error instanceof Error

@@ -2,9 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   joinRequestsService,
-  normalizeApproveResponse,
-  normalizeJoinRequestsList,
-  normalizeRejectResponse,
+  normalizeJoinRequestsList
 } from '../../../src/features/teaching/class-approvals/services/joinRequestsService';
 import { clearAuthTokens } from '../../../src/services/authTokenStorage';
 import { server } from '../../mocks/server';
