@@ -1,5 +1,7 @@
 import type {
   AvailabilityStubDto as GeneratedAvailabilityStubDto,
+  ChangeStudentClassRequest as GeneratedChangeStudentClassRequest,
+  ChangeStudentClassResultDto as GeneratedChangeStudentClassResultDto,
   ClassStudentDetailDto as GeneratedClassStudentDetailDto,
   ClassStudentDetailSummaryDto as GeneratedClassStudentDetailSummaryDto,
   ClassStudentDetailTabsDto as GeneratedClassStudentDetailTabsDto,
@@ -20,6 +22,8 @@ export type ClassStudentDetailDto = GeneratedClassStudentDetailDto;
 export type ClassStudentDetailSummaryDto = GeneratedClassStudentDetailSummaryDto;
 export type ClassStudentDetailTabsDto = GeneratedClassStudentDetailTabsDto;
 export type ClassStudentProfileDto = GeneratedClassStudentProfileDto;
+export type ChangeStudentClassRequestDto = GeneratedChangeStudentClassRequest;
+export type ChangeStudentClassResponseDto = GeneratedChangeStudentClassResultDto;
 
 export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
@@ -103,21 +107,6 @@ export interface TeacherStudentDetail {
     tuition: UnavailableMetric;
     notes: UnavailableMetric;
   };
-}
-
-export interface ChangeStudentClassRequestDto {
-  targetClassId: string;
-}
-
-export interface ChangeStudentClassResponseDto {
-  studentId: string;
-  sourceClassId: string;
-  sourceClassName: string;
-  sourceStatus: string;
-  targetClassId: string;
-  targetClassName: string;
-  targetStatus: string;
-  joinedAt: string;
 }
 
 export interface TeacherStudentListController {
