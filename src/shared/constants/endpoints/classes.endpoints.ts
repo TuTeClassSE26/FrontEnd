@@ -13,6 +13,8 @@ export const CLASS_ENDPOINTS = {
   classStudents: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/students`,
   classStudentDetail: (classId: string, studentId: string) =>
     `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`,
+  changeStudentClass: (classId: string, studentId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/change-class`,
   studentOverview: (classId?: string) =>
     classId
       ? `/api/classes/student-overview?classId=${encodeURIComponent(classId)}`

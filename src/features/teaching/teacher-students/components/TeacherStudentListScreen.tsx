@@ -1,9 +1,10 @@
-import { Alert, Button, Input, Pagination, Select, Spin, Tooltip } from 'antd';
-import { AppstoreOutlined, FileAddOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { Alert, Button, Dropdown, Input, Pagination, Select, Spin, Tooltip } from 'antd';
+import { AppstoreOutlined, FileAddOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SettingOutlined, SwapOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
 import { TeacherStudentDetailModal } from './TeacherStudentDetailModal';
+import { ChangeStudentClassModal } from './ChangeStudentClassModal';
 import type { TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
 import './teacherStudentList.css';
 
@@ -30,12 +31,49 @@ function DisabledFilter({ label, value }: { label: string; value: string }) {
   return <Tooltip title="Đang phát triển"><span className="teacher-student-list__disabled-filter"><Select aria-label={label} value={value} disabled options={[{ value, label: value }]} /></span></Tooltip>;
 }
 
-function StudentGridCard({ student, onOpen }: { student: TeacherStudentRow; onOpen: (studentId: string) => void }) {
-  return <button type="button" className="teacher-student-list__grid-card" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => onOpen(student.studentId)}>
-    <StudentIdentity student={student} />
-    <div className="teacher-student-list__grid-meta"><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span><span>Tham gia {formatJoinedAt(student.joinedAt)}</span></div>
-    <div className="teacher-student-list__grid-metrics"><span>Chuyên cần <MetricUnavailable /></span><span>Điểm TB <MetricUnavailable /></span></div>
-  </button>;
+function StudentRowActions({ student, onOpenChangeClass }: { student: TeacherStudentRow; onOpenChangeClass: (student: TeacherStudentRow) => void }) {
+  return (
+    <Dropdown
+      menu={{
+        items: [
+          {
+            key: 'change-class',
+            icon: <SwapOutlined />,
+            label: 'Đổi lớp',
+            onClick: (info) => {
+              info.domEvent.stopPropagation();
+              info.domEvent.preventDefault();
+              onOpenChangeClass(student);
+            },
+          },
+        ],
+      }}
+      trigger={['click']}
+      placement="bottomRight"
+    >
+      <Button
+        type="text"
+        className="teacher-student-list__row-action"
+        aria-label={`Thao tác với ${student.fullName}`}
+        icon={<MoreOutlined />}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      />
+    </Dropdown>
+  );
+}
+
+function StudentGridCard({ student, onOpen, onOpenChangeClass }: { student: TeacherStudentRow; onOpen: (studentId: string) => void; onOpenChangeClass: (student: TeacherStudentRow) => void }) {
+  return <div className="teacher-student-list__grid-card-wrap">
+    <button type="button" className="teacher-student-list__grid-card" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => onOpen(student.studentId)}>
+      <StudentIdentity student={student} />
+      <div className="teacher-student-list__grid-meta"><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span><span>Tham gia {formatJoinedAt(student.joinedAt)}</span></div>
+      <div className="teacher-student-list__grid-metrics"><span>Chuyên cần <MetricUnavailable /></span><span>Điểm TB <MetricUnavailable /></span></div>
+    </button>
+    <div className="teacher-student-list__grid-card-action">
+      <StudentRowActions student={student} onOpenChangeClass={onOpenChangeClass} />
+    </div>
+  </div>;
 }
 
 export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListController }) {
@@ -120,21 +158,14 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
                     <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
                     <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
                     <td className="teacher-student-list__actions-column">
-                      <Button
-                        type="text"
-                        className="teacher-student-list__row-action"
-                        aria-label={`Thao tác với ${student.fullName}`}
-                        icon={<MoreOutlined />}
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                      />
+                      <StudentRowActions student={student} onOpenChangeClass={flow.openChangeClassModal} />
                     </td>
                   </tr>)}
                   {data.items.length === 0 && <tr><td colSpan={9}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
                 </tbody>
               </table>
             </div> : <div className="teacher-student-list__grid" role="region" aria-label="Danh sách học viên dạng thẻ">
-              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} onOpen={flow.openStudentDetail} />)}
+              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} onOpen={flow.openStudentDetail} onOpenChangeClass={flow.openChangeClassModal} />)}
               {data.items.length === 0 && <div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div>}
             </div>}
           <footer className="teacher-student-list__pagination"><span>{data.totalCount} kết quả</span><Pagination current={data.page} total={data.totalCount} pageSize={data.pageSize} showSizeChanger={false} onChange={flow.setPage} disabled={totalPages === 1} /></footer>
@@ -146,6 +177,18 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
         </aside>
       </> : null}
       {flow.isStudentDetailOpen ? <TeacherStudentDetailModal detail={flow.studentDetail} isLoading={flow.isStudentDetailLoading} error={flow.studentDetailError} onClose={flow.closeStudentDetail} onRetry={flow.retryStudentDetail} /> : null}
+      {flow.targetStudentForChangeClass && flow.selectedClass ? (
+        <ChangeStudentClassModal
+          student={flow.targetStudentForChangeClass}
+          currentClassId={flow.selectedClass.classId}
+          currentClassName={flow.selectedClass.className}
+          classes={flow.classes}
+          isSubmitting={flow.isChangingClass}
+          error={flow.changeClassError}
+          onClose={flow.closeChangeClassModal}
+          onSubmit={flow.changeStudentClass}
+        />
+      ) : null}
     </main>
   );
 }

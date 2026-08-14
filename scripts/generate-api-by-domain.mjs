@@ -58,17 +58,20 @@ function readPointer(document, reference) {
     .reduce((current, key) => current?.[key], document);
 }
 
-function collectReferences(value, references) {
+function collectReferences(value, references, visited = new Set()) {
+  if (!value || typeof value !== 'object') return;
+  if (visited.has(value)) return;
+  visited.add(value);
+
   if (Array.isArray(value)) {
-    value.forEach((item) => collectReferences(item, references));
+    value.forEach((item) => collectReferences(item, references, visited));
     return;
   }
-  if (!value || typeof value !== 'object') return;
 
   if (typeof value.$ref === 'string' && value.$ref.startsWith('#/components/')) {
     references.add(value.$ref);
   }
-  Object.values(value).forEach((item) => collectReferences(item, references));
+  Object.values(value).forEach((item) => collectReferences(item, references, visited));
 }
 
 function assignPointer(document, reference, value) {
@@ -107,7 +110,8 @@ function filterDocument(sourceDocument, tag) {
 
   const pending = new Set();
   const handled = new Set();
-  collectReferences(paths, pending);
+  const visited = new Set();
+  collectReferences(paths, pending, visited);
 
   while (pending.size > 0) {
     const reference = pending.values().next().value;
@@ -120,7 +124,7 @@ function filterDocument(sourceDocument, tag) {
       throw new Error(`Missing OpenAPI reference ${reference} in ${tag} domain.`);
     }
     assignPointer(filtered, reference, referencedValue);
-    collectReferences(referencedValue, pending);
+    collectReferences(referencedValue, pending, visited);
   }
 
   if (sourceDocument.components?.securitySchemes) {

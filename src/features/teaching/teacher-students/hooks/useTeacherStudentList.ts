@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { message } from 'antd';
 import { useSearchParams } from 'react-router-dom';
 import { createLogger } from '../../../../services/logger';
 import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses';
 import { teacherStudentListService } from '../services/teacherStudentListService';
-import type { StudentListStatusFilter, TeacherStudentListController } from '../types/student-list.types';
+import type { StudentListStatusFilter, TeacherStudentListController, TeacherStudentRow } from '../types/student-list.types';
 
 const logger = createLogger('TeacherStudentList');
 const pageSize = 20;
@@ -19,6 +20,7 @@ function readStatus(value: string | null): StudentListStatusFilter {
 }
 
 export function useTeacherStudentList(): TeacherStudentListController {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const teacherClasses = useTeacherClasses();
   const requestedClassId = searchParams.get('classId')?.trim() || null;
@@ -31,6 +33,10 @@ export function useTeacherStudentList(): TeacherStudentListController {
   const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+
+  const [targetStudentForChangeClass, setTargetStudentForChangeClass] = useState<TeacherStudentRow | null>(null);
+  const [isChangingClass, setIsChangingClass] = useState(false);
+  const [changeClassError, setChangeClassError] = useState<Error | null>(null);
 
   useEffect(() => { setSearchInputState(urlQuery); }, [urlQuery]);
   useEffect(() => {
@@ -53,6 +59,12 @@ export function useTeacherStudentList(): TeacherStudentListController {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [selectedStudentId]);
+  useEffect(() => {
+    if (!targetStudentForChangeClass) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setTargetStudentForChangeClass(null); setChangeClassError(null); } };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [targetStudentForChangeClass]);
 
   const query = useQuery({
     queryKey: ['teacher-class-students', selectedClass?.classId, debouncedQuery, status, page, pageSize],
@@ -84,6 +96,28 @@ export function useTeacherStudentList(): TeacherStudentListController {
     });
   };
 
+  const changeStudentClass = async (targetClassId: string) => {
+    if (!selectedClass || !targetStudentForChangeClass) return;
+    setIsChangingClass(true);
+    setChangeClassError(null);
+    try {
+      const res = await teacherStudentListService.changeClass(
+        selectedClass.classId,
+        targetStudentForChangeClass.studentId,
+        targetClassId
+      );
+      void queryClient.invalidateQueries({ queryKey: ['teacher-class-students'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-classes'] });
+      message.success(`Đã đổi lớp thành công cho học viên ${targetStudentForChangeClass.fullName} sang ${res.targetClassName}.`);
+      setTargetStudentForChangeClass(null);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error('Không thể đổi lớp cho học viên.');
+      setChangeClassError(error);
+    } finally {
+      setIsChangingClass(false);
+    }
+  };
+
   return {
     classId: requestedClassId,
     isClassIdValid: Boolean(selectedClass),
@@ -103,6 +137,10 @@ export function useTeacherStudentList(): TeacherStudentListController {
     studentDetail: detailQuery.data,
     isStudentDetailLoading: detailQuery.isLoading,
     studentDetailError: detailQuery.error instanceof Error ? detailQuery.error : null,
+    targetStudentForChangeClass,
+    isChangeClassModalOpen: Boolean(targetStudentForChangeClass),
+    isChangingClass,
+    changeClassError,
     setSearchInput: (value) => { setSearchInputState(value); updateParams({ q: value.trim() || undefined, page: undefined }); logger.info('search.changed', { classId: requestedClassId, hasQuery: Boolean(value.trim()) }); },
     setStatus: (value) => { updateParams({ status: value === 'all' ? undefined : value, page: undefined }); logger.info('status.changed', { classId: requestedClassId, status: value }); },
     setPage: (nextPage) => updateParams({ page: nextPage === 1 ? undefined : String(nextPage) }),
@@ -113,5 +151,8 @@ export function useTeacherStudentList(): TeacherStudentListController {
     openStudentDetail: (studentId) => setSelectedStudentId(studentId),
     closeStudentDetail: () => setSelectedStudentId(null),
     retryStudentDetail: () => { void detailQuery.refetch(); },
+    openChangeClassModal: (student) => { setSelectedStudentId(null); setTargetStudentForChangeClass(student); setChangeClassError(null); },
+    closeChangeClassModal: () => { setTargetStudentForChangeClass(null); setChangeClassError(null); },
+    changeStudentClass,
   };
 }

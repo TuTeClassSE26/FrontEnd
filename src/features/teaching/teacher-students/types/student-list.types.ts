@@ -1,5 +1,7 @@
 import type {
   AvailabilityStubDto as GeneratedAvailabilityStubDto,
+  ChangeStudentClassRequest as GeneratedChangeStudentClassRequest,
+  ChangeStudentClassResultDto as GeneratedChangeStudentClassResultDto,
   ClassStudentDetailDto as GeneratedClassStudentDetailDto,
   ClassStudentDetailSummaryDto as GeneratedClassStudentDetailSummaryDto,
   ClassStudentDetailTabsDto as GeneratedClassStudentDetailTabsDto,
@@ -20,6 +22,8 @@ export type ClassStudentDetailDto = GeneratedClassStudentDetailDto;
 export type ClassStudentDetailSummaryDto = GeneratedClassStudentDetailSummaryDto;
 export type ClassStudentDetailTabsDto = GeneratedClassStudentDetailTabsDto;
 export type ClassStudentProfileDto = GeneratedClassStudentProfileDto;
+export type ChangeStudentClassRequestDto = GeneratedChangeStudentClassRequest;
+export type ChangeStudentClassResponseDto = GeneratedChangeStudentClassResultDto;
 
 export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
@@ -124,6 +128,10 @@ export interface TeacherStudentListController {
   studentDetail: TeacherStudentDetail | undefined;
   isStudentDetailLoading: boolean;
   studentDetailError: Error | null;
+  targetStudentForChangeClass: TeacherStudentRow | null;
+  isChangeClassModalOpen: boolean;
+  isChangingClass: boolean;
+  changeClassError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
@@ -134,4 +142,7 @@ export interface TeacherStudentListController {
   openStudentDetail: (studentId: string) => void;
   closeStudentDetail: () => void;
   retryStudentDetail: () => void;
+  openChangeClassModal: (student: TeacherStudentRow) => void;
+  closeChangeClassModal: () => void;
+  changeStudentClass: (targetClassId: string) => Promise<void>;
 }

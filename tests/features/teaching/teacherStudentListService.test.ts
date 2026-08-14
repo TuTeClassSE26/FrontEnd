@@ -71,4 +71,49 @@ describe('teacherStudentListService', () => {
     server.use(http.get(`http://localhost:8080/api/classes/${classId}/students/${studentId}`, () => new HttpResponse(null, { status })));
     await expect(teacherStudentListService.getStudentDetail(classId, studentId)).rejects.toMatchObject({ status });
   });
+
+  it('gọi POST change-class thành công', async () => {
+    const targetClassId = '55555555-5555-5555-5555-555555555503';
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/change-class`, async ({ request }) => {
+      const body = await request.json() as { targetClassId: string };
+      expect(body.targetClassId).toBe(targetClassId);
+      return HttpResponse.json({
+        studentId,
+        sourceClassId: classId,
+        sourceClassName: 'Lớp Toán 9A',
+        sourceStatus: 'Removed',
+        targetClassId,
+        targetClassName: 'Lớp Toán 9B',
+        targetStatus: 'Active',
+        joinedAt: '2026-08-14T00:00:00Z',
+      });
+    }));
+
+    await expect(teacherStudentListService.changeClass(classId, studentId, targetClassId)).resolves.toMatchObject({
+      targetClassName: 'Lớp Toán 9B',
+      sourceStatus: 'Removed',
+      targetStatus: 'Active',
+    });
+  });
+
+  it('map các lỗi change-class 400/409 theo mã lỗi Backend', async () => {
+    const targetClassId = '55555555-5555-5555-5555-555555555503';
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/change-class`, () => {
+      return HttpResponse.json({ code: 'ClassStudent.SameClass' }, { status: 400 });
+    }));
+    await expect(teacherStudentListService.changeClass(classId, studentId, targetClassId))
+      .rejects.toThrow('Lớp đích phải khác lớp hiện tại.');
+
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/change-class`, () => {
+      return HttpResponse.json({ code: 'ClassStudent.AlreadyJoined' }, { status: 409 });
+    }));
+    await expect(teacherStudentListService.changeClass(classId, studentId, targetClassId))
+      .rejects.toThrow('Học viên đã ở trong lớp đích.');
+
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/change-class`, () => {
+      return HttpResponse.json({ code: 'ClassStudent.DifferentSubject' }, { status: 409 });
+    }));
+    await expect(teacherStudentListService.changeClass(classId, studentId, targetClassId))
+      .rejects.toThrow('Chỉ có thể chuyển học viên giữa các lớp cùng môn học và cùng khối lớp.');
+  });
 });

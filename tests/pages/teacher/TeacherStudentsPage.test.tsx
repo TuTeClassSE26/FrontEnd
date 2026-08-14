@@ -22,7 +22,7 @@ const payload = {
 function renderPage(route: string) {
   server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
     { classId, className: 'Lớp Toán 9A', studentCount: 1, imageUrl: null, status: 'Active' },
-    { classId: secondClassId, className: 'Lớp Văn 9A', studentCount: 0, imageUrl: null, status: 'Completed' },
+    { classId: secondClassId, className: 'Lớp Toán 9B', studentCount: 0, imageUrl: null, status: 'Active' },
   ])));
   return renderWithProviders(<Routes><Route path="/teacher/students" element={<TeacherStudentsPage />} /><Route path="/teacher/overview" element={<div>Tổng quan</div>} /></Routes>, { route });
 }
@@ -58,6 +58,47 @@ describe('TeacherStudentsPage', () => {
     expect(screen.queryByRole('dialog', { name: 'Chi tiết học viên' })).not.toBeInTheDocument();
   });
 
+  it('mở popup đổi lớp từ nút 3 chấm và gửi request đổi lớp thành công', async () => {
+    const user = userEvent.setup();
+    const postMock = vi.fn();
+    server.use(
+      http.get(endpoint, () => HttpResponse.json(payload)),
+      http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/change-class`, async ({ request }) => {
+        const body = await request.json();
+        postMock(body);
+        return HttpResponse.json({
+          studentId,
+          sourceClassId: classId,
+          sourceClassName: 'Lớp Toán 9A',
+          sourceStatus: 'Removed',
+          targetClassId: secondClassId,
+          targetClassName: 'Lớp Văn 9A',
+          targetStatus: 'Active',
+          joinedAt: '2026-08-14T00:00:00Z',
+        });
+      })
+    );
+
+    renderPage(`/teacher/students?classId=${classId}`);
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+
+    // Click 3-dots action menu
+    await user.click(screen.getByRole('button', { name: 'Thao tác với Nguyễn Minh Anh' }));
+    
+    // Click "Đổi lớp" menu item
+    const changeClassOption = await screen.findByText('Đổi lớp');
+    await user.click(changeClassOption);
+
+    // Modal pops up with title "Đổi lớp cho học viên"
+    expect(await screen.findByRole('heading', { name: 'Đổi lớp cho học viên' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Lớp Toán 9B/ })).toBeInTheDocument();
+
+    // Select target class and click "Xác nhận đổi lớp"
+    await user.click(screen.getByRole('button', { name: /Xác nhận đổi lớp/ }));
+
+    expect(postMock).toHaveBeenCalledWith({ targetClassId: secondClassId });
+  });
+
   it('switches list/grid locally without issuing another students request', async () => {
     const user = userEvent.setup();
     const request = vi.fn();
@@ -81,13 +122,13 @@ describe('TeacherStudentsPage', () => {
     const secondEndpoint = `http://localhost:8080/api/classes/${secondClassId}/students`;
     server.use(
       http.get(endpoint, () => HttpResponse.json(payload)),
-      http.get(secondEndpoint, () => HttpResponse.json({ ...payload, classId: secondClassId, className: 'Lớp Văn 9A', items: [], totalCount: 0, summary: { ...payload.summary, totalStudents: 0, activeCount: 0 } })),
+      http.get(secondEndpoint, () => HttpResponse.json({ ...payload, classId: secondClassId, className: 'Lớp Toán 9B', items: [], totalCount: 0, summary: { ...payload.summary, totalStudents: 0, activeCount: 0 } })),
     );
     renderPage(`/teacher/students?classId=${classId}`);
     expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Học viên lớp Lớp Toán 9A/i }));
-    await user.click(screen.getByRole('button', { name: /Lớp Văn 9A/i }));
-    expect(await screen.findByRole('button', { name: /Học viên lớp Lớp Văn 9A/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Lớp Toán 9B/i }));
+    expect(await screen.findByRole('button', { name: /Học viên lớp Lớp Toán 9B/i })).toBeInTheDocument();
     expect(await screen.findByText('Không có học viên phù hợp với bộ lọc hiện tại.')).toBeInTheDocument();
   });
 
