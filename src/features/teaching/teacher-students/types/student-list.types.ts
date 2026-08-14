@@ -105,6 +105,21 @@ export interface TeacherStudentDetail {
   };
 }
 
+export interface ChangeStudentClassRequestDto {
+  targetClassId: string;
+}
+
+export interface ChangeStudentClassResponseDto {
+  studentId: string;
+  sourceClassId: string;
+  sourceClassName: string;
+  sourceStatus: string;
+  targetClassId: string;
+  targetClassName: string;
+  targetStatus: string;
+  joinedAt: string;
+}
+
 export interface TeacherStudentListController {
   classId: string | null;
   isClassIdValid: boolean;
@@ -124,6 +139,10 @@ export interface TeacherStudentListController {
   studentDetail: TeacherStudentDetail | undefined;
   isStudentDetailLoading: boolean;
   studentDetailError: Error | null;
+  targetStudentForChangeClass: TeacherStudentRow | null;
+  isChangeClassModalOpen: boolean;
+  isChangingClass: boolean;
+  changeClassError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
@@ -134,4 +153,7 @@ export interface TeacherStudentListController {
   openStudentDetail: (studentId: string) => void;
   closeStudentDetail: () => void;
   retryStudentDetail: () => void;
+  openChangeClassModal: (student: TeacherStudentRow) => void;
+  closeChangeClassModal: () => void;
+  changeStudentClass: (targetClassId: string) => Promise<void>;
 }

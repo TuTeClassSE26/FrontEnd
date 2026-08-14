@@ -4,6 +4,7 @@ import { createLogger, createOperationId } from '../../../../services/logger';
 import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
 import type {
   AvailabilityStubDto,
+  ChangeStudentClassResponseDto,
   ClassStudentDetailDto,
   ClassStudentsListResponseDto,
   EnrollmentStatus,
@@ -171,6 +172,40 @@ function mapError(error: unknown, target: 'list' | 'detail' = 'list') {
   return new TeacherStudentListApiError(title ?? 'Không thể tải danh sách học viên. Vui lòng thử lại.', status);
 }
 
+function mapChangeClassError(error: unknown) {
+  if (!axios.isAxiosError(error)) return new TeacherStudentListApiError('Không thể đổi lớp cho học viên. Vui lòng thử lại.');
+  const status = error.response?.status;
+  const data = asRecord(error.response?.data);
+  const code = typeof data?.code === 'string' ? data.code : undefined;
+  const rawMsg = (typeof data?.title === 'string' && data.title) || (typeof data?.message === 'string' && data.message) || (typeof data?.detail === 'string' && data.detail) || '';
+
+  if (status === 400 && (code === 'ClassStudent.SameClass' || rawMsg.toLowerCase().includes('same class'))) {
+    return new TeacherStudentListApiError('Lớp đích phải khác lớp hiện tại.', status);
+  }
+  if (status === 401) {
+    return new TeacherStudentListApiError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', status);
+  }
+  if (status === 403) {
+    return new TeacherStudentListApiError('Bạn không có quyền chuyển học viên hoặc không quản lý cả 2 lớp này.', status);
+  }
+  if (status === 404) {
+    return new TeacherStudentListApiError('Không tìm thấy học viên hoặc lớp học nguồn.', status);
+  }
+  if (code === 'ClassStudent.NotActive' || rawMsg.includes('Only Active students') || rawMsg.toLowerCase().includes('active student')) {
+    return new TeacherStudentListApiError('Chỉ học viên đang hoạt động (Active) mới có thể chuyển sang lớp khác.', status);
+  }
+  if (code === 'Class.NotActive' || rawMsg.toLowerCase().includes('target class')) {
+    return new TeacherStudentListApiError('Lớp đích không ở trạng thái hoạt động.', status);
+  }
+  if (code === 'ClassStudent.DifferentSubject' || rawMsg.toLowerCase().includes('same subject') || rawMsg.toLowerCase().includes('different subject')) {
+    return new TeacherStudentListApiError('Chỉ có thể chuyển học viên giữa các lớp cùng môn học và cùng khối lớp.', status);
+  }
+  if (code === 'ClassStudent.AlreadyJoined' || rawMsg.toLowerCase().includes('already')) {
+    return new TeacherStudentListApiError('Học viên đã ở trong lớp đích.', status);
+  }
+  return new TeacherStudentListApiError('Không thể đổi lớp cho học viên. Vui lòng thử lại.', status);
+}
+
 export const teacherStudentListService = {
   async getStudents(query: TeacherStudentListQuery): Promise<TeacherStudentListData> {
     const operationId = createOperationId('teacher-students');
@@ -199,6 +234,22 @@ export const teacherStudentListService = {
     } catch (error) {
       const mapped = mapError(error, 'detail');
       logger.error('detail.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+  async changeClass(classId: string, studentId: string, targetClassId: string): Promise<ChangeStudentClassResponseDto> {
+    const operationId = createOperationId('teacher-student-change-class');
+    logger.info('changeClass.started', { classId, studentId, targetClassId }, operationId);
+    try {
+      const response = await apiClient.post<ChangeStudentClassResponseDto>(
+        CLASS_ENDPOINTS.changeStudentClass(classId, studentId),
+        { targetClassId }
+      );
+      logger.info('changeClass.succeeded', { classId, studentId, targetClassId }, operationId);
+      return response.data;
+    } catch (error) {
+      const mapped = mapChangeClassError(error);
+      logger.error('changeClass.failed', { classId, studentId, targetClassId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },
