@@ -6,13 +6,24 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { InvitationSettingsTab } from '../../../src/features/teaching/class-settings/components/InvitationSettingsTab';
 import { server } from '../../mocks/server';
 
-function renderWithQuery(ui: React.ReactElement) {
+import { useInvitationFlow } from '../../../src/features/teaching/class-settings/hooks/useInvitationFlow';
+
+function TestTabWrapper({ classId }: { classId: string }) {
+  const flow = useInvitationFlow(classId);
+  return <InvitationSettingsTab flow={flow} classId={classId} />;
+}
+
+function renderWithQuery(classId: string) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
     },
   });
-  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <TestTabWrapper classId={classId} />
+    </QueryClientProvider>,
+  );
 }
 
 describe('InvitationSettingsTab Component', () => {
@@ -74,7 +85,7 @@ describe('InvitationSettingsTab Component', () => {
   });
 
   it('tải và render danh sách mã tham gia khớp với dữ liệu API', async () => {
-    renderWithQuery(<InvitationSettingsTab classId={classId} />);
+    renderWithQuery(classId);
 
     expect(await screen.findByText('12345678')).toBeInTheDocument();
     expect(screen.getByText('87654321')).toBeInTheDocument();
@@ -112,7 +123,7 @@ describe('InvitationSettingsTab Component', () => {
       }),
     );
 
-    renderWithQuery(<InvitationSettingsTab classId={classId} />);
+    renderWithQuery(classId);
 
     // Wait for list
     await screen.findByText('12345678');
@@ -150,7 +161,7 @@ describe('InvitationSettingsTab Component', () => {
       ),
     );
 
-    renderWithQuery(<InvitationSettingsTab classId={classId} />);
+    renderWithQuery(classId);
 
     await screen.findByText('12345678');
 

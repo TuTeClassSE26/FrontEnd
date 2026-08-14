@@ -33,11 +33,14 @@ const defaultGradeLevels: ClassGradeLevelOption[] = [
 
 
 
+import { useInvitationFlow } from './useInvitationFlow';
+
 export function useClassSettingsFlow(classId: string | undefined): ClassSettingsFlowController {
   const safeClassId = classId || '';
   const navigate = useNavigate();
   const location = useLocation();
   const [messageApi, messageContextHolder] = message.useMessage();
+  const invitationFlow = useInvitationFlow(safeClassId);
 
   const [activeTab, setActiveTabState] = useState<'settings' | 'invitation'>(
     location.hash === '#invite-settings' ? 'invitation' : 'settings',
@@ -246,6 +249,7 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     classId: safeClassId,
     activeTab,
     setActiveTab,
+    invitationFlow,
     isLoading,
     isError,
     errorMessage,

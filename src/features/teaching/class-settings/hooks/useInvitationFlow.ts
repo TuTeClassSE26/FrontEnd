@@ -1,50 +1,11 @@
 import { message } from 'antd';
 import { useMemo, useState } from 'react';
 import { useClassInvitationsQuery, useCreateInvitationMutation, useUpdateInvitationMutation } from './useClassInvitations';
-import type { ClassInvitationDto, InvitationStatusType } from '../types/invitation.types';
+import type { ClassInvitationDto } from '../types/invitation.types';
 import { ClassSettingsApiError } from '../types/errors';
+import { formatExpiryDateTime, getInvitationStatus } from '../utils/invitationUtils';
 
-export function getInvitationStatus(invitation: ClassInvitationDto): InvitationStatusType {
-  if (!invitation.isActive) return 'Inactive';
-  if (invitation.expiresAt !== null && Date.parse(invitation.expiresAt) <= Date.now()) {
-    return 'Expired';
-  }
-  if (invitation.maxUses !== null && invitation.usedCount >= invitation.maxUses) {
-    return 'MaxUsesReached';
-  }
-  return 'Active';
-}
-
-export function formatExpiryDateTime(expiresAtUtc: string | null): string {
-  if (!expiresAtUtc) return 'Không có hạn';
-  try {
-    const date = new Date(expiresAtUtc);
-    if (Number.isNaN(date.getTime())) return 'Không có hạn';
-
-    // Format to Vietnam Local Time (UTC+07:00)
-    const options: Intl.DateTimeFormatOptions = {
-      timeZone: 'Asia/Ho_Chi_Minh',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    };
-    const parts = new Intl.DateTimeFormat('vi-VN', options).formatToParts(date);
-    const getPart = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-    
-    const day = getPart('day');
-    const month = getPart('month');
-    const year = getPart('year');
-    const hour = getPart('hour');
-    const minute = getPart('minute');
-
-    return `${day}/${month}/${year} ${hour}:${minute} (UTC+07:00)`;
-  } catch {
-    return 'Không có hạn';
-  }
-}
+export { formatExpiryDateTime, getInvitationStatus };
 
 export function toISOWithOffset(date: Date | string | null | undefined): string | null {
   if (!date) return null;
@@ -246,6 +207,7 @@ export function useInvitationFlow(classId: string | undefined) {
   };
 
   return {
+    classId: classId ?? '',
     messageContextHolder,
     invitations,
     isLoading,
@@ -278,4 +240,4 @@ export function useInvitationFlow(classId: string | undefined) {
   };
 }
 
-export type InvitationFlowController = ReturnType<typeof useInvitationFlow>;
+

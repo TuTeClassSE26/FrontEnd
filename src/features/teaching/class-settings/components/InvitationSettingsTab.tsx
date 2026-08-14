@@ -9,18 +9,17 @@ import {
 import { Button, DatePicker, Dropdown, Input, MenuProps, Modal, Spin, Switch } from 'antd';
 import dayjs from 'dayjs';
 import React from 'react';
-import { formatExpiryDateTime, getInvitationStatus, useInvitationFlow } from '../hooks/useInvitationFlow';
-import type { ClassInvitationDto, InvitationStatusType } from '../types/invitation.types';
+import { formatExpiryDateTime, getInvitationStatus } from '../utils/invitationUtils';
+import type { ClassInvitationDto, InvitationFlowController, InvitationStatusType } from '../types/invitation.types';
 import './classSettingsScreen.css';
 
 interface InvitationSettingsTabProps {
   classId?: string;
+  flow?: InvitationFlowController;
 }
 
-export function InvitationSettingsTab({ classId }: InvitationSettingsTabProps) {
-  const flow = useInvitationFlow(classId);
-
-  if (flow.isLoading) {
+export function InvitationSettingsTab({ flow }: InvitationSettingsTabProps) {
+  if (!flow || flow.isLoading) {
     return (
       <div className="teacher-class-settings-card invite-tab-loading">
         <Spin description="Đang tải danh sách mã tham gia..." size="large" />

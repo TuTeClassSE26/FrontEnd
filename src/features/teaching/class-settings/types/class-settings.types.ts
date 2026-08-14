@@ -59,10 +59,13 @@ export interface ClassSettingsProblemDetailsDto {
   traceId?: string;
 }
 
+import type { InvitationFlowController } from './invitation.types';
+
 export interface ClassSettingsFlowController {
   classId: string;
   activeTab: 'settings' | 'invitation';
   setActiveTab: (tab: 'settings' | 'invitation') => void;
+  invitationFlow: InvitationFlowController;
   isLoading: boolean;
   isError: boolean;
   errorMessage: string | null;

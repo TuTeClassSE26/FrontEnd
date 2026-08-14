@@ -102,7 +102,7 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
         </div>
 
         {flow.activeTab === 'invitation' ? (
-          <InvitationSettingsTab classId={flow.classId} />
+          <InvitationSettingsTab flow={flow.invitationFlow} classId={flow.classId} />
         ) : (
           <form onSubmit={flow.handleSubmit}>
             {/* Row 1: Thông tin lớp */}
