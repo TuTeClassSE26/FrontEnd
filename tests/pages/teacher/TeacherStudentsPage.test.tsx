@@ -47,6 +47,17 @@ describe('TeacherStudentsPage', () => {
     expect(screen.getByRole('combobox', { name: 'Sắp xếp' })).toBeDisabled();
   });
 
+  it('renders the vertical row action without opening Student Detail', async () => {
+    const user = userEvent.setup();
+    server.use(http.get(endpoint, () => HttpResponse.json(payload)));
+    renderPage(`/teacher/students?classId=${classId}`);
+    expect(await screen.findByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Thao tác với Nguyễn Minh Anh' }));
+    expect(screen.queryByRole('dialog', { name: 'Chi tiết học viên' })).not.toBeInTheDocument();
+  });
+
   it('switches list/grid locally without issuing another students request', async () => {
     const user = userEvent.setup();
     const request = vi.fn();
