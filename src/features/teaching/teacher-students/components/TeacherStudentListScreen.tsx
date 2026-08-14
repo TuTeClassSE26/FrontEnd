@@ -1,5 +1,5 @@
 import { Alert, Button, Input, Pagination, Select, Spin, Tooltip } from 'antd';
-import { AppstoreOutlined, FileAddOutlined, PlusOutlined, SearchOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, FileAddOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
@@ -113,14 +113,24 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
           </div>
           {viewMode === 'list' ? <div className="teacher-student-list__table-wrap">
               <table>
-                <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th></tr></thead>
+                <thead><tr><th>Học viên</th><th>Trạng thái</th><th>Ngày tham gia</th><th>Chuyên cần</th><th>Điểm TB</th><th>Bài tập</th><th>Học phí</th><th>Insight</th><th className="teacher-student-list__actions-column" aria-label="Thao tác"><SettingOutlined aria-hidden="true" /></th></tr></thead>
                 <tbody>
                   {data.items.map((student) => <tr key={student.studentId} tabIndex={0} role="button" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => openStudent(student)} onKeyDown={(event) => openOnKeyboard(event, student)}>
                     <td><StudentIdentity student={student} /></td>
                     <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
                     <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
+                    <td className="teacher-student-list__actions-column">
+                      <Button
+                        type="text"
+                        className="teacher-student-list__row-action"
+                        aria-label={`Thao tác với ${student.fullName}`}
+                        icon={<MoreOutlined />}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      />
+                    </td>
                   </tr>)}
-                  {data.items.length === 0 && <tr><td colSpan={8}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
+                  {data.items.length === 0 && <tr><td colSpan={9}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
                 </tbody>
               </table>
             </div> : <div className="teacher-student-list__grid" role="region" aria-label="Danh sách học viên dạng thẻ">
