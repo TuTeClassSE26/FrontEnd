@@ -132,7 +132,7 @@ describe('TeacherOverviewPage', () => {
 
     await screen.findByRole('link', { name: /Cài đặt lớp/i });
     await user.click(screen.getByRole('link', { name: /Cài đặt lớp/i }));
-    expect(screen.getByText(/Chức năng xem, tạo và thay đổi mã mời/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Cài đặt lớp/i })).toBeInTheDocument();
   });
 
   it('opens class settings from the invitation dialog', async () => {
@@ -142,7 +142,7 @@ describe('TeacherOverviewPage', () => {
     await screen.findByRole('button', { name: /12345678/ });
     await user.click(screen.getByRole('button', { name: /12345678/ }));
     await user.click(screen.getByRole('link', { name: /Cài đặt mã mời/i }));
-    expect(screen.getByRole('heading', { name: 'Cài đặt mã mời' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Tạo mã mới/i })).toBeInTheDocument();
   });
 
   it('shows the real pending approval badge for the selected class and opens its approval requests page', async () => {

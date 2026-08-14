@@ -28,4 +28,24 @@ export const handlers: RequestHandler[] = [
       totalCount: 0,
     });
   }),
+  http.get('http://localhost:8080/api/classes/:classId/settings', ({ params }) => {
+    const classId = String(params.classId);
+    return HttpResponse.json({
+      classId,
+      className: 'Toán 9A',
+      imageUrl: null,
+      subject: { subjectId: 'sub-1', subjectName: 'Toán' },
+      gradeLevel: 'Grade9',
+      description: 'Lớp Toán 9A',
+      feeType: 'Monthly',
+      feeAmount: 500000,
+      status: 'Active',
+      settings: {
+        requireStudentApproval: true,
+        allowStudentLeave: false,
+        allowStudentViewGrades: true,
+        allowFeedActivity: true,
+      },
+    });
+  }),
 ];

@@ -24,4 +24,8 @@ export const CLASS_ENDPOINTS = {
     `/api/classes/${encodeURIComponent(classId)}/join-requests/${encodeURIComponent(studentId)}/approve`,
   rejectJoinRequest: (classId: string, studentId: string) =>
     `/api/classes/${encodeURIComponent(classId)}/join-requests/${encodeURIComponent(studentId)}/reject`,
+  settings: (classId: string) => `/api/classes/${encodeURIComponent(classId)}/settings`,
+  deleteClass: (classId: string) => `/api/classes/${encodeURIComponent(classId)}`,
+  updateInvitation: (classId: string, invitationId: string) =>
+    `/api/classes/${encodeURIComponent(classId)}/invitations/${encodeURIComponent(invitationId)}`,
 } as const;
