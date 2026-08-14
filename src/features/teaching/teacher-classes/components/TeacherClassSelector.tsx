@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { TeacherClassFilterController, TeacherOwnedClass } from '../types/teacher-classes.types';
 import './teacherClassSelector.css';
 import './teacherClassFilter.css';
+import './teacherClassStatus.css';
 
 interface TeacherClassSelectorProps {
   heading: string;
@@ -17,6 +18,11 @@ interface TeacherClassSelectorProps {
 
 const filterLabels = {
   All: 'Tất cả lớp',
+  Active: 'Đang hoạt động',
+  Completed: 'Đã hoàn thành',
+} as const;
+
+const classStatusLabels = {
   Active: 'Đang hoạt động',
   Completed: 'Đã hoàn thành',
 } as const;
@@ -48,7 +54,11 @@ export function TeacherClassSelector({ heading, selectedClass, classes, filter, 
           : displayedClasses.map((item) => <button key={item.classId} type="button" onClick={() => onSelect(item.classId)} className={`teacher-overview-class-card teacher-overview-class-card--${item.tone} ${item.classId === selectedClass.classId ? 'is-selected' : ''}`}>
           <span className="teacher-overview-card-pin" />
           {item.imageUrl && <img className="teacher-overview-class-card__image" src={item.imageUrl} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
-          <strong>{item.className}</strong><small><TeamOutlined /> {item.studentCount} học sinh</small>
+          <strong>{item.className}</strong>
+          <small><TeamOutlined /> {item.studentCount} học sinh</small>
+          <span className={`teacher-overview-class-card__status teacher-overview-class-card__status--${item.status.toLowerCase()}`}>
+            {classStatusLabels[item.status]}
+          </span>
         </button>)}
         <Link to="/teacher/classes/new" className="teacher-overview-add-class"><PlusOutlined /> Thêm lớp</Link>
       </div>

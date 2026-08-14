@@ -1,0 +1,26 @@
+.teacher-overview-class-card > .teacher-overview-class-card__status {
+  justify-self: start;
+  width: auto;
+  border-radius: 0;
+  padding: 0;
+  color: #52677f;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.teacher-overview-class-card > .teacher-overview-class-card__status--active {
+  color: #087747;
+}
+
+.teacher-overview-class-card > .teacher-overview-class-card__status--completed {
+  color: #72541c;
+}
+
+.teacher-overview-class-list > .teacher-overview-add-class {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

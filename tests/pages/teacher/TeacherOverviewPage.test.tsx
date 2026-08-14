@@ -80,6 +80,8 @@ describe('TeacherOverviewPage', () => {
     expect(document.querySelector('.teacher-overview-title-chevron svg path')).toHaveAttribute('d', 'm6 9 6 6 6-6');
     await user.click(screen.getByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
     expect(screen.getByRole('heading', { name: 'Lớp của tôi' })).toBeInTheDocument();
+    expect(screen.getByText('Trạng thái: Đang hoạt động')).toBeInTheDocument();
+    expect(screen.getByText('Trạng thái: Đã hoàn thành')).toBeInTheDocument();
     const classImage = document.querySelector<HTMLImageElement>('.teacher-overview-class-card__image')!;
     fireEvent.error(classImage);
     expect(classImage).toHaveStyle({ display: 'none' });
