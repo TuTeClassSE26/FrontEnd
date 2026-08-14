@@ -1,4 +1,4 @@
-import type { TeacherClassTone } from '../../teacher-classes/types/teacher-classes.types';
+import type { TeacherClassFilterController, TeacherClassStatus, TeacherClassTone } from '../../teacher-classes/types/teacher-classes.types';
 import type { TeacherClassActivityController } from './class-notes-todos.types';
 import type {
   ClassInvitationDto as GeneratedClassInvitationDto,
@@ -16,6 +16,7 @@ export interface TeacherOverviewClass {
   imageUrl: string | null;
   teacherName: string;
   studentCount: number;
+  status: TeacherClassStatus;
   tone: TeacherClassTone;
 }
 
@@ -59,6 +60,7 @@ export interface TeacherOverviewFlowController {
   isInvitationLoading: boolean;
   invitationError: Error | null;
   pendingApprovalCount: number | null;
+  classFilter: TeacherClassFilterController;
   activity: TeacherClassActivityController;
   isClassDrawerOpen: boolean;
   isInviteDialogOpen: boolean;

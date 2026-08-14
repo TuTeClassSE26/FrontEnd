@@ -21,8 +21,8 @@ const payload = {
 
 function renderPage(route: string) {
   server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-    { classId, className: 'Lớp Toán 9A', studentCount: 1, imageUrl: null },
-    { classId: secondClassId, className: 'Lớp Văn 9A', studentCount: 0, imageUrl: null },
+    { classId, className: 'Lớp Toán 9A', studentCount: 1, imageUrl: null, status: 'Active' },
+    { classId: secondClassId, className: 'Lớp Văn 9A', studentCount: 0, imageUrl: null, status: 'Completed' },
   ])));
   return renderWithProviders(<Routes><Route path="/teacher/students" element={<TeacherStudentsPage />} /><Route path="/teacher/overview" element={<div>Tổng quan</div>} /></Routes>, { route });
 }

@@ -105,7 +105,7 @@ describe('quyền truy cập và Teacher workspace', () => {
   it('đưa Teacher từ /teacher đến Teacher Overview mới', async () => {
     authState.user = teacher;
     server.use(http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-      { classId: '55555555-5555-5555-5555-555555555501', className: 'Toán 9A', studentCount: 30, imageUrl: null },
+      { classId: '55555555-5555-5555-5555-555555555501', className: 'Toán 9A', studentCount: 30, imageUrl: null, status: 'Active' },
     ])));
     renderWithProviders(<AppRouter />, { route: '/teacher' });
     expect(await screen.findByRole('heading', { name: 'Tổng quan lớp Toán 9A' })).toBeInTheDocument();

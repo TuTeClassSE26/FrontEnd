@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,10 +14,14 @@ const secondClassId = '55555555-5555-5555-5555-555555555502';
 
 function mockMyClasses() {
   server.use(
-    http.get('http://localhost:8080/api/classes/mine', () => HttpResponse.json([
-      { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: 'https://cdn.example/first-class.jpg' },
-      { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null },
-    ])),
+    http.get('http://localhost:8080/api/classes/mine', ({ request }) => {
+      const classes = [
+        { classId: firstClassId, className: 'Toán 9A', studentCount: 30, imageUrl: 'https://cdn.example/first-class.jpg', status: 'Active' },
+        { classId: secondClassId, className: 'Web Foundation K12', studentCount: 24, imageUrl: null, status: 'Completed' },
+      ];
+      const status = new URL(request.url).searchParams.get('status');
+      return HttpResponse.json(status ? classes.filter((item) => item.status === status) : classes);
+    }),
     http.get(`http://localhost:8080/api/classes/${firstClassId}/invitations`, () => HttpResponse.json({
       classId: firstClassId, className: 'Toán 9A',
       items: [{ invitationId: '11111111-1111-1111-1111-111111111111', classId: firstClassId, inviteCode: '12345678', inviteLink: 'https://be.example/join/first-token', isActive: true, expiresAt: null, createdAt: '2026-08-13T00:00:00.000Z' }],
@@ -96,6 +100,24 @@ describe('TeacherOverviewPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Ghi chú/i }));
     expect(await screen.findByText('Ghi chú lớp thật')).toBeInTheDocument();
+  });
+
+  it('cycles the class-status filter and uses the Backend-filtered list', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /Tổng quan lớp Toán 9A/i }));
+    const filter = screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/i });
+    await user.click(filter);
+    expect(await screen.findByRole('button', { name: /Lọc lớp: Đang hoạt động/i })).toBeInTheDocument();
+    const classList = document.querySelector<HTMLElement>('.teacher-overview-class-list')!;
+    expect(within(classList).getByRole('button', { name: /Toán 9A/i })).toBeInTheDocument();
+    expect(within(classList).queryByRole('button', { name: /Web Foundation K12/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Lọc lớp: Đang hoạt động/i }));
+    expect(await screen.findByRole('button', { name: /Lọc lớp: Đã hoàn thành/i })).toBeInTheDocument();
+    expect(within(classList).getByRole('button', { name: /Web Foundation K12/i })).toBeInTheDocument();
+    expect(within(classList).queryByRole('button', { name: /Toán 9A/i })).not.toBeInTheDocument();
   });
 
   it('điều hướng đến Create Class từ drawer', async () => {
