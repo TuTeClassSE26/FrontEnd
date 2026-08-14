@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses';
-import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
+import type { ClassStatusFilter, TeacherClassFilterController, TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
 import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { usePendingJoinRequestsCountQuery } from '../../class-approvals/hooks/useJoinRequests';
@@ -15,6 +15,7 @@ function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
     imageUrl: item.imageUrl,
     teacherName: 'Giáo viên',
     studentCount: item.studentCount,
+    status: item.status,
     tone: item.tone,
   };
 }
@@ -22,10 +23,20 @@ function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
 export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
   const [searchParams, setSearchParams] = useSearchParams();
   const teacherClasses = useTeacherClasses();
+  const [classStatusFilter, setClassStatusFilter] = useState<ClassStatusFilter>('All');
+  const filteredTeacherClasses = useTeacherClasses(classStatusFilter);
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [activePanelTab, setActivePanelTab] = useState<TeacherOverviewPanelTab>('tasks');
   const classes = useMemo(() => (teacherClasses.data ?? []).map(toOverviewClass), [teacherClasses.data]);
+  const classFilter: TeacherClassFilterController = {
+    status: classStatusFilter,
+    classes: filteredTeacherClasses.data ?? [],
+    isLoading: filteredTeacherClasses.isLoading || filteredTeacherClasses.isFetching,
+    error: filteredTeacherClasses.error instanceof Error ? filteredTeacherClasses.error : null,
+    cycleStatus: () => setClassStatusFilter((current) => current === 'All' ? 'Active' : current === 'Active' ? 'Completed' : 'All'),
+    retry: () => { void filteredTeacherClasses.refetch(); },
+  };
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
   const invitationQuery = useTeacherClassInvitation(selectedClass?.id ?? null);
@@ -81,6 +92,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
     isInvitationLoading: invitationQuery.isLoading,
     invitationError: invitationQuery.error instanceof Error ? invitationQuery.error : null,
     pendingApprovalCount: pendingApprovalCountQuery.data?.totalCount ?? null,
+    classFilter,
     activity,
     isClassDrawerOpen,
     isInviteDialogOpen,

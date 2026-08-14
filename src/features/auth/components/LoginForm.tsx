@@ -1,5 +1,4 @@
 import { Alert, Button, Form, Input } from 'antd';
-import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import type { GoogleAuthController, LoginController } from '../types/controllers/login.controllers';
 import type { LoginInput } from '../types/models/login.models';
@@ -34,11 +33,11 @@ export function LoginForm({ auth, google }: { auth: LoginController; google: Goo
           { type: 'email', message: 'Email không đúng định dạng.' },
         ]}
       >
-        <Input prefix={<MailOutlined style={{ color: '#94a3b8' }} />} autoComplete="email" placeholder="Nhập email của bạn" />
+        <Input autoComplete="email" placeholder="Nhập email của bạn" />
       </Form.Item>
 
       <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Mật khẩu là bắt buộc.' }]}>
-        <Input.Password prefix={<LockOutlined style={{ color: '#94a3b8' }} />} autoComplete="current-password" placeholder="Nhập mật khẩu" />
+        <Input.Password autoComplete="current-password" placeholder="Nhập mật khẩu" />
       </Form.Item>
 
       <div className="auth-form__row-between">

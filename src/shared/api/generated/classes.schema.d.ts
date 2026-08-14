@@ -6,6 +6,7 @@
 /**
  * Domain: Classes
  * Source operations used to select DTOs:
+ * - DELETE /api/classes/{classId}
  * - DELETE /api/classes/{classId}/notes/{noteId}
  * - DELETE /api/classes/{classId}/todos/{todoId}
  * - GET /api/classes/create-options
@@ -14,6 +15,7 @@
  * - GET /api/classes/{classId}/invitations
  * - GET /api/classes/{classId}/join-requests
  * - GET /api/classes/{classId}/notes
+ * - GET /api/classes/{classId}/settings
  * - GET /api/classes/{classId}/students
  * - GET /api/classes/{classId}/students/{studentId}
  * - GET /api/classes/{classId}/todos
@@ -29,6 +31,7 @@
  * - POST /api/classes/{classId}/todos
  * - PUT /api/classes/{classId}/invitations/{invitationId}
  * - PUT /api/classes/{classId}/notes/{noteId}
+ * - PUT /api/classes/{classId}/settings
  * - PUT /api/classes/{classId}/todos/{todoId}
  */
 export type paths = Record<string, never>;
@@ -88,6 +91,7 @@ export type components = {
             readonly fullName?: string | null;
             /** Format: date-time */
             readonly requestedAt?: string;
+            readonly status?: string | null;
             /** Format: uuid */
             readonly studentId?: string;
         };
@@ -115,6 +119,20 @@ export type components = {
             readonly noteId?: string;
             /** Format: date-time */
             readonly updatedAt?: string | null;
+        };
+        readonly ClassSettingsDetailDto: {
+            /** Format: uuid */
+            readonly classId?: string;
+            readonly className?: string | null;
+            readonly description?: string | null;
+            /** Format: double */
+            readonly feeAmount?: number;
+            readonly feeType?: string | null;
+            readonly gradeLevel?: string | null;
+            readonly imageUrl?: string | null;
+            readonly settings?: components["schemas"]["ClassSettingsDto"];
+            readonly status?: string | null;
+            readonly subject?: components["schemas"]["SubjectSummaryDto"];
         };
         readonly ClassSettingsDto: {
             readonly allowFeedActivity?: boolean;
@@ -383,6 +401,9 @@ export type components = {
             readonly className?: string | null;
             readonly imageUrl?: string | null;
             /** Format: int32 */
+            readonly pendingApprovalCount?: number;
+            readonly status?: string | null;
+            /** Format: int32 */
             readonly studentCount?: number;
         };
         readonly UpdateClassInvitationRequest: {
@@ -394,6 +415,17 @@ export type components = {
         };
         readonly UpdateClassNoteRequest: {
             readonly content?: string | null;
+        };
+        readonly UpdateClassSettingsRequest: {
+            readonly className?: string | null;
+            readonly description?: string | null;
+            /** Format: double */
+            readonly feeAmount?: number;
+            readonly feeType?: string | null;
+            readonly gradeLevel?: string | null;
+            readonly imageUrl?: string | null;
+            readonly settings?: components["schemas"]["ClassSettingsRequest"];
+            readonly status?: string | null;
         };
         readonly UpdateClassTodoRequest: {
             /** Format: date-time */
@@ -419,6 +451,7 @@ export type ClassInvitationsListDto = components['schemas']['ClassInvitationsLis
 export type ClassJoinRequestItemDto = components['schemas']['ClassJoinRequestItemDto'];
 export type ClassJoinRequestsDto = components['schemas']['ClassJoinRequestsDto'];
 export type ClassNoteDto = components['schemas']['ClassNoteDto'];
+export type ClassSettingsDetailDto = components['schemas']['ClassSettingsDetailDto'];
 export type ClassSettingsDto = components['schemas']['ClassSettingsDto'];
 export type ClassSettingsRequest = components['schemas']['ClassSettingsRequest'];
 export type ClassStudentDetailDto = components['schemas']['ClassStudentDetailDto'];
@@ -454,6 +487,7 @@ export type SubjectSummaryDto = components['schemas']['SubjectSummaryDto'];
 export type TeacherClassMineDto = components['schemas']['TeacherClassMineDto'];
 export type UpdateClassInvitationRequest = components['schemas']['UpdateClassInvitationRequest'];
 export type UpdateClassNoteRequest = components['schemas']['UpdateClassNoteRequest'];
+export type UpdateClassSettingsRequest = components['schemas']['UpdateClassSettingsRequest'];
 export type UpdateClassTodoRequest = components['schemas']['UpdateClassTodoRequest'];
 export type UploadClassImageResponse = components['schemas']['UploadClassImageResponse'];
 export type $defs = Record<string, never>;
