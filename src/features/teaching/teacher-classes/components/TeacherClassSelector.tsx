@@ -1,4 +1,4 @@
-import { FilterOutlined, LoadingOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
+import { CloseOutlined, FilterOutlined, LoadingOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import type { TeacherClassFilterController, TeacherOwnedClass } from '../types/teacher-classes.types';
 import './teacherClassSelector.css';
@@ -43,7 +43,7 @@ export function TeacherClassSelector({ heading, selectedClass, classes, filter, 
 
     {isOpen && <button type="button" className="teacher-overview-drawer-overlay" aria-label="Đóng danh sách lớp" onClick={onClose} />}
     <aside id="teacher-class-drawer" className={`teacher-overview-drawer ${isOpen ? 'is-open' : ''}`} aria-hidden={!isOpen}>
-      <header><h2>Lớp của tôi</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp">×</button></header>
+      <header><h2>Lớp của tôi</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
       {filter && <button type="button" className="teacher-overview-class-filter" onClick={filter.cycleStatus} aria-label={`Lọc lớp: ${filterLabels[filter.status]}`}>
         <FilterOutlined /> {filterLabels[filter.status]}
       </button>}
@@ -51,14 +51,16 @@ export function TeacherClassSelector({ heading, selectedClass, classes, filter, 
         {filter?.isLoading ? <div className="teacher-overview-class-filter-state"><LoadingOutlined /> Đang tải lớp...</div>
           : filter?.error ? <div className="teacher-overview-class-filter-state"><span>Không thể tải danh sách lớp.</span><button type="button" onClick={filter.retry}>Thử lại</button></div>
           : displayedClasses.length === 0 ? <div className="teacher-overview-class-filter-state">{filter ? emptyMessages[filter.status] : 'Bạn chưa có lớp nào.'}</div>
-          : displayedClasses.map((item) => <button key={item.classId} type="button" onClick={() => onSelect(item.classId)} className={`teacher-overview-class-card teacher-overview-class-card--${item.tone} ${item.classId === selectedClass.classId ? 'is-selected' : ''}`}>
+          : displayedClasses.map((item) => <button key={item.classId} type="button" onClick={() => onSelect(item.classId)} className={`teacher-overview-class-card teacher-overview-class-card--${item.tone} ${item.imageUrl ? 'teacher-overview-class-card--with-image' : ''} ${item.classId === selectedClass.classId ? 'is-selected' : ''}`}>
           <span className="teacher-overview-card-pin" />
-          {item.imageUrl && <img className="teacher-overview-class-card__image" src={item.imageUrl} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
-          <strong>{item.className}</strong>
-          <small><TeamOutlined /> {item.studentCount} học sinh</small>
+          <div className="teacher-overview-class-card__details">
+            <strong>{item.className}</strong>
+            <small><TeamOutlined /> {item.studentCount} học sinh</small>
+          </div>
           <span className={`teacher-overview-class-card__status teacher-overview-class-card__status--${item.status.toLowerCase()}`}>
             {classStatusLabels[item.status]}
           </span>
+          {item.imageUrl && <img className="teacher-overview-class-card__image" src={item.imageUrl} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
         </button>)}
         <Link to="/teacher/classes/new" className="teacher-overview-add-class"><PlusOutlined /> Thêm lớp</Link>
       </div>
