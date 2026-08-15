@@ -4,7 +4,7 @@ import { teacherClassInvitationService } from '../services/teacherClassInvitatio
 
 export function useTeacherClassInvitation(classId: string | null) {
   return useQuery({
-    queryKey: classId ? QUERY_KEYS.teacherClassInvitations(classId) : ['teacher-classes', 'none', 'invitations'],
+    queryKey: classId ? QUERY_KEYS.teacherClassActiveInvitation(classId) : ['teacher-classes', 'none', 'active-invitation'],
     queryFn: () => teacherClassInvitationService.getActive(classId!),
     enabled: classId !== null,
     retry: (attempt, error) => {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InvitationSettingsTab } from '../../../src/features/teaching/class-settings/components/InvitationSettingsTab';
+import { QUERY_KEYS } from '../../../src/shared/constants/queryKeys';
 import { server } from '../../mocks/server';
 
 import { useInvitationFlow } from '../../../src/features/teaching/class-settings/hooks/useInvitationFlow';
@@ -13,12 +14,15 @@ function TestTabWrapper({ classId }: { classId: string }) {
   return <InvitationSettingsTab flow={flow} classId={classId} />;
 }
 
-function renderWithQuery(classId: string) {
-  const queryClient = new QueryClient({
+function createTestQueryClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { retry: false },
     },
   });
+}
+
+function renderWithQuery(classId: string, queryClient = createTestQueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>
       <TestTabWrapper classId={classId} />
@@ -97,36 +101,65 @@ describe('InvitationSettingsTab Component', () => {
     expect(screen.getByText('Đã vô hiệu hóa')).toBeInTheDocument();
   });
 
-  it('tạo mã mới và gửi POST request', async () => {
+  it('không dùng nhầm cache mã đang hoạt động của trang tổng quan làm cache danh sách', async () => {
+    let getCount = 0;
+    server.use(
+      http.get(`http://localhost:8080/api/classes/${classId}/invitations`, () => {
+        getCount += 1;
+        return HttpResponse.json(mockInvitationsList);
+      }),
+    );
+
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(QUERY_KEYS.teacherClassActiveInvitation(classId), {
+      invitationId: 'inv-active',
+      classId,
+      inviteCode: '12345678',
+      inviteLink: 'http://localhost:8081/join-class?token=tok1',
+      expiresAt: null,
+      createdAt: '2026-08-13T03:00:00Z',
+    });
+
+    renderWithQuery(classId, queryClient);
+
+    expect(await screen.findByText('12345678')).toBeInTheDocument();
+    expect(getCount).toBe(1);
+  });
+
+  it('tạo mã đầu tiên và hiển thị ngay trong danh sách mà không cần reload', async () => {
     const user = userEvent.setup();
     let postPayload: unknown = null;
+    let getCount = 0;
+    let items: typeof mockInvitationsList.items = [];
 
     server.use(
+      http.get(`http://localhost:8080/api/classes/${classId}/invitations`, () => {
+        getCount += 1;
+        return HttpResponse.json({ ...mockInvitationsList, items });
+      }),
       http.post(`http://localhost:8080/api/classes/${classId}/invitations`, async ({ request }) => {
         postPayload = await request.json();
-        return HttpResponse.json(
-          {
-            invitationId: 'inv-newly-created',
-            classId,
-            inviteCode: '11223344',
-            inviteToken: 'tok-new',
-            inviteLink: 'http://localhost:8081/join-class?token=tok-new',
-            maxUses: 15,
-            usedCount: 0,
-            expiresAt: null,
-            isActive: true,
-            createdByUserId: 'u1',
-            createdAt: '2026-08-14T03:00:00Z',
-          },
-          { status: 201 },
-        );
+        const createdInvitation = {
+          invitationId: 'inv-newly-created',
+          classId,
+          inviteCode: '11223344',
+          inviteToken: 'tok-new',
+          inviteLink: 'http://localhost:8081/join-class?token=tok-new',
+          maxUses: 15,
+          usedCount: 0,
+          expiresAt: null,
+          isActive: true,
+          createdByUserId: 'u1',
+          createdAt: '2026-08-14T03:00:00Z',
+        };
+        items = [createdInvitation];
+        return HttpResponse.json(createdInvitation, { status: 201 });
       }),
     );
 
     renderWithQuery(classId);
 
-    // Wait for list
-    await screen.findByText('12345678');
+    expect(await screen.findByText('Chưa có mã lời mời nào cho lớp học này.')).toBeInTheDocument();
 
     // Fill form
     const maxUsesInput = screen.getByLabelText(/Giới hạn lượt dùng/i);
@@ -142,6 +175,8 @@ describe('InvitationSettingsTab Component', () => {
         expiresAt: null,
       });
     });
+    expect(await screen.findByText('11223344')).toBeInTheDocument();
+    await waitFor(() => expect(getCount).toBeGreaterThanOrEqual(2));
   });
 
   it('mở modal chỉnh sửa và gửi PUT request cập nhật', async () => {
