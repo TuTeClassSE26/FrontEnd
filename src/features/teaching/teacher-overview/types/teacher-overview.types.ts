@@ -54,6 +54,7 @@ export interface TeacherOverviewFlowController {
   data: TeacherOverviewData;
   classes: TeacherOverviewClass[];
   selectedClass: TeacherOverviewClass | null;
+  teacherFullName?: string;
   isLoadingClasses: boolean;
   classesError: Error | null;
   invitation: TeacherClassInvitation | null;
