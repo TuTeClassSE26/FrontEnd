@@ -62,7 +62,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
 
   const currentClassId = selectedClassId || data?.selectedClassId || classes[0]?.classId;
   const currentClassName = overview?.className || classes.find((c) => c.classId === currentClassId)?.className || 'Toán 9A';
-  const teacherDisplayName = overview?.teacherDisplayName || classes.find((c) => c.classId === currentClassId)?.teacherDisplayName || 'Cô Nguyễn Lan';
+  const teacherDisplayName = overview?.teacherDisplayName || classes.find((c) => c.classId === currentClassId)?.teacherDisplayName || 'Giáo viên';
 
   const hasNoClasses = classes.length === 0 && !overview;
   const hasUnavailableClass = Boolean(selectedClassId && classes.length && !isClassSelectionValid);
@@ -99,7 +99,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
                 </h1>
               </div>
               <div className="student-page-sub">
-                Chào Minh Anh, đây là nhịp học hôm nay với {teacherDisplayName.startsWith('Cô') || teacherDisplayName.startsWith('Thầy') || teacherDisplayName.startsWith('GV') ? teacherDisplayName : `Cô ${teacherDisplayName}`}.
+                Chào Minh Anh, đây là nhịp học hôm nay với {teacherDisplayName}.
               </div>
             </div>
 

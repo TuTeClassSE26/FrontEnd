@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassSettingsApiError } from '../../../src/features/teaching/class-settings/types/errors';
 import type { ClassSettingsDetail } from '../../../src/features/teaching/class-settings/types/class-settings.types';
@@ -56,11 +56,16 @@ const mockSettingsData: ClassSettingsDetail = {
   },
 };
 
+function LocationDisplay() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
+
 function renderPage(route = '/teacher/classes/class-123/settings') {
   return renderWithProviders(
     <Routes>
       <Route path="/teacher/classes/:classId/settings" element={<TeacherClassSettingsPage />} />
-      <Route path="/teacher/overview" element={<div>Teacher Overview Page</div>} />
+      <Route path="/teacher/overview" element={<><div>Teacher Overview Page</div><LocationDisplay /></>} />
     </Routes>,
     { route },
   );
@@ -153,6 +158,8 @@ describe('TeacherClassSettingsPage', () => {
     const freeRadio = screen.getByRole('radio', { name: /Miễn phí/i });
     await user.click(freeRadio);
 
+    expect(screen.queryByText(/số tiền sẽ tự động được đặt là 0/i)).not.toBeInTheDocument();
+
     const feeAmountInput = screen.getByLabelText(/Số tiền/);
     expect(feeAmountInput).toHaveValue('0');
     expect(feeAmountInput).toBeDisabled();
@@ -169,6 +176,17 @@ describe('TeacherClassSettingsPage', () => {
         }),
       );
     });
+  });
+
+  it('quay lại đúng Class Overview đang được cấu hình', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByRole('heading', { name: /Cài đặt lớp – Toán 9A/i });
+    await user.click(screen.getByRole('button', { name: /Quay lại tổng quan lớp/i }));
+
+    expect(await screen.findByText('Teacher Overview Page')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/overview?classId=class-123');
   });
 
   it('xóa ảnh đại diện gán imageUrl = null', async () => {

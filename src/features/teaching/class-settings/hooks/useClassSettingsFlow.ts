@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createClassService } from '../../../classes/services/createClassService';
 import type { ClassGradeLevelOption } from '../../../classes/types/create-class.types';
+import { teacherOverviewPath } from '../../../../shared/constants/routes';
 import { ClassSettingsApiError } from '../types/errors';
 import type {
   ClassSettings,
@@ -289,6 +290,6 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     handleConfirmDelete,
 
     messageContextHolder,
-    goBack: () => navigate(`/teacher/overview`),
+    goBack: () => navigate(teacherOverviewPath(safeClassId)),
   };
 }
