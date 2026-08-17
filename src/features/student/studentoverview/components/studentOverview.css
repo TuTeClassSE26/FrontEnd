@@ -156,6 +156,35 @@
   gap: 10px;
 }
 
+/* "Danh sách lớp" button placed before date pill */
+.student-overview-members-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #ffe1b8;
+  border-radius: 9px;
+  background: var(--so-accent-soft);
+  color: var(--so-accent);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.student-overview-members-btn:hover {
+  background: #ffe3ca;
+  border-color: #ffb870;
+  transform: translateY(-1px);
+}
+
+.student-overview-members-btn .anticon {
+  font-size: 15px;
+  color: var(--so-accent);
+}
+
 .student-date-pill {
   display: inline-flex;
   align-items: center;
@@ -949,4 +978,158 @@
   background: #ff5c00 !important;
   color: #ffffff !important;
   box-shadow: 0 6px 20px rgba(255, 92, 0, 0.35) !important;
+}
+
+/* Class Members Modal */
+.student-members-modal .ant-modal-content {
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.student-members-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-members-modal__title-icon {
+  font-size: 22px;
+  color: #ff5c00;
+  background: #fff0e2;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.student-members-modal__title h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0b2f66;
+}
+
+.student-members-modal__subtitle {
+  font-size: 13px;
+  color: #7d8aa0;
+  font-weight: 600;
+}
+
+.student-members-modal__loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 0;
+}
+
+.student-members-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.student-members-modal__grade-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fff4e5;
+  border: 1px solid #ffd8a8;
+  border-radius: 10px;
+  color: #d97706;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.student-members-modal__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.student-members-modal__section-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.student-members-modal__section-head {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #385178;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.student-members-modal__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ff5c00;
+  background: #fff0e2;
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+
+.student-members-modal__user-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+  transition: background 0.15s ease;
+}
+
+.student-members-modal__user-card:hover {
+  background: #f1f5f9;
+}
+
+.student-members-modal__user-card.teacher-card {
+  background: #fff7ed;
+  border-color: #ffedd5;
+}
+
+.student-members-modal__avatar {
+  background: #ff5c00;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.student-members-modal__user-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.student-members-modal__user-info strong {
+  font-size: 14px;
+  color: #0b2f66;
+  font-weight: 700;
+}
+
+.student-members-modal__user-info small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.student-members-modal__role-tag {
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.student-members-modal__student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.student-members-modal__empty {
+  font-size: 13.5px;
+  color: #94a3b8;
+  padding: 12px;
+  text-align: center;
 }

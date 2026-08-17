@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { studentOverviewService } from '../services/studentOverviewService';
@@ -10,10 +10,11 @@ export function useStudentOverview(): StudentOverviewFlowController {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const selectedClassId = searchParams.get('classId')?.trim() || null;
+  const [statusFilter, setStatusFilter] = useState<string>('All');
 
   const query = useQuery({
-    queryKey: ['student-overview', selectedClassId],
-    queryFn: () => studentOverviewService.getStudentOverview(selectedClassId || undefined),
+    queryKey: ['student-overview', selectedClassId, statusFilter],
+    queryFn: () => studentOverviewService.getStudentOverview(selectedClassId || undefined, statusFilter),
     staleTime: 5 * 60 * 1000,
     // The initial response chooses a default class and updates the URL. Keep that
     // response visible while the follow-up query for the canonical classId runs.
@@ -55,6 +56,8 @@ export function useStudentOverview(): StudentOverviewFlowController {
     todo,
     selectedClassId: selectedClassId ?? defaultClassId ?? query.data?.selectedClassId,
     isClassSelectionValid,
+    statusFilter,
+    onStatusFilterChange: setStatusFilter,
     onSelectClass: handleSelectClass,
     onPreviewJoinClass: handlePreviewJoinClass,
     onJoinClass: handleJoinClass,

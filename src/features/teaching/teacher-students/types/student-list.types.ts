@@ -109,6 +109,14 @@ export interface TeacherStudentDetail {
   };
 }
 
+export interface RemoveStudentResponseDto {
+  classId: string;
+  studentId: string;
+  classStudentId: string;
+  enrollmentStatus: EnrollmentStatus;
+  removedAt: string;
+}
+
 export interface TeacherStudentListController {
   classId: string | null;
   isClassIdValid: boolean;
@@ -132,6 +140,10 @@ export interface TeacherStudentListController {
   isChangeClassModalOpen: boolean;
   isChangingClass: boolean;
   changeClassError: Error | null;
+  targetStudentForRemove: TeacherStudentRow | null;
+  isRemoveModalOpen: boolean;
+  isRemovingStudent: boolean;
+  removeStudentError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
@@ -145,4 +157,7 @@ export interface TeacherStudentListController {
   openChangeClassModal: (student: TeacherStudentRow) => void;
   closeChangeClassModal: () => void;
   changeStudentClass: (targetClassId: string) => Promise<void>;
+  openRemoveStudentModal: (student: TeacherStudentRow) => void;
+  closeRemoveStudentModal: () => void;
+  removeStudent: (student: TeacherStudentRow) => Promise<void>;
 }

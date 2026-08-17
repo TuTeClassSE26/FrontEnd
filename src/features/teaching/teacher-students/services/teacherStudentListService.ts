@@ -8,10 +8,11 @@ import type {
   ClassStudentDetailDto,
   ClassStudentsListResponseDto,
   EnrollmentStatus,
+  RemoveStudentResponseDto,
+  TeacherStudentDetail,
   TeacherStudentListData,
   TeacherStudentListQuery,
   TeacherStudentRow,
-  TeacherStudentDetail,
   UnavailableMetric,
 } from '../types/student-list.types';
 import { TeacherStudentListApiError } from '../types/errors';
@@ -206,6 +207,22 @@ function mapChangeClassError(error: unknown) {
   return new TeacherStudentListApiError('Không thể đổi lớp cho học viên. Vui lòng thử lại.', status);
 }
 
+function mapRemoveStudentError(error: unknown) {
+  if (!axios.isAxiosError(error)) return new TeacherStudentListApiError('Không thể xóa học sinh khỏi lớp. Vui lòng thử lại.');
+  const status = error.response?.status;
+  const data = asRecord(error.response?.data);
+  const rawMsg = (typeof data?.title === 'string' && data.title) || (typeof data?.message === 'string' && data.message) || '';
+
+  if (status === 401) return new TeacherStudentListApiError('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.', status);
+  if (status === 403) return new TeacherStudentListApiError('Bạn không có quyền xóa học sinh khỏi lớp này.', status);
+  if (status === 404) return new TeacherStudentListApiError('Không tìm thấy bản ghi tham gia lớp của học sinh.', status);
+  if (status === 409) {
+    if (rawMsg.toLowerCase().includes('already removed')) return new TeacherStudentListApiError('Học sinh này đã bị xóa khỏi lớp trước đó.', status);
+    if (rawMsg.toLowerCase().includes('active student')) return new TeacherStudentListApiError('Chỉ có thể xóa học sinh đang học (Active) khỏi lớp.', status);
+  }
+  return new TeacherStudentListApiError(rawMsg || 'Không thể xóa học sinh khỏi lớp. Vui lòng thử lại.', status);
+}
+
 export const teacherStudentListService = {
   async getStudents(query: TeacherStudentListQuery): Promise<TeacherStudentListData> {
     const operationId = createOperationId('teacher-students');
@@ -250,6 +267,21 @@ export const teacherStudentListService = {
     } catch (error) {
       const mapped = mapChangeClassError(error);
       logger.error('changeClass.failed', { classId, studentId, targetClassId, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+  async removeStudent(classId: string, studentId: string): Promise<RemoveStudentResponseDto> {
+    const operationId = createOperationId('teacher-student-remove');
+    logger.info('removeStudent.started', { classId, studentId }, operationId);
+    try {
+      const response = await apiClient.post<RemoveStudentResponseDto>(
+        CLASS_ENDPOINTS.removeStudentFromClass(classId, studentId)
+      );
+      logger.info('removeStudent.succeeded', { classId, studentId }, operationId);
+      return response.data;
+    } catch (error) {
+      const mapped = mapRemoveStudentError(error);
+      logger.error('removeStudent.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },

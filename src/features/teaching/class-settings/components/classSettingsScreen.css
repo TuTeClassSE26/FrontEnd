@@ -1,9 +1,9 @@
 .teacher-class-settings-page {
   padding: 24px 32px 48px;
-  background-color: #f8fafc;
+  background-color: var(--tc-color-paper, #fffaf1);
   min-height: calc(100vh - 64px);
   font-family: inherit;
-  color: #0f172a;
+  color: #073d7b;
 }
 
 .teacher-class-settings-loading,
@@ -59,12 +59,12 @@
 /* Tabs Header */
 .teacher-class-settings-tabs {
   display: flex;
-  background: #ffffff;
-  border-radius: 12px;
+  background: #fffdfb;
+  border-radius: 16px;
   padding: 6px;
   margin-bottom: 24px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid #efd8b6;
+  box-shadow: 0 8px 18px rgba(52, 68, 85, 0.06);
 }
 
 .settings-tab-btn {
@@ -79,30 +79,30 @@
   color: #64748b;
   background: transparent;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .settings-tab-btn:hover {
-  color: #0f172a;
-  background: #f1f5f9;
+  color: #073d7b;
+  background: #fff5e6;
 }
 
 .settings-tab-btn.active {
   color: #ea580c;
-  background: #fff7ed;
-  box-shadow: 0 1px 2px rgba(234, 88, 12, 0.1);
+  background: #fff0df;
+  box-shadow: 0 1px 4px rgba(234, 88, 12, 0.15);
 }
 
 /* Cards Shared Style */
 .teacher-class-settings-card {
-  background: #ffffff;
+  background: #fffdfb;
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 24px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  border: 1px solid #efd8b6;
+  box-shadow: 0 8px 18px rgba(52, 68, 85, 0.06);
 }
 
 .card-section-title {

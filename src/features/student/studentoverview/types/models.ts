@@ -7,6 +7,7 @@ export interface StudentClass {
   gradeLevel?: string;
   teacherDisplayName?: string;
   enrollmentStatus?: string;
+  status?: string;
 }
 
 export interface KpiMetric {
@@ -88,4 +89,44 @@ export type JoinClassResponse = JoinClassResultDto;
 
 export function isPendingEnrollmentStatus(status?: string | null): boolean {
   return status?.trim().toLowerCase() === 'pending';
+}
+
+export interface ClassTeacherMember {
+  teacherId: string;
+  userId: string;
+  fullName: string;
+  avatarUrl?: string | null;
+}
+
+export interface ClassStudentMember {
+  studentId: string;
+  userId: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  joinedAt: string;
+}
+
+export interface ClassMembersResponse {
+  classId: string;
+  className: string;
+  teacher: ClassTeacherMember;
+  students: ClassStudentMember[];
+  totalStudents: number;
+}
+
+export interface StudentGradeItem {
+  studentId: string;
+  studentName: string;
+  gradesSummary?: {
+    available: boolean;
+    averageGrade?: string | number | null;
+    detail?: string | null;
+  };
+}
+
+export interface ClassGradesResponse {
+  classId: string;
+  className: string;
+  allowStudentViewGrades: boolean;
+  grades: StudentGradeItem[];
 }

@@ -9,6 +9,8 @@ export interface StudentOverviewFlowController {
   todo: StudentTodoController;
   selectedClassId?: string | null;
   isClassSelectionValid: boolean;
+  statusFilter?: string;
+  onStatusFilterChange?: (status: string) => void;
   onSelectClass: (classId: string) => void;
   onPreviewJoinClass: (codeOrLink: string) => Promise<JoinClassPreviewDto>;
   onJoinClass: (codeOrLink: string) => Promise<JoinClassResponse>;
