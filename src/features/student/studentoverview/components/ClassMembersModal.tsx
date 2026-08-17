@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Avatar, Modal, Spin, Tag } from 'antd';
 import { LockOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
-import { studentOverviewService } from '../services/studentOverviewService';
 import type { ClassGradesResponse, ClassMembersResponse } from '../types/models';
 
 interface ClassMembersModalProps {
@@ -9,6 +8,8 @@ interface ClassMembersModalProps {
   classId: string | null;
   className?: string;
   onClose: () => void;
+  onFetchMembers?: (classId: string) => Promise<ClassMembersResponse>;
+  onFetchGrades?: (classId: string) => Promise<ClassGradesResponse | null>;
 }
 
 function formatDateLabel(isoString?: string) {
@@ -28,20 +29,22 @@ export const ClassMembersModal: React.FC<ClassMembersModalProps> = ({
   classId,
   className,
   onClose,
+  onFetchMembers,
+  onFetchGrades,
 }) => {
   const [loading, setLoading] = useState(false);
   const [membersData, setMembersData] = useState<ClassMembersResponse | null>(null);
   const [gradesData, setGradesData] = useState<ClassGradesResponse | null>(null);
 
   useEffect(() => {
-    if (!open || !classId) return;
+    if (!open || !classId || !onFetchMembers || !onFetchGrades) return;
 
     let isMounted = true;
     setLoading(true);
 
     Promise.all([
-      studentOverviewService.getClassMembers(classId),
-      studentOverviewService.getClassGrades(classId),
+      onFetchMembers(classId),
+      onFetchGrades(classId),
     ])
       .then(([membersRes, gradesRes]) => {
         if (!isMounted) return;
@@ -55,7 +58,7 @@ export const ClassMembersModal: React.FC<ClassMembersModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [open, classId]);
+  }, [open, classId, onFetchMembers, onFetchGrades]);
 
   const displayClassName = membersData?.className || className || 'Lớp học';
 

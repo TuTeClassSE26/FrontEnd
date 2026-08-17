@@ -48,6 +48,14 @@ export function useStudentOverview(): StudentOverviewFlowController {
     studentOverviewService.previewJoinClass(codeOrLink)
   );
 
+  const handleFetchClassMembers = (classId: string) => (
+    studentOverviewService.getClassMembers(classId)
+  );
+
+  const handleFetchClassGrades = (classId: string) => (
+    studentOverviewService.getClassGrades(classId)
+  );
+
   return {
     data: query.data,
     isLoading: query.isLoading,
@@ -59,6 +67,8 @@ export function useStudentOverview(): StudentOverviewFlowController {
     statusFilter,
     onStatusFilterChange: setStatusFilter,
     onSelectClass: handleSelectClass,
+    onFetchClassMembers: handleFetchClassMembers,
+    onFetchClassGrades: handleFetchClassGrades,
     onPreviewJoinClass: handlePreviewJoinClass,
     onJoinClass: handleJoinClass,
     refetch: query.refetch,

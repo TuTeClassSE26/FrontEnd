@@ -10,6 +10,7 @@ import type {
   ClassStudentProfileDto as GeneratedClassStudentProfileDto,
   ClassStudentsListDto as GeneratedClassStudentsListDto,
   ClassStudentsSummaryDto as GeneratedClassStudentsSummaryDto,
+  ManageJoinRequestResultDto as GeneratedManageJoinRequestResultDto,
 } from '../../../../shared/api/generated/classes.schema';
 import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 
@@ -24,6 +25,7 @@ export type ClassStudentDetailTabsDto = GeneratedClassStudentDetailTabsDto;
 export type ClassStudentProfileDto = GeneratedClassStudentProfileDto;
 export type ChangeStudentClassRequestDto = GeneratedChangeStudentClassRequest;
 export type ChangeStudentClassResponseDto = GeneratedChangeStudentClassResultDto;
+export type RemoveStudentResponseDto = GeneratedManageJoinRequestResultDto;
 
 export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
@@ -107,14 +109,6 @@ export interface TeacherStudentDetail {
     tuition: UnavailableMetric;
     notes: UnavailableMetric;
   };
-}
-
-export interface RemoveStudentResponseDto {
-  classId: string;
-  studentId: string;
-  classStudentId: string;
-  enrollmentStatus: EnrollmentStatus;
-  removedAt: string;
 }
 
 export interface TeacherStudentListController {

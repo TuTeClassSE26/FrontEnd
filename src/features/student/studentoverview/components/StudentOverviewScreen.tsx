@@ -175,6 +175,8 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
         open={isMembersModalOpen}
         classId={currentClassId}
         className={currentClassName}
+        onFetchMembers={flow.onFetchClassMembers}
+        onFetchGrades={flow.onFetchClassGrades}
         onClose={() => setIsMembersModalOpen(false)}
       />
 
