@@ -154,7 +154,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         <header className="teacher-overview-page-head">
           <div>
             <TeacherClassSelector heading="Tổng quan lớp" selectedClass={{ classId: selectedClass.id, className: selectedClass.name, studentCount: selectedClass.studentCount, imageUrl: selectedClass.imageUrl, status: selectedClass.status, tone: selectedClass.tone }} classes={flow.classes.map((item) => ({ classId: item.id, className: item.name, studentCount: item.studentCount, imageUrl: item.imageUrl, status: item.status, tone: item.tone }))} filter={flow.classFilter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} />
-            <p>Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋</p>
+            <p>Chào {flow.teacherFullName || selectedClass.teacherName || 'Giáo viên'}, đây là tình hình lớp học hôm nay 👋</p>
           </div>
           <div className="teacher-overview-header-actions">
             <Link className="teacher-overview-settings-link" to={classSettingsPath} aria-label="Cài đặt lớp"><SettingOutlined /></Link>

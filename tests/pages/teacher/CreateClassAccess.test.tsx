@@ -14,7 +14,7 @@ const { authState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../../src/contexts/AuthContext', () => ({ useAuth: () => authState }));
+vi.mock('../../../src/contexts/AuthContext', () => ({ useAuth: () => authState, useOptionalAuth: () => authState }));
 vi.mock('../../../src/features/notifications/components/NotificationBell', () => ({
   NotificationBell: () => <span>Thông báo</span>,
 }));
