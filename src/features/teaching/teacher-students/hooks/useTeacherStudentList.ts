@@ -38,6 +38,10 @@ export function useTeacherStudentList(): TeacherStudentListController {
   const [isChangingClass, setIsChangingClass] = useState(false);
   const [changeClassError, setChangeClassError] = useState<Error | null>(null);
 
+  const [targetStudentForRemove, setTargetStudentForRemove] = useState<TeacherStudentRow | null>(null);
+  const [isRemovingStudent, setIsRemovingStudent] = useState(false);
+  const [removeStudentError, setRemoveStudentError] = useState<Error | null>(null);
+
   useEffect(() => { setSearchInputState(urlQuery); }, [urlQuery]);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 300);
@@ -65,6 +69,12 @@ export function useTeacherStudentList(): TeacherStudentListController {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [targetStudentForChangeClass]);
+  useEffect(() => {
+    if (!targetStudentForRemove) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { setTargetStudentForRemove(null); setRemoveStudentError(null); } };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [targetStudentForRemove]);
 
   const query = useQuery({
     queryKey: ['teacher-class-students', selectedClass?.classId, debouncedQuery, status, page, pageSize],
@@ -118,6 +128,25 @@ export function useTeacherStudentList(): TeacherStudentListController {
     }
   };
 
+  const removeStudent = async (student: TeacherStudentRow) => {
+    if (!selectedClass) return;
+    setIsRemovingStudent(true);
+    setRemoveStudentError(null);
+    try {
+      await teacherStudentListService.removeStudent(selectedClass.classId, student.studentId);
+      void queryClient.invalidateQueries({ queryKey: ['teacher-class-students'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher-classes'] });
+      message.success(`Đã xóa học viên ${student.fullName} khỏi lớp.`);
+      setTargetStudentForRemove(null);
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error('Không thể xóa học sinh khỏi lớp.');
+      setRemoveStudentError(error);
+      message.error(error.message);
+    } finally {
+      setIsRemovingStudent(false);
+    }
+  };
+
   return {
     classId: requestedClassId,
     isClassIdValid: Boolean(selectedClass),
@@ -141,6 +170,10 @@ export function useTeacherStudentList(): TeacherStudentListController {
     isChangeClassModalOpen: Boolean(targetStudentForChangeClass),
     isChangingClass,
     changeClassError,
+    targetStudentForRemove,
+    isRemoveModalOpen: Boolean(targetStudentForRemove),
+    isRemovingStudent,
+    removeStudentError,
     setSearchInput: (value) => { setSearchInputState(value); updateParams({ q: value.trim() || undefined, page: undefined }); logger.info('search.changed', { classId: requestedClassId, hasQuery: Boolean(value.trim()) }); },
     setStatus: (value) => { updateParams({ status: value === 'all' ? undefined : value, page: undefined }); logger.info('status.changed', { classId: requestedClassId, status: value }); },
     setPage: (nextPage) => updateParams({ page: nextPage === 1 ? undefined : String(nextPage) }),
@@ -154,5 +187,8 @@ export function useTeacherStudentList(): TeacherStudentListController {
     openChangeClassModal: (student) => { setSelectedStudentId(null); setTargetStudentForChangeClass(student); setChangeClassError(null); },
     closeChangeClassModal: () => { setTargetStudentForChangeClass(null); setChangeClassError(null); },
     changeStudentClass,
+    openRemoveStudentModal: (student) => { setSelectedStudentId(null); setTargetStudentForRemove(student); setRemoveStudentError(null); },
+    closeRemoveStudentModal: () => { setTargetStudentForRemove(null); setRemoveStudentError(null); },
+    removeStudent,
   };
 }

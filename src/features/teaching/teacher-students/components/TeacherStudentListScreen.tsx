@@ -1,5 +1,5 @@
-import { Alert, Button, Dropdown, Input, Pagination, Select, Spin, Tooltip } from 'antd';
-import { AppstoreOutlined, FileAddOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SettingOutlined, SwapOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { Alert, Button, Dropdown, Input, Modal, Pagination, Select, Spin, Tooltip } from 'antd';
+import { AppstoreOutlined, FileAddOutlined, MoreOutlined, PlusOutlined, SearchOutlined, SettingOutlined, SwapOutlined, TeamOutlined, UnorderedListOutlined, UserDeleteOutlined } from '@ant-design/icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherClassSelector } from '../../teacher-classes/components/TeacherClassSelector';
@@ -31,7 +31,15 @@ function DisabledFilter({ label, value }: { label: string; value: string }) {
   return <Tooltip title="Đang phát triển"><span className="teacher-student-list__disabled-filter"><Select aria-label={label} value={value} disabled options={[{ value, label: value }]} /></span></Tooltip>;
 }
 
-function StudentRowActions({ student, onOpenChangeClass }: { student: TeacherStudentRow; onOpenChangeClass: (student: TeacherStudentRow) => void }) {
+function StudentRowActions({
+  student,
+  onOpenChangeClass,
+  onOpenRemoveStudent,
+}: {
+  student: TeacherStudentRow;
+  onOpenChangeClass: (student: TeacherStudentRow) => void;
+  onOpenRemoveStudent: (student: TeacherStudentRow) => void;
+}) {
   return (
     <Dropdown
       menu={{
@@ -44,6 +52,17 @@ function StudentRowActions({ student, onOpenChangeClass }: { student: TeacherStu
               info.domEvent.stopPropagation();
               info.domEvent.preventDefault();
               onOpenChangeClass(student);
+            },
+          },
+          {
+            key: 'remove-student',
+            icon: <UserDeleteOutlined />,
+            label: 'Xóa khỏi lớp',
+            danger: true,
+            onClick: (info) => {
+              info.domEvent.stopPropagation();
+              info.domEvent.preventDefault();
+              onOpenRemoveStudent(student);
             },
           },
         ],
@@ -63,7 +82,17 @@ function StudentRowActions({ student, onOpenChangeClass }: { student: TeacherStu
   );
 }
 
-function StudentGridCard({ student, onOpen, onOpenChangeClass }: { student: TeacherStudentRow; onOpen: (studentId: string) => void; onOpenChangeClass: (student: TeacherStudentRow) => void }) {
+function StudentGridCard({
+  student,
+  onOpen,
+  onOpenChangeClass,
+  onOpenRemoveStudent,
+}: {
+  student: TeacherStudentRow;
+  onOpen: (studentId: string) => void;
+  onOpenChangeClass: (student: TeacherStudentRow) => void;
+  onOpenRemoveStudent: (student: TeacherStudentRow) => void;
+}) {
   return <div className="teacher-student-list__grid-card-wrap">
     <button type="button" className="teacher-student-list__grid-card" aria-label={`Xem chi tiết ${student.fullName}`} onClick={() => onOpen(student.studentId)}>
       <StudentIdentity student={student} />
@@ -71,7 +100,7 @@ function StudentGridCard({ student, onOpen, onOpenChangeClass }: { student: Teac
       <div className="teacher-student-list__grid-metrics"><span>Chuyên cần <MetricUnavailable /></span><span>Điểm TB <MetricUnavailable /></span></div>
     </button>
     <div className="teacher-student-list__grid-card-action">
-      <StudentRowActions student={student} onOpenChangeClass={onOpenChangeClass} />
+      <StudentRowActions student={student} onOpenChangeClass={onOpenChangeClass} onOpenRemoveStudent={onOpenRemoveStudent} />
     </div>
   </div>;
 }
@@ -158,14 +187,14 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
                     <td><span className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}>{student.enrollmentLabel}</span></td>
                     <td>{formatJoinedAt(student.joinedAt)}</td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td><td><MetricUnavailable /></td>
                     <td className="teacher-student-list__actions-column">
-                      <StudentRowActions student={student} onOpenChangeClass={flow.openChangeClassModal} />
+                      <StudentRowActions student={student} onOpenChangeClass={flow.openChangeClassModal} onOpenRemoveStudent={flow.openRemoveStudentModal} />
                     </td>
                   </tr>)}
                   {data.items.length === 0 && <tr><td colSpan={9}><div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div></td></tr>}
                 </tbody>
               </table>
             </div> : <div className="teacher-student-list__grid" role="region" aria-label="Danh sách học viên dạng thẻ">
-              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} onOpen={flow.openStudentDetail} onOpenChangeClass={flow.openChangeClassModal} />)}
+              {data.items.map((student) => <StudentGridCard key={student.studentId} student={student} onOpen={flow.openStudentDetail} onOpenChangeClass={flow.openChangeClassModal} onOpenRemoveStudent={flow.openRemoveStudentModal} />)}
               {data.items.length === 0 && <div className="teacher-student-list__empty">Không có học viên phù hợp với bộ lọc hiện tại.</div>}
             </div>}
           <footer className="teacher-student-list__pagination"><span>{data.totalCount} kết quả</span><Pagination current={data.page} total={data.totalCount} pageSize={data.pageSize} showSizeChanger={false} onChange={flow.setPage} disabled={totalPages === 1} /></footer>
@@ -188,6 +217,25 @@ export function TeacherStudentListScreen({ flow }: { flow: TeacherStudentListCon
           onClose={flow.closeChangeClassModal}
           onSubmit={flow.changeStudentClass}
         />
+      ) : null}
+
+      {/* Confirmation Modal for removing a student from class */}
+      {flow.targetStudentForRemove ? (
+        <Modal
+          open={flow.isRemoveModalOpen}
+          title="Xóa học sinh khỏi lớp"
+          okText="Xóa học sinh"
+          cancelText="Hủy"
+          centered
+          width={500}
+          okButtonProps={{ danger: true, loading: flow.isRemovingStudent }}
+          onOk={() => flow.removeStudent(flow.targetStudentForRemove!)}
+          onCancel={flow.closeRemoveStudentModal}
+        >
+          <p style={{ fontSize: 15, margin: '16px 0 8px' }}>
+            Bạn có chắc chắn muốn xóa học sinh <strong>{flow.targetStudentForRemove.fullName}</strong> khỏi lớp học này không?
+          </p>
+        </Modal>
       ) : null}
     </main>
   );

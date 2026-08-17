@@ -88,4 +88,32 @@ describe('StudentOverviewPage', () => {
     expect(await screen.findByText(`Việc của lớp ${classB}`)).toBeInTheDocument();
     expect(screen.queryByText(`Việc của lớp ${classA}`)).not.toBeInTheDocument();
   });
+
+  it('cycles the class status filter button in student class drawer', async () => {
+    const user = userEvent.setup();
+    renderPage(`/student/overview?classId=${classA}`);
+    await screen.findByRole('button', { name: /Toán 9A/ });
+    await user.click(screen.getByRole('button', { name: /Toán 9A/ }));
+
+    const filterButton = screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/i });
+    expect(filterButton).toBeInTheDocument();
+
+    await user.click(filterButton);
+    expect(await screen.findByRole('button', { name: /Lọc lớp: Đang hoạt động/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Lọc lớp: Đang hoạt động/i }));
+    expect(await screen.findByRole('button', { name: /Lọc lớp: Đã hoàn thành/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Lọc lớp: Đã hoàn thành/i }));
+    expect(await screen.findByRole('button', { name: /Lọc lớp: Tất cả lớp/i })).toBeInTheDocument();
+  });
+
+  it('opens the class members modal when clicking "Danh sách lớp"', async () => {
+    const user = userEvent.setup();
+    renderPage(`/student/overview?classId=${classA}`);
+    const membersBtn = await screen.findByRole('button', { name: /Danh sách lớp/i });
+    expect(membersBtn).toBeInTheDocument();
+    await user.click(membersBtn);
+    expect(await screen.findByRole('heading', { name: 'Danh sách thành viên lớp' })).toBeInTheDocument();
+  });
 });

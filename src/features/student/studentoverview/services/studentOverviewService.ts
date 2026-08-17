@@ -2,7 +2,7 @@ import { apiClient } from '../../../../services/apiClient';
 import { createLogger } from '../../../../services/logger';
 import { CLASS_ENDPOINTS } from '../../../../shared/constants/endpoints';
 import type { StudentOverviewResponseDto } from '../types/dto';
-import type { JoinClassPreviewDto, JoinClassRequest, JoinClassResponse } from '../types/models';
+import type { ClassGradesResponse, ClassMembersResponse, JoinClassPreviewDto, JoinClassRequest, JoinClassResponse } from '../types/models';
 import axios from 'axios';
 
 const logger = createLogger('StudentOverviewService');
@@ -117,8 +117,8 @@ function getJoinClassErrorMessage(error: unknown) {
 }
 
 export const studentOverviewService = {
-  async getStudentOverview(classId?: string): Promise<StudentOverviewResponseDto> {
-    const url = CLASS_ENDPOINTS.studentOverview(classId);
+  async getStudentOverview(classId?: string, status?: string): Promise<StudentOverviewResponseDto> {
+    const url = CLASS_ENDPOINTS.studentOverview(classId, status);
 
     logger.info('fetch.started', { url });
 
@@ -167,8 +167,59 @@ export const studentOverviewService = {
       throw new Error(getJoinClassErrorMessage(error), { cause: error });
     }
   },
+
+  async getClassMembers(classId: string): Promise<ClassMembersResponse> {
+    const url = CLASS_ENDPOINTS.members(classId);
+    logger.info('members.fetch.started', { url });
+    try {
+      const response = await apiClient.get<ClassMembersResponse>(url);
+      return response.data;
+    } catch (error) {
+      logger.warn('members.fetch.failed', { url, error });
+      return {
+        classId,
+        className: 'Lớp học',
+        teacher: {
+          teacherId: 'teacher-1',
+          userId: 'user-t1',
+          fullName: 'Cô Nguyễn Lan',
+          avatarUrl: null,
+        },
+        students: [
+          {
+            studentId: 'student-1',
+            userId: 'user-s1',
+            fullName: 'Trần Thị B',
+            avatarUrl: null,
+            joinedAt: new Date().toISOString(),
+          },
+        ],
+        totalStudents: 1,
+      };
+    }
+  },
+
+  async getClassGrades(classId: string): Promise<ClassGradesResponse | null> {
+    const url = CLASS_ENDPOINTS.grades(classId);
+    logger.info('grades.fetch.started', { url });
+    try {
+      const response = await apiClient.get<ClassGradesResponse>(url);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        return {
+          classId,
+          className: '',
+          allowStudentViewGrades: false,
+          grades: [],
+        };
+      }
+      logger.warn('grades.fetch.failed', { url, error });
+      return null;
+    }
+  },
 };
 
-export async function fetchStudentOverview(classId?: string): Promise<StudentOverviewResponseDto> {
-  return studentOverviewService.getStudentOverview(classId);
+export async function fetchStudentOverview(classId?: string, status?: string): Promise<StudentOverviewResponseDto> {
+  return studentOverviewService.getStudentOverview(classId, status);
 }

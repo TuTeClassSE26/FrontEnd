@@ -116,4 +116,28 @@ describe('teacherStudentListService', () => {
     await expect(teacherStudentListService.changeClass(classId, studentId, targetClassId))
       .rejects.toThrow('Chỉ có thể chuyển học viên giữa các lớp cùng môn học và cùng khối lớp.');
   });
+
+  it('gọi POST remove student thành công và xử lý lỗi', async () => {
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/remove`, () => {
+      return HttpResponse.json({
+        classId,
+        studentId,
+        classStudentId: '99999999-8888-7777-6666-555555555555',
+        enrollmentStatus: 'Removed',
+        removedAt: '2026-08-17T09:45:00Z',
+      });
+    }));
+
+    await expect(teacherStudentListService.removeStudent(classId, studentId)).resolves.toMatchObject({
+      enrollmentStatus: 'Removed',
+      removedAt: '2026-08-17T09:45:00Z',
+    });
+
+    server.use(http.post(`http://localhost:8080/api/classes/${classId}/students/${studentId}/remove`, () => {
+      return HttpResponse.json({ title: 'Student is already removed from this class.' }, { status: 409 });
+    }));
+
+    await expect(teacherStudentListService.removeStudent(classId, studentId))
+      .rejects.toThrow('Học sinh này đã bị xóa khỏi lớp trước đó.');
+  });
 });

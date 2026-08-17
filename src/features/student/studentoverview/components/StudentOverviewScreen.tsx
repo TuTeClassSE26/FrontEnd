@@ -8,9 +8,11 @@ import {
   MessageOutlined,
   PlusOutlined,
   StarOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import './studentOverview.css';
+import { ClassMembersModal } from './ClassMembersModal';
 import { ClassSelector } from './ClassSelector';
 import { JoinClassModal } from './JoinClassModal';
 import { OverviewKpiCards } from './OverviewKpiCards';
@@ -35,6 +37,7 @@ function getCurrentDateLabel() {
 export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ flow }) => {
   const { data, isLoading, isError, error, refetch, selectedClassId, isClassSelectionValid, onSelectClass, onPreviewJoinClass, onJoinClass, todo } = flow;
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
+  const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -95,6 +98,7 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
                     selectedClassId={currentClassId}
                     onSelectClass={onSelectClass}
                     onJoinClass={() => setIsJoinModalOpen(true)}
+                    onStatusFilterChange={(status) => flow.onStatusFilterChange?.(status)}
                   />
                 </h1>
               </div>
@@ -104,6 +108,13 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
             </div>
 
             <div className="student-page-actions">
+              <button
+                className="student-overview-members-btn"
+                type="button"
+                onClick={() => setIsMembersModalOpen(true)}
+              >
+                <TeamOutlined /> Danh sách lớp
+              </button>
               <div className="student-date-pill">
                 <span>{getCurrentDateLabel()}</span>
                 <CalendarOutlined />
@@ -158,6 +169,16 @@ export const StudentOverviewScreen: React.FC<StudentOverviewScreenProps> = ({ fl
           </div>
         </>
       )}
+
+      {/* Class Members Modal */}
+      <ClassMembersModal
+        open={isMembersModalOpen}
+        classId={currentClassId}
+        className={currentClassName}
+        onFetchMembers={flow.onFetchClassMembers}
+        onFetchGrades={flow.onFetchClassGrades}
+        onClose={() => setIsMembersModalOpen(false)}
+      />
 
       {/* Join Class Popup Modal */}
       <JoinClassModal

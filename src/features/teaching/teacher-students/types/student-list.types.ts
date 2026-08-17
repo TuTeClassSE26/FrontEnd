@@ -10,6 +10,7 @@ import type {
   ClassStudentProfileDto as GeneratedClassStudentProfileDto,
   ClassStudentsListDto as GeneratedClassStudentsListDto,
   ClassStudentsSummaryDto as GeneratedClassStudentsSummaryDto,
+  ManageJoinRequestResultDto as GeneratedManageJoinRequestResultDto,
 } from '../../../../shared/api/generated/classes.schema';
 import type { TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 
@@ -24,6 +25,7 @@ export type ClassStudentDetailTabsDto = GeneratedClassStudentDetailTabsDto;
 export type ClassStudentProfileDto = GeneratedClassStudentProfileDto;
 export type ChangeStudentClassRequestDto = GeneratedChangeStudentClassRequest;
 export type ChangeStudentClassResponseDto = GeneratedChangeStudentClassResultDto;
+export type RemoveStudentResponseDto = GeneratedManageJoinRequestResultDto;
 
 export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
@@ -132,6 +134,10 @@ export interface TeacherStudentListController {
   isChangeClassModalOpen: boolean;
   isChangingClass: boolean;
   changeClassError: Error | null;
+  targetStudentForRemove: TeacherStudentRow | null;
+  isRemoveModalOpen: boolean;
+  isRemovingStudent: boolean;
+  removeStudentError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
   setPage: (page: number) => void;
@@ -145,4 +151,7 @@ export interface TeacherStudentListController {
   openChangeClassModal: (student: TeacherStudentRow) => void;
   closeChangeClassModal: () => void;
   changeStudentClass: (targetClassId: string) => Promise<void>;
+  openRemoveStudentModal: (student: TeacherStudentRow) => void;
+  closeRemoveStudentModal: () => void;
+  removeStudent: (student: TeacherStudentRow) => Promise<void>;
 }
