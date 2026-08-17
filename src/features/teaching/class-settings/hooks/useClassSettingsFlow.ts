@@ -142,7 +142,8 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
 
     setSettings((current) => ({ ...current, sessionDurationMinutes }));
     setFieldErrors((current) => {
-      const { sessionDurationMinutes: _previousDurationError, ...otherErrors } = current;
+      const otherErrors = { ...current };
+      delete otherErrors.sessionDurationMinutes;
       return validationError
         ? { ...otherErrors, sessionDurationMinutes: [validationError] }
         : otherErrors;
