@@ -11,6 +11,7 @@ import type {
   UpdateClassSettingsRequest,
 } from '../types/class-settings.types';
 import { ClassSettingsApiError } from '../types/errors';
+import { SESSION_DURATION_LIMITS, validateSessionDurationMinutes } from '../utils/sessionDurationValidation';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -86,11 +87,21 @@ function parseClassStatus(value: unknown): ClassStatus {
 
 function normalizeSettings(value: unknown): ClassSettings {
   const settings = asRecord(value);
+  const rawSessionDuration = settings?.sessionDurationMinutes ?? settings?.SessionDurationMinutes;
+  const sessionDurationMinutes = rawSessionDuration === undefined || rawSessionDuration === null
+    ? SESSION_DURATION_LIMITS.defaultValue
+    : rawSessionDuration;
+  if (typeof sessionDurationMinutes !== 'number' || !Number.isFinite(sessionDurationMinutes)) {
+    throw new ClassSettingsApiError('Phản hồi máy chủ có thời lượng buổi học không hợp lệ.');
+  }
+  const durationError = validateSessionDurationMinutes(sessionDurationMinutes);
+  if (durationError) throw new ClassSettingsApiError(`Phản hồi máy chủ không hợp lệ: ${durationError}`);
   return {
     requireStudentApproval: getBoolProp(settings, 'requireStudentApproval', 'RequireStudentApproval'),
     allowStudentLeave: getBoolProp(settings, 'allowStudentLeave', 'AllowStudentLeave'),
     allowStudentViewGrades: getBoolProp(settings, 'allowStudentViewGrades', 'AllowStudentViewGrades'),
     allowFeedActivity: getBoolProp(settings, 'allowFeedActivity', 'AllowFeedActivity'),
+    sessionDurationMinutes,
   };
 }
 

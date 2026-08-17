@@ -2,6 +2,7 @@ export type {
   UpdateMyProfileRequest as UpdateMyProfileRequestDto,
   UserProfileDto,
 } from '../../../shared/api/generated/users.schema';
+import type { TeachingWindow } from './teaching-window.types';
 
 export interface TeacherBank {
   bankAccountNumber: string | null;
@@ -26,6 +27,7 @@ export interface UserProfile {
   emailVerified: boolean;
   provider: 'local' | 'google' | string;
   teacherBank?: TeacherBank | null;
+  teachingWindow?: TeachingWindow | null;
   studentProfile?: StudentProfile | null;
 }
 

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClassSettingsApiError } from '../../../src/features/teaching/class-settings/types/errors';
 import type { ClassSettingsDetail } from '../../../src/features/teaching/class-settings/types/class-settings.types';
@@ -53,14 +53,20 @@ const mockSettingsData: ClassSettingsDetail = {
     allowStudentLeave: false,
     allowStudentViewGrades: true,
     allowFeedActivity: true,
+    sessionDurationMinutes: 90,
   },
 };
+
+function LocationDisplay() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}{location.search}</output>;
+}
 
 function renderPage(route = '/teacher/classes/class-123/settings') {
   return renderWithProviders(
     <Routes>
       <Route path="/teacher/classes/:classId/settings" element={<TeacherClassSettingsPage />} />
-      <Route path="/teacher/overview" element={<div>Teacher Overview Page</div>} />
+      <Route path="/teacher/overview" element={<><div>Teacher Overview Page</div><LocationDisplay /></>} />
     </Routes>,
     { route },
   );
@@ -137,6 +143,7 @@ describe('TeacherClassSettingsPage', () => {
           allowStudentLeave: false,
           allowStudentViewGrades: true,
           allowFeedActivity: true,
+          sessionDurationMinutes: 90,
         },
       });
     });
@@ -152,6 +159,8 @@ describe('TeacherClassSettingsPage', () => {
 
     const freeRadio = screen.getByRole('radio', { name: /Miễn phí/i });
     await user.click(freeRadio);
+
+    expect(screen.queryByText(/số tiền sẽ tự động được đặt là 0/i)).not.toBeInTheDocument();
 
     const feeAmountInput = screen.getByLabelText(/Số tiền/);
     expect(feeAmountInput).toHaveValue('0');
@@ -169,6 +178,45 @@ describe('TeacherClassSettingsPage', () => {
         }),
       );
     });
+  });
+
+  it('prefill và gửi thời lượng một buổi cùng Class Settings', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const durationInput = await screen.findByLabelText(/Thời lượng một buổi/i);
+    expect(durationInput).toHaveValue('90');
+    await user.clear(durationInput);
+    await user.type(durationInput, '120');
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => expect(serviceMocks.updateClassSettings).toHaveBeenCalledWith(
+      'class-123',
+      expect.objectContaining({ settings: expect.objectContaining({ sessionDurationMinutes: 120 }) }),
+    ));
+  });
+
+  it('hiển thị cảnh báo ngay khi nhập thời lượng ngoài 15–240 phút', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const durationInput = await screen.findByLabelText(/Thời lượng một buổi/i);
+    await user.clear(durationInput);
+    await user.type(durationInput, '10');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/15.*240/);
+    expect(serviceMocks.updateClassSettings).not.toHaveBeenCalled();
+  });
+
+  it('quay lại đúng Class Overview đang được cấu hình', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByRole('heading', { name: /Cài đặt lớp – Toán 9A/i });
+    await user.click(screen.getByRole('button', { name: /Quay lại tổng quan lớp/i }));
+
+    expect(await screen.findByText('Teacher Overview Page')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/overview?classId=class-123');
   });
 
   it('xóa ảnh đại diện gán imageUrl = null', async () => {

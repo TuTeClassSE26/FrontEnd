@@ -10,6 +10,10 @@ export function TeacherBankSection({ children }: PropsWithChildren) {
   return <div className="profile-card profile-card--bank">{children}</div>;
 }
 
+export function TeacherTeachingWindowSection({ children }: PropsWithChildren) {
+  return <div className="profile-card profile-card--bank">{children}</div>;
+}
+
 export function ChangePasswordSection({ children }: PropsWithChildren) {
   return <div className="profile-card profile-card--change-password">{children}</div>;
 }

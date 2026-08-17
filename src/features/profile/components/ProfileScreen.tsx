@@ -1,4 +1,5 @@
-import { Button, Input, Spin } from 'antd';
+import { Button, Input, Spin, TimePicker } from 'antd';
+import dayjs from 'dayjs';
 import {
   SafetyCertificateOutlined,
   EditOutlined,
@@ -6,6 +7,7 @@ import {
   MailOutlined,
   PhoneOutlined,
   CreditCardOutlined,
+  ClockCircleOutlined,
   ArrowLeftOutlined,
   CloudUploadOutlined,
   CameraOutlined,
@@ -14,24 +16,29 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
-import { ChangePasswordSection, ProfileAvatarModal, ProfileDetailsSection, TeacherBankSection } from './ProfileSections';
+import { ChangePasswordSection, ProfileAvatarModal, ProfileDetailsSection, TeacherBankSection, TeacherTeachingWindowSection } from './ProfileSections';
 import type { ProfileFlowController } from '../types/profile-flow.types';
 
 function displayOrEmpty(value?: string | null) {
   return value?.trim() ? value : 'Chưa cập nhật';
 }
 
+function toTimePickerValue(value: string) {
+  const parsed = dayjs(value, 'HH:mm', true);
+  return parsed.isValid() ? parsed : dayjs('07:00', 'HH:mm');
+}
+
 export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
   const {
     user, profile, profileError, isProfileLoading, isProfileError, refetch,
-    viewMode, isEditingProfile, isEditingBank, isAvatarModalOpen,
-    formData, bankForm, passwordForm, previewAvatarUrl, fileInputRef,
+    viewMode, isEditingProfile, isEditingBank, isEditingTeachingWindow, isAvatarModalOpen,
+    formData, bankForm, teachingWindowForm, passwordForm, previewAvatarUrl, fileInputRef,
     effectiveRole, isTeacher, isStudent, canChangePassword, isSaving,
-    updateTeacherBankPending, messageContextHolder, sessions,
-    navigateToProfileRoot, handleFieldChange, handleBankFieldChange,
+    updateTeacherBankPending, updateTeachingWindowPending, teachingWindowError, messageContextHolder, sessions,
+    navigateToProfileRoot, handleFieldChange, handleBankFieldChange, handleTeachingWindowChange,
     handlePasswordFieldChange, startEditingProfile, cancelProfileEdit,
-    startEditingBank, cancelBankEdit, openAvatarModal, cancelAvatar,
-    handleSaveProfile, handleSaveBank, handleChangePasswordSubmit,
+    startEditingBank, cancelBankEdit, startEditingTeachingWindow, cancelTeachingWindowEdit, openAvatarModal, cancelAvatar,
+    handleSaveProfile, handleSaveBank, handleSaveTeachingWindow, handleChangePasswordSubmit,
     handleFileSelect, handleSaveAvatar,
   } = flow;
 
@@ -360,6 +367,7 @@ export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
             </ProfileDetailsSection>
 
             {isTeacher && (
+              <>
               <TeacherBankSection>
                 <div className="profile-bank-head">
                   <div>
@@ -445,6 +453,61 @@ export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
                   <span>Mỗi giáo viên chỉ có một bộ thông tin ngân hàng để nhận thanh toán.</span>
                 </div>
               </TeacherBankSection>
+
+              <TeacherTeachingWindowSection>
+                <div className="profile-bank-head">
+                  <div>
+                    <div className="profile-card-title">
+                      <ClockCircleOutlined style={{ color: '#ff5c00' }} />
+                      <span>Khung giờ dạy</span>
+                    </div>
+                    <p className="profile-bank-sub">Áp dụng cho tất cả lớp của bạn khi tạo lịch dạy.</p>
+                  </div>
+                  {isEditingTeachingWindow ? (
+                    <div className="profile-edit-actions-top">
+                      <button type="button" className="btn-white-cancel" onClick={cancelTeachingWindowEdit}>Hủy</button>
+                      <button type="button" className="btn-navy-primary" disabled={isSaving} onClick={() => void handleSaveTeachingWindow()}>
+                        {updateTeachingWindowPending ? 'Đang lưu...' : 'Lưu khung giờ'}
+                      </button>
+                    </div>
+                  ) : (
+                    <Button type="default" icon={<EditOutlined />} className="btn-edit-profile-blue" onClick={startEditingTeachingWindow}>
+                      Chỉnh sửa
+                    </Button>
+                  )}
+                </div>
+
+                <div className="bank-form-grid">
+                  <div className="bank-form-field">
+                    <label htmlFor="teaching-window-start">Bắt đầu</label>
+                    {isEditingTeachingWindow ? (
+                      <TimePicker
+                        id="teaching-window-start"
+                        value={toTimePickerValue(teachingWindowForm.start)}
+                        format="HH:mm"
+                        minuteStep={15}
+                        allowClear={false}
+                        onChange={(_, value) => handleTeachingWindowChange('start', typeof value === 'string' ? value : '')}
+                      />
+                    ) : <span>{teachingWindowForm.start}</span>}
+                  </div>
+                  <div className="bank-form-field">
+                    <label htmlFor="teaching-window-end">Kết thúc</label>
+                    {isEditingTeachingWindow ? (
+                      <TimePicker
+                        id="teaching-window-end"
+                        value={toTimePickerValue(teachingWindowForm.end)}
+                        format="HH:mm"
+                        minuteStep={15}
+                        allowClear={false}
+                        onChange={(_, value) => handleTeachingWindowChange('end', typeof value === 'string' ? value : '')}
+                      />
+                    ) : <span>{teachingWindowForm.end}</span>}
+                  </div>
+                </div>
+                {teachingWindowError && <p className="profile-teaching-window-error">{teachingWindowError}</p>}
+              </TeacherTeachingWindowSection>
+              </>
             )}
 
             <div className="profile-disclaimer-banner">

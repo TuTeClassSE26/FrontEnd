@@ -1,4 +1,5 @@
 import {
+  ArrowLeftOutlined,
   BarChartOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
@@ -14,10 +15,11 @@ import {
   UploadOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Button, Input, Modal, Radio, Select, Spin, Switch } from 'antd';
+import { Button, Input, InputNumber, Modal, Radio, Select, Spin, Switch } from 'antd';
 import React, { useRef } from 'react';
 import { InvitationSettingsTab } from './InvitationSettingsTab';
 import type { ClassSettingsFlowController, FeeType, GradeLevel } from '../types/class-settings.types';
+import { SESSION_DURATION_LIMITS } from '../utils/sessionDurationValidation';
 import './classSettingsScreen.css';
 
 interface ClassSettingsScreenProps {
@@ -71,12 +73,19 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
       <div className="teacher-class-settings-container">
         {/* Page Header */}
         <header className="teacher-class-settings-header">
-          <h1 className="teacher-class-settings-title">
-            Cài đặt lớp – <span className="title-class-name">{displayClassName}</span>
-          </h1>
-          <p className="teacher-class-settings-sub">
-            Quản lý thông tin lớp học, quyền hoạt động và mã lời mời.
-          </p>
+          <div className="teacher-class-settings-header-content">
+            <div>
+              <h1 className="teacher-class-settings-title">
+                Cài đặt lớp – <span className="title-class-name">{displayClassName}</span>
+              </h1>
+              <p className="teacher-class-settings-sub">
+                Quản lý thông tin lớp học, quyền hoạt động và mã lời mời.
+              </p>
+            </div>
+            <Button icon={<ArrowLeftOutlined />} onClick={flow.goBack}>
+              Quay lại tổng quan lớp
+            </Button>
+          </div>
         </header>
 
         {/* Tab Navigation */}
@@ -304,10 +313,6 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
                   )}
                 </div>
 
-                <div className="fee-info-banner">
-                  <InfoCircleOutlined className="banner-icon" />
-                  <span>Khi chọn "Miễn phí", số tiền sẽ tự động được đặt là 0 và không thể chỉnh sửa.</span>
-                </div>
               </section>
 
               {/* Card 2: Trạng thái lớp */}
@@ -360,6 +365,24 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
                 </div>
 
                 <div className="toggles-list">
+                  <div className="session-duration-field">
+                    <label htmlFor="session-duration-minutes">Thời lượng một buổi (phút)</label>
+                    <InputNumber
+                      id="session-duration-minutes"
+                      min={SESSION_DURATION_LIMITS.min}
+                      max={SESSION_DURATION_LIMITS.max}
+                      step={SESSION_DURATION_LIMITS.step}
+                      value={flow.settings.sessionDurationMinutes}
+                      status={flow.fieldErrors.sessionDurationMinutes ? 'error' : ''}
+                      onChange={flow.handleSessionDurationChange}
+                    />
+                    <span>Dùng để tạo ô trên lịch dạy.</span>
+                    {flow.fieldErrors.sessionDurationMinutes && (
+                      <span className="field-error-msg" role="alert" aria-live="polite">
+                        {flow.fieldErrors.sessionDurationMinutes[0]}
+                      </span>
+                    )}
+                  </div>
                   {/* Toggle 1 */}
                   <div className="toggle-item">
                     <div className="toggle-icon-box green">

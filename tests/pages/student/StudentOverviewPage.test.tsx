@@ -57,6 +57,16 @@ describe('StudentOverviewPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`?classId=${classB}`);
   });
 
+  it('hiển thị nguyên tên giáo viên từ dữ liệu lớp, không tự thêm tiền tố', async () => {
+    const user = userEvent.setup();
+    renderPage(`/student/overview?classId=${classA}`);
+
+    expect(await screen.findByText(/với Cô Nguyễn Lan\./i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Toán 9A/i }));
+    await user.click(screen.getByRole('button', { name: /Tiếng Anh 9B/i }));
+    expect(await screen.findByText(/với Thầy Trần Hoàng\./i)).toBeInTheDocument();
+  });
+
   it('keeps the existing six Student dock items', async () => {
     renderPage(`/student/overview?classId=${classA}`);
     await screen.findByRole('button', { name: /Toán 9A/ });
