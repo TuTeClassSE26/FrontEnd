@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useOptionalAuth } from '../../../../contexts/AuthContext';
+import { useProfile } from '../../../profile/hooks/useProfileDetails';
 import { useTeacherClasses } from '../../teacher-classes/hooks/useTeacherClasses';
 import type { ClassStatusFilter, TeacherClassFilterController, TeacherOwnedClass } from '../../teacher-classes/types/teacher-classes.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
@@ -8,12 +10,12 @@ import { usePendingJoinRequestsCountQuery } from '../../class-approvals/hooks/us
 import { teacherOverviewDemoService } from '../services/teacherOverviewDemoService';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/teacher-overview.types';
 
-function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
+function toOverviewClass(item: TeacherOwnedClass, teacherName?: string): TeacherOverviewClass {
   return {
     id: item.classId,
     name: item.className,
     imageUrl: item.imageUrl,
-    teacherName: 'Giáo viên',
+    teacherName: teacherName?.trim() || 'Giáo viên',
     studentCount: item.studentCount,
     status: item.status,
     tone: item.tone,
@@ -21,6 +23,9 @@ function toOverviewClass(item: TeacherOwnedClass): TeacherOverviewClass {
 }
 
 export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
+  const auth = useOptionalAuth();
+  const { data: profile } = useProfile();
+  const teacherFullName = profile?.fullName || auth?.user?.fullName;
   const [searchParams, setSearchParams] = useSearchParams();
   const teacherClasses = useTeacherClasses();
   const [classStatusFilter, setClassStatusFilter] = useState<ClassStatusFilter>('All');
@@ -28,7 +33,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [activePanelTab, setActivePanelTab] = useState<TeacherOverviewPanelTab>('tasks');
-  const classes = useMemo(() => (teacherClasses.data ?? []).map(toOverviewClass), [teacherClasses.data]);
+  const classes = useMemo(() => (teacherClasses.data ?? []).map((item) => toOverviewClass(item, teacherFullName)), [teacherClasses.data, teacherFullName]);
   const classFilter: TeacherClassFilterController = {
     status: classStatusFilter,
     classes: filteredTeacherClasses.data ?? [],
@@ -86,6 +91,7 @@ export function useTeacherOverviewFlow(): TeacherOverviewFlowController {
     data,
     classes,
     selectedClass,
+    teacherFullName: teacherFullName?.trim() || undefined,
     isLoadingClasses: teacherClasses.isLoading,
     classesError: teacherClasses.error instanceof Error ? teacherClasses.error : null,
     invitation: invitationQuery.data ?? null,

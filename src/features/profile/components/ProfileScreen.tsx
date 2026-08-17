@@ -178,25 +178,7 @@ export function ProfileScreen({ flow }: { flow: ProfileFlowController }) {
                   <p className="my-profile-sub">Xem và quản lý thông tin cá nhân của bạn.</p>
                 </div>
 
-                {isEditingProfile ? (
-                  <div className="profile-edit-actions-top">
-                    <button
-                      type="button"
-                      className="btn-white-cancel"
-                      onClick={cancelProfileEdit}
-                    >
-                      Hủy
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-navy-primary"
-                      disabled={isSaving}
-                      onClick={() => void handleSaveProfile()}
-                    >
-                      {isSaving ? 'Đang lưu...' : 'Lưu thay đổi'}
-                    </button>
-                  </div>
-                ) : (
+                {!isEditingProfile && (
                   <Button
                     type="default"
                     icon={<EditOutlined />}
