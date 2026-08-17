@@ -50,6 +50,7 @@ describe('Class Settings Pre-fill Integration', () => {
             allowStudentLeave: true,
             allowStudentViewGrades: true,
             allowFeedActivity: false,
+            sessionDurationMinutes: 120,
           },
         });
       }),

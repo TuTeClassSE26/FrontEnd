@@ -5,6 +5,7 @@ import { createClassService } from '../../../classes/services/createClassService
 import type { ClassGradeLevelOption } from '../../../classes/types/create-class.types';
 import { teacherOverviewPath } from '../../../../shared/constants/routes';
 import { ClassSettingsApiError } from '../types/errors';
+import { SESSION_DURATION_LIMITS, validateSessionDurationMinutes } from '../utils/sessionDurationValidation';
 import type {
   ClassSettings,
   ClassSettingsFlowController,
@@ -96,6 +97,7 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     allowStudentLeave: false,
     allowStudentViewGrades: true,
     allowFeedActivity: true,
+    sessionDurationMinutes: SESSION_DURATION_LIMITS.defaultValue,
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -118,6 +120,7 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
         allowStudentLeave: Boolean(data.settings?.allowStudentLeave),
         allowStudentViewGrades: Boolean(data.settings?.allowStudentViewGrades),
         allowFeedActivity: Boolean(data.settings?.allowFeedActivity),
+        sessionDurationMinutes: data.settings.sessionDurationMinutes,
       });
       setFieldErrors({});
     }
@@ -130,6 +133,20 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     } else if (feeAmount === 0) {
       setFeeAmount(500000);
     }
+  };
+
+  // Kiểm tra ngay khi Teacher nhập để không phải chờ đến lúc bấm lưu mới thấy lỗi.
+  const handleSessionDurationChange = (value: number | null) => {
+    const sessionDurationMinutes = typeof value === 'number' ? value : 0;
+    const validationError = validateSessionDurationMinutes(sessionDurationMinutes);
+
+    setSettings((current) => ({ ...current, sessionDurationMinutes }));
+    setFieldErrors((current) => {
+      const { sessionDurationMinutes: _previousDurationError, ...otherErrors } = current;
+      return validationError
+        ? { ...otherErrors, sessionDurationMinutes: [validationError] }
+        : otherErrors;
+    });
   };
 
   const handleReset = () => {
@@ -191,6 +208,8 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     if (feeType !== 'Free' && feeAmount <= 0) {
       errors.feeAmount = ['Số tiền học phí phải lớn hơn 0 khi chọn Theo tháng hoặc Theo buổi.'];
     }
+    const sessionDurationError = validateSessionDurationMinutes(settings.sessionDurationMinutes);
+    if (sessionDurationError) errors.sessionDurationMinutes = [sessionDurationError];
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -273,6 +292,7 @@ export function useClassSettingsFlow(classId: string | undefined): ClassSettings
     setStatus,
     settings,
     setSettings,
+    handleSessionDurationChange,
 
     isUploadingImage,
     handleImageSelect,

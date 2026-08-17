@@ -4,6 +4,7 @@ import { profileDetailsService } from '../../../src/features/profile/services/pr
 import { teacherBankService } from '../../../src/features/profile/services/teacherBankService';
 import { changePasswordService } from '../../../src/features/profile/services/changePasswordService';
 import { sessionsService } from '../../../src/features/profile/services/sessionsService';
+import { teachingWindowService } from '../../../src/features/profile/services/teachingWindowService';
 import { writeAuthTokens, clearAuthTokens } from '../../../src/services/authTokenStorage';
 import { server } from '../../mocks/server';
 
@@ -12,6 +13,7 @@ const profileService = {
   ...teacherBankService,
   ...changePasswordService,
   ...sessionsService,
+  ...teachingWindowService,
 };
 
 const profile = {
@@ -24,6 +26,7 @@ const profile = {
   emailVerified: true,
   provider: 'Local',
   teacherBank: null,
+  teachingWindow: { start: '07:00', end: '21:00' },
   studentProfile: null,
 };
 
@@ -81,6 +84,20 @@ describe('profileService contract', () => {
     await expect(profileService.getProfile()).resolves.toMatchObject({
       avatarUrl: 'http://localhost:8080/uploads/avatars/avatar.png',
     });
+  });
+
+  it('gửi khung giờ dạy Teacher theo endpoint riêng', async () => {
+    let body: unknown;
+    server.use(
+      http.put('http://localhost:8080/api/users/me/teaching-window', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...profile, teachingWindow: { start: '08:00', end: '20:00' } });
+      }),
+    );
+
+    await expect(profileService.updateTeachingWindow({ start: '08:00', end: '20:00' }))
+      .resolves.toMatchObject({ teachingWindow: { start: '08:00', end: '20:00' } });
+    expect(body).toEqual({ start: '08:00', end: '20:00' });
   });
 
   it('gửi ngày sinh dưới dạng UTC date-time để Npgsql nhận timestamp with time zone', async () => {

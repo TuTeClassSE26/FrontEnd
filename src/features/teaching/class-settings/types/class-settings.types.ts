@@ -21,6 +21,7 @@ export interface ClassSettings {
   allowStudentLeave: boolean;
   allowStudentViewGrades: boolean;
   allowFeedActivity: boolean;
+  sessionDurationMinutes: number;
 }
 
 export interface SubjectSummary {
@@ -89,6 +90,7 @@ export interface ClassSettingsFlowController {
   setStatus: (val: ClassStatus) => void;
   settings: ClassSettings;
   setSettings: React.Dispatch<React.SetStateAction<ClassSettings>>;
+  handleSessionDurationChange: (value: number | null) => void;
 
   // Actions
   isUploadingImage: boolean;

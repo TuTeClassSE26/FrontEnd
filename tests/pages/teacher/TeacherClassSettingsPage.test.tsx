@@ -53,6 +53,7 @@ const mockSettingsData: ClassSettingsDetail = {
     allowStudentLeave: false,
     allowStudentViewGrades: true,
     allowFeedActivity: true,
+    sessionDurationMinutes: 90,
   },
 };
 
@@ -142,6 +143,7 @@ describe('TeacherClassSettingsPage', () => {
           allowStudentLeave: false,
           allowStudentViewGrades: true,
           allowFeedActivity: true,
+          sessionDurationMinutes: 90,
         },
       });
     });
@@ -176,6 +178,34 @@ describe('TeacherClassSettingsPage', () => {
         }),
       );
     });
+  });
+
+  it('prefill và gửi thời lượng một buổi cùng Class Settings', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const durationInput = await screen.findByLabelText(/Thời lượng một buổi/i);
+    expect(durationInput).toHaveValue('90');
+    await user.clear(durationInput);
+    await user.type(durationInput, '120');
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => expect(serviceMocks.updateClassSettings).toHaveBeenCalledWith(
+      'class-123',
+      expect.objectContaining({ settings: expect.objectContaining({ sessionDurationMinutes: 120 }) }),
+    ));
+  });
+
+  it('hiển thị cảnh báo ngay khi nhập thời lượng ngoài 15–240 phút', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const durationInput = await screen.findByLabelText(/Thời lượng một buổi/i);
+    await user.clear(durationInput);
+    await user.type(durationInput, '10');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/15.*240/);
+    expect(serviceMocks.updateClassSettings).not.toHaveBeenCalled();
   });
 
   it('quay lại đúng Class Overview đang được cấu hình', async () => {

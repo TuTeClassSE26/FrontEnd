@@ -2,6 +2,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../../../services/apiClient';
 import { ProfileApiError, type UserProblemDetailsDto } from '../types/errors';
 import type { UserProfile, UserProfileDto } from '../types/profile.types';
+import type { TeachingWindow } from '../types/teaching-window.types';
 import type { UserSession, UserSessionDto } from '../types/sessions.types';
 
 function firstValidationMessage(data: UserProblemDetailsDto | undefined) {
@@ -42,7 +43,27 @@ export function requiredString(value: string | null | undefined, field: string) 
   return value;
 }
 
+function normalizeTeachingWindow(value: unknown): TeachingWindow | null | undefined {
+  if (value === undefined || value === null) return value;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new ProfileApiError('Phản hồi máy chủ có khung giờ dạy không hợp lệ.');
+  }
+  const record = value as Record<string, unknown>;
+  const start = record.start;
+  const end = record.end;
+  if (typeof start !== 'string' || typeof end !== 'string') {
+    throw new ProfileApiError('Phản hồi máy chủ có khung giờ dạy không hợp lệ.');
+  }
+  const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+  if (!validTime.test(start) || !validTime.test(end)) {
+    throw new ProfileApiError('Phản hồi máy chủ có khung giờ dạy không hợp lệ.');
+  }
+  // API có thể trả HH:mm:ss; UI TimePicker chỉ cần HH:mm.
+  return { start: start.slice(0, 5), end: end.slice(0, 5) };
+}
+
 export function normalizeProfile(profile: UserProfileDto): UserProfile {
+  const profileWithTeachingWindow = profile as UserProfileDto & { teachingWindow?: unknown };
   return {
     userId: requiredString(profile.userId, 'userId'),
     fullName: requiredString(profile.fullName, 'fullName'),
@@ -57,6 +78,7 @@ export function normalizeProfile(profile: UserProfileDto): UserProfile {
       bankName: profile.teacherBank.bankName ?? null,
       bankAccountHolderName: profile.teacherBank.bankAccountHolderName ?? null,
     } : profile.teacherBank,
+    teachingWindow: normalizeTeachingWindow(profileWithTeachingWindow.teachingWindow),
     studentProfile: profile.studentProfile,
   };
 }

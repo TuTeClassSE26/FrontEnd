@@ -9,14 +9,18 @@ import type { PasswordFormData } from '../types/password.types';
 import type { ProfileFlowController, ProfileViewMode } from '../types/profile-flow.types';
 import type { ProfileFormData, UpdateProfileRequest } from '../types/profile.types';
 import type { UserSession } from '../types/sessions.types';
+import type { TeachingWindowFormData } from '../types/teaching-window.types';
+import { DEFAULT_TEACHING_WINDOW, validateTeachingWindow } from '../utils/teachingWindowValidation';
 import { useUploadAvatar } from './useAvatar';
 import { useChangePassword } from './useChangePassword';
 import { useProfile, useUpdateProfile } from './useProfileDetails';
 import { useRevokeOtherSessions, useRevokeSession, useSessions } from './useSessions';
 import { useUpdateTeacherBank } from './useTeacherBank';
+import { useUpdateTeachingWindow } from './useTeachingWindow';
 
 const emptyProfileForm: ProfileFormData = { fullName: '', email: '', phone: '', dob: '', schoolName: '', parentName: '', parentPhone: '' };
 const emptyBankForm: BankFormData = { bankName: '', bankAccountNumber: '', bankAccountHolderName: '' };
+const emptyTeachingWindowForm: TeachingWindowFormData = { ...DEFAULT_TEACHING_WINDOW };
 const emptyPasswordForm: PasswordFormData = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export function useProfileFlow(): ProfileFlowController {
@@ -30,6 +34,7 @@ export function useProfileFlow(): ProfileFlowController {
   const uploadAvatarMutation = useUploadAvatar();
   const changePasswordMutation = useChangePassword();
   const updateTeacherBankMutation = useUpdateTeacherBank();
+  const updateTeachingWindowMutation = useUpdateTeachingWindow();
   const [viewMode, setViewMode] = useState<ProfileViewMode>(() => {
     const tab = new URLSearchParams(location.search).get('tab');
     return tab === 'password' ? 'change-password' : tab === 'sessions' ? 'sessions' : 'profile';
@@ -39,9 +44,12 @@ export function useProfileFlow(): ProfileFlowController {
   const revokeOthersMutation = useRevokeOtherSessions();
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isEditingBank, setIsEditingBank] = useState(false);
+  const [isEditingTeachingWindow, setIsEditingTeachingWindow] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [formData, setFormData] = useState<ProfileFormData>(emptyProfileForm);
   const [bankForm, setBankForm] = useState<BankFormData>(emptyBankForm);
+  const [teachingWindowForm, setTeachingWindowForm] = useState<TeachingWindowFormData>(emptyTeachingWindowForm);
+  const [teachingWindowError, setTeachingWindowError] = useState<string | null>(null);
   const [passwordForm, setPasswordForm] = useState<PasswordFormData>(emptyPasswordForm);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string | null>(null);
@@ -68,6 +76,8 @@ export function useProfileFlow(): ProfileFlowController {
         bankName: profile.teacherBank?.bankName || '', bankAccountNumber: profile.teacherBank?.bankAccountNumber || '',
         bankAccountHolderName: profile.teacherBank?.bankAccountHolderName || '',
       });
+      setTeachingWindowForm(profile.teachingWindow ?? DEFAULT_TEACHING_WINDOW);
+      setTeachingWindowError(null);
       if (profile.avatarUrl) setPreviewAvatarUrl(profile.avatarUrl);
     } else if (user) {
       setFormData((current) => ({ ...current, fullName: user.fullName || current.fullName, email: user.email || current.email }));
@@ -86,6 +96,10 @@ export function useProfileFlow(): ProfileFlowController {
     bankName: profile?.teacherBank?.bankName || '', bankAccountNumber: profile?.teacherBank?.bankAccountNumber || '',
     bankAccountHolderName: profile?.teacherBank?.bankAccountHolderName || '',
   });
+  const resetTeachingWindowFormFromSource = () => {
+    setTeachingWindowForm(profile?.teachingWindow ?? DEFAULT_TEACHING_WINDOW);
+    setTeachingWindowError(null);
+  };
   const navigateToProfileRoot = () => { setViewMode('profile'); navigate(location.pathname); };
 
   const handleSaveProfile = async () => {
@@ -112,6 +126,24 @@ export function useProfileFlow(): ProfileFlowController {
       messageApi.success('Cập nhật thông tin ngân hàng thành công!');
       setIsEditingBank(false);
     } catch (error) { messageApi.error(error instanceof Error ? error.message : 'Không thể cập nhật thông tin ngân hàng.'); }
+  };
+
+  const handleSaveTeachingWindow = async () => {
+    const validationError = validateTeachingWindow(teachingWindowForm);
+    if (validationError) {
+      setTeachingWindowError(validationError);
+      return;
+    }
+    try {
+      await updateTeachingWindowMutation.mutateAsync(teachingWindowForm);
+      setTeachingWindowError(null);
+      messageApi.success('Cập nhật khung giờ dạy thành công!');
+      setIsEditingTeachingWindow(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Không thể cập nhật khung giờ dạy.';
+      setTeachingWindowError(message);
+      messageApi.error(message);
+    }
   };
 
   const handleChangePasswordSubmit = async () => {
@@ -161,11 +193,11 @@ export function useProfileFlow(): ProfileFlowController {
   };
 
   return {
-    user, profile, profileError, isProfileLoading, isProfileError, viewMode, isEditingProfile, isEditingBank,
-    isAvatarModalOpen, formData, bankForm, passwordForm, previewAvatarUrl, fileInputRef, effectiveRole,
+    user, profile, profileError, isProfileLoading, isProfileError, viewMode, isEditingProfile, isEditingBank, isEditingTeachingWindow,
+    isAvatarModalOpen, formData, bankForm, teachingWindowForm, passwordForm, previewAvatarUrl, fileInputRef, effectiveRole,
     isTeacher, isStudent, canChangePassword,
-    isSaving: updateProfileMutation.isPending || updateTeacherBankMutation.isPending || uploadAvatarMutation.isPending || changePasswordMutation.isPending,
-    updateTeacherBankPending: updateTeacherBankMutation.isPending, messageContextHolder,
+    isSaving: updateProfileMutation.isPending || updateTeacherBankMutation.isPending || updateTeachingWindowMutation.isPending || uploadAvatarMutation.isPending || changePasswordMutation.isPending,
+    updateTeacherBankPending: updateTeacherBankMutation.isPending, updateTeachingWindowPending: updateTeachingWindowMutation.isPending, teachingWindowError, messageContextHolder,
     sessions: {
       sessions, isLoading: sessionQuery.isLoading, isFetching: sessionQuery.isFetching, isError: sessionQuery.isError,
       error: sessionQuery.error, otherSessionsCount, isBusy: revokeSessionMutation.isPending || revokeOthersMutation.isPending,
@@ -175,10 +207,16 @@ export function useProfileFlow(): ProfileFlowController {
     refetch, navigateToProfileRoot,
     handleFieldChange: (field, value) => setFormData((current) => ({ ...current, [field]: value })),
     handleBankFieldChange: (field, value) => setBankForm((current) => ({ ...current, [field]: value })),
+    handleTeachingWindowChange: (field, value) => {
+      setTeachingWindowForm((current) => ({ ...current, [field]: value }));
+      setTeachingWindowError(null);
+    },
     handlePasswordFieldChange: (field, value) => setPasswordForm((current) => ({ ...current, [field]: value })),
     startEditingProfile: () => setIsEditingProfile(true), cancelProfileEdit: () => { resetProfileFormFromSource(); setIsEditingProfile(false); },
     startEditingBank: () => setIsEditingBank(true), cancelBankEdit: () => { resetBankFormFromSource(); setIsEditingBank(false); },
+    startEditingTeachingWindow: () => setIsEditingTeachingWindow(true),
+    cancelTeachingWindowEdit: () => { resetTeachingWindowFormFromSource(); setIsEditingTeachingWindow(false); },
     openAvatarModal: () => setIsAvatarModalOpen(true), cancelAvatar,
-    handleSaveProfile, handleSaveBank, handleChangePasswordSubmit, handleFileSelect, handleSaveAvatar,
+    handleSaveProfile, handleSaveBank, handleSaveTeachingWindow, handleChangePasswordSubmit, handleFileSelect, handleSaveAvatar,
   };
 }

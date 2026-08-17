@@ -1736,6 +1736,12 @@ body::-webkit-scrollbar {
   align-items: center;
 }
 
+.profile-teaching-window-error {
+  margin: 12px 0 0;
+  color: #dc2626;
+  font-size: 13px;
+}
+
 .profile-card--sessions {
   max-width: 920px;
   margin: 0 auto;

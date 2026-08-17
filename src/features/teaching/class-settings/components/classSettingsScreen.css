@@ -425,6 +425,29 @@
   gap: 16px;
 }
 
+.session-duration-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.session-duration-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.session-duration-field .ant-input-number {
+  width: 100%;
+}
+
+.session-duration-field > span:not(.field-error-msg) {
+  font-size: 11px;
+  color: #64748b;
+}
+
 .toggle-item {
   display: flex;
   align-items: center;

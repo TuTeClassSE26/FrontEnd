@@ -32,6 +32,7 @@ const mockDetail: ClassSettingsDetail = {
     allowStudentLeave: false,
     allowStudentViewGrades: true,
     allowFeedActivity: true,
+    sessionDurationMinutes: 90,
   },
 };
 
@@ -48,6 +49,7 @@ const updatePayload: UpdateClassSettingsRequest = {
     allowStudentLeave: true,
     allowStudentViewGrades: true,
     allowFeedActivity: false,
+    sessionDurationMinutes: 120,
   },
 };
 
@@ -138,5 +140,20 @@ describe('classSettingsService API Contract', () => {
     expect(() =>
       normalizeClassSettingsDetail({ ...mockDetail, className: undefined }),
     ).toThrow();
+  });
+
+  it('dùng default 90 khi response contract cũ chưa có sessionDurationMinutes', () => {
+    const result = normalizeClassSettingsDetail({
+      ...mockDetail,
+      settings: { ...mockDetail.settings, sessionDurationMinutes: undefined },
+    });
+    expect(result.settings.sessionDurationMinutes).toBe(90);
+  });
+
+  it('chặn response có sessionDurationMinutes ngoài phạm vi', () => {
+    expect(() => normalizeClassSettingsDetail({
+      ...mockDetail,
+      settings: { ...mockDetail.settings, sessionDurationMinutes: 10 },
+    })).toThrow();
   });
 });
