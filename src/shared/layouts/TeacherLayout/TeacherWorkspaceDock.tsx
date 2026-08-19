@@ -1,0 +1,23 @@
+import { useLocation } from 'react-router-dom'
+import { ROUTES, teacherOverviewPath } from '@/shared/constants/routes'
+import { WorkspaceDock, type WorkspaceDockItem } from '@/shared/layouts/WorkspaceDock/WorkspaceDock'
+import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
+
+export function TeacherWorkspaceDock() {
+  const location = useLocation()
+  const classId = new URLSearchParams(location.search).get('classId')
+  const overviewPath = teacherOverviewPath(classId ?? undefined)
+  const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
+
+  const items: WorkspaceDockItem[] = [
+    { label: 'Tổng quan', icon: <WorkspaceIcon name="grid" />, tone: 'blue', to: overviewPath, end: true },
+    { label: 'Lịch dạy', icon: <WorkspaceIcon name="calendar" />, tone: 'green' },
+    { label: 'Học viên', icon: <WorkspaceIcon name="people" />, tone: 'rose', to: studentsPath },
+    { label: 'Học phí', icon: <WorkspaceIcon name="card" />, tone: 'amber', to: ROUTES.teacherTuition },
+    { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'violet' },
+    { label: 'Tài liệu', icon: <WorkspaceIcon name="book" />, tone: 'blue' },
+    { label: 'Trao đổi', icon: <WorkspaceIcon name="message" />, tone: 'green' },
+    { label: 'Trợ lý AI', icon: <WorkspaceIcon name="sparkles" />, tone: 'violet' },
+  ]
+  return <WorkspaceDock ariaLabel="Điều hướng nhanh giáo viên" items={items} storageKey="teacherDockCollapsed" />
+}

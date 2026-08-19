@@ -1,13 +1,12 @@
-export type {
-  UpdateMyProfileRequest as UpdateMyProfileRequestDto,
-  UserProfileDto,
-} from '../../../shared/api/generated/users.schema';
-import type { TeachingWindow } from './teaching-window.types';
-
 export interface TeacherBank {
-  bankAccountNumber: string | null;
-  bankName: string | null;
-  bankAccountHolderName: string | null;
+  bankAccountNumber?: string | null;
+  bankName?: string | null;
+  bankAccountHolderName?: string | null;
+}
+
+export interface TeachingWindow {
+  start: string;
+  end: string;
 }
 
 export interface StudentProfile {
@@ -23,15 +22,15 @@ export interface UserProfile {
   email: string;
   phone?: string | null;
   avatarUrl?: string | null;
-  roleName: 'Teacher' | 'Student' | 'Admin' | string;
+  roleName: string;
   emailVerified: boolean;
-  provider: 'local' | 'google' | string;
+  provider: string;
   teacherBank?: TeacherBank | null;
   teachingWindow?: TeachingWindow | null;
   studentProfile?: StudentProfile | null;
 }
 
-export interface UpdateProfileRequest {
+export interface ProfileUpdate {
   fullName: string;
   phone?: string;
   dateOfBirth?: string;
@@ -40,12 +39,22 @@ export interface UpdateProfileRequest {
   parentPhone?: string;
 }
 
-export interface ProfileFormData {
-  fullName: string;
-  email: string;
-  phone: string;
-  dob: string;
-  schoolName: string;
-  parentName: string;
-  parentPhone: string;
+export interface TeacherBankUpdate {
+  bankAccountNumber: string;
+  bankName: string;
+  bankAccountHolderName: string;
+}
+
+export interface TeachingWindowUpdate {
+  start: string;
+  end: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UploadAvatarResponse {
+  avatarUrl: string;
 }

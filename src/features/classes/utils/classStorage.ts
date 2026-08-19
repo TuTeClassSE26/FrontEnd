@@ -4,7 +4,7 @@ import type {
   CreateClassFormValues,
   CreateClassStep,
   CreatedClass,
-} from '../types/create-class.types';
+} from '../types/classCreate.types';
 
 export const createClassDraftStorageKey = 'tuteclass.classes.create.draft';
 export const lastCreatedClassStorageKey = 'tuteclass.classes.create.last-created';

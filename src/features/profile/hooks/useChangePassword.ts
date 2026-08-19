@@ -1,25 +1,27 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createLogger, createOperationId } from '../../../services/logger';
-import { changePasswordService } from '../services/changePasswordService';
-import type { ChangePasswordRequest } from '../types/password.types';
-import { profileSessionsQueryKey } from './profileQueryKeys';
+import { Form, message } from "antd";
+import { useMutation } from "@tanstack/react-query";
+import { changePassword } from "@/features/profile/api/profile.api";
+import { getApiErrorMessage } from "@/services/api/getApiErrorMessage";
 
-const logger = createLogger('profile.change-password');
+export interface ChangePasswordValues {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
 
 export function useChangePassword() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (payload: ChangePasswordRequest) => {
-      const operationId = createOperationId('change-password');
-      logger.info('submit', undefined, operationId);
-      try {
-        await changePasswordService.changePassword(payload);
-        logger.info('success', undefined, operationId);
-      } catch (error) {
-        logger.error('failed', { error }, operationId);
-        throw error;
-      }
+  const [form] = Form.useForm<ChangePasswordValues>();
+  const mutation = useMutation({
+    mutationFn: changePassword,
+    onSuccess: () => {
+      message.success("Đổi mật khẩu thành công.");
+      form.resetFields();
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: profileSessionsQueryKey }),
   });
+  return {
+    form,
+    submit: (values: ChangePasswordValues) => mutation.mutate(values),
+    pending: mutation.isPending,
+    error: mutation.error ? getApiErrorMessage(mutation.error) : undefined,
+  };
 }

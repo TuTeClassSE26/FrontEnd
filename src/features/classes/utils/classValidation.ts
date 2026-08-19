@@ -2,7 +2,7 @@ import type {
   CreateClassFormValues,
   CreateClassOptions,
   CreateClassValidationErrors,
-} from '../types/create-class.types';
+} from '../types/classCreate.types';
 
 export const maxClassImageSizeBytes = 5 * 1024 * 1024;
 export const minClassImageSizeBytes = 10 * 1024;

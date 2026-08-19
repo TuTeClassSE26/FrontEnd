@@ -1,66 +1,51 @@
-import { createLogger } from '../../../services/logger';
-import type { GoogleButtonOptions, GoogleCredentialResponse } from '../types/sdk/google-identity.types';
-
-interface GoogleAccountsIdApi {
-  initialize: (configuration: {
-    client_id: string;
-    callback: (response: GoogleCredentialResponse) => void;
-  }) => void;
-  renderButton: (parent: HTMLElement, options: GoogleButtonOptions) => void;
+export interface GoogleCredentialResponse {
+  credential?: string;
 }
-
+interface GoogleIdApi {
+  initialize(options: {
+    client_id: string;
+    callback(response: GoogleCredentialResponse): void;
+  }): void;
+  renderButton(
+    parent: HTMLElement,
+    options: Record<string, string | number>,
+  ): void;
+}
 declare global {
   interface Window {
-    google?: { accounts: { id: GoogleAccountsIdApi } };
+    google?: { accounts: { id: GoogleIdApi } };
   }
 }
 
-const logger = createLogger('GoogleAuth');
-let scriptPromise: Promise<GoogleAccountsIdApi> | null = null;
-
-async function load() {
-  if (window.google?.accounts.id) {
-    logger.debug('sdk.already_available');
-    return window.google.accounts.id;
-  }
-  if (scriptPromise) {
-    logger.debug('sdk.load_in_progress');
-    return scriptPromise;
-  }
-
-  scriptPromise = new Promise<GoogleAccountsIdApi>((resolve, reject) => {
-    const finish = () => {
-      if (!window.google?.accounts.id) {
-        reject(new Error('Google Identity Services không khả dụng sau khi tải SDK.'));
-        return;
-      }
-      logger.info('sdk.loaded');
-      resolve(window.google.accounts.id);
-    };
-    const fail = () => {
-      scriptPromise = null;
-      logger.error('sdk.load_failed');
-      reject(new Error('Không thể tải Google Identity Services.'));
-    };
-    const existing = document.querySelector<HTMLScriptElement>('script[data-tuteclass-google-identity]');
+let sdkPromise: Promise<GoogleIdApi> | undefined;
+export function loadGoogleIdentity(): Promise<GoogleIdApi> {
+  if (window.google?.accounts.id)
+    return Promise.resolve(window.google.accounts.id);
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      "script[data-google-identity]",
+    );
+    const complete = () =>
+      window.google?.accounts.id
+        ? resolve(window.google.accounts.id)
+        : reject(new Error("Google Identity không khả dụng."));
     if (existing) {
-      existing.addEventListener('load', finish, { once: true });
-      existing.addEventListener('error', fail, { once: true });
+      existing.addEventListener("load", complete, { once: true });
       return;
     }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.defer = true;
-    script.dataset.tuteclassGoogleIdentity = 'true';
-    script.addEventListener('load', finish, { once: true });
-    script.addEventListener('error', fail, { once: true });
-    logger.info('sdk.load_started', { origin: window.location.origin });
+    script.dataset.googleIdentity = "true";
+    script.addEventListener("load", complete, { once: true });
+    script.addEventListener(
+      "error",
+      () => reject(new Error("Không thể tải Google Identity.")),
+      { once: true },
+    );
     document.head.appendChild(script);
   });
-
-  return scriptPromise;
+  return sdkPromise;
 }
-
-export const googleIdentityService = { load };

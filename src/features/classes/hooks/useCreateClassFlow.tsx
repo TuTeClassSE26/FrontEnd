@@ -1,11 +1,13 @@
+
 import { Modal } from 'antd';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
-import { createLogger, createOperationId } from '../../../services/logger';
-import { QUERY_KEYS } from '../../../shared/constants/queryKeys';
+import { getMyProfile } from '@/features/profile';
+import { createLogger, createOperationId } from '@/services/logger';
+import { teacherClassKeys } from '@/features/classes/hooks/teacherClassKeys';
 import { APP_ROUTES, teacherOverviewPath } from '../../../shared/constants/routes';
+import { teacherClassesApi } from '../api/classes.api';
 import type {
   ClassInvitation,
   CreateClassEditableField,
@@ -13,8 +15,9 @@ import type {
   CreateClassFormValues,
   CreateClassStep,
   CreateClassValidationErrors,
-} from '../types/create-class.types';
-import { CreateClassApiError } from '../types/errors';
+} from '../types/classCreate.types';
+import { CreateClassApiError } from '../types/classCreate.errors';
+import type { TeacherOwnedClass } from '../types/class.types';
 import {
   clearCreateClassDraft,
   clearLastCreatedClass,
@@ -54,12 +57,8 @@ function errorMessageWithTrace(message: string, traceId?: string) {
 }
 
 function useTeacherDisplayName(): string {
-  try {
-    const auth = useAuth();
-    return auth.user?.fullName || 'Minh Anh';
-  } catch {
-    return 'Minh Anh';
-  }
+  const profile = useQuery({ queryKey: ['profile', 'me'], queryFn: getMyProfile });
+  return profile.data?.fullName?.trim() || 'Giáo viên';
 }
 
 export function useCreateClassFlow(): CreateClassFlowController {
@@ -259,6 +258,26 @@ export function useCreateClassFlow(): CreateClassFlowController {
           allowFeedActivity: !normalized.disableFeed,
         },
       });
+      queryClient.setQueryData<TeacherOwnedClass[]>(
+        teacherClassKeys.mine(),
+        (current) => {
+          if (!current || current.some((item) => item.classId === result.classId)) {
+            return current;
+          }
+          const tones: TeacherOwnedClass['tone'][] = ['amber', 'blue', 'rose', 'violet'];
+          return [
+            ...current,
+            {
+              classId: result.classId,
+              className: result.className,
+              studentCount: 0,
+              imageUrl: result.imageUrl,
+              status: result.status === 'Completed' ? 'Completed' : 'Active',
+              tone: tones[current.length % tones.length],
+            },
+          ];
+        },
+      );
 
       let invitation: ClassInvitation | null = null;
       try {
@@ -320,14 +339,24 @@ export function useCreateClassFlow(): CreateClassFlowController {
     navigate(APP_ROUTES.teacherProfile);
   };
 
-  const goToCreatedClassOverview = () => {
+  const goToCreatedClassOverview = async () => {
     if (!createdClass) return;
-    const target = teacherOverviewPath(createdClass.classId);
+    let classId = createdClass.classId;
+    try {
+      const classes = await teacherClassesApi.getMine();
+      queryClient.setQueryData(teacherClassKeys.mine(), classes);
+      const matchingClass = classes.find((item) => item.classId === classId)
+        ?? classes.find((item) => item.className === createdClass.className);
+      classId = matchingClass?.classId ?? classId;
+    } catch {
+      // The newly-created class ID remains a valid navigation fallback.
+    }
+    const target = teacherOverviewPath(classId);
     clearCreateClassDraft();
     clearLastCreatedClass();
     clearLastCreatedInvitation();
-    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.teacherClassesMine });
-    logger.info('navigate', { target, classId: createdClass.classId });
+    void queryClient.invalidateQueries({ queryKey: teacherClassKeys.mine() });
+    logger.info('navigate', { target, classId });
     navigate(target);
   };
 

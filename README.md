@@ -1,6 +1,6 @@
 # TuteClass Frontend
 
-Frontend React + TypeScript cho hệ thống quản lý lớp học TuteClass. Dự án sử dụng Vite, React Router, React Query, Ant Design, Axios, Vitest, MSW và OpenAPI-generated types.
+Frontend React 19 + TypeScript cho hệ thống quản lý lớp học TuteClass. Dự án sử dụng Vite 8, React Router, React Query, Ant Design, Axios, SignalR, Vitest và Oxlint.
 
 ## Trạng thái tích hợp
 
@@ -8,43 +8,38 @@ Frontend React + TypeScript cho hệ thống quản lý lớp học TuteClass. D
 |---|---|---|
 | Authentication | Backend API | Login, register, email verification, OTP reset password, Google GIS và session |
 | Users/Profile | Backend API | Hồ sơ, ngân hàng Teacher, avatar, đổi mật khẩu và active sessions |
-| Health | Backend API | `GET /api/Health/ping` |
 | Classes | Backend API | Wizard tạo lớp, options động, upload ảnh và lưu draft/success trong phiên |
-| Notifications | Mock mặc định | Có provisional API adapter nhưng chưa có OpenAPI contract |
+| Notifications | Khung tính năng | UI và hạ tầng realtime đang được hoàn thiện |
 
 Frontend không tự đoán endpoint hoặc DTO production cho feature chưa có contract Backend.
 
 ## Kiến trúc
 
-Luồng điều phối mặc định của feature kết nối Backend:
+Luồng phụ thuộc mặc định của feature kết nối Backend:
 
 ```text
-Route → Page → aggregate Hook → Feature Component
-                         └────→ Feature Service → API Client → Backend
-                         Generated DTO → optional Model
+app/router
+   ↓
+features/*/pages
+   ↓
+features/*/components + hooks
+   ↓
+features/*/api + types
+   ↓
+services/api
 ```
 
-- `src/routes`: route tree và guards xác thực/phân quyền.
-- `src/layouts`: shell cho Public, Student, Teacher và Admin.
-- `src/contexts`: Auth, Theme và composition providers.
-- `src/pages`: route entry point; page gọi aggregate hook rồi truyền controller xuống feature component.
-- `src/features`: component, hook, service và file type theo nghiệp vụ; ngoài Auth dùng `types/<use-case>.types.ts` phẳng.
-- `src/services`: Axios client, token storage và logger dùng chung; không chứa business logic của feature.
-- `src/components/common`: UI thực sự dùng chung giữa nhiều feature.
-- `src/shared`: endpoint/route constants và generated OpenAPI types.
-- `src/utils`: pure helper dùng bởi nhiều feature; helper riêng nằm trong `<feature>/utils`.
-- `src/styles` và `src/index.css`: CSS toàn cục; CSS riêng nằm cạnh feature component.
-- `openapi/openapi.json`: snapshot đầy đủ của Backend contract, không sửa thủ công.
-- `tests/architecture`: kiểm tra tự động các ranh giới kiến trúc và đường dẫn cũ.
-
-Ngoài Auth, DTO alias và type FE được đặt cùng nhau theo use case, ví dụ `profile.types.ts`, `sessions.types.ts`, `health.types.ts` và `create-class.types.ts`; không dùng type barrel. Auth giữ `dto/models/controllers/sdk` như ngoại lệ vì token, session, Google Identity và mapping bảo mật. Generated schema được quản lý theo domain Backend: Auth, Users, Health và Classes.
+- `src/app`: composition, global providers và router.
+- `src/features`: business domain, chia theo `api/components/hooks/pages/services/types/utils`.
+- `src/services`: API client, token storage, logger và realtime dùng chung.
+- `src/shared`: guards, constants, reusable components và layouts.
+- `src/config`: cấu hình môi trường, React Query và Ant Design.
+- `src/styles`: biến thiết kế và CSS toàn cục.
 
 Đọc chi tiết tại:
 
-- [Vai trò từng tầng / folder](./docs/STRUCTURE.md)
-- [Cấu trúc Frontend](./docs/frontend-structure/frontend-project-structure.md)
-- [Ma trận luồng dữ liệu FE ↔ BE](./docs/frontend-structure/api-data-flow.md)
-- [Report kiến trúc gần nhất](./docs/Report/frontend-architecture-refactor.md)
+- [Quy chuẩn kiến trúc](./READMEv1.md)
+- [Quy tắc cấu trúc feature](./docs/FEATURE_STRUCTURE_RULES.md)
 
 ## Yêu cầu môi trường
 
@@ -70,8 +65,8 @@ Sau khi thay đổi biến `VITE_*`, cần khởi động lại Vite vì các gi
 | Biến | Mặc định | Mục đích |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8080` | Base URL của Backend API |
+| `VITE_SIGNALR_URL` | `http://localhost:8080` | Base URL của SignalR hubs |
 | `VITE_GOOGLE_CLIENT_ID` | Rỗng | Web OAuth Client ID dùng cho Google Identity Services |
-| `VITE_NOTIFICATION_MODE` | `mock` | `mock` hoặc provisional API mode của Notifications |
 | `FRONTEND_PORT` | `8081` | Cổng host khi chạy Docker Compose |
 
 Không đặt Client Secret, JWT secret, mật khẩu database hoặc dữ liệu bí mật trong biến `VITE_*`; chúng xuất hiện trong bundle trình duyệt. Không commit `.env`.
@@ -106,51 +101,19 @@ Có thể build image độc lập:
 docker build .
 ```
 
-Các build argument hiện được Dockerfile hỗ trợ trực tiếp là `VITE_API_BASE_URL`, `VITE_NOTIFICATION_MODE` và `VITE_GOOGLE_CLIENT_ID`.
-
-## OpenAPI và DTO
-
-Nguồn contract ưu tiên:
-
-1. Backend controller, models và validators.
-2. Swagger live tại `http://localhost:8080/swagger/v1/swagger.json`.
-3. Snapshot `openapi/openapi.json`.
-
-Các lệnh:
-
-```powershell
-npm run generate:api        # Swagger live → snapshot + generated domain schemas
-npm run generate:api:local  # Snapshot local → generated domain schemas
-npm run check:api           # Chỉ kiểm tra drift, không ghi file
-```
-
-Generated files nằm trong `src/shared/api/generated/` và không được sửa thủ công. Endpoint runtime được quản lý theo domain trong `src/shared/constants/endpoints/`.
-
-DTO giống hoàn toàn nhu cầu FE được dùng trực tiếp. Model/mapper chỉ được tạo khi cần đổi cấu trúc, chuẩn hóa, tách dữ liệu nhạy cảm hoặc kiểm tra runtime; sai lệch `required/nullable` phải sửa từ OpenAPI phía Backend.
+Các build argument hiện được Dockerfile hỗ trợ trực tiếp là `VITE_API_BASE_URL`, `VITE_SIGNALR_URL` và `VITE_GOOGLE_CLIENT_ID`.
 
 ## Kiểm thử và chất lượng
 
 ```powershell
-npm run typecheck
-npm run test:typecheck
 npm test
 npm run test:watch
 npm run lint
-npm run check:api
 npm run build
 docker build .
 ```
 
-Cấu trúc test:
-
-- `tests/features`: contract, hook/component và feature behavior.
-- `tests/pages`: route access và page behavior.
-- `tests/shared`: API client, logger và OpenAPI generator.
-- `tests/architecture`: ranh giới page/component/hook/service/DTO và endpoint registry.
-- `tests/mocks`: MSW handlers.
-- `tests/test-utils`: render helpers cho Router, React Query và ThemeProvider.
-
-Kết quả verification gần nhất: 22 Vitest files/140 tests; typecheck, test typecheck, lint, API drift check, production build và Docker build đều PASS. Chi tiết nằm trong [report kiến trúc](./docs/Report/frontend-architecture-refactor.md).
+Bộ test tập trung vào ranh giới kiến trúc, API Auth/Classes, guards, session cache và các trạng thái nghiệp vụ chính.
 
 ## Logging và bảo vệ dữ liệu
 
@@ -169,4 +132,4 @@ Kết quả verification gần nhất: 22 Vitest files/140 tests; typecheck, tes
 - [Users/Profile](./docs/Report/users-profile.md)
 - [Create Class integration](./docs/class-management/Nghien_cuu_Create_Class_FE.md)
 
-Các file `.docx` trong `docs` là tài liệu lịch sử. Markdown và OpenAPI hiện hành là nguồn tham chiếu chính.
+Các file `.docx` và report cũ trong `docs` chỉ mang tính lịch sử. `READMEv1.md` và `docs/FEATURE_STRUCTURE_RULES.md` là nguồn quy chuẩn hiện hành.

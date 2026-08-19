@@ -1,68 +1,63 @@
-import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
-import { postLoginNavigation } from '../../../shared/constants/routes';
-import { createLogger, createOperationId } from '../../../services/logger';
-import { AuthApiError } from '../types/errors';
-import type { RegistrationRole } from '../types/models/identity.models';
-import type { LoginInput } from '../types/models/login.models';
-import { normalizeEmail } from '../utils/authValidation';
-
-const logger = createLogger('Auth');
+import axios from "axios";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { login } from "@/features/auth/api/auth.api";
+import type {
+  LoginRequest,
+  RegistrationRole,
+} from "@/features/auth/types/auth.types";
+import { getApiErrorMessage } from "@/services/api/getApiErrorMessage";
+import { ROUTES } from "@/shared/constants/routes";
 
 export function useLogin() {
-  const { login } = useAuth();
+  const [googleRole, setGoogleRole] = useState<RegistrationRole>("student");
+  const [externalError, setExternalError] = useState<string>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [googleRole, setGoogleRole] = useState<RegistrationRole>('student');
-  const [externalError, setExternalError] = useState<string>();
-  const requestedReturnTo = new URLSearchParams(location.search).get('returnTo');
-  const returnTo = requestedReturnTo;
-
+  const queryClient = useQueryClient();
+  const returnTo = new URLSearchParams(location.search).get("returnTo");
   const mutation = useMutation({
-    mutationFn: ({ input }: { input: LoginInput; operationId: string }) => login(input),
-    onSuccess: (result, variables) => {
-      const navigation = postLoginNavigation(result.user.role, returnTo, result.isFirstLogin);
-      logger.info('login.succeeded', {
-        role: result.user.role,
-        isFirstLogin: result.isFirstLogin,
-        destination: navigation.kind,
-      }, variables.operationId);
-      navigate(navigation.path, { replace: true });
+    mutationFn: login,
+    onMutate: () => {
+      queryClient.clear();
     },
-    onError: (reason, variables) => {
-      const authError = reason instanceof AuthApiError ? reason : undefined;
-      logger.error('login.failed', { error: reason, code: authError?.code }, variables.operationId);
-      if (authError?.code === 'ACCOUNT_UNVERIFIED') {
-        navigate('/register/check-email', { replace: true });
+    onSuccess: (result) => {
+      const requested =
+        (location.state as { from?: { pathname?: string } } | null)?.from
+          ?.pathname ?? returnTo;
+      const home: Record<string, string> = {
+        Teacher: ROUTES.teacherClasses,
+        Student: ROUTES.studentClasses,
+        Admin: ROUTES.adminUsers,
+      };
+      navigate(requested || home[result.user.roleName] || ROUTES.landing, {
+        replace: true,
+      });
+    },
+    onError: (reason) => {
+      if (axios.isAxiosError(reason) && reason.response?.status === 403) {
+        navigate("/register/check-email", { replace: true });
       }
     },
   });
-
-  const submit = async (values: LoginInput) => {
+  const submit = async (values: LoginRequest) => {
     setExternalError(undefined);
-    const operationId = createOperationId();
-    const input = { ...values, email: normalizeEmail(values.email) };
-    logger.info('login.submitted', { hasEmail: Boolean(input.email) }, operationId);
     try {
-      await mutation.mutateAsync({ input, operationId });
+      await mutation.mutateAsync(values);
     } catch {
-      // The mutation exposes the sanitized user-facing error.
+      /* error is exposed by the mutation */
     }
   };
-
-  const error = externalError
-    ?? (mutation.error instanceof Error ? mutation.error.message : mutation.error ? 'Không thể đăng nhập. Vui lòng thử lại.' : undefined);
-
   return {
-    error,
+    error:
+      externalError ??
+      (mutation.error ? getApiErrorMessage(mutation.error) : undefined),
     googleRole,
     isPending: mutation.isPending,
     returnTo,
     setGoogleRole,
     setExternalError,
     submit,
-    logValidationFailure: (fieldNames: string[]) => logger.warn('login.validation_failed', { fieldNames }),
   };
 }

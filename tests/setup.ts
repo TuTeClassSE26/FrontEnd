@@ -1,9 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, vi } from 'vitest';
-import { server } from './mocks/server';
-
-vi.stubEnv('VITE_NOTIFICATION_MODE', 'mock');
+import { afterEach, vi } from 'vitest';
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -27,14 +24,9 @@ class ResizeObserverMock {
 
 vi.stubGlobal('ResizeObserver', ResizeObserverMock);
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-
 afterEach(() => {
   cleanup();
-  server.resetHandlers();
   window.localStorage.clear();
   window.sessionStorage.clear();
   vi.restoreAllMocks();
 });
-
-afterAll(() => server.close());

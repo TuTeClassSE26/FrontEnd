@@ -13,7 +13,7 @@ export interface LandingFlowController {
   showcaseRole: ShowcaseRole;
   showcaseTab: ShowcaseTab;
   startRole: ShowcaseRole;
-  snapRootRef: RefObject<HTMLElement>;
+  snapRootRef: RefObject<HTMLElement | null>;
   railItems: readonly LandingRailItem[];
   scrollToSection: (id: string) => void;
   setShowcaseRole: (role: ShowcaseRole) => void;
