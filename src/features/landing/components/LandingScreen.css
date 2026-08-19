@@ -23,7 +23,7 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; overflow: hidden; }
+    html, body { min-height: 100%; overflow-x: hidden; overflow-y: auto; }
 
     body {
       margin: 0;
@@ -779,7 +779,7 @@
 
     /* ============ SECTION 3 — SOLUTION ============ */
     .solution {
-      background: url("/solution_background_2.png") top center / cover no-repeat;
+      background: linear-gradient(180deg, #fffaf1 0%, #fff4e6 100%);
       padding: 14px 56px 12px 28px !important;
       align-items: stretch;
       overflow: hidden;

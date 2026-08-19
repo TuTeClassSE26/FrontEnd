@@ -1,36 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createLogger, createOperationId } from '../../../services/logger';
-import { sessionsService } from '../services/sessionsService';
-import { profileSessionsQueryKey } from './profileQueryKeys';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getSessions,
+  revokeOtherSessions,
+  revokeSession,
+} from "@/features/profile/api/session.api";
 
-const logger = createLogger('profile.sessions');
+const sessionKeys = {
+  all: ["profile", "sessions"] as const,
+};
 
-export function useSessions(enabled = true) {
-  return useQuery({ queryKey: profileSessionsQueryKey, queryFn: () => sessionsService.getSessions(), staleTime: 15_000, retry: 1, enabled });
-}
-
-export function useRevokeSession() {
+export function useSessions() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (sessionId: string) => {
-      const operationId = createOperationId('session-revoke');
-      logger.info('revoke.submit', { sessionId }, operationId);
-      try { await sessionsService.revokeSession(sessionId); logger.info('revoke.success', { sessionId }, operationId); }
-      catch (error) { logger.error('revoke.failed', { sessionId, error }, operationId); throw error; }
-    },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: profileSessionsQueryKey }),
+  const query = useQuery({
+    queryKey: sessionKeys.all,
+    queryFn: getSessions,
+    staleTime: 15_000,
   });
-}
+  const revokeOne = useMutation({
+    mutationFn: revokeSession,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
+  });
+  const revokeOthers = useMutation({
+    mutationFn: revokeOtherSessions,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
+  });
 
-export function useRevokeOtherSessions() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const operationId = createOperationId('sessions-revoke-others');
-      logger.info('revoke-others.submit', undefined, operationId);
-      try { await sessionsService.revokeOtherSessions(); logger.info('revoke-others.success', undefined, operationId); }
-      catch (error) { logger.error('revoke-others.failed', { error }, operationId); throw error; }
-    },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: profileSessionsQueryKey }),
-  });
+  return { query, revokeOne, revokeOthers };
 }

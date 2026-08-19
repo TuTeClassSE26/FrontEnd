@@ -1,83 +1,95 @@
-import { Alert, Button, Form, Input } from 'antd';
-import { Link } from 'react-router-dom';
-import type { GoogleAuthController, LoginController } from '../types/controllers/login.controllers';
-import type { LoginInput } from '../types/models/login.models';
-import { GoogleAuthButton } from './GoogleAuthButton';
+import { Alert, Button, Form, Input } from "antd";
+import { Link } from "react-router-dom";
+import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
+import type { useLogin } from "@/features/auth/hooks/useLogin";
+import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
+import type { LoginRequest } from "@/features/auth/types/auth.types";
 
-export function LoginForm({ auth, google }: { auth: LoginController; google: GoogleAuthController }) {
-  const [form] = Form.useForm<LoginInput>();
-  const {
-    error,
-    googleRole,
-    isPending,
-    setGoogleRole,
-    submit,
-    logValidationFailure,
-  } = auth;
+export function LoginForm({ auth }: { auth: ReturnType<typeof useLogin> }) {
+  const google = useGoogleAuth({
+    mode: "login",
+    role: auth.googleRole,
+    disabled: auth.isPending,
+    onError: auth.setExternalError,
+  });
 
   return (
-    <Form
-      form={form}
+    <Form<LoginRequest>
       layout="vertical"
-      onFinish={(values) => void submit(values)}
-      onFinishFailed={({ errorFields }) => logValidationFailure(errorFields.map(({ name }) => name.join('.')))}
+      onFinish={(values) => void auth.submit(values)}
       className="auth-form"
     >
-      {error && <Alert type="error" showIcon message={error} className="auth-form__alert" />}
-
+      {auth.error && (
+        <Alert
+          type="error"
+          showIcon
+          message={auth.error}
+          className="auth-form__alert"
+        />
+      )}
       <Form.Item
         name="email"
         label="Email"
         rules={[
-          { required: true, message: 'Email là bắt buộc.' },
-          { type: 'email', message: 'Email không đúng định dạng.' },
+          { required: true, message: "Email là bắt buộc." },
+          { type: "email", message: "Email không đúng định dạng." },
         ]}
       >
         <Input autoComplete="email" placeholder="Nhập email của bạn" />
       </Form.Item>
-
-      <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Mật khẩu là bắt buộc.' }]}>
-        <Input.Password autoComplete="current-password" placeholder="Nhập mật khẩu" />
+      <Form.Item
+        name="password"
+        label="Mật khẩu"
+        rules={[{ required: true, message: "Mật khẩu là bắt buộc." }]}
+      >
+        <Input.Password
+          autoComplete="current-password"
+          placeholder="Nhập mật khẩu"
+        />
       </Form.Item>
-
       <div className="auth-form__row-between">
         <Link to="/forgot-password" className="auth-form__forgot-link">
           Quên mật khẩu?
         </Link>
       </div>
-
-      <Button type="primary" htmlType="submit" block loading={isPending} className="auth-btn-submit">
+      <Button
+        type="primary"
+        htmlType="submit"
+        block
+        loading={auth.isPending}
+        className="auth-btn-submit"
+      >
         Đăng nhập
       </Button>
-
       <div className="auth-divider">hoặc</div>
-
       <div className="google-login-role">
-        <span className="google-login-role__label">Nếu đăng nhập Google lần đầu</span>
-        <div className="google-login-role__options" role="radiogroup" aria-label="Vai trò Google login lần đầu">
+        <span className="google-login-role__label">
+          Nếu đăng nhập Google lần đầu
+        </span>
+        <div
+          className="google-login-role__options"
+          role="radiogroup"
+          aria-label="Vai trò Google login lần đầu"
+        >
           <button
             type="button"
-            className={`google-login-role__option ${googleRole === 'student' ? 'google-login-role__option--active' : ''}`}
-            aria-checked={googleRole === 'student'}
-            role="radio"
-            onClick={() => setGoogleRole('student')}
+            className={`google-login-role__option ${auth.googleRole === "student" ? "google-login-role__option--active" : ""}`}
+            onClick={() => auth.setGoogleRole("student")}
           >
             Học sinh
           </button>
           <button
             type="button"
-            className={`google-login-role__option ${googleRole === 'teacher' ? 'google-login-role__option--active' : ''}`}
-            aria-checked={googleRole === 'teacher'}
-            role="radio"
-            onClick={() => setGoogleRole('teacher')}
+            className={`google-login-role__option ${auth.googleRole === "teacher" ? "google-login-role__option--active" : ""}`}
+            onClick={() => auth.setGoogleRole("teacher")}
           >
             Giáo viên
           </button>
         </div>
       </div>
-
       <GoogleAuthButton
-        intent="login"
+        mode="login"
+        disabled={auth.isPending}
         google={google}
       />
     </Form>

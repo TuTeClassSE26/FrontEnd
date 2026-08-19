@@ -1,3 +1,4 @@
+
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 export interface LogEvent {
@@ -102,3 +103,4 @@ export function safeRequestPath(value?: string) {
     return value.split(/[?#]/, 1)[0];
   }
 }
+
