@@ -28,7 +28,7 @@ export function LandingScreen({ flow }: { flow: LandingFlowController }) {
         ))}
       </aside>
 
-      <main className="snap-root" id="snapRoot" ref={snapRootRef}>
+      <main className="snap-root" id="snapRoot" ref={snapRootRef as any}>
         {/* SECTION 1 — HERO */}
         <HeroSection>
           <div className="hero-shell">

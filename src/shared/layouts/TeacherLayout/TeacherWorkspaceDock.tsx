@@ -7,11 +7,12 @@ export function TeacherWorkspaceDock() {
   const location = useLocation()
   const classId = new URLSearchParams(location.search).get('classId')
   const overviewPath = teacherOverviewPath(classId ?? undefined)
+  const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
 
   const items: WorkspaceDockItem[] = [
     { label: 'Tổng quan', icon: <WorkspaceIcon name="grid" />, tone: 'blue', to: overviewPath, end: true },
-    { label: 'Lịch dạy', icon: <WorkspaceIcon name="calendar" />, tone: 'green' },
+    { label: 'Lịch dạy', icon: <WorkspaceIcon name="calendar" />, tone: 'green', to: schedulesPath },
     { label: 'Học viên', icon: <WorkspaceIcon name="people" />, tone: 'rose', to: studentsPath },
     { label: 'Học phí', icon: <WorkspaceIcon name="card" />, tone: 'amber', to: ROUTES.teacherTuition },
     { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'violet' },

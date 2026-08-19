@@ -18,6 +18,7 @@ export function TeacherLayout() {
   const location = useLocation()
   const classId = new URLSearchParams(location.search).get('classId')
   const overviewPath = teacherOverviewPath(classId ?? undefined)
+  const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const isOverview = location.pathname === ROUTES.teacherClasses
   const isStudents = location.pathname === ROUTES.teacherStudents
@@ -30,7 +31,7 @@ export function TeacherLayout() {
         </NavLink>
         <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
           <TeacherTopbarItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overviewPath} end />
-          <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} />
+          <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} />
           <TeacherTopbarItem label="Báo cáo" icon={<WorkspaceIcon name="chart" />} />
