@@ -11,12 +11,11 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
   if (!profile) return <div className="workspace-user-skeleton" />
   const initials = profile.fullName.split(' ').slice(-2).map((part) => part[0]).join('').toUpperCase()
   const selected = new URLSearchParams(location.search).get('tab') || 'profile'
-  const notificationsPath = profile.roleName === 'Teacher' ? ROUTES.teacherNotifications : '/student/notifications'
   const items = [
     { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ của tôi', onClick: () => controls.navigateTo(profilePath) },
     { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu', onClick: () => controls.navigateTo(`${profilePath}?tab=password`) },
     { key: 'sessions', icon: <DesktopOutlined />, label: 'Phiên đăng nhập', onClick: () => controls.navigateTo(`${profilePath}?tab=sessions`) },
-    { key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', onClick: () => controls.navigateTo(notificationsPath) },
+    ...(profile.roleName === 'Teacher' ? [{ key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', onClick: () => controls.navigateTo(ROUTES.teacherNotifications) }] : []),
     { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]

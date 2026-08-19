@@ -298,6 +298,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
                 <EditOutlined />
               </button>
               <Popconfirm
+                placement="topRight"
                 title="Xóa việc cần làm này?"
                 okText="Xóa"
                 cancelText="Hủy"
@@ -329,6 +330,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
                 <EditOutlined />
               </button>
               <Popconfirm
+                placement="topRight"
                 title="Xóa ghi chú này?"
                 okText="Xóa"
                 cancelText="Hủy"

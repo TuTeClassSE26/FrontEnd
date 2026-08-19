@@ -5,7 +5,7 @@ import { NotificationBell } from '@/features/notifications'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { ROUTES, teacherOverviewPath } from '@/shared/constants/routes'
 import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
-import { TeacherWorkspaceIcon } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceIcon'
+import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import '@/shared/layouts/TeacherLayout/teacher-workspace.css'
 
 function TeacherTopbarItem({ label, icon, to, end = false }: { label: string; icon: ReactNode; to?: string; end?: boolean }) {
@@ -29,19 +29,19 @@ export function TeacherLayout() {
           <img src="/assets/lam/logo-rmbg.png" alt="TuteClass" />
         </NavLink>
         <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
-          <TeacherTopbarItem label="Trang chủ" icon={<TeacherWorkspaceIcon name="home" />} to={overviewPath} end />
-          <TeacherTopbarItem label="Lịch" icon={<TeacherWorkspaceIcon name="calendar" />} />
-          <TeacherTopbarItem label="Học viên" icon={<TeacherWorkspaceIcon name="people" />} to={studentsPath} />
-          <TeacherTopbarItem label="Bài tập" icon={<TeacherWorkspaceIcon name="file" />} />
-          <TeacherTopbarItem label="Báo cáo" icon={<TeacherWorkspaceIcon name="chart" />} />
+          <TeacherTopbarItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overviewPath} end />
+          <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} />
+          <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
+          <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} />
+          <TeacherTopbarItem label="Báo cáo" icon={<WorkspaceIcon name="chart" />} />
         </nav>
         <label className="teacher-workspace__search">
-          <TeacherWorkspaceIcon name="search" />
+          <WorkspaceIcon name="search" />
           <input disabled aria-label="Tìm kiếm lớp, học sinh, bài tập" placeholder="Tìm kiếm lớp, học sinh, bài tập..." />
         </label>
         <div className="teacher-workspace__actions">
           <NavLink to={ROUTES.teacherCreateClass} className="teacher-workspace__create-class"><span aria-hidden="true">+</span> Tạo lớp</NavLink>
-          <NotificationBell triggerIcon={<TeacherWorkspaceIcon name="bell" />} />
+          <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
           <UserDropdown profile={profile.data} profilePath={ROUTES.teacherProfile} />
         </div>
       </header>

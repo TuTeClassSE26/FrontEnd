@@ -1,12 +1,9 @@
-import { CloseOutlined, FilterOutlined } from "@ant-design/icons";
-import { ClassList } from "@/features/classes/components/class-list/ClassList";
+import { PlusOutlined, TeamOutlined } from '@ant-design/icons'
+import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
 import type {
   TeacherClassFilterController,
   TeacherOwnedClass,
-} from "@/features/classes/types/class.types";
-import "./teacherClassSelector.css";
-import "./teacherClassFilter.css";
-import "./teacherClassStatus.css";
+} from '@/features/classes/types/class.types'
 
 interface TeacherClassSelectorProps {
   heading: string;
@@ -35,77 +32,36 @@ export function TeacherClassSelector({
   onClose,
   onSelect,
 }: TeacherClassSelectorProps) {
-  const displayedClasses = filter?.classes ?? classes;
-
+  const displayedClasses = filter?.classes ?? classes
+  const emptyMessages = {
+    All: 'Bạn chưa có lớp nào.',
+    Active: 'Không có lớp nào đang hoạt động.',
+    Completed: 'Chưa có lớp nào đã hoàn thành.',
+  } as const
   return (
-    <>
-      <button
-        className="teacher-overview-title-switch"
-        type="button"
-        onClick={onOpen}
-        aria-expanded={isOpen}
-        aria-controls="teacher-class-drawer"
-      >
-        <h1>
-          {heading} <strong>{selectedClass.className}</strong>
-        </h1>
-        <span className="teacher-overview-title-chevron" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </span>
-      </button>
-
-      {isOpen && (
-        <button
-          type="button"
-          className="teacher-overview-drawer-overlay"
-          aria-label="Đóng danh sách lớp"
-          onClick={onClose}
-        />
-      )}
-      <aside
-        id="teacher-class-drawer"
-        className={`teacher-overview-drawer ${isOpen ? "is-open" : ""}`}
-        aria-hidden={!isOpen}
-      >
-        <header>
-          <h2>Lớp của tôi</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng danh sách lớp"
-          >
-            <CloseOutlined />
-          </button>
-        </header>
-        {filter && (
-          <button
-            type="button"
-            className="teacher-overview-class-filter"
-            onClick={filter.cycleStatus}
-            aria-label={`Lọc lớp: ${filterLabels[filter.status]}`}
-          >
-            <FilterOutlined /> {filterLabels[filter.status]}
-          </button>
-        )}
-        <ClassList
-          classes={displayedClasses}
-          selectedClassId={selectedClass.classId}
-          status={filter?.status}
-          isLoading={filter?.isLoading}
-          error={filter?.error}
-          onRetry={filter?.retry}
-          onSelect={onSelect}
-        />
-      </aside>
-    </>
-  );
+    <ClassSwitcher
+      heading={heading}
+      selectedName={selectedClass.className}
+      selectedId={selectedClass.classId}
+      items={displayedClasses.map((item) => ({
+        id: item.classId,
+        name: item.className,
+        meta: <><TeamOutlined /> {item.studentCount} học sinh</>,
+        imageUrl: item.imageUrl,
+        status: item.status === 'Active' ? 'active' : 'completed',
+        statusLabel: item.status === 'Active' ? 'Đang hoạt động' : 'Đã hoàn thành',
+        tone: item.tone,
+      }))}
+      isOpen={isOpen}
+      isLoading={filter?.isLoading}
+      error={filter?.error}
+      emptyMessage={emptyMessages[filter?.status ?? 'All']}
+      filter={filter ? { label: filterLabels[filter.status], onCycle: filter.cycleStatus } : undefined}
+      action={{ label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }}
+      onOpen={onOpen}
+      onClose={onClose}
+      onRetry={filter?.retry}
+      onSelect={onSelect}
+    />
+  )
 }

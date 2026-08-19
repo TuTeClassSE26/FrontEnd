@@ -1,11 +1,41 @@
-import { ReadOutlined } from '@ant-design/icons'
-import { AppLayout } from '@/shared/layouts/AppLayout'
+import type { ReactNode } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useProfileDetails } from '@/features/profile'
+import { NotificationBell } from '@/features/notifications'
 import { ROUTES } from '@/shared/constants/routes'
+import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
+import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
+import { StudentWorkspaceDock } from './StudentWorkspaceDock'
+import './student-workspace.css'
 
-const studentMenu = [
-  { key: ROUTES.studentClasses, icon: <ReadOutlined />, label: 'Lớp của tôi' },
-]
+function StudentNavItem({ label, icon, to, end = false }: { label: string; icon: ReactNode; to?: string; end?: boolean }) {
+  if (!to) return <button type="button" className="student-workspace__nav-link" disabled title="Đang phát triển">{icon}<span>{label}</span></button>
+  return <NavLink to={to} end={end} className={({ isActive }) => `student-workspace__nav-link${isActive ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>
+}
 
 export function StudentLayout() {
-  return <AppLayout menuItems={studentMenu} homePath={ROUTES.studentClasses} roleLabel="Học viên" />
+  const profile = useProfileDetails()
+  const location = useLocation()
+  const classId = new URLSearchParams(location.search).get('classId')
+  const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
+  return (
+    <div className="student-workspace">
+      <header className="student-workspace__topbar">
+        <NavLink to={overview} className="student-workspace__brand"><img src="/assets/lam/logo-rmbg.png" alt="TuteClass" /></NavLink>
+        <nav className="student-workspace__nav" aria-label="Điều hướng học sinh">
+          <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
+          <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} />
+          <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} />
+          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="book" />} />
+        </nav>
+        <label className="student-workspace__search"><WorkspaceIcon name="search" /><input disabled aria-label="Tìm kiếm lớp và bài tập" placeholder="Tìm kiếm lớp và bài tập..." /></label>
+        <div className="student-workspace__actions">
+          <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
+          <UserDropdown profile={profile.data} profilePath={ROUTES.studentProfile} />
+        </div>
+      </header>
+      <div className="student-workspace__main"><Outlet /></div>
+      <StudentWorkspaceDock />
+    </div>
+  )
 }
