@@ -8,6 +8,8 @@ import {
   TeacherNotificationsPage,
   TeacherOverviewPage,
   TeacherTuitionPage,
+  TeacherSchedulePage,
+  TeacherClassSchedulePage,
 } from '@/app/router/lazy.pages'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
@@ -28,6 +30,8 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/classes/:classId/approval-requests', element: <ClassJoinRequestsPage /> },
       { path: '/teacher/notifications', element: <TeacherNotificationsPage /> },
       { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
+      { path: '/teacher/schedules', element: <TeacherSchedulePage /> },
+      { path: '/classes/:classId/schedules', element: <TeacherClassSchedulePage /> },
       { path: '/teacher/profile', element: <ProfilePage /> },
     ],
   },
