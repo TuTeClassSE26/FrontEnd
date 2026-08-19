@@ -7,7 +7,7 @@ import type {
   ScheduleCalendarQuery,
   ScheduleCalendarResponse,
   ScheduleSessionDetailDto,
-  ScheduleSessionDto,
+  UpdateSessionPayload,
 } from '../types/schedule.types';
 
 export const schedulesApi = {
@@ -47,9 +47,9 @@ export const schedulesApi = {
 
   updateSession: async (
     sessionId: string,
-    payload: Partial<ScheduleSessionDto>
-  ): Promise<ScheduleSessionDto> => {
-    const response = await apiClient.patch<ScheduleSessionDto>(
+    payload: UpdateSessionPayload
+  ): Promise<ScheduleSessionDetailDto> => {
+    const response = await apiClient.patch<ScheduleSessionDetailDto>(
       scheduleEndpoints.updateSession(sessionId),
       payload
     );

@@ -1,12 +1,11 @@
-import {
-  CalendarOutlined,
-  ClockCircleOutlined,
-  EnvironmentOutlined,
-  LinkOutlined,
-  ReadOutlined,
-} from '@ant-design/icons';
-import { Modal, Tag } from 'antd';
+import { Button, Modal, Spin, Tag } from 'antd';
+import './schedule-detail.css';
 import { useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
+import { buildSessionDetailViewModel } from './session-detail/sessionDetail.viewModel';
+import { SessionDetailTopbar } from './session-detail/SessionDetailTopbar';
+import { SessionDetailMetaRow } from './session-detail/SessionDetailMetaRow';
+import { SessionDetailMainPanel } from './session-detail/SessionDetailMainPanel';
+import { SessionDetailSidebar } from './session-detail/SessionDetailSidebar';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -14,108 +13,84 @@ interface ScheduleDetailModalProps {
   isTeacher: boolean;
 }
 
-function formatSessionDate(dateString?: string) {
-  if (!dateString) return '';
-  const d = new Date(dateString);
-  return new Intl.DateTimeFormat('vi-VN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(d);
-}
+const STATUS_LABEL: Record<string, string> = {
+  Scheduled: 'Đã lên lịch',
+  Completed: 'Đã hoàn thành',
+  Cancelled: 'Đã hủy',
+};
 
-function formatSessionTime(startIso?: string, endIso?: string) {
-  if (!startIso || !endIso) return '';
-  const s = new Date(startIso);
-  const e = new Date(endIso);
-  const startTime = `${String(s.getHours()).padStart(2, '0')}:${String(s.getMinutes()).padStart(2, '0')}`;
-  const endTime = `${String(e.getHours()).padStart(2, '0')}:${String(e.getMinutes()).padStart(2, '0')}`;
-  return `${startTime} - ${endTime}`;
-}
+const STATUS_COLOR: Record<string, string> = {
+  Scheduled: 'blue',
+  Completed: 'green',
+  Cancelled: 'red',
+};
 
-export function ScheduleDetailModal({
-  sessionId,
-  onClose,
-  isTeacher,
-}: ScheduleDetailModalProps) {
-  const { data: session, isLoading, error } = useScheduleSessionDetail(sessionId);
+export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleDetailModalProps) {
+  const { data: session, isLoading, error, refetch } = useScheduleSessionDetail(sessionId);
+
+  function handleClose() {
+    onClose();
+  }
+
+  const viewModel = session ? buildSessionDetailViewModel(session, isTeacher) : null;
 
   return (
     <Modal
-      title="Chi tiết buổi học"
+      title={null}
       open={Boolean(sessionId)}
-      onCancel={onClose}
+      onCancel={handleClose}
       footer={null}
       destroyOnClose
-      className="teacher-schedule-detail-modal"
+      width="min(1400px, 96vw)"
+      className="schedule-detail-modal"
+      closable={false}
+      centered={false}
+      styles={{ body: { padding: 0 } }}
     >
       {isLoading ? (
-        <div className="teacher-schedule-modal-state">Đang tải thông tin buổi học...</div>
-      ) : error || !session ? (
-        <div className="teacher-schedule-modal-state">Không thể tải thông tin buổi học.</div>
+        <div className="schedule-detail-modal__state">
+          <Spin />
+          <span>Đang tải thông tin buổi học...</span>
+        </div>
+      ) : error || !session || !viewModel ? (
+        <div className="schedule-detail-modal__state schedule-detail-modal__state--error">
+          <span>Không tìm thấy buổi học.</span>
+          <Button size="small" onClick={() => void refetch()}>
+            Thử lại
+          </Button>
+        </div>
       ) : (
-        <div className="teacher-schedule-detail">
-          <div className="teacher-schedule-detail__header">
-            <h3>{session.className}</h3>
-            {session.subjectName && (
-              <span className="teacher-schedule-detail__subject">{session.subjectName}</span>
-            )}
-            <Tag color={session.status === 'Scheduled' ? 'blue' : 'default'}>
-              {session.status === 'Scheduled' ? 'Đã lên lịch' : session.status || 'Chưa diễn ra'}
-            </Tag>
-          </div>
+        <div className="sd-shell">
+          <SessionDetailTopbar
+            className={viewModel.className}
+            sessionLabel={viewModel.sessionLabel}
+            onClose={handleClose}
+          />
 
-          <ul className="teacher-schedule-detail__list">
-            <li>
-              <CalendarOutlined />
+          {viewModel.isCancelled && viewModel.cancellationReason && (
+            <div className="sd-cancelled-banner">
               <div>
-                <strong>Ngày học:</strong>
-                <span>{formatSessionDate(session.startDateTime)}</span>
+                <strong>Buổi học đã bị hủy</strong>
+                <p>{viewModel.cancellationReason}</p>
               </div>
-            </li>
-            <li>
-              <ClockCircleOutlined />
-              <div>
-                <strong>Thời gian:</strong>
-                <span>{formatSessionTime(session.startDateTime, session.endDateTime)}</span>
-              </div>
-            </li>
-            {session.location && (
-              <li>
-                <EnvironmentOutlined />
-                <div>
-                  <strong>Địa điểm:</strong>
-                  <span>{session.location}</span>
-                </div>
-              </li>
-            )}
-            {session.meetingLink && (
-              <li>
-                <LinkOutlined />
-                <div>
-                  <strong>Link lớp học online:</strong>
-                  <a href={session.meetingLink} target="_blank" rel="noopener noreferrer">
-                    {session.meetingLink}
-                  </a>
-                </div>
-              </li>
-            )}
-          </ul>
-
-          {session.lesson && (
-            <div className="teacher-schedule-detail__lesson">
-              <h4>
-                <ReadOutlined /> {session.lesson.title}
-              </h4>
-              {session.lesson.contentSummary && <p>{session.lesson.contentSummary}</p>}
-              {isTeacher && session.lesson.teacherNote && (
-                <div className="teacher-schedule-detail__note">
-                  <strong>Ghi chú cho giáo viên:</strong> {session.lesson.teacherNote}
-                </div>
-              )}
             </div>
           )}
+
+          <div className="sd-header">
+            <div className="sd-status-row">
+              <Tag color={STATUS_COLOR[session.status ?? ''] ?? 'default'}>
+                {STATUS_LABEL[session.status ?? ''] ?? session.status ?? '—'}
+              </Tag>
+              {viewModel.hasPattern && <Tag color="purple">Lịch lặp</Tag>}
+            </div>
+            <h1>{viewModel.title}</h1>
+            <SessionDetailMetaRow viewModel={viewModel} />
+          </div>
+
+          <div className="sd-body">
+            <SessionDetailMainPanel viewModel={viewModel} />
+            <SessionDetailSidebar />
+          </div>
         </div>
       )}
     </Modal>

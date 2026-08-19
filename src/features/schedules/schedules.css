@@ -24,22 +24,40 @@
   gap: 1.5rem;
 }
 
-/* Dimmed Overlay Backdrop when Create Panel is active (Images 3 & 4) */
+/* Dimmed page overlay when side panel is open.
+   It sits above header/dock, but below calendar wrapper and drawer. */
 .teacher-schedule-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(2px);
-  z-index: 900;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(1px);
+  z-index: 45;
+  pointer-events: auto;
   animation: fadeInOverlay 0.2s ease;
 }
 
 @keyframes fadeInOverlay {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* Edit mode focus: làm mờ header/legend, giữ lưới lịch nổi bật (không panel phải) */
+.teacher-schedule-edit-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(1px);
+  animation: fadeInOverlay 0.2s ease;
+}
+
+.teacher-schedule.is-edit-mode:not(.is-split-view) .teacher-schedule-card-wrapper {
+  z-index: 50;
+}
+
+.teacher-schedule.is-edit-mode:not(.is-split-view) .teacher-schedule-grid-container {
+  box-shadow: 0 4px 28px rgba(255, 92, 0, 0.14);
 }
 
 /* Khung bố cục: title card và calendar card là hai khối độc lập. */
@@ -59,13 +77,19 @@
   overflow: hidden;
 }
 
+/* When a side panel is open, keep the entire calendar area bright above the page overlay. */
+.teacher-schedule.is-split-view .teacher-schedule-card-wrapper {
+  z-index: 50;
+}
+
 .teacher-schedule__main-panel {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   flex: 1;
   min-width: 0;
-  z-index: 950;
+  /* Do not block global fixed UI (ClassSwitcher, bottom dock). */
+  z-index: 1;
   position: relative;
 }
 
@@ -158,7 +182,7 @@
   border-radius: 0;
   background: transparent;
   position: relative;
-  z-index: 950;
+  z-index: 1;
 }
 
 .teacher-schedule-toolbar:has(.teacher-schedule-header__actions--toolbar) {
@@ -248,7 +272,7 @@
   flex: 1 1 auto;
   scrollbar-gutter: stable;
   position: relative;
-  z-index: 950;
+  z-index: 1;
 }
 
 .teacher-schedule-grid-container.is-create-mode {
@@ -498,6 +522,67 @@
   box-sizing: border-box;
 }
 
+.teacher-schedule-card__menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 20;
+}
+
+.teacher-schedule-card__menu-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: currentColor;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.teacher-schedule-card__menu-btn:hover,
+.teacher-schedule-card__menu-btn:focus-visible {
+  color: currentColor !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Edit mode banner */
+.teacher-schedule-edit-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.teacher-schedule-edit-banner .anticon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+/* Edit mode: card phải overflow visible để dropdown menu không bị clip */
+.teacher-schedule.is-edit-mode .teacher-schedule-card {
+  padding-top: 14px;
+  overflow: visible;
+  cursor: default;
+}
+
+/* Edit mode: cursor pointer trở lại khi hover vào nút 3 chấm */
+.teacher-schedule.is-edit-mode .teacher-schedule-card__menu-btn {
+  cursor: pointer;
+}
+
+/* Edit mode: tắt hover scale để không confuse người dùng */
+.teacher-schedule.is-edit-mode .teacher-schedule-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .teacher-schedule-card:hover {
   transform: scale(1.02);
   z-index: 12;
@@ -579,7 +664,7 @@
   border-top: 1px solid #f1f5f9;
   box-shadow: none;
   position: relative;
-  z-index: 950;
+  z-index: 1;
 }
 
 .teacher-schedule-legend__list {
@@ -631,7 +716,8 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
-  z-index: 1000;
+  /* Side panels stay above the page overlay and the calendar area. */
+  z-index: 60;
   max-height: 85vh;
   overflow-y: auto;
   animation: slideInPanel 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -830,6 +916,14 @@
   font-size: 0.775rem;
   color: #64748b;
   line-height: 1.35;
+}
+
+.edit-session-panel__reset {
+  align-self: flex-start;
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  height: auto;
+  font-size: 0.8rem;
 }
 
 .teacher-create-panel__footer {
