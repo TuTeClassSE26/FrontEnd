@@ -6,9 +6,14 @@ import {
 
 export const UNAVAILABLE_LABEL = 'Chưa khả dụng';
 
+// Future BE fields to wire in Phase C:
+// - sessionNumber -> sessionLabel (`Buổi ${n}`)
+// - attendanceSummary -> attendanceLabel (`Điểm danh: ${present}/${total} học sinh`)
+// - comments, homework, tests, materials -> replace sidebar/main placeholders
+
 export interface SessionDetailViewModel {
   className: string;
-  sessionLabel: string;
+  sessionLabel: string | null;
   title: string;
   subjectLabel: string;
   attendanceLabel: string;
@@ -53,12 +58,12 @@ export function buildSessionDetailViewModel(
 
   return {
     className: session.className,
-    sessionLabel: UNAVAILABLE_LABEL,
+    sessionLabel: null,
     title: buildTitle(session),
     subjectLabel: session.subjectName?.trim()
       ? `Môn học: ${session.subjectName.trim()}`
       : UNAVAILABLE_LABEL,
-    attendanceLabel: UNAVAILABLE_LABEL,
+    attendanceLabel: `Điểm danh: ${UNAVAILABLE_LABEL}`,
     scheduleDateLabel: formatScheduleLocalDateLabel(session.startDateTime),
     scheduleTimeLabel: formatScheduleLocalTimeRange(
       session.startDateTime,

@@ -1,21 +1,19 @@
-import { Tooltip } from 'antd';
 import type { SessionDetailViewModel } from './sessionDetail.viewModel';
 import { UNAVAILABLE_LABEL } from './sessionDetail.viewModel';
+import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 
 interface SessionDetailMetaRowProps {
   viewModel: SessionDetailViewModel;
 }
 
-function DisabledEditButton() {
+function EditMetaButton() {
   return (
-    <Tooltip title={UNAVAILABLE_LABEL}>
-      <button type="button" className="sd-edit-meta-btn" disabled aria-label={UNAVAILABLE_LABEL}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-          <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-        </svg>
-      </button>
-    </Tooltip>
+    <SessionDetailUnavailableAction className="sd-edit-meta-btn" tooltip={UNAVAILABLE_LABEL}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+        <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    </SessionDetailUnavailableAction>
   );
 }
 
@@ -40,15 +38,13 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
           </svg>
         </div>
         <span>{viewModel.attendanceLabel}</span>
-        <Tooltip title={UNAVAILABLE_LABEL}>
-          <button type="button" className="sd-attend-icon-btn" disabled aria-label={UNAVAILABLE_LABEL}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-              <rect x="8" y="2" width="8" height="4" rx="1" />
-              <path d="m9 14 2 2 4-4" />
-            </svg>
-          </button>
-        </Tooltip>
+        <SessionDetailUnavailableAction className="sd-attend-icon-btn" tooltip={UNAVAILABLE_LABEL}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" />
+            <path d="m9 14 2 2 4-4" />
+          </svg>
+        </SessionDetailUnavailableAction>
       </div>
 
       <div className="sd-meta-chip sd-meta-chip--time">
@@ -62,7 +58,7 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
           <span>{viewModel.scheduleDateLabel}</span>
           <small className="sd-meta-sub">{viewModel.scheduleTimeLabel}</small>
         </div>
-        <DisabledEditButton />
+        <EditMetaButton />
       </div>
 
       <div className="sd-meta-chip sd-meta-chip--format">
@@ -90,7 +86,7 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
             )}
           </small>
         </div>
-        <DisabledEditButton />
+        <EditMetaButton />
       </div>
     </div>
   );

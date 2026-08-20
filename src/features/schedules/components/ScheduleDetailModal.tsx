@@ -1,4 +1,4 @@
-import { Button, Modal, Spin, Tag } from 'antd';
+import { Button, Modal, Spin } from 'antd';
 import './schedule-detail.css';
 import { useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
 import { buildSessionDetailViewModel } from './session-detail/sessionDetail.viewModel';
@@ -12,18 +12,6 @@ interface ScheduleDetailModalProps {
   onClose: () => void;
   isTeacher: boolean;
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  Scheduled: 'Đã lên lịch',
-  Completed: 'Đã hoàn thành',
-  Cancelled: 'Đã hủy',
-};
-
-const STATUS_COLOR: Record<string, string> = {
-  Scheduled: 'blue',
-  Completed: 'green',
-  Cancelled: 'red',
-};
 
 export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleDetailModalProps) {
   const { data: session, isLoading, error, refetch } = useScheduleSessionDetail(sessionId);
@@ -45,6 +33,7 @@ export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleD
       className="schedule-detail-modal"
       closable={false}
       centered={false}
+      style={{ top: 20, paddingBottom: 0 }}
       styles={{ body: { padding: 0 } }}
     >
       {isLoading ? (
@@ -77,12 +66,6 @@ export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleD
           )}
 
           <div className="sd-header">
-            <div className="sd-status-row">
-              <Tag color={STATUS_COLOR[session.status ?? ''] ?? 'default'}>
-                {STATUS_LABEL[session.status ?? ''] ?? session.status ?? '—'}
-              </Tag>
-              {viewModel.hasPattern && <Tag color="purple">Lịch lặp</Tag>}
-            </div>
             <h1>{viewModel.title}</h1>
             <SessionDetailMetaRow viewModel={viewModel} />
           </div>

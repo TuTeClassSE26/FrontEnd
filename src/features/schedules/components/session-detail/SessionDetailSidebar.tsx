@@ -1,53 +1,31 @@
-import { useState, type ReactNode } from 'react';
-import { Tooltip } from 'antd';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
+import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 import { UNAVAILABLE_LABEL } from './sessionDetail.viewModel';
 
 type SidebarTab = 'homework' | 'test' | 'materials';
 type MaterialSubTab = 'media' | 'docs' | 'links';
 
-function DisabledAddButton({ label }: { label: string }) {
+function UnavailableAddButton({ label }: { label: string }) {
   return (
-    <Tooltip title={UNAVAILABLE_LABEL}>
-      <button type="button" className="sd-list-add" disabled aria-label={label}>
-        <span className="sd-list-add-label">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {label}
-        </span>
-      </button>
-    </Tooltip>
+    <SessionDetailUnavailableAction className="sd-list-add" tooltip={UNAVAILABLE_LABEL} aria-label={label}>
+      <span className="sd-list-add-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        {label}
+      </span>
+    </SessionDetailUnavailableAction>
   );
 }
 
-function SidebarPanel({
-  title,
-  iconClass,
-  addLabel,
-  children,
-}: {
-  title: string;
-  iconClass: string;
-  addLabel: string;
-  children?: ReactNode;
-}) {
+function SidebarPanel({ addLabel, children }: { addLabel: string; children?: ReactNode }) {
   return (
     <div className="sd-tab-panel active">
-      <div className="sd-panel-head">
-        <h3>
-          <span className={`sd-ic ${iconClass}`}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
-          </span>
-          {title}
-        </h3>
-      </div>
       <div className="sd-list-wrap">
+        <UnavailableAddButton label={addLabel} />
         {children ?? <SessionDetailUnavailable />}
-        <DisabledAddButton label={addLabel} />
       </div>
     </div>
   );
@@ -58,17 +36,6 @@ function MaterialsPanel() {
 
   return (
     <div className="sd-tab-panel active">
-      <div className="sd-panel-head">
-        <h3>
-          <span className="sd-ic sd-ic-amber">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-          </span>
-          Tài liệu
-        </h3>
-      </div>
-
       <div className="sd-mat-filters">
         <button
           type="button"
@@ -114,24 +81,22 @@ function MaterialsPanel() {
 
       <div className={`sd-mat-view${subTab === 'media' ? ' active' : ''}`}>
         <SessionDetailUnavailable />
-        <div className="sd-upload-zone" aria-disabled="true">
-          <Tooltip title={UNAVAILABLE_LABEL}>
-            <button type="button" className="sd-upload-btn" disabled>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              Tải lên
-            </button>
-          </Tooltip>
-          <small>Kéo thả hoặc bấm để tải lên ảnh, video</small>
+        <div className="sd-upload-zone">
+          <SessionDetailUnavailableAction className="sd-upload-btn" tooltip={UNAVAILABLE_LABEL}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Tải lên tài liệu
+          </SessionDetailUnavailableAction>
+          <small>Ảnh, video, PDF, Word, Excel, PowerPoint...</small>
         </div>
       </div>
 
       <div className={`sd-mat-view${subTab === 'docs' ? ' active' : ''}`}>
         <SessionDetailUnavailable />
-        <DisabledAddButton label="Thêm tài liệu" />
+        <UnavailableAddButton label="Thêm tài liệu" />
       </div>
 
       <div className={`sd-mat-view${subTab === 'links' ? ' active' : ''}`}>
@@ -140,15 +105,13 @@ function MaterialsPanel() {
           <input
             type="url"
             className="sd-link-input"
-            placeholder="Dán link tài liệu..."
+            placeholder="Nhập link tham khảo..."
             disabled
             aria-label="Link tài liệu"
           />
-          <Tooltip title={UNAVAILABLE_LABEL}>
-            <button type="button" className="sd-link-submit" disabled>
-              Thêm
-            </button>
-          </Tooltip>
+          <SessionDetailUnavailableAction className="sd-link-submit" tooltip={UNAVAILABLE_LABEL}>
+            Thêm
+          </SessionDetailUnavailableAction>
         </div>
       </div>
     </div>
@@ -184,12 +147,8 @@ export function SessionDetailSidebar() {
         </button>
       </div>
       <div className="sd-sidebar-panels">
-        {activeTab === 'homework' && (
-          <SidebarPanel title="Bài tập" iconClass="sd-ic-green" addLabel="Thêm bài tập" />
-        )}
-        {activeTab === 'test' && (
-          <SidebarPanel title="Kiểm tra" iconClass="sd-ic-violet" addLabel="Thêm kiểm tra" />
-        )}
+        {activeTab === 'homework' && <SidebarPanel addLabel="Thêm bài tập" />}
+        {activeTab === 'test' && <SidebarPanel addLabel="Thêm kiểm tra" />}
         {activeTab === 'materials' && <MaterialsPanel />}
       </div>
     </aside>
