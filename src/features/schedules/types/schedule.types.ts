@@ -98,9 +98,79 @@ export interface CreateScheduleResponseDto {
 
 export type ScheduleViewMode = 'week' | 'month' | 'today';
 
+export type ScheduleDayOfWeek =
+  | 'Sunday'
+  | 'Monday'
+  | 'Tuesday'
+  | 'Wednesday'
+  | 'Thursday'
+  | 'Friday'
+  | 'Saturday';
+
+/** C# System.DayOfWeek numeric values (Sun=0 … Sat=6). API binds enums as numbers. */
+export type ScheduleDayOfWeekValue = ScheduleDayOfWeek | number;
+
+export type PatternRepeatType = 'Occurrences' | 'AfterOccurrences' | 'UntilDate' | 'None';
+
 export interface UpdateSessionPayload {
   startDateTime: string;
   endDateTime: string;
   location?: string | null;
   meetingLink?: string | null;
+}
+
+export interface SchedulePatternDetailDto {
+  patternId: string;
+  classId: string;
+  daysOfWeek: ScheduleDayOfWeekValue[];
+  startTime: string;
+  endTime: string;
+  startDate: string;
+  endDate?: string | null;
+  repeatType: PatternRepeatType | string;
+  occurrences?: number | null;
+  location?: string | null;
+  meetingLink?: string | null;
+}
+
+export interface UpdatePatternPayload {
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  repeatType: string;
+  occurrences?: number | null;
+  endDate?: string | null;
+  location?: string | null;
+  meetingLink?: string | null;
+  effectiveFrom?: string | null;
+  startDate?: string | null;
+}
+
+export interface UpdatePatternResultDto {
+  patternId: string;
+  closedPatternId?: string | null;
+  keptCount: number;
+  updatedCount: number;
+  createdCount: number;
+  cancelledCount: number;
+  message: string;
+}
+
+export interface ConvertToRecurringPayload {
+  daysOfWeek: number[];
+  startTime: string;
+  endTime: string;
+  startDate: string;
+  repeatType: string;
+  occurrences?: number | null;
+  endDate?: string | null;
+  location?: string | null;
+  meetingLink?: string | null;
+}
+
+export interface ConvertToRecurringResultDto {
+  patternId: string;
+  sourceSessionId: string;
+  generatedSessionsCount: number;
+  message: string;
 }

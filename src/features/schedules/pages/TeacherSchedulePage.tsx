@@ -1,21 +1,22 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { getMyProfile } from '@/features/profile';
 import { ROLES } from '@/shared/constants/roles';
 import { CreateSchedulePanel } from '../components/create/CreateSchedulePanel';
-import { EditScopeModal } from '../components/edit/EditScopeModal';
 import { EditSessionModal } from '../components/edit/EditSessionModal';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
 import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
 import { TeacherScheduleHeader } from '../components/calendar/TeacherScheduleHeader';
+import { scheduleQueryKeys } from '../hooks/scheduleQueryKeys';
 import { useMyScheduleClasses, useScheduleCalendar, useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
 import type { ScheduleViewMode } from '../types/schedule.types';
 import '../components/calendar/teacherSchedule.css';
 
 export default function TeacherSchedulePage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedClassId = searchParams.get('classId') || undefined;
 
@@ -24,21 +25,15 @@ export default function TeacherSchedulePage() {
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [isCreatePanelOpen, setIsCreatePanelOpen] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
-  const [editingPatternId, setEditingPatternId] = useState<string | null>(null);
-  const [isEditScopeOpen, setIsEditScopeOpen] = useState(false);
   const [isEditSessionOpen, setIsEditSessionOpen] = useState(false);
-  const [editSessionTitle, setEditSessionTitle] = useState('Sửa một buổi');
 
-  // Check user role for RBAC
   const profileQuery = useQuery({ queryKey: ['profile', 'me'], queryFn: getMyProfile });
   const isTeacher =
     profileQuery.data?.roleName === ROLES.teacher ||
     profileQuery.data?.roleName === 'Teacher' ||
-    true; // Default teacher in teacher layout
+    true;
 
-  // Calculate week range (Monday - Sunday)
   const { startDate, endDate, weekDays, dateRangeText } = useMemo(() => {
     const monday = currentDate.startOf('week').add(1, 'day');
     const start = monday.startOf('day');
@@ -66,9 +61,7 @@ export default function TeacherSchedulePage() {
     };
   }, [currentDate]);
 
-  // Query Backend API
   const classesQuery = useMyScheduleClasses();
-  // Luôn tải toàn bộ lịch tuần; classId chỉ điều khiển trạng thái nhấn mạnh trên UI.
   const calendarQuery = useScheduleCalendar(startDate, endDate);
 
   const classes = classesQuery.data || [];
@@ -103,18 +96,9 @@ export default function TeacherSchedulePage() {
     setIsOpenDrawer(false);
   };
 
-  function exitEditMode() {
-    setIsEditMode(false);
-    setEditingSessionId(null);
-    setEditingPatternId(null);
-    setIsEditScopeOpen(false);
-    setIsEditSessionOpen(false);
-  }
-
   function closeEditSessionPanel() {
     setIsEditSessionOpen(false);
     setEditingSessionId(null);
-    setEditingPatternId(null);
   }
 
   function closeSidePanel() {
@@ -122,7 +106,9 @@ export default function TeacherSchedulePage() {
     closeEditSessionPanel();
   }
 
-  function handleEditSessionSuccess(savedDate: Dayjs) {
+  async function handleEditSessionSuccess(savedDate: Dayjs) {
+    await queryClient.refetchQueries({ queryKey: scheduleQueryKeys.calendars() });
+
     const monday = currentDate.startOf('week').add(1, 'day');
     const weekStart = monday.startOf('day');
     const weekEnd = monday.add(6, 'day').endOf('day');
@@ -132,43 +118,25 @@ export default function TeacherSchedulePage() {
     closeEditSessionPanel();
   }
 
-  const handleToggleEditMode = () => {
-    setIsEditMode((current) => {
-      const next = !current;
-      if (next) {
-        setIsCreatePanelOpen(false);
-        setIsEditSessionOpen(false);
-      } else {
-        setEditingSessionId(null);
-        setEditingPatternId(null);
-        setIsEditScopeOpen(false);
-        setIsEditSessionOpen(false);
-      }
-      return next;
-    });
-  };
-
   const handleOpenCreatePanel = () => {
-    exitEditMode();
+    closeEditSessionPanel();
     setIsCreatePanelOpen(true);
   };
 
-  const handleOpenEditFlow = (sessionId: string, patternId: string | null) => {
+  const handleOpenEditFlow = (sessionId: string) => {
+    setSelectedSessionId(null);
+    setIsCreatePanelOpen(false);
     setEditingSessionId(sessionId);
-    setEditingPatternId(patternId);
-    setIsEditScopeOpen(true);
+    setIsEditSessionOpen(true);
   };
 
   const isSidePanelOpen = isCreatePanelOpen || isEditSessionOpen;
 
   return (
     <main
-      className={`teacher-schedule${isSidePanelOpen ? ' is-split-view' : ''}${isEditMode ? ' is-edit-mode' : ''}`}
+      className={`teacher-schedule${isSidePanelOpen ? ' is-split-view' : ''}`}
       aria-label="Giao diện Lịch dạy và học"
     >
-      {isEditMode && !isSidePanelOpen && (
-        <div className="teacher-schedule-edit-focus" aria-hidden="true" />
-      )}
       {isSidePanelOpen && (
         <div
           className="teacher-schedule-overlay"
@@ -177,7 +145,6 @@ export default function TeacherSchedulePage() {
         />
       )}
 
-      {/* Main Calendar Content Box - Single Unified White Card (Image 1) */}
       <div className="teacher-schedule-card-wrapper">
         <TeacherScheduleHeader
           heading="Lịch dạy"
@@ -197,24 +164,16 @@ export default function TeacherSchedulePage() {
           onToday={handleToday}
           isTeacher={isTeacher}
           onOpenCreateModal={handleOpenCreatePanel}
-          isEditMode={isEditMode}
-          isSidePanelOpen={isSidePanelOpen}
-          onToggleEditMode={handleToggleEditMode}
         />
 
         <ScheduleGrid
           currentWeekDays={weekDays}
           sessions={sessions}
           selectedClassId={selectedClassId}
-          onSelectSession={(sessionId) => {
-            if (!isEditMode) {
-              setSelectedSessionId(sessionId);
-            }
-          }}
-          isLoading={calendarQuery.isLoading}
+          onSelectSession={setSelectedSessionId}
+          isLoading={calendarQuery.isLoading || calendarQuery.isFetching}
           isTeacher={isTeacher}
           isCreateMode={isCreatePanelOpen}
-          isEditMode={isEditMode}
           onEditSession={handleOpenEditFlow}
         />
 
@@ -225,7 +184,6 @@ export default function TeacherSchedulePage() {
         />
       </div>
 
-      {/* Right Side Create Schedule Panel (Images 3 & 4) */}
       {isTeacher && isCreatePanelOpen && (
         <CreateSchedulePanel
           open={isCreatePanelOpen}
@@ -236,36 +194,16 @@ export default function TeacherSchedulePage() {
         />
       )}
 
-      {/* Session Detail Modal */}
       <ScheduleDetailModal
         sessionId={selectedSessionId}
         onClose={() => setSelectedSessionId(null)}
         isTeacher={isTeacher}
       />
 
-      <EditScopeModal
-        open={isEditScopeOpen}
-        patternId={editingPatternId}
-        onClose={() => setIsEditScopeOpen(false)}
-        onSelectSingle={() => {
-          setIsEditScopeOpen(false);
-          setIsCreatePanelOpen(false);
-          setEditSessionTitle('Sửa một buổi');
-          setIsEditSessionOpen(true);
-        }}
-        onSelectRecurring={() => {
-          setIsEditScopeOpen(false);
-          setIsCreatePanelOpen(false);
-          setEditSessionTitle('Sửa lịch lặp');
-          setIsEditSessionOpen(true);
-        }}
-      />
-
       <EditSessionModal
         open={isEditSessionOpen}
         session={editingSessionQuery.data ?? null}
         existingSessions={sessions}
-        title={editSessionTitle}
         onClose={closeEditSessionPanel}
         onSuccess={handleEditSessionSuccess}
       />

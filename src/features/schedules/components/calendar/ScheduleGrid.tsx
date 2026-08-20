@@ -24,8 +24,7 @@ interface ScheduleGridProps {
   isLoading?: boolean;
   isTeacher?: boolean;
   isCreateMode?: boolean;
-  isEditMode?: boolean;
-  onEditSession?: (sessionId: string, patternId: string | null) => void;
+  onEditSession?: (sessionId: string, patternId?: string | null) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
 }
 
@@ -49,7 +48,6 @@ export function ScheduleGrid({
   isLoading = false,
   isTeacher = true,
   isCreateMode = false,
-  isEditMode = false,
   onEditSession,
   onGridCellClick,
 }: ScheduleGridProps) {
@@ -336,13 +334,11 @@ export function ScheduleGrid({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!isEditMode) {
-                            onSelectSession(session.sessionId);
-                          }
+                          onSelectSession(session.sessionId);
                         }}
                         title={`${session.className} (${formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)})`}
                       >
-                        {isEditMode && isTeacher && (
+                        {isTeacher && (
                           <div className="teacher-schedule-card__menu">
                             <SessionActionMenu
                               onEdit={() =>

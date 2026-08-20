@@ -1,7 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { schedulesApi } from '../api/schedules.api';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
-import type { CreateScheduleInputDto, UpdateSessionPayload } from '../types/schedule.types';
+import type {
+  ConvertToRecurringPayload,
+  CreateScheduleInputDto,
+  UpdatePatternPayload,
+  UpdateSessionPayload,
+} from '../types/schedule.types';
+
+async function refreshScheduleQueries(
+  queryClient: QueryClient,
+  options?: { sessionId?: string; patternId?: string }
+) {
+  if (options?.sessionId) {
+    await queryClient.invalidateQueries({
+      queryKey: scheduleQueryKeys.sessionDetail(options.sessionId),
+    });
+  }
+  if (options?.patternId) {
+    await queryClient.invalidateQueries({
+      queryKey: scheduleQueryKeys.patternDetail(options.patternId),
+    });
+  }
+  await queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all });
+  await queryClient.refetchQueries({ queryKey: scheduleQueryKeys.calendars() });
+}
 
 export function useMyScheduleClasses() {
   return useQuery({
@@ -28,14 +51,43 @@ export function useScheduleSessionDetail(sessionId?: string | null) {
   });
 }
 
+export function useSchedulePattern(patternId?: string | null, enabled = true) {
+  return useQuery({
+    queryKey: scheduleQueryKeys.patternDetail(patternId ?? ''),
+    queryFn: () => schedulesApi.getPattern(patternId!),
+    enabled: Boolean(patternId) && enabled,
+  });
+}
+
 export function useUpdateSessionMutation(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: UpdateSessionPayload) =>
       schedulesApi.updateSession(sessionId, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.sessionDetail(sessionId) });
-      void queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all });
+    onSuccess: async () => {
+      await refreshScheduleQueries(queryClient, { sessionId });
+    },
+  });
+}
+
+export function useUpdatePatternMutation(patternId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdatePatternPayload) =>
+      schedulesApi.updatePattern(patternId, payload),
+    onSuccess: async () => {
+      await refreshScheduleQueries(queryClient, { patternId });
+    },
+  });
+}
+
+export function useConvertToRecurringMutation(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ConvertToRecurringPayload) =>
+      schedulesApi.convertToRecurring(sessionId, payload),
+    onSuccess: async () => {
+      await refreshScheduleQueries(queryClient, { sessionId });
     },
   });
 }
@@ -44,8 +96,8 @@ export function useCreateScheduleMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateScheduleInputDto) => schedulesApi.createSchedule(payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all });
+    onSuccess: async () => {
+      await refreshScheduleQueries(queryClient);
     },
   });
 }
