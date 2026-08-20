@@ -2,17 +2,17 @@ import { useMemo, useState } from 'react';
 import { CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { DatePicker, Input, InputNumber, Radio, Select, TimePicker, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useCreateScheduleMutation } from '../hooks/useTeacherSchedules';
+import { useCreateScheduleMutation } from '../../hooks/useTeacherSchedules';
 import {
   getExistingSessionDay,
   getExistingSessionMinutes,
-} from '../utils/sessionOverlap.utils';
+} from '../../utils/sessionOverlap.utils';
 import type {
   CreateDailyScheduleDto,
   CreateScheduleInputDto,
   MyScheduleClassDto,
   ScheduleSessionDto,
-} from '../types/schedule.types';
+} from '../../types/schedule.types';
 
 interface TimeSlotItem {
   id: string;

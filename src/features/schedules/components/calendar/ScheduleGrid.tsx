@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
 import { SessionActionMenu } from './SessionActionMenu';
-import type { ScheduleSessionDto } from '../types/schedule.types';
+import type { ScheduleSessionDto } from '../../types/schedule.types';
 import {
   formatScheduleLocalTimeRange,
   getScheduleLocalDateIso,
   getScheduleLocalTimeRange,
-} from '../utils/scheduleDateTime.utils';
+} from '../../utils/scheduleDateTime.utils';
 
 interface WeekDayInfo {
   date: Date;

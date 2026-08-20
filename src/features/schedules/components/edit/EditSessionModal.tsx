@@ -2,23 +2,24 @@ import { Alert, DatePicker, Input, Spin, TimePicker } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
-import { useUpdateSessionMutation } from '../hooks/useTeacherSchedules';
+import { useUpdateSessionMutation } from '../../hooks/useTeacherSchedules';
 import type {
   ScheduleSessionDetailDto,
   ScheduleSessionDto,
   UpdateSessionPayload,
-} from '../types/schedule.types';
+} from '../../types/schedule.types';
 import {
   combineLocalDateTimeToUtcIso,
   findOverlappingSession,
   formatOverlapError,
   parseUtcToScheduleDayjs,
-} from '../utils/sessionOverlap.utils';
+} from '../../utils/sessionOverlap.utils';
 
 interface EditSessionModalProps {
   open: boolean;
   session: ScheduleSessionDetailDto | null;
   existingSessions?: ScheduleSessionDto[];
+  title?: string;
   onClose: () => void;
   onSuccess: (savedDate: Dayjs) => void;
 }
@@ -80,6 +81,7 @@ export function EditSessionModal({
   open,
   session,
   existingSessions = [],
+  title = 'Sửa một buổi',
   onClose,
   onSuccess,
 }: EditSessionModalProps) {
@@ -198,9 +200,9 @@ export function EditSessionModal({
   if (!open) return null;
 
   return (
-    <aside className="teacher-create-panel edit-session-panel" aria-label="Panel sửa một buổi">
+    <aside className="teacher-create-panel edit-session-panel" aria-label={title}>
       <header className="teacher-create-panel__head">
-        <h2>Sửa một buổi</h2>
+        <h2>{title}</h2>
         <button
           type="button"
           className="teacher-create-panel__close"

@@ -4,16 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { getMyProfile } from '@/features/profile';
 import { ROLES } from '@/shared/constants/roles';
-import { CreateSchedulePanel } from '../components/CreateSchedulePanel';
-import { EditScopeModal } from '../components/EditScopeModal';
-import { EditSessionModal } from '../components/EditSessionModal';
-import { ScheduleDetailModal } from '../components/ScheduleDetailModal';
-import { ScheduleGrid } from '../components/ScheduleGrid';
-import { ScheduleLegend } from '../components/ScheduleLegend';
-import { TeacherScheduleHeader } from '../components/TeacherScheduleHeader';
+import { CreateSchedulePanel } from '../components/create/CreateSchedulePanel';
+import { EditScopeModal } from '../components/edit/EditScopeModal';
+import { EditSessionModal } from '../components/edit/EditSessionModal';
+import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
+import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
+import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
+import { TeacherScheduleHeader } from '../components/calendar/TeacherScheduleHeader';
 import { useMyScheduleClasses, useScheduleCalendar, useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
 import type { ScheduleViewMode } from '../types/schedule.types';
-import '../schedules.css';
+import '../components/calendar/teacherSchedule.css';
 
 export default function TeacherClassSchedulePage() {
   const { classId } = useParams<{ classId: string }>();
@@ -29,6 +29,7 @@ export default function TeacherClassSchedulePage() {
   const [editingPatternId, setEditingPatternId] = useState<string | null>(null);
   const [isEditScopeOpen, setIsEditScopeOpen] = useState(false);
   const [isEditSessionOpen, setIsEditSessionOpen] = useState(false);
+  const [editSessionTitle, setEditSessionTitle] = useState('Sửa một buổi');
 
   // Check user role for RBAC
   const profileQuery = useQuery({ queryKey: ['profile', 'me'], queryFn: getMyProfile });
@@ -242,6 +243,13 @@ export default function TeacherClassSchedulePage() {
         onSelectSingle={() => {
           setIsEditScopeOpen(false);
           setIsCreatePanelOpen(false);
+          setEditSessionTitle('Sửa một buổi');
+          setIsEditSessionOpen(true);
+        }}
+        onSelectRecurring={() => {
+          setIsEditScopeOpen(false);
+          setIsCreatePanelOpen(false);
+          setEditSessionTitle('Sửa lịch lặp');
           setIsEditSessionOpen(true);
         }}
       />
@@ -250,6 +258,7 @@ export default function TeacherClassSchedulePage() {
         open={isEditSessionOpen}
         session={editingSessionQuery.data ?? null}
         existingSessions={sessions}
+        title={editSessionTitle}
         onClose={closeEditSessionPanel}
         onSuccess={handleEditSessionSuccess}
       />

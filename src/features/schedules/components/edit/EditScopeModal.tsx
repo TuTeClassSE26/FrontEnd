@@ -1,5 +1,5 @@
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Alert, Modal, Radio, Tooltip } from 'antd';
+import { Alert, Modal, Radio } from 'antd';
 import { useEffect, useState } from 'react';
 
 type EditScopeValue = 'single' | 'recurring';
@@ -9,6 +9,7 @@ interface EditScopeModalProps {
   patternId?: string | null;
   onClose: () => void;
   onSelectSingle: () => void;
+  onSelectRecurring: () => void;
 }
 
 export function EditScopeModal({
@@ -16,20 +17,23 @@ export function EditScopeModal({
   patternId,
   onClose,
   onSelectSingle,
+  onSelectRecurring,
 }: EditScopeModalProps) {
   const [value, setValue] = useState<EditScopeValue>('single');
   const hasRecurringPattern = Boolean(patternId);
 
   useEffect(() => {
     if (open) {
-      setValue('single');
+      setValue(hasRecurringPattern ? 'recurring' : 'single');
     }
-  }, [open]);
+  }, [hasRecurringPattern, open]);
 
   function handleOk() {
-    if (value === 'single') {
-      onSelectSingle();
+    if (value === 'recurring') {
+      onSelectRecurring();
+      return;
     }
+    onSelectSingle();
   }
 
   return (
@@ -48,18 +52,14 @@ export function EditScopeModal({
             type="info"
             showIcon
             className="edit-scope-modal__alert"
-            message="Buổi học này thuộc lịch lặp. Hiện tại FE mới hỗ trợ sửa một buổi."
+            message="Buổi này thuộc lịch lặp. Bạn chỉ sửa buổi đang chọn trên lịch; các buổi khác không đổi."
           />
           <Radio.Group
             value={value}
             onChange={(event) => setValue(event.target.value as EditScopeValue)}
             className="edit-scope-modal__group"
           >
-            <Tooltip title="Chức năng sửa lịch lặp sẽ được bổ sung sau">
-              <Radio value="recurring" disabled>
-                Sửa lịch lặp
-              </Radio>
-            </Tooltip>
+            <Radio value="recurring">Sửa lịch lặp</Radio>
             <Radio value="single">Sửa một buổi</Radio>
           </Radio.Group>
         </>

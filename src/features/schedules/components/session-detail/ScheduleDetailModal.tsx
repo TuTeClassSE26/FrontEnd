@@ -1,11 +1,11 @@
 import { Button, Modal, Spin } from 'antd';
 import './schedule-detail.css';
-import { useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
-import { buildSessionDetailViewModel } from './session-detail/sessionDetail.viewModel';
-import { SessionDetailTopbar } from './session-detail/SessionDetailTopbar';
-import { SessionDetailMetaRow } from './session-detail/SessionDetailMetaRow';
-import { SessionDetailMainPanel } from './session-detail/SessionDetailMainPanel';
-import { SessionDetailSidebar } from './session-detail/SessionDetailSidebar';
+import { useScheduleSessionDetail } from '../../hooks/useTeacherSchedules';
+import { buildSessionDetailViewModel } from './sessionDetail.viewModel';
+import { SessionDetailTopbar } from './SessionDetailTopbar';
+import { SessionDetailMetaRow } from './SessionDetailMetaRow';
+import { SessionDetailMainPanel } from './SessionDetailMainPanel';
+import { SessionDetailSidebar } from './SessionDetailSidebar';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;

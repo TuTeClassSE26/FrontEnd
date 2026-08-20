@@ -1,10 +1,9 @@
-import { CheckOutlined, LeftOutlined, PlusOutlined, RightOutlined, SettingOutlined } from '@ant-design/icons';
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
-import type { MyScheduleClassDto, ScheduleViewMode } from '../types/schedule.types';
+import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
-interface TeacherScheduleHeaderProps {
-  heading?: string;
+interface StudentScheduleHeaderProps {
   selectedClassId?: string;
   classes: MyScheduleClassDto[];
   isLoadingClasses?: boolean;
@@ -19,17 +18,11 @@ interface TeacherScheduleHeaderProps {
   onPrevDateRange: () => void;
   onNextDateRange: () => void;
   onToday: () => void;
-  isTeacher: boolean;
-  onOpenCreateModal?: () => void;
-  isEditMode?: boolean;
-  isSidePanelOpen?: boolean;
-  onToggleEditMode?: () => void;
 }
 
 const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
 
-export function TeacherScheduleHeader({
-  heading = 'Lịch dạy',
+export function StudentScheduleHeader({
   selectedClassId,
   classes,
   isLoadingClasses = false,
@@ -44,20 +37,15 @@ export function TeacherScheduleHeader({
   onPrevDateRange,
   onNextDateRange,
   onToday,
-  isTeacher,
-  onOpenCreateModal,
-  isEditMode = false,
-  isSidePanelOpen = false,
-  onToggleEditMode,
-}: TeacherScheduleHeaderProps) {
+}: StudentScheduleHeaderProps) {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
-  const selectedName = selectedClass ? selectedClass.className : 'Chung';
+  const selectedName = selectedClass ? selectedClass.className : 'Tất cả lớp';
 
   const switcherItems = [
     {
       id: 'all',
       name: 'Tất cả lớp',
-      description: 'Hiển thị lịch dạy của toàn bộ các lớp',
+      description: 'Lịch học của toàn bộ các lớp bạn tham gia',
       tone: 'blue' as const,
       status: 'active' as const,
       statusLabel: 'Chung',
@@ -69,7 +57,7 @@ export function TeacherScheduleHeader({
       imageUrl: item.imageUrl || undefined,
       tone: item.tone || defaultTones[index % defaultTones.length],
       status: 'active' as const,
-      statusLabel: 'Đang hoạt động',
+      statusLabel: 'Đang học',
     })),
   ];
 
@@ -78,7 +66,7 @@ export function TeacherScheduleHeader({
       <div className="teacher-schedule-header__top">
         <div className="teacher-schedule-header__brand">
           <ClassSwitcher
-            heading={heading}
+            heading="Lịch học"
             drawerTitle="Lớp của tôi"
             selectedName={selectedName}
             selectedId={selectedClassId || 'all'}
@@ -86,49 +74,17 @@ export function TeacherScheduleHeader({
             isOpen={isOpenDrawer}
             isLoading={isLoadingClasses}
             error={classesError}
-            emptyMessage="Bạn chưa có lớp học nào."
-            action={
-              isTeacher
-                ? { label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }
-                : { label: 'Đóng', onClick: onCloseDrawer }
-            }
+            emptyMessage="Bạn chưa đăng ký lớp học nào."
+            action={{ label: 'Đóng', onClick: onCloseDrawer }}
             onOpen={onOpenDrawer}
             onClose={onCloseDrawer}
             onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
           />
           <p className="teacher-schedule-header__subtitle">
-            Quản lý lịch dạy và các buổi học của bạn
+            Theo dõi thời khóa biểu và các buổi học sắp tới
           </p>
         </div>
-
-        <div className="teacher-schedule-header__actions">
-          {isTeacher && (
-            <button
-              type="button"
-              className="teacher-schedule-btn teacher-schedule-btn--primary"
-              onClick={onOpenCreateModal}
-            >
-              <PlusOutlined /> Tạo lịch học
-            </button>
-          )}
-          <button
-            type="button"
-            className={`teacher-schedule-btn ${isEditMode ? 'teacher-schedule-btn--primary' : 'teacher-schedule-btn--outline'}`}
-            aria-label="Cài đặt lịch"
-            onClick={onToggleEditMode}
-          >
-            {isEditMode ? <CheckOutlined /> : <SettingOutlined />}
-            {isEditMode ? ' Xong' : ' Cài đặt lịch'}
-          </button>
-        </div>
       </div>
-
-      {isEditMode && !isSidePanelOpen && (
-        <div className="teacher-schedule-edit-banner" role="status" aria-live="polite">
-          <SettingOutlined />
-          <span>Đang ở chế độ chỉnh sửa lịch — Bấm <strong>⋮</strong> trên buổi học để sửa. Bấm <strong>Xong</strong> khi hoàn tất.</span>
-        </div>
-      )}
 
       <div className="teacher-schedule-toolbar">
         <div className="teacher-schedule-segmented" role="tablist" aria-label="Chế độ xem lịch">
@@ -178,26 +134,6 @@ export function TeacherScheduleHeader({
             aria-label="Khoảng thời gian sau"
           >
             <RightOutlined />
-          </button>
-        </div>
-        <div className="teacher-schedule-header__actions teacher-schedule-header__actions--toolbar">
-          {isTeacher && (
-            <button
-              type="button"
-              className="teacher-schedule-btn teacher-schedule-btn--primary"
-              onClick={onOpenCreateModal}
-            >
-              <PlusOutlined /> Tạo lịch học
-            </button>
-          )}
-          <button
-            type="button"
-            className={`teacher-schedule-btn ${isEditMode ? 'teacher-schedule-btn--primary' : 'teacher-schedule-btn--outline'}`}
-            aria-label="Cài đặt lịch"
-            onClick={onToggleEditMode}
-          >
-            {isEditMode ? <CheckOutlined /> : <SettingOutlined />}
-            {isEditMode ? ' Xong' : ' Cài đặt lịch'}
           </button>
         </div>
       </div>
