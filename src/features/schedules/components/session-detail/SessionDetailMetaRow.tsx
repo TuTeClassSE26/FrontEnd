@@ -1,5 +1,5 @@
-import type { SessionDetailViewModel } from './sessionDetail.viewModel';
-import { UNAVAILABLE_LABEL } from './sessionDetail.viewModel';
+import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
+import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 
 interface SessionDetailMetaRowProps {

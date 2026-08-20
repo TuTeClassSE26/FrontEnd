@@ -1,35 +1,10 @@
-import type { ScheduleSessionDetailDto } from '../../types/schedule.types';
+import type { ScheduleSessionDetailDto } from '../types/schedule.types';
+import type { SessionDetailViewModel } from '../types/sessionDetail.types';
+import { UNAVAILABLE_LABEL } from '../types/sessionDetail.types';
 import {
   SCHEDULE_TIMEZONE,
   formatScheduleLocalTimeRange,
-} from '../../utils/scheduleDateTime.utils';
-
-export const UNAVAILABLE_LABEL = 'Chưa khả dụng';
-
-// Future BE fields to wire in Phase C:
-// - sessionNumber -> sessionLabel (`Buổi ${n}`)
-// - attendanceSummary -> attendanceLabel (`Điểm danh: ${present}/${total} học sinh`)
-// - comments, homework, tests, materials -> replace sidebar/main placeholders
-
-export interface SessionDetailViewModel {
-  className: string;
-  sessionLabel: string | null;
-  title: string;
-  subjectLabel: string;
-  attendanceLabel: string;
-  scheduleDateLabel: string;
-  scheduleTimeLabel: string;
-  formatLabel: string;
-  formatDetail: string | null;
-  formatDetailLink: string | null;
-  isOnline: boolean;
-  description: string | null;
-  teacherNote: string | null;
-  showTeacherNote: boolean;
-  isCancelled: boolean;
-  cancellationReason: string | null;
-  hasPattern: boolean;
-}
+} from '../utils/scheduleDateTime.utils';
 
 function formatScheduleLocalDateLabel(iso: string): string {
   return new Intl.DateTimeFormat('vi-VN', {

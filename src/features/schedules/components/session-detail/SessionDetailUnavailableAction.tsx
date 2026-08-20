@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Tooltip } from 'antd';
-import { UNAVAILABLE_LABEL } from './sessionDetail.viewModel';
+import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 
 interface SessionDetailUnavailableActionProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;

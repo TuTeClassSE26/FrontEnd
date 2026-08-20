@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
-import { UNAVAILABLE_LABEL } from './sessionDetail.viewModel';
+import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 
 type SidebarTab = 'homework' | 'test' | 'materials';
 type MaterialSubTab = 'media' | 'docs' | 'links';

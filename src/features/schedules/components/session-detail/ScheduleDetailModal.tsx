@@ -1,7 +1,7 @@
 import { Button, Modal, Spin } from 'antd';
 import './schedule-detail.css';
 import { useScheduleSessionDetail } from '../../hooks/useTeacherSchedules';
-import { buildSessionDetailViewModel } from './sessionDetail.viewModel';
+import { buildSessionDetailViewModel } from '../../services/sessionDetailMapper';
 import { SessionDetailTopbar } from './SessionDetailTopbar';
 import { SessionDetailMetaRow } from './SessionDetailMetaRow';
 import { SessionDetailMainPanel } from './SessionDetailMainPanel';
