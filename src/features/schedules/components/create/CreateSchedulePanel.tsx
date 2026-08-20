@@ -2,13 +2,17 @@ import { useMemo, useState } from 'react';
 import { CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { DatePicker, Input, InputNumber, Radio, Select, TimePicker, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useCreateScheduleMutation } from '../hooks/useTeacherSchedules';
+import { useCreateScheduleMutation } from '../../hooks/useTeacherSchedules';
+import {
+  getExistingSessionDay,
+  getExistingSessionMinutes,
+} from '../../utils/sessionOverlap.utils';
 import type {
   CreateDailyScheduleDto,
   CreateScheduleInputDto,
   MyScheduleClassDto,
   ScheduleSessionDto,
-} from '../types/schedule.types';
+} from '../../types/schedule.types';
 
 interface TimeSlotItem {
   id: string;
@@ -43,33 +47,6 @@ const dayOfWeekFullMap: Record<number, string> = {
   6: 'Thứ 7',
   0: 'Chủ nhật',
 };
-
-function getExistingSessionMinutes(session: ScheduleSessionDto) {
-  const displayedTimes = session.timeDisplay?.match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
-  if (displayedTimes) {
-    return {
-      start: Number(displayedTimes[1]) * 60 + Number(displayedTimes[2]),
-      end: Number(displayedTimes[3]) * 60 + Number(displayedTimes[4]),
-      label: `${displayedTimes[1].padStart(2, '0')}:${displayedTimes[2]}-${displayedTimes[3].padStart(2, '0')}:${displayedTimes[4]}`,
-    };
-  }
-
-  const start = dayjs(session.startDateTime);
-  const end = dayjs(session.endDateTime);
-  return {
-    start: start.hour() * 60 + start.minute(),
-    end: end.hour() * 60 + end.minute(),
-    label: `${start.format('HH:mm')}-${end.format('HH:mm')}`,
-  };
-}
-
-function getExistingSessionDay(session: ScheduleSessionDto) {
-  const datePart = session.startDateTime.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (datePart) {
-    return dayjs(`${datePart[1]}-${datePart[2]}-${datePart[3]}T12:00:00`).day();
-  }
-  return dayjs(session.startDateTime).day();
-}
 
 export function CreateSchedulePanel({
   open,

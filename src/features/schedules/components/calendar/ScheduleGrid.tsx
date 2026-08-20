@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
-import type { ScheduleSessionDto } from '../types/schedule.types';
+import { SessionActionMenu } from './SessionActionMenu';
+import type { ScheduleSessionDto } from '../../types/schedule.types';
+import {
+  formatScheduleLocalTimeRange,
+  getScheduleLocalDateIso,
+  getScheduleLocalTimeRange,
+} from '../../utils/scheduleDateTime.utils';
 
 interface WeekDayInfo {
   date: Date;
@@ -18,6 +24,8 @@ interface ScheduleGridProps {
   isLoading?: boolean;
   isTeacher?: boolean;
   isCreateMode?: boolean;
+  isEditMode?: boolean;
+  onEditSession?: (sessionId: string, patternId: string | null) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
 }
 
@@ -29,34 +37,8 @@ function getClassTone(classId: string, index: number): TeacherClassTone {
   return defaultTones[index % defaultTones.length];
 }
 
-function parseHourMinute(dateIsoString: string): { hour: number; minute: number; totalMinutes: number } {
-  if (!dateIsoString) return { hour: 0, minute: 0, totalMinutes: 0 };
-  const d = new Date(dateIsoString);
-  if (Number.isNaN(d.getTime())) return { hour: 0, minute: 0, totalMinutes: 0 };
-  const hour = d.getHours();
-  const minute = d.getMinutes();
-  return { hour, minute, totalMinutes: hour * 60 + minute };
-}
-
 function getSessionTimeRange(session: ScheduleSessionDto) {
-  const displayedTimes = session.timeDisplay?.match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
-
-  if (displayedTimes) {
-    const startHour = Number(displayedTimes[1]);
-    const startMinute = Number(displayedTimes[2]);
-    const endHour = Number(displayedTimes[3]);
-    const endMinute = Number(displayedTimes[4]);
-
-    return {
-      start: { hour: startHour, minute: startMinute, totalMinutes: startHour * 60 + startMinute },
-      end: { hour: endHour, minute: endMinute, totalMinutes: endHour * 60 + endMinute },
-    };
-  }
-
-  return {
-    start: parseHourMinute(session.startDateTime),
-    end: parseHourMinute(session.endDateTime),
-  };
+  return getScheduleLocalTimeRange(session.startDateTime, session.endDateTime);
 }
 
 export function ScheduleGrid({
@@ -67,6 +49,8 @@ export function ScheduleGrid({
   isLoading = false,
   isTeacher = true,
   isCreateMode = false,
+  isEditMode = false,
+  onEditSession,
   onGridCellClick,
 }: ScheduleGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -175,16 +159,9 @@ export function ScheduleGrid({
     });
 
     sessions.forEach((session) => {
-      const sessionDate = new Date(session.startDateTime);
-      if (!Number.isNaN(sessionDate.getTime())) {
-        const year = sessionDate.getFullYear();
-        const month = String(sessionDate.getMonth() + 1).padStart(2, '0');
-        const day = String(sessionDate.getDate()).padStart(2, '0');
-        const isoKey = `${year}-${month}-${day}`;
-
-        if (map[isoKey]) {
-          map[isoKey].push(session);
-        }
+      const isoKey = getScheduleLocalDateIso(session.startDateTime);
+      if (isoKey && map[isoKey]) {
+        map[isoKey].push(session);
       }
     });
 
@@ -359,17 +336,27 @@ export function ScheduleGrid({
                         }}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onSelectSession(session.sessionId);
+                          if (!isEditMode) {
+                            onSelectSession(session.sessionId);
+                          }
                         }}
-                        title={`${session.className} (${session.timeDisplay || ''})`}
+                        title={`${session.className} (${formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)})`}
                       >
+                        {isEditMode && isTeacher && (
+                          <div className="teacher-schedule-card__menu">
+                            <SessionActionMenu
+                              onEdit={() =>
+                                onEditSession?.(session.sessionId, session.patternId ?? null)
+                              }
+                            />
+                          </div>
+                        )}
                         <div className="teacher-schedule-card__content">
                           <strong className="teacher-schedule-card__title">
                             {session.className}
                           </strong>
                           <span className="teacher-schedule-card__time">
-                            {session.timeDisplay ||
-                              `${String(start.hour).padStart(2, '0')}:${String(start.minute).padStart(2, '0')} - ${String(end.hour).padStart(2, '0')}:${String(end.minute).padStart(2, '0')}`}
+                            {formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)}
                           </span>
                           <span className="teacher-schedule-card__location">
                             {session.locationDisplay ||

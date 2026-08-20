@@ -64,6 +64,7 @@ export interface ScheduleSessionDetailDto {
   location?: string | null;
   meetingLink?: string | null;
   cancellationReason?: string | null;
+  sessionDurationMinutes?: number | null;
   lesson?: LessonDto | null;
 }
 
@@ -96,3 +97,10 @@ export interface CreateScheduleResponseDto {
 }
 
 export type ScheduleViewMode = 'week' | 'month' | 'today';
+
+export interface UpdateSessionPayload {
+  startDateTime: string;
+  endDateTime: string;
+  location?: string | null;
+  meetingLink?: string | null;
+}

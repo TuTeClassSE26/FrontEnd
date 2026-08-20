@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { ScheduleDetailModal } from '../components/ScheduleDetailModal';
-import { ScheduleGrid } from '../components/ScheduleGrid';
-import { ScheduleLegend } from '../components/ScheduleLegend';
-import { StudentScheduleHeader } from '../components/StudentScheduleHeader';
+import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
+import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
+import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
+import { StudentScheduleHeader } from '../components/calendar/StudentScheduleHeader';
 import { useMyScheduleClasses, useScheduleCalendar } from '../hooks/useTeacherSchedules';
 import type { ScheduleViewMode } from '../types/schedule.types';
-import '../schedules.css';
+import '../components/calendar/teacherSchedule.css';
 
 export default function StudentSchedulePage() {
   const [searchParams, setSearchParams] = useSearchParams();

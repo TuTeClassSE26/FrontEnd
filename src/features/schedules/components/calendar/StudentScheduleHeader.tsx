@@ -1,7 +1,7 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
-import type { MyScheduleClassDto, ScheduleViewMode } from '../types/schedule.types';
+import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
 interface StudentScheduleHeaderProps {
   selectedClassId?: string;

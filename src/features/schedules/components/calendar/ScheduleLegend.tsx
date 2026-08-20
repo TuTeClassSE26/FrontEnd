@@ -1,5 +1,5 @@
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
-import type { MyScheduleClassDto } from '../types/schedule.types';
+import type { MyScheduleClassDto } from '../../types/schedule.types';
 
 interface ScheduleLegendProps {
   classes: MyScheduleClassDto[];

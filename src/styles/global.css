@@ -12,8 +12,7 @@ body,
 
 html {
   overflow-x: hidden;
-  overflow-y: scroll;
-  scrollbar-gutter: stable;
+  overflow-y: auto;
 }
 
 body {

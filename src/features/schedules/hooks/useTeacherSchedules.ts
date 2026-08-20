@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { schedulesApi } from '../api/schedules.api';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
-import type { CreateScheduleInputDto } from '../types/schedule.types';
+import type { CreateScheduleInputDto, UpdateSessionPayload } from '../types/schedule.types';
 
 export function useMyScheduleClasses() {
   return useQuery({
@@ -25,6 +25,18 @@ export function useScheduleSessionDetail(sessionId?: string | null) {
     queryKey: scheduleQueryKeys.sessionDetail(sessionId ?? ''),
     queryFn: () => schedulesApi.getSessionDetail(sessionId!),
     enabled: Boolean(sessionId),
+  });
+}
+
+export function useUpdateSessionMutation(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateSessionPayload) =>
+      schedulesApi.updateSession(sessionId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.sessionDetail(sessionId) });
+      void queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all });
+    },
   });
 }
 
