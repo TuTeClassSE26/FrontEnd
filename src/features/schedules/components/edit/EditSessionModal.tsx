@@ -2,7 +2,6 @@ import {
   Alert,
   DatePicker,
   Input,
-  InputNumber,
   Modal,
   Radio,
   Spin,
@@ -12,32 +11,24 @@ import { CloseOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  useConvertToRecurringMutation,
   useSchedulePattern,
   useUpdatePatternMutation,
   useUpdateSessionMutation,
 } from '../../hooks/useTeacherSchedules';
 import type {
-  ConvertToRecurringPayload,
-  ScheduleDayOfWeekValue,
+  PatternRepeatType,
   ScheduleSessionDetailDto,
-  ScheduleSessionDto,
   UpdatePatternPayload,
   UpdateSessionPayload,
 } from '../../types/schedule.types';
 import {
-  buildSeriesOccurrenceSlots,
-  combineLocalDateTimeToUtcIso,
-  findOverlappingSession,
-  findSeriesOverlap,
-  formatOverlapError,
+  combineScheduleLocalDateTimeToUtcIso as combineLocalDateTimeToUtcIso,
   parseUtcToScheduleDayjs,
-} from '../../utils/sessionOverlap.utils';
+} from '../../utils/scheduleDateTime.utils';
 
 interface EditSessionModalProps {
   open: boolean;
   session: ScheduleSessionDetailDto | null;
-  existingSessions?: ScheduleSessionDto[];
   onClose: () => void;
   onSuccess: (savedDate: Dayjs) => void;
 }
@@ -62,29 +53,8 @@ const dayOfWeekFullMap: Record<number, string> = {
   0: 'Chủ nhật',
 };
 
-const API_DAY_NAME_TO_JS: Record<string, number> = {
-  Sunday: 0,
-  Monday: 1,
-  Tuesday: 2,
-  Wednesday: 3,
-  Thursday: 4,
-  Friday: 5,
-  Saturday: 6,
-};
-
 const OVERLAP_ERROR_SUFFIX =
   ' Lịch trên calendar chưa thay đổi. Vui lòng chọn giờ khác.';
-
-function parseApiDaysOfWeek(days: ScheduleDayOfWeekValue[] | undefined): number[] {
-  if (!days?.length) return [];
-  return days
-    .map((day) => {
-      if (typeof day === 'number' && day >= 0 && day <= 6) return day;
-      if (typeof day === 'string') return API_DAY_NAME_TO_JS[day];
-      return undefined;
-    })
-    .filter((day): day is number => typeof day === 'number');
-}
 
 function getErrorMessage(error: unknown): string {
   if (!error || typeof error !== 'object') return 'Có lỗi xảy ra. Vui lòng thử lại.';
@@ -109,6 +79,8 @@ function getErrorMessage(error: unknown): string {
       return 'Thời gian kết thúc phải sau thời gian bắt đầu.';
     case 'Schedule.Session.Overlap':
       return `Giáo viên đã có buổi học khác trong khoảng thời gian này.${OVERLAP_ERROR_SUFFIX}`;
+    case 'Schedule.Session.SequenceLocked':
+      return 'Không thể đổi lịch vì trong khoảng di chuyển có buổi đã hoàn thành.';
     case 'Schedule.Session.InvalidStatus':
       return 'Chỉ có thể sửa buổi học ở trạng thái Đã lên lịch.';
     case 'Schedule.Session.AlreadyRecurring':
@@ -118,12 +90,6 @@ function getErrorMessage(error: unknown): string {
     default:
       return data.detail ?? data.title ?? 'Có lỗi xảy ra. Vui lòng thử lại.';
   }
-}
-
-function parseTimeToDayjs(time: string | null | undefined, fallback: Dayjs): Dayjs {
-  if (!time) return fallback;
-  const parsed = dayjs(time, 'HH:mm', true);
-  return parsed.isValid() ? parsed : fallback;
 }
 
 function parseDateOnly(value: string | null | undefined, fallback: Dayjs): Dayjs {
@@ -136,7 +102,6 @@ function parseDateOnly(value: string | null | undefined, fallback: Dayjs): Dayjs
 export function EditSessionModal({
   open,
   session,
-  existingSessions = [],
   onClose,
   onSuccess,
 }: EditSessionModalProps) {
@@ -155,7 +120,9 @@ export function EditSessionModal({
   const [seriesStartDate, setSeriesStartDate] = useState<Dayjs>(dayjs());
   const [seriesStartTime, setSeriesStartTime] = useState<Dayjs>(dayjs('19:00', 'HH:mm'));
   const [seriesEndTime, setSeriesEndTime] = useState<Dayjs>(dayjs('20:30', 'HH:mm'));
-  const [repeatUntilType, setRepeatUntilType] = useState<'Occurrences' | 'UntilDate'>('Occurrences');
+  const [repeatUntilType, setRepeatUntilType] = useState<
+    Extract<PatternRepeatType, 'Occurrences' | 'AfterOccurrences' | 'UntilDate'>
+  >('Occurrences');
   const [occurrences, setOccurrences] = useState(4);
   const [seriesEndDate, setSeriesEndDate] = useState<Dayjs | null>(dayjs().add(1, 'month'));
 
@@ -164,8 +131,7 @@ export function EditSessionModal({
 
   const updateSessionMutation = useUpdateSessionMutation(sessionId);
   const updatePatternMutation = useUpdatePatternMutation(patternId ?? '');
-  const convertMutation = useConvertToRecurringMutation(sessionId);
-  const patternQuery = useSchedulePattern(patternId, open && isRecurring && Boolean(patternId));
+  const patternQuery = useSchedulePattern(patternId, open && Boolean(patternId));
 
   const startDayjs = useMemo(
     () => parseUtcToScheduleDayjs(session?.startDateTime),
@@ -184,13 +150,12 @@ export function EditSessionModal({
 
   const isPending =
     updateSessionMutation.isPending ||
-    updatePatternMutation.isPending ||
-    convertMutation.isPending;
+    updatePatternMutation.isPending;
 
   useEffect(() => {
     if (!open || !session) return;
     setErrorMsg(null);
-    setIsRecurring(Boolean(session.patternId));
+    setIsRecurring(false);
     setDate(startDayjs);
     setStartTime(startDayjs);
     setEndTime(endDayjs);
@@ -206,23 +171,19 @@ export function EditSessionModal({
   }, [endDayjs, open, session, startDayjs]);
 
   useEffect(() => {
-    if (!open || !isRecurring || !patternId || !patternQuery.data) return;
+    if (!open || !patternId || !patternQuery.data) return;
     const pattern = patternQuery.data;
-    const days = parseApiDaysOfWeek(pattern.daysOfWeek);
-    setSelectedDays(days.length > 0 ? days : [startDayjs.day()]);
     setSeriesStartDate(parseDateOnly(pattern.startDate, startDayjs));
-    setSeriesStartTime(parseTimeToDayjs(pattern.startTime, startDayjs));
-    setSeriesEndTime(parseTimeToDayjs(pattern.endTime, endDayjs));
     if (pattern.repeatType === 'UntilDate') {
       setRepeatUntilType('UntilDate');
       setSeriesEndDate(parseDateOnly(pattern.endDate, startDayjs.add(1, 'month')));
     } else {
-      setRepeatUntilType('Occurrences');
+      setRepeatUntilType(
+        pattern.repeatType === 'AfterOccurrences' ? 'AfterOccurrences' : 'Occurrences'
+      );
       setOccurrences(pattern.occurrences && pattern.occurrences > 0 ? pattern.occurrences : 4);
     }
-    setLocation(pattern.location ?? session?.location ?? '');
-    setMeetingLink(pattern.meetingLink ?? session?.meetingLink ?? '');
-  }, [endDayjs, isRecurring, open, patternId, patternQuery.data, session?.location, session?.meetingLink, startDayjs]);
+  }, [open, patternId, patternQuery.data, startDayjs]);
 
   function resetToOriginalSession() {
     if (!session) return;
@@ -253,10 +214,17 @@ export function EditSessionModal({
     setDate(nextDate.hour(date.hour()).minute(date.minute()).second(0).millisecond(0));
   }
 
-  function toggleSeriesDay(dayVal: number) {
-    setSelectedDays((prev) =>
-      prev.includes(dayVal) ? prev.filter((day) => day !== dayVal) : [...prev, dayVal]
-    );
+  function selectSeriesDay(dayVal: number) {
+    setSelectedDays([dayVal]);
+  }
+
+  function enableRecurringEdit() {
+    if (!date || !startTime || !endTime) return;
+    setErrorMsg(null);
+    setSelectedDays([date.day()]);
+    setSeriesStartTime(startTime);
+    setSeriesEndTime(endTime);
+    setIsRecurring(true);
   }
 
   function validateMeetingLink(value: string): boolean {
@@ -271,9 +239,13 @@ export function EditSessionModal({
     }
   }
 
-  function buildSeriesPayload(): (ConvertToRecurringPayload & UpdatePatternPayload) | null {
-    if (selectedDays.length === 0) {
-      setErrorMsg('Vui lòng chọn ít nhất 1 ngày học trong tuần.');
+  function buildSeriesPayload(): UpdatePatternPayload | null {
+    if (!patternId || !patternQuery.data) {
+      setErrorMsg('Không thể tải rule lặp hiện tại. Bạn vẫn có thể chọn “Không lặp lại” để sửa riêng buổi này.');
+      return null;
+    }
+    if (selectedDays.length !== 1) {
+      setErrorMsg('Vui lòng chọn 1 ngày học trong tuần.');
       return null;
     }
     if (
@@ -285,7 +257,7 @@ export function EditSessionModal({
     }
     if (!validateMeetingLink(meetingLink)) return null;
 
-    if (repeatUntilType === 'Occurrences') {
+    if (repeatUntilType === 'Occurrences' || repeatUntilType === 'AfterOccurrences') {
       if (!occurrences || occurrences < 1 || occurrences > 50) {
         setErrorMsg('Số buổi lặp lại phải từ 1 đến 50 buổi.');
         return null;
@@ -305,13 +277,14 @@ export function EditSessionModal({
       startTime: seriesStartTime.format('HH:mm'),
       endTime: seriesEndTime.format('HH:mm'),
       repeatType: repeatUntilType,
-      occurrences: repeatUntilType === 'Occurrences' ? occurrences : null,
+      occurrences: repeatUntilType !== 'UntilDate' ? occurrences : null,
       endDate: repeatUntilType === 'UntilDate' && seriesEndDate
         ? seriesEndDate.format('YYYY-MM-DD')
         : null,
       location: location.trim() || null,
       meetingLink: meetingLink.trim() || null,
       startDate: seriesStartDate.format('YYYY-MM-DD'),
+      effectiveFrom: startDayjs.format('YYYY-MM-DD'),
     };
   }
 
@@ -329,17 +302,6 @@ export function EditSessionModal({
     const startDateTime = combineLocalDateTimeToUtcIso(date, startTime);
     const endDateTime = combineLocalDateTimeToUtcIso(date, endTime);
 
-    const conflictingSession = findOverlappingSession(
-      existingSessions,
-      session.sessionId,
-      startDateTime,
-      endDateTime
-    );
-    if (conflictingSession) {
-      setErrorMsg(formatOverlapError(conflictingSession));
-      return;
-    }
-
     setErrorMsg(null);
     const payload: UpdateSessionPayload = {
       startDateTime,
@@ -350,8 +312,8 @@ export function EditSessionModal({
 
     void updateSessionMutation
       .mutateAsync(payload)
-      .then((updatedSession) => {
-        onSuccess(parseUtcToScheduleDayjs(updatedSession.startDateTime));
+      .then(() => {
+        onSuccess(date);
       })
       .catch((error: unknown) => {
         setErrorMsg(getErrorMessage(error));
@@ -362,43 +324,13 @@ export function EditSessionModal({
     const payload = buildSeriesPayload();
     if (!payload || !session) return;
 
-    const slots = buildSeriesOccurrenceSlots({
-      selectedDays,
-      seriesStartDate,
-      seriesStartTime,
-      seriesEndTime,
-      repeatUntilType,
-      occurrences,
-      seriesEndDate,
-    });
-    const conflictingSession = findSeriesOverlap(existingSessions, slots, {
-      excludeSessionId: session.sessionId,
-      excludePatternId: patternId,
-    });
-    if (conflictingSession) {
-      setErrorMsg(formatOverlapError(conflictingSession));
-      return;
-    }
-
     setErrorMsg(null);
 
     // Anchor calendar week to the session being edited, not seriesStartDate
     // (pattern start can jump the visible week while the grid still has stale data).
     const anchorDate = startDayjs;
 
-    if (patternId) {
-      void updatePatternMutation
-        .mutateAsync(payload)
-        .then(() => {
-          onSuccess(anchorDate);
-        })
-        .catch((error: unknown) => {
-          setErrorMsg(getErrorMessage(error));
-        });
-      return;
-    }
-
-    void convertMutation
+    void updatePatternMutation
       .mutateAsync(payload)
       .then(() => {
         onSuccess(anchorDate);
@@ -412,38 +344,33 @@ export function EditSessionModal({
     if (!session) return;
 
     if (!isRecurring) {
+      if (date && !date.isSame(startDayjs, 'day')) {
+        Modal.confirm({
+          title: 'Xác nhận đổi ngày học',
+          content:
+            'Khi đổi ngày, thời gian của các buổi nằm giữa có thể được sắp xếp lại để giữ đúng thứ tự nội dung của lớp. Bạn có chắc muốn tiếp tục?',
+          okText: 'Xác nhận lưu',
+          cancelText: 'Hủy',
+          onOk: () => {
+            submitSingleSession();
+          },
+        });
+        return;
+      }
       submitSingleSession();
       return;
     }
 
-    // Validate form + FE overlap preview before confirm (BE remains final guard).
+    // Validate form before confirm. BE owns overlap and sequence reconciliation.
     const payload = buildSeriesPayload();
     if (!payload) return;
-
-    const slots = buildSeriesOccurrenceSlots({
-      selectedDays,
-      seriesStartDate,
-      seriesStartTime,
-      seriesEndTime,
-      repeatUntilType,
-      occurrences,
-      seriesEndDate,
-    });
-    const conflictingSession = findSeriesOverlap(existingSessions, slots, {
-      excludeSessionId: session.sessionId,
-      excludePatternId: patternId,
-    });
-    if (conflictingSession) {
-      setErrorMsg(formatOverlapError(conflictingSession));
-      return;
-    }
 
     setErrorMsg(null);
 
     Modal.confirm({
       title: 'Xác nhận sửa lịch lặp',
       content:
-        'Thao tác này sẽ áp dụng cho chuỗi lịch lặp (tạo mới hoặc cập nhật nhiều buổi), không chỉ buổi đang chọn. Bạn có chắc muốn tiếp tục?',
+        'Thay đổi sẽ áp dụng cho buổi đang chọn và các buổi chưa học phía sau. Các buổi trước đó và buổi đã có dữ liệu học tập sẽ được giữ nguyên. Bạn có chắc muốn tiếp tục?',
       okText: 'Xác nhận lưu',
       cancelText: 'Hủy',
       onOk: () => {
@@ -456,7 +383,8 @@ export function EditSessionModal({
 
   const title = isRecurring ? 'Sửa lịch lặp' : 'Sửa một buổi';
   const isLoadingSession = !session || !date || !startTime || !endTime;
-  const isLoadingPattern = isRecurring && Boolean(patternId) && patternQuery.isLoading;
+  const isPatternUnavailable =
+    isRecurring && Boolean(patternId) && (patternQuery.isLoading || !patternQuery.data);
 
   return (
     <aside className="teacher-create-panel edit-session-panel" aria-label={title}>
@@ -484,12 +412,10 @@ export function EditSessionModal({
           />
         )}
 
-        {isLoadingSession || isLoadingPattern ? (
+        {isLoadingSession ? (
           <div className="schedule-detail-modal__state">
             <Spin />
-            <span>
-              {isLoadingPattern ? 'Đang tải thông tin lịch lặp...' : 'Đang tải thông tin buổi học...'}
-            </span>
+            <span>Đang tải thông tin buổi học...</span>
           </div>
         ) : (
           <>
@@ -498,20 +424,26 @@ export function EditSessionModal({
               <Input value={session.className} disabled className="teacher-create-panel__input" />
             </div>
 
-            <div className="teacher-create-panel__section">
-              <label className="teacher-create-panel__label">Lặp lại</label>
-              <Radio.Group
-                value={isRecurring}
-                onChange={(event) => {
-                  setErrorMsg(null);
-                  setIsRecurring(event.target.value);
-                }}
-                className="teacher-create-panel__radio-group"
-              >
-                <Radio value={false}>Không lặp lại</Radio>
-                <Radio value={true}>Lặp lại</Radio>
-              </Radio.Group>
-            </div>
+            {patternId && (
+              <div className="teacher-create-panel__section">
+                <label className="teacher-create-panel__label">Lặp lại</label>
+                <Radio.Group
+                  value={isRecurring}
+                  onChange={(event) => {
+                    if (event.target.value) {
+                      enableRecurringEdit();
+                    } else {
+                      setErrorMsg(null);
+                      setIsRecurring(false);
+                    }
+                  }}
+                  className="teacher-create-panel__radio-group"
+                >
+                  <Radio value={false}>Không lặp lại</Radio>
+                  <Radio value={true}>Lặp lại</Radio>
+                </Radio.Group>
+              </div>
+            )}
 
             {!isRecurring ? (
               <>
@@ -578,6 +510,19 @@ export function EditSessionModal({
               </>
             ) : (
               <>
+                {patternQuery.isLoading && (
+                  <div className="schedule-detail-modal__state">
+                    <Spin />
+                    <span>Đang tải rule lặp hiện tại...</span>
+                  </div>
+                )}
+                {patternQuery.isError && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message="Không thể tải rule lặp. Vui lòng chọn “Không lặp lại” để sửa riêng buổi này."
+                  />
+                )}
                 <div className="teacher-create-panel__section">
                   <label className="teacher-create-panel__label">Ngày học trong tuần</label>
                   <div className="teacher-create-panel__days">
@@ -589,24 +534,13 @@ export function EditSessionModal({
                           type="button"
                           className={`teacher-create-panel__day-pill${isSelected ? ' is-selected' : ''}`}
                           aria-pressed={isSelected}
-                          onClick={() => toggleSeriesDay(dayVal)}
+                          onClick={() => selectSeriesDay(dayVal)}
                         >
                           {dayOfWeekMap[dayVal]}
                         </button>
                       );
                     })}
                   </div>
-                </div>
-
-                <div className="teacher-create-panel__field">
-                  <label htmlFor="edit-series-start-date">Ngày bắt đầu</label>
-                  <DatePicker
-                    id="edit-series-start-date"
-                    value={seriesStartDate}
-                    format="DD/MM/YYYY"
-                    onChange={(value) => value && setSeriesStartDate(value)}
-                    className="teacher-create-panel__input"
-                  />
                 </div>
 
                 <div className="teacher-create-panel__slots-box">
@@ -630,41 +564,6 @@ export function EditSessionModal({
                   </div>
                 </div>
 
-                <div className="teacher-create-panel__section">
-                  <label className="teacher-create-panel__label">Lặp đến</label>
-                  <Radio.Group
-                    value={repeatUntilType}
-                    onChange={(event) => setRepeatUntilType(event.target.value)}
-                    className="teacher-create-panel__radio-group"
-                  >
-                    <Radio value="Occurrences">Số buổi</Radio>
-                    <Radio value="UntilDate">Đến ngày</Radio>
-                  </Radio.Group>
-
-                  {repeatUntilType === 'Occurrences' ? (
-                    <div className="teacher-create-panel__occurrences-row">
-                      <InputNumber
-                        min={1}
-                        max={50}
-                        value={occurrences}
-                        onChange={(value) => setOccurrences(value || 1)}
-                        className="teacher-create-panel__number"
-                      />
-                      <span>buổi</span>
-                    </div>
-                  ) : (
-                    <div className="teacher-create-panel__field">
-                      <label htmlFor="edit-series-end-date">Ngày kết thúc</label>
-                      <DatePicker
-                        id="edit-series-end-date"
-                        value={seriesEndDate}
-                        format="DD/MM/YYYY"
-                        onChange={setSeriesEndDate}
-                        className="teacher-create-panel__input"
-                      />
-                    </div>
-                  )}
-                </div>
               </>
             )}
 
@@ -705,7 +604,7 @@ export function EditSessionModal({
           type="button"
           className="teacher-create-panel__btn teacher-create-panel__btn--submit"
           onClick={handleSubmit}
-          disabled={isPending || isLoadingSession || isLoadingPattern}
+          disabled={isPending || isLoadingSession || isPatternUnavailable}
         >
           {isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>

@@ -196,7 +196,6 @@ export default function TeacherClassSchedulePage() {
       <EditSessionModal
         open={isEditSessionOpen}
         session={editingSessionQuery.data ?? null}
-        existingSessions={sessions}
         onClose={closeEditSessionPanel}
         onSuccess={handleEditSessionSuccess}
       />

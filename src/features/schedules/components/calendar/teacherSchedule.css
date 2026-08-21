@@ -726,6 +726,10 @@
   top: 1.5rem;
 }
 
+.edit-session-panel {
+  height: 85vh;
+}
+
 @keyframes slideInPanel {
   from { transform: translateX(20px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
@@ -933,6 +937,11 @@
   gap: 0.75rem;
   padding: 1rem 1.5rem;
   border-top: 1px solid #f1f5f9;
+}
+
+.edit-session-panel .teacher-create-panel__footer {
+  margin-top: auto;
+  flex-shrink: 0;
 }
 
 .teacher-create-panel__btn {

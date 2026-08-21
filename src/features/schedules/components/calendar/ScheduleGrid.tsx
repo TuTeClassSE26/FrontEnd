@@ -338,7 +338,7 @@ export function ScheduleGrid({
                         }}
                         title={`${session.className} (${formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)})`}
                       >
-                        {isTeacher && (
+                        {isTeacher && session.status === 'Scheduled' && (
                           <div className="teacher-schedule-card__menu">
                             <SessionActionMenu
                               onEdit={() =>

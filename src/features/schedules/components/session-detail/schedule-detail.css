@@ -60,28 +60,6 @@
   color: var(--sd-rose);
 }
 
-/* Cancelled banner */
-.sd-cancelled-banner {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 22px;
-  background: var(--sd-rose-bg);
-  border-bottom: 1px solid #fecdd3;
-  color: #9f1239;
-  font-size: 14px;
-}
-
-.sd-cancelled-banner strong {
-  display: block;
-  margin-bottom: 2px;
-}
-
-.sd-cancelled-banner p {
-  margin: 0;
-  line-height: 1.5;
-}
-
 /* Topbar */
 .sd-topbar {
   display: flex;
