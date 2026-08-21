@@ -1,12 +1,17 @@
 import { apiClient } from '@/services/api/apiClient';
 import { scheduleEndpoints } from './scheduleEndpoints';
 import type {
+  ConvertToRecurringPayload,
+  ConvertToRecurringResultDto,
   CreateScheduleInputDto,
   CreateScheduleResponseDto,
   MyScheduleClassDto,
   ScheduleCalendarQuery,
   ScheduleCalendarResponse,
+  SchedulePatternDetailDto,
   ScheduleSessionDetailDto,
+  UpdatePatternPayload,
+  UpdatePatternResultDto,
   UpdateSessionPayload,
 } from '../types/schedule.types';
 
@@ -37,6 +42,13 @@ export const schedulesApi = {
     return response.data;
   },
 
+  getPattern: async (patternId: string): Promise<SchedulePatternDetailDto> => {
+    const response = await apiClient.get<SchedulePatternDetailDto>(
+      scheduleEndpoints.patternDetail(patternId)
+    );
+    return response.data;
+  },
+
   createSchedule: async (payload: CreateScheduleInputDto): Promise<CreateScheduleResponseDto> => {
     const response = await apiClient.post<CreateScheduleResponseDto>(
       scheduleEndpoints.create,
@@ -51,6 +63,28 @@ export const schedulesApi = {
   ): Promise<ScheduleSessionDetailDto> => {
     const response = await apiClient.patch<ScheduleSessionDetailDto>(
       scheduleEndpoints.updateSession(sessionId),
+      payload
+    );
+    return response.data;
+  },
+
+  updatePattern: async (
+    patternId: string,
+    payload: UpdatePatternPayload
+  ): Promise<UpdatePatternResultDto> => {
+    const response = await apiClient.put<UpdatePatternResultDto>(
+      scheduleEndpoints.updatePattern(patternId),
+      payload
+    );
+    return response.data;
+  },
+
+  convertToRecurring: async (
+    sessionId: string,
+    payload: ConvertToRecurringPayload
+  ): Promise<ConvertToRecurringResultDto> => {
+    const response = await apiClient.post<ConvertToRecurringResultDto>(
+      scheduleEndpoints.convertToRecurring(sessionId),
       payload
     );
     return response.data;

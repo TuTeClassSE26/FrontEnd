@@ -1,4 +1,4 @@
-import { CheckOutlined, LeftOutlined, PlusOutlined, RightOutlined, SettingOutlined } from '@ant-design/icons';
+import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
@@ -21,9 +21,6 @@ interface TeacherScheduleHeaderProps {
   onToday: () => void;
   isTeacher: boolean;
   onOpenCreateModal?: () => void;
-  isEditMode?: boolean;
-  isSidePanelOpen?: boolean;
-  onToggleEditMode?: () => void;
 }
 
 const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
@@ -46,9 +43,6 @@ export function TeacherScheduleHeader({
   onToday,
   isTeacher,
   onOpenCreateModal,
-  isEditMode = false,
-  isSidePanelOpen = false,
-  onToggleEditMode,
 }: TeacherScheduleHeaderProps) {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
   const selectedName = selectedClass ? selectedClass.className : 'Chung';
@@ -111,24 +105,8 @@ export function TeacherScheduleHeader({
               <PlusOutlined /> Tạo lịch học
             </button>
           )}
-          <button
-            type="button"
-            className={`teacher-schedule-btn ${isEditMode ? 'teacher-schedule-btn--primary' : 'teacher-schedule-btn--outline'}`}
-            aria-label="Cài đặt lịch"
-            onClick={onToggleEditMode}
-          >
-            {isEditMode ? <CheckOutlined /> : <SettingOutlined />}
-            {isEditMode ? ' Xong' : ' Cài đặt lịch'}
-          </button>
         </div>
       </div>
-
-      {isEditMode && !isSidePanelOpen && (
-        <div className="teacher-schedule-edit-banner" role="status" aria-live="polite">
-          <SettingOutlined />
-          <span>Đang ở chế độ chỉnh sửa lịch — Bấm <strong>⋮</strong> trên buổi học để sửa. Bấm <strong>Xong</strong> khi hoàn tất.</span>
-        </div>
-      )}
 
       <div className="teacher-schedule-toolbar">
         <div className="teacher-schedule-segmented" role="tablist" aria-label="Chế độ xem lịch">
@@ -190,15 +168,6 @@ export function TeacherScheduleHeader({
               <PlusOutlined /> Tạo lịch học
             </button>
           )}
-          <button
-            type="button"
-            className={`teacher-schedule-btn ${isEditMode ? 'teacher-schedule-btn--primary' : 'teacher-schedule-btn--outline'}`}
-            aria-label="Cài đặt lịch"
-            onClick={onToggleEditMode}
-          >
-            {isEditMode ? <CheckOutlined /> : <SettingOutlined />}
-            {isEditMode ? ' Xong' : ' Cài đặt lịch'}
-          </button>
         </div>
       </div>
     </header>

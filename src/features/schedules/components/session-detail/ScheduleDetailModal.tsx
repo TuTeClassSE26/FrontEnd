@@ -56,15 +56,6 @@ export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleD
             onClose={handleClose}
           />
 
-          {viewModel.isCancelled && viewModel.cancellationReason && (
-            <div className="sd-cancelled-banner">
-              <div>
-                <strong>Buổi học đã bị hủy</strong>
-                <p>{viewModel.cancellationReason}</p>
-              </div>
-            </div>
-          )}
-
           <div className="sd-header">
             <h1>{viewModel.title}</h1>
             <SessionDetailMetaRow viewModel={viewModel} />

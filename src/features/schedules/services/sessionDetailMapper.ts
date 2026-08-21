@@ -51,8 +51,6 @@ export function buildSessionDetailViewModel(
     description: session.lesson?.contentSummary?.trim() || null,
     teacherNote: session.lesson?.teacherNote?.trim() || null,
     showTeacherNote: isTeacher && Boolean(session.lesson?.teacherNote?.trim()),
-    isCancelled: session.status === 'Cancelled',
-    cancellationReason: session.cancellationReason?.trim() || null,
     hasPattern: Boolean(session.patternId),
   };
 }

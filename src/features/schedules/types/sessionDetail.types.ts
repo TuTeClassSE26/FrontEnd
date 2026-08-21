@@ -20,7 +20,5 @@ export interface SessionDetailViewModel {
   description: string | null;
   teacherNote: string | null;
   showTeacherNote: boolean;
-  isCancelled: boolean;
-  cancellationReason: string | null;
   hasPattern: boolean;
 }
