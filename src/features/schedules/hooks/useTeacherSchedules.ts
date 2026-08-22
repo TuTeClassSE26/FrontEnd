@@ -101,3 +101,14 @@ export function useCreateScheduleMutation() {
     },
   });
 }
+
+export function useDeleteSessionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => schedulesApi.deleteSession(sessionId),
+    onSuccess: async (_, sessionId) => {
+      await refreshScheduleQueries(queryClient, { sessionId });
+    },
+  });
+}
+

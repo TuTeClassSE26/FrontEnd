@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dayjs from 'dayjs';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
 import { SessionActionMenu } from './SessionActionMenu';
 import type { ScheduleSessionDto } from '../../types/schedule.types';
@@ -19,17 +20,20 @@ interface WeekDayInfo {
 interface ScheduleGridProps {
   currentWeekDays: WeekDayInfo[];
   sessions: ScheduleSessionDto[];
+  draftSessions?: ScheduleSessionDto[];
   selectedClassId?: string;
   onSelectSession: (sessionId: string) => void;
   isLoading?: boolean;
   isTeacher?: boolean;
   isCreateMode?: boolean;
   onEditSession?: (sessionId: string, patternId?: string | null) => void;
+  onDeleteSession?: (sessionId: string) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
 }
 
-const ROW_HEIGHT = 54; // Gọn hơn để lịch chính hiển thị được nhiều giờ trong một màn hình
-const MIN_VISIBLE_HOURS = 10;
+const ROW_HEIGHT = 44; // Vừa vặn để lịch chính hiển thị được 14-15 giờ trên cùng một màn hình
+const MIN_VISIBLE_HOURS = 14;
+const GRID_TOP_OFFSET = 18; // Offset để mốc giờ đầu tiên không bị che bởi sticky header
 const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
 
 function getClassTone(classId: string, index: number): TeacherClassTone {
@@ -43,12 +47,14 @@ function getSessionTimeRange(session: ScheduleSessionDto) {
 export function ScheduleGrid({
   currentWeekDays,
   sessions,
+  draftSessions = [],
   selectedClassId,
   onSelectSession,
   isLoading = false,
   isTeacher = true,
   isCreateMode = false,
   onEditSession,
+  onDeleteSession,
   onGridCellClick,
 }: ScheduleGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,10 +77,12 @@ export function ScheduleGrid({
       if (end.totalMinutes > maxMinutes) maxMinutes = end.totalMinutes;
     });
 
-    // Trục giờ ôm sát toàn bộ lịch đang hiển thị:
-    // 06:30 -> bắt đầu 06:00, 22:30 -> kết thúc 23:00.
     let sHour = Math.max(0, Math.floor(minMinutes / 60));
     let eHour = Math.min(24, Math.ceil(maxMinutes / 60));
+
+    // Mặc định mở rộng khung giờ hiển thị tối thiểu từ 07:00 đến 21:00/22:00
+    sHour = Math.min(sHour, 7);
+    eHour = Math.max(eHour, 21);
 
     if (eHour <= sHour) eHour = Math.min(24, sHour + 2);
 
@@ -105,7 +113,7 @@ export function ScheduleGrid({
 
   const indicatorTopPx = useMemo(() => {
     const minutesFromStart = indicatorMinutes - gridStartMinutes;
-    return (minutesFromStart / 60) * ROW_HEIGHT;
+    return (minutesFromStart / 60) * ROW_HEIGHT + GRID_TOP_OFFSET;
   }, [indicatorMinutes, gridStartMinutes]);
 
   const indicatorTimeText = useMemo(() => {
@@ -118,7 +126,7 @@ export function ScheduleGrid({
   const handlePointerY = useCallback((clientY: number) => {
     if (!bodyRef.current) return;
     const rect = bodyRef.current.getBoundingClientRect();
-    const relativeY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    const relativeY = Math.max(0, Math.min(rect.height - GRID_TOP_OFFSET, clientY - rect.top - GRID_TOP_OFFSET));
     const hoursFromStart = relativeY / ROW_HEIGHT;
     const newTotalMinutes = Math.round(gridStartMinutes + hoursFromStart * 60);
     const clamped = Math.max(0, Math.min(24 * 60, newTotalMinutes));
@@ -165,6 +173,22 @@ export function ScheduleGrid({
 
     return map;
   }, [currentWeekDays, sessions]);
+
+  const draftSessionsByDayIso = useMemo(() => {
+    const map: Record<string, ScheduleSessionDto[]> = {};
+    currentWeekDays.forEach((d) => {
+      map[d.dateIso] = [];
+    });
+
+    draftSessions.forEach((session) => {
+      const isoKey = getScheduleLocalDateIso(session.startDateTime);
+      if (isoKey && map[isoKey]) {
+        map[isoKey].push(session);
+      }
+    });
+
+    return map;
+  }, [currentWeekDays, draftSessions]);
 
   // Unique class tone mapping
   const classToneMap = useMemo(() => {
@@ -214,12 +238,12 @@ export function ScheduleGrid({
         {/* Left Time Axis Column */}
         <div
           className="teacher-schedule-grid__time-axis"
-          style={{ height: `${gridBodyHeight}px` }}
+          style={{ height: `${gridBodyHeight + GRID_TOP_OFFSET + 24}px` }}
           onClick={(e) => handlePointerY(e.clientY)}
         >
           {/* Absolutely Positioned Time Labels aligned with grid lines */}
           {hoursList.map((hour) => {
-            const topPx = (hour - startHour) * ROW_HEIGHT;
+            const topPx = (hour - startHour) * ROW_HEIGHT + GRID_TOP_OFFSET;
             return (
               <div
                 key={hour}
@@ -247,13 +271,13 @@ export function ScheduleGrid({
         <div
           className="teacher-schedule-grid__body"
           ref={bodyRef}
-          style={{ height: `${gridBodyHeight}px` }}
+          style={{ height: `${gridBodyHeight + GRID_TOP_OFFSET + 24}px` }}
           onClick={(e) => {
             if (!isDragging) handlePointerY(e.clientY);
           }}
         >
           {/* Background Horizontal Grid Lines (totalGridHours rows) */}
-          <div className="teacher-schedule-grid__lines">
+          <div className="teacher-schedule-grid__lines" style={{ paddingTop: `${GRID_TOP_OFFSET}px` }}>
             {hoursList.slice(0, -1).map((hour, idx) => (
               <div
                 key={hour}
@@ -274,30 +298,41 @@ export function ScheduleGrid({
           <div className="teacher-schedule-grid__columns">
             {currentWeekDays.map((day) => {
               const daySessions = sessionsByDayIso[day.dateIso] || [];
+              const dayDraftSessions = draftSessionsByDayIso[day.dateIso] || [];
+
+              const todayIso = dayjs().format('YYYY-MM-DD');
+              const nowHour = dayjs().hour();
+              const isPastDay = day.dateIso < todayIso;
 
               return (
                 <div
                   key={day.dateIso}
-                  className={`teacher-schedule-grid__col${day.isToday ? ' is-today' : ''}`}
+                  className={`teacher-schedule-grid__col${day.isToday ? ' is-today' : ''}${
+                    isPastDay ? ' is-past' : ''
+                  }`}
                 >
                   {/* Plus icons inside cells when in Create Mode */}
                   {isCreateMode && isTeacher && (
-                    <div className="teacher-schedule-grid__plus-slots">
-                      {hoursList.slice(0, -1).map((hour) => (
-                        <button
-                          key={hour}
-                          type="button"
-                          className="teacher-schedule-grid__plus-btn"
-                          style={{ height: `${ROW_HEIGHT}px` }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onGridCellClick?.(day.dateIso, hour);
-                          }}
-                          aria-label={`Thêm lịch ngày ${day.dayName} lúc ${hour}:00`}
-                        >
-                          +
-                        </button>
-                      ))}
+                    <div className="teacher-schedule-grid__plus-slots" style={{ paddingTop: `${GRID_TOP_OFFSET}px` }}>
+                      {hoursList.slice(0, -1).map((hour) => {
+                        const isPastSlot = isPastDay || (day.dateIso === todayIso && hour < nowHour);
+
+                        return (
+                          <button
+                            key={hour}
+                            type="button"
+                            className={`teacher-schedule-grid__plus-btn${isPastSlot ? ' is-past' : ''}`}
+                            style={{ height: `${ROW_HEIGHT}px` }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onGridCellClick?.(day.dateIso, hour);
+                            }}
+                            aria-label={`Thêm lịch ngày ${day.dayName} lúc ${hour}:00`}
+                          >
+                            +
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -307,7 +342,7 @@ export function ScheduleGrid({
                     const durationMinutes = Math.max(30, end.totalMinutes - start.totalMinutes);
 
                     const startMinutesFromGridStart = start.totalMinutes - gridStartMinutes;
-                    const topPx = (startMinutesFromGridStart / 60) * ROW_HEIGHT;
+                    const topPx = (startMinutesFromGridStart / 60) * ROW_HEIGHT + GRID_TOP_OFFSET;
                     const heightPx = (durationMinutes / 60) * ROW_HEIGHT;
 
                     // Highlighting vs Dimming logic
@@ -321,13 +356,25 @@ export function ScheduleGrid({
 
                     const tone = session.tone || classToneMap[session.classId] || 'violet';
 
+                    const isCompleted = session.status === 'Completed';
+
+                    const timeRangeText = formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime);
+                    const locationText =
+                      session.locationDisplay ||
+                      (session.isOnline ? 'Online' : session.location || 'Phòng học');
+
+                    const isCompact = heightPx < 76;
+                    const isExtraCompact = heightPx <= 48;
+
                     return (
                       <button
                         key={session.sessionId}
                         type="button"
                         className={`teacher-schedule-card teacher-schedule-card--${tone}${
                           isFocus ? ' is-focused' : ''
-                        }${isMuted ? ' is-muted' : ''}`}
+                        }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${
+                          isCompact ? ' is-compact' : ''
+                        }${isExtraCompact ? ' is-extra-compact' : ''}`}
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx - 4}px`,
@@ -336,15 +383,29 @@ export function ScheduleGrid({
                           e.stopPropagation();
                           onSelectSession(session.sessionId);
                         }}
-                        title={`${session.className} (${formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)})`}
                       >
-                        {isTeacher && session.status === 'Scheduled' && (
+                        {isTeacher && !isCompleted && (
                           <div className="teacher-schedule-card__menu">
                             <SessionActionMenu
                               onEdit={() =>
                                 onEditSession?.(session.sessionId, session.patternId ?? null)
                               }
+                              onDelete={() => onDeleteSession?.(session.sessionId)}
                             />
+                          </div>
+                        )}
+                        {isCompleted && (
+                          <div className="teacher-schedule-card__completed-circle" title="Buổi học đã hoàn thành">
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
                           </div>
                         )}
                         <div className="teacher-schedule-card__content">
@@ -352,14 +413,93 @@ export function ScheduleGrid({
                             {session.className}
                           </strong>
                           <span className="teacher-schedule-card__time">
-                            {formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime)}
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="teacher-schedule-card__icon"
+                            >
+                              <circle cx="12" cy="12" r="10" />
+                              <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            {timeRangeText}
                           </span>
                           <span className="teacher-schedule-card__location">
-                            {session.locationDisplay ||
-                              (session.isOnline ? '• Online' : session.location || 'Phòng học')}
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="teacher-schedule-card__icon"
+                            >
+                              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                              <circle cx="12" cy="10" r="3" />
+                            </svg>
+                            <span className="teacher-schedule-card__location-text">
+                              {locationText}
+                            </span>
                           </span>
                         </div>
                       </button>
+                    );
+                  })}
+
+                  {/* Render Draft Ghost Cards (Dashed Border) */}
+                  {dayDraftSessions.map((draft) => {
+                    const { start, end } = getSessionTimeRange(draft);
+                    const durationMinutes = Math.max(30, end.totalMinutes - start.totalMinutes);
+
+                    const startMinutesFromGridStart = start.totalMinutes - gridStartMinutes;
+                    const topPx = (startMinutesFromGridStart / 60) * ROW_HEIGHT + GRID_TOP_OFFSET;
+                    const heightPx = (durationMinutes / 60) * ROW_HEIGHT;
+
+                    const timeRangeText = formatScheduleLocalTimeRange(draft.startDateTime, draft.endDateTime);
+                    const isCompact = heightPx < 76;
+                    const isExtraCompact = heightPx <= 48;
+
+                    return (
+                      <div
+                        key={draft.sessionId}
+                        className={`teacher-schedule-card teacher-schedule-card--draft${
+                          isCompact ? ' is-compact' : ''
+                        }${isExtraCompact ? ' is-extra-compact' : ''}`}
+                        style={{
+                          top: `${topPx}px`,
+                          height: `${heightPx - 4}px`,
+                        }}
+                        title="Buổi học nháp - Đang khởi tạo"
+                      >
+                        <div className="teacher-schedule-card__content">
+                          <strong className="teacher-schedule-card__title">
+                            ✨ {draft.className}
+                          </strong>
+                          <span className="teacher-schedule-card__time">
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="teacher-schedule-card__icon"
+                            >
+                              <circle cx="12" cy="12" r="10" />
+                              <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            {timeRangeText}
+                          </span>
+                          <span className="teacher-schedule-card__location">
+                            <span className="teacher-schedule-card__location-text">
+                              Lịch nháp (Dự thảo)
+                            </span>
+                          </span>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

@@ -5,6 +5,7 @@ import type {
   ConvertToRecurringResultDto,
   CreateScheduleInputDto,
   CreateScheduleResponseDto,
+  DeleteSessionResultDto,
   MyScheduleClassDto,
   ScheduleCalendarQuery,
   ScheduleCalendarResponse,
@@ -86,6 +87,13 @@ export const schedulesApi = {
     const response = await apiClient.post<ConvertToRecurringResultDto>(
       scheduleEndpoints.convertToRecurring(sessionId),
       payload
+    );
+    return response.data;
+  },
+
+  deleteSession: async (sessionId: string): Promise<DeleteSessionResultDto> => {
+    const response = await apiClient.delete<DeleteSessionResultDto>(
+      scheduleEndpoints.deleteSession(sessionId)
     );
     return response.data;
   },

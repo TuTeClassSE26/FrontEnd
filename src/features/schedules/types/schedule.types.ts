@@ -175,3 +175,9 @@ export interface ConvertToRecurringResultDto {
   generatedSessionsCount: number;
   message: string;
 }
+
+export interface DeleteSessionResultDto {
+  sessionId: string;
+  message: string;
+}
+

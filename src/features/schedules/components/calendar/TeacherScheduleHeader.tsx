@@ -91,74 +91,31 @@ export function TeacherScheduleHeader({
             onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
           />
           <p className="teacher-schedule-header__subtitle">
-            Quản lý lịch dạy và các buổi học của bạn
+            Theo dõi và quản lý thời khóa biểu giảng dạy
           </p>
         </div>
 
         <div className="teacher-schedule-header__actions">
-          {isTeacher && (
+          <div className="teacher-schedule-nav">
             <button
               type="button"
-              className="teacher-schedule-btn teacher-schedule-btn--primary"
-              onClick={onOpenCreateModal}
+              className="teacher-schedule-nav__arrow"
+              onClick={onPrevDateRange}
+              aria-label="Khoảng thời gian trước"
             >
-              <PlusOutlined /> Tạo lịch học
+              <LeftOutlined />
             </button>
-          )}
-        </div>
-      </div>
+            <span className="teacher-schedule-nav__range">{dateRangeText}</span>
+            <button
+              type="button"
+              className="teacher-schedule-nav__arrow"
+              onClick={onNextDateRange}
+              aria-label="Khoảng thời gian sau"
+            >
+              <RightOutlined />
+            </button>
+          </div>
 
-      <div className="teacher-schedule-toolbar">
-        <div className="teacher-schedule-segmented" role="tablist" aria-label="Chế độ xem lịch">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'week'}
-            className={`teacher-schedule-segmented__item${viewMode === 'week' ? ' is-active' : ''}`}
-            onClick={() => onChangeViewMode('week')}
-          >
-            Tuần
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'month'}
-            className={`teacher-schedule-segmented__item${viewMode === 'month' ? ' is-active' : ''}`}
-            onClick={() => onChangeViewMode('month')}
-          >
-            Tháng
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'today'}
-            className={`teacher-schedule-segmented__item${viewMode === 'today' ? ' is-active' : ''}`}
-            onClick={onToday}
-          >
-            Hôm nay
-          </button>
-        </div>
-
-        <div className="teacher-schedule-nav">
-          <button
-            type="button"
-            className="teacher-schedule-nav__arrow"
-            onClick={onPrevDateRange}
-            aria-label="Khoảng thời gian trước"
-          >
-            <LeftOutlined />
-          </button>
-          <span className="teacher-schedule-nav__range">{dateRangeText}</span>
-          <button
-            type="button"
-            className="teacher-schedule-nav__arrow"
-            onClick={onNextDateRange}
-            aria-label="Khoảng thời gian sau"
-          >
-            <RightOutlined />
-          </button>
-        </div>
-        <div className="teacher-schedule-header__actions teacher-schedule-header__actions--toolbar">
           {isTeacher && (
             <button
               type="button"

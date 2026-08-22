@@ -1,21 +1,47 @@
 import axios from 'axios'
 import type { ApiValidationError } from '@/services/api/apiResponse.types'
 
-export function getApiErrorMessage(error: unknown): string {
-  if (!axios.isAxiosError<ApiValidationError>(error)) {
-    return error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.'
+interface BackendErrorResponse extends ApiValidationError {
+  title?: string
+  message?: string
+  detail?: string
+  code?: string
+}
+
+export function getApiErrorMessage(error: unknown, fallbackMessage = 'Đã xảy ra lỗi không xác định.'): string {
+  if (!axios.isAxiosError<BackendErrorResponse>(error)) {
+    return error instanceof Error ? error.message : fallbackMessage
   }
 
-  const validationErrors = error.response?.data?.errors
+  const data = error.response?.data
+  if (!data) {
+    return error.message ?? fallbackMessage
+  }
+
+  const validationErrors = data.errors
   const firstValidationMessage = validationErrors
-    ? Object.values(validationErrors).flat()[0]
+    ? Object.values(validationErrors).flat().filter(Boolean)[0]
     : undefined
 
-  return (
-    firstValidationMessage ??
-    error.response?.data?.detail ??
-    error.response?.data?.title ??
-    error.message ??
-    'Không thể kết nối đến máy chủ.'
-  )
+  if (firstValidationMessage) {
+    return firstValidationMessage
+  }
+
+  if (data.title && data.title !== 'Validation failed') {
+    return data.title
+  }
+
+  if (data.message) {
+    return data.message
+  }
+
+  if (data.detail) {
+    return data.detail
+  }
+
+  if (data.title) {
+    return data.title
+  }
+
+  return error.message ?? fallbackMessage
 }
