@@ -18,13 +18,14 @@ export function StudentLayout() {
   const location = useLocation()
   const classId = new URLSearchParams(location.search).get('classId')
   const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
+  const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   return (
     <div className="student-workspace">
       <header className="student-workspace__topbar">
         <NavLink to={overview} className="student-workspace__brand"><img src="/assets/lam/logo-rmbg.png" alt="TuteClass" /></NavLink>
         <nav className="student-workspace__nav" aria-label="Điều hướng học sinh">
           <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
-          <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} />
+          <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} />
           <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="book" />} />
         </nav>

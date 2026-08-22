@@ -18,6 +18,7 @@ export const ROUTES = {
   teacherSchedules: '/teacher/schedules',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
+  studentSchedules: '/student/schedules',
   adminUsers: '/admin/users',
 } as const
 
@@ -25,4 +26,8 @@ export const APP_ROUTES = ROUTES
 
 export function teacherOverviewPath(classId?: string) {
   return classId ? `${ROUTES.teacherClasses}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherClasses
+}
+
+export function studentSchedulePath(classId?: string) {
+  return classId ? `${ROUTES.studentSchedules}?classId=${encodeURIComponent(classId)}` : ROUTES.studentSchedules
 }

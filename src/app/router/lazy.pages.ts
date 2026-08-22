@@ -20,5 +20,6 @@ export const TeacherTuitionPage = lazy(() => import('@/features/tuition/pages/Te
 export const TeacherSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherSchedulePage'))
 export const TeacherClassSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherClassSchedulePage'))
 export const StudentClassesPage = lazy(() => import('@/features/enrollments/pages/StudentClassesPage'))
+export const StudentSchedulePage = lazy(() => import('@/features/schedules/pages/StudentSchedulePage'))
 export const AdminUsersPage = lazy(() => import('@/features/administration/pages/AdminUsersPage'))
 

@@ -1,22 +1,27 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
+import { message } from 'antd';
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
 import { getMyProfile } from '@/features/profile';
 import { ROLES } from '@/shared/constants/roles';
-import { CreateSchedulePanel } from '../components/create/CreateSchedulePanel';
+import { CreateSchedulePanel, type AddedGridCellEvent } from '../components/create/CreateSchedulePanel';
 import { EditSessionModal } from '../components/edit/EditSessionModal';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
-import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
 import { TeacherScheduleHeader } from '../components/calendar/TeacherScheduleHeader';
-import { scheduleQueryKeys } from '../hooks/scheduleQueryKeys';
-import { useMyScheduleClasses, useScheduleCalendar, useScheduleSessionDetail } from '../hooks/useTeacherSchedules';
-import type { ScheduleViewMode } from '../types/schedule.types';
+import {
+  useDeleteSessionMutation,
+  useMyScheduleClasses,
+  useScheduleCalendar,
+  useScheduleSessionDetail,
+} from '../hooks/useTeacherSchedules';
+import type { ScheduleSessionDto, ScheduleViewMode } from '../types/schedule.types';
+import { calculateAdjustedSlotTime } from '../utils/sessionOverlap.utils';
 import '../components/calendar/teacherSchedule.css';
 
 export default function TeacherClassSchedulePage() {
-  const queryClient = useQueryClient();
   const { classId } = useParams<{ classId: string }>();
   const navigate = useNavigate();
 
@@ -33,6 +38,8 @@ export default function TeacherClassSchedulePage() {
     profileQuery.data?.roleName === ROLES.teacher ||
     profileQuery.data?.roleName === 'Teacher' ||
     true;
+
+  const deleteSessionMutation = useDeleteSessionMutation();
 
   const { startDate, endDate, weekDays, dateRangeText } = useMemo(() => {
     const monday = currentDate.startOf('week').add(1, 'day');
@@ -89,29 +96,103 @@ export default function TeacherClassSchedulePage() {
     setIsOpenDrawer(false);
   };
 
+  function closeSidePanel() {
+    setIsCreatePanelOpen(false);
+    setDraftSessions([]);
+    setAddedGridCellEvent(null);
+    closeEditSessionPanel();
+  }
+
   function closeEditSessionPanel() {
     setIsEditSessionOpen(false);
     setEditingSessionId(null);
   }
 
-  function closeSidePanel() {
-    setIsCreatePanelOpen(false);
-    closeEditSessionPanel();
+  async function handleDeleteSession(sessionId: string) {
+    try {
+      await deleteSessionMutation.mutateAsync(sessionId);
+      message.success('Đã xóa buổi học!');
+      if (selectedSessionId === sessionId) setSelectedSessionId(null);
+      if (editingSessionId === sessionId) closeEditSessionPanel();
+    } catch (err) {
+      message.error(getApiErrorMessage(err, 'Không thể xóa buổi học. Vui lòng thử lại.'));
+    }
   }
 
-  async function handleEditSessionSuccess(savedDate: Dayjs) {
-    await queryClient.refetchQueries({ queryKey: scheduleQueryKeys.calendars() });
-
-    const monday = currentDate.startOf('week').add(1, 'day');
-    const weekStart = monday.startOf('day');
-    const weekEnd = monday.add(6, 'day').endOf('day');
-    if (savedDate.isBefore(weekStart, 'day') || savedDate.isAfter(weekEnd, 'day')) {
-      setCurrentDate(savedDate);
+  function handleEditSessionSuccess(savedDate: Dayjs) {
+    if (savedDate.isValid()) {
+      const monday = currentDate.startOf('week').add(1, 'day');
+      const weekStart = monday.startOf('day');
+      const weekEnd = monday.add(6, 'day').endOf('day');
+      if (savedDate.isBefore(weekStart, 'day') || savedDate.isAfter(weekEnd, 'day')) {
+        setCurrentDate(savedDate);
+      }
     }
     closeEditSessionPanel();
   }
 
+  const [draftSessions, setDraftSessions] = useState<ScheduleSessionDto[]>([]);
+  const [addedGridCellEvent, setAddedGridCellEvent] = useState<AddedGridCellEvent | null>(null);
+
+  const [createPanelInitialDate, setCreatePanelInitialDate] = useState<string | undefined>(undefined);
+  const [createPanelInitialHour, setCreatePanelInitialHour] = useState<number | undefined>(undefined);
+
   const handleOpenCreatePanel = () => {
+    setCreatePanelInitialDate(undefined);
+    setCreatePanelInitialHour(undefined);
+    setAddedGridCellEvent(null);
+    closeEditSessionPanel();
+    setIsCreatePanelOpen(true);
+  };
+
+  const sessionDurationMins = useMemo(() => {
+    const classSessions = sessions.filter((s) => s.classId === classId);
+    if (classSessions.length > 0) {
+      const sStart = dayjs(classSessions[0].startDateTime);
+      const sEnd = dayjs(classSessions[0].endDateTime);
+      const diff = sEnd.diff(sStart, 'minute');
+      if (diff > 0) return diff;
+    }
+    return 90; // Default session duration 90 minutes (1h30m)
+  }, [sessions, classId]);
+
+  const handleGridCellClick = (dateIso: string, hour: number) => {
+    const cellDateTime = dayjs(`${dateIso} ${String(hour).padStart(2, '0')}:00`, 'YYYY-MM-DD HH:mm');
+    if (cellDateTime.isBefore(dayjs(), 'minute')) {
+      message.warning('Không thể tạo lịch học cho thời gian đã qua trong quá khứ.');
+      return;
+    }
+
+    const allSessions = [
+      ...sessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
+      ...draftSessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
+    ];
+
+    const result = calculateAdjustedSlotTime(allSessions, dateIso, hour);
+
+    if (result.hasOverlap) {
+      const clickedHourStr = `${String(hour).padStart(2, '0')}:00`;
+      message.info(
+        `Khung giờ ${clickedHourStr} bị trùng với buổi học đã có (${result.overlappingSessionStr}). Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${result.adjustedStartStr}.`
+      );
+    }
+
+    const finalEndMins = result.adjustedStartMins + sessionDurationMins;
+    const finalEndHour = Math.floor(finalEndMins / 60) % 24;
+    const finalEndMin = finalEndMins % 60;
+
+    setCreatePanelInitialDate(dateIso);
+    setCreatePanelInitialHour(result.adjustedStartHour);
+
+    setAddedGridCellEvent({
+      dateIso,
+      startHour: result.adjustedStartHour,
+      startMinute: result.adjustedStartMin,
+      endHour: finalEndHour,
+      endMinute: finalEndMin,
+      timestamp: Date.now(),
+    });
+
     closeEditSessionPanel();
     setIsCreatePanelOpen(true);
   };
@@ -162,28 +243,30 @@ export default function TeacherClassSchedulePage() {
         <ScheduleGrid
           currentWeekDays={weekDays}
           sessions={sessions}
+          draftSessions={draftSessions}
           selectedClassId={classId}
           onSelectSession={setSelectedSessionId}
           isLoading={calendarQuery.isLoading || calendarQuery.isFetching}
           isTeacher={isTeacher}
           isCreateMode={isCreatePanelOpen}
           onEditSession={handleOpenEditFlow}
-        />
-
-        <ScheduleLegend
-          classes={classes}
-          selectedClassId={classId}
-          onSelectClass={handleSelectClass}
+          onDeleteSession={handleDeleteSession}
+          onGridCellClick={handleGridCellClick}
         />
       </div>
 
       {isTeacher && isCreatePanelOpen && (
         <CreateSchedulePanel
           open={isCreatePanelOpen}
-          onClose={() => setIsCreatePanelOpen(false)}
+          onClose={closeSidePanel}
           classes={classes}
           existingSessions={sessions}
           defaultClassId={classId}
+          defaultStartDate={weekDays[0]?.dateIso}
+          initialDateIso={createPanelInitialDate}
+          initialHour={createPanelInitialHour}
+          addedGridCell={addedGridCellEvent}
+          onDraftSessionsChange={setDraftSessions}
         />
       )}
 

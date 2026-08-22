@@ -1,11 +1,26 @@
 import { DeleteOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Tooltip } from 'antd';
+import { Button, Dropdown, Modal } from 'antd';
 
 interface SessionActionMenuProps {
   onEdit: () => void;
+  onDelete?: () => void;
 }
 
-export function SessionActionMenu({ onEdit }: SessionActionMenuProps) {
+export function SessionActionMenu({ onEdit, onDelete }: SessionActionMenuProps) {
+  function handleDeleteClick() {
+    Modal.confirm({
+      title: 'Xóa buổi học',
+      content:
+        'Bạn có chắc chắn muốn xóa buổi học này không? Hành động này sẽ xóa hẳn buổi học khỏi lịch và không thể hoàn tác.',
+      okText: 'Xóa buổi học',
+      okType: 'danger',
+      cancelText: 'Hủy',
+      onOk() {
+        onDelete?.();
+      },
+    });
+  }
+
   return (
     <Dropdown
       trigger={['click']}
@@ -23,12 +38,12 @@ export function SessionActionMenu({ onEdit }: SessionActionMenuProps) {
           {
             key: 'delete',
             icon: <DeleteOutlined />,
-            label: (
-              <Tooltip title="Chức năng xóa sẽ được bổ sung sau">
-                <span>Xóa buổi</span>
-              </Tooltip>
-            ),
-            disabled: true,
+            danger: true,
+            label: 'Xóa buổi',
+            onClick: ({ domEvent }) => {
+              domEvent.stopPropagation();
+              handleDeleteClick();
+            },
           },
         ],
       }}
@@ -44,3 +59,4 @@ export function SessionActionMenu({ onEdit }: SessionActionMenuProps) {
     </Dropdown>
   );
 }
+

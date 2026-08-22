@@ -10,4 +10,5 @@ export const scheduleEndpoints = {
   updatePattern: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,
   convertToRecurring: (sessionId: string) =>
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/convert-to-recurring`,
+  deleteSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
 } as const;
