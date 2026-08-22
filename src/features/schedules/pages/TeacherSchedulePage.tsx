@@ -10,7 +10,6 @@ import { CreateSchedulePanel, type AddedGridCellEvent } from '../components/crea
 import { EditSessionModal } from '../components/edit/EditSessionModal';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
-import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
 import { TeacherScheduleHeader } from '../components/calendar/TeacherScheduleHeader';
 import { scheduleQueryKeys } from '../hooks/scheduleQueryKeys';
 import {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { message } from 'antd';
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
@@ -10,9 +10,7 @@ import { CreateSchedulePanel, type AddedGridCellEvent } from '../components/crea
 import { EditSessionModal } from '../components/edit/EditSessionModal';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
-import { ScheduleLegend } from '../components/calendar/ScheduleLegend';
 import { TeacherScheduleHeader } from '../components/calendar/TeacherScheduleHeader';
-import { scheduleQueryKeys } from '../hooks/scheduleQueryKeys';
 import {
   useDeleteSessionMutation,
   useMyScheduleClasses,
@@ -20,10 +18,10 @@ import {
   useScheduleSessionDetail,
 } from '../hooks/useTeacherSchedules';
 import type { ScheduleSessionDto, ScheduleViewMode } from '../types/schedule.types';
+import { calculateAdjustedSlotTime } from '../utils/sessionOverlap.utils';
 import '../components/calendar/teacherSchedule.css';
 
 export default function TeacherClassSchedulePage() {
-  const queryClient = useQueryClient();
   const { classId } = useParams<{ classId: string }>();
   const navigate = useNavigate();
 
@@ -165,51 +163,31 @@ export default function TeacherClassSchedulePage() {
       return;
     }
 
-    let finalStartMins = hour * 60;
     const allSessions = [
       ...sessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
       ...draftSessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
     ];
 
-    const overlappingSession = allSessions.find((s) => {
-      const sStart = dayjs(s.startDateTime);
-      const sEnd = dayjs(s.endDateTime);
-      const startMins = sStart.hour() * 60 + sStart.minute();
-      const endMins = sEnd.hour() * 60 + sEnd.minute();
-      return finalStartMins >= startMins && finalStartMins < endMins;
-    });
+    const result = calculateAdjustedSlotTime(allSessions, dateIso, hour);
 
-    if (overlappingSession) {
-      const sStart = dayjs(overlappingSession.startDateTime);
-      const sEnd = dayjs(overlappingSession.endDateTime);
-      const endMins = sEnd.hour() * 60 + sEnd.minute();
-
-      finalStartMins = endMins;
-
-      const sessionStartStr = `${String(sStart.hour()).padStart(2, '0')}:${String(sStart.minute()).padStart(2, '0')}`;
-      const sessionEndStr = `${String(sEnd.hour()).padStart(2, '0')}:${String(sEnd.minute()).padStart(2, '0')}`;
-      const adjStartStr = `${String(Math.floor(finalStartMins / 60)).padStart(2, '0')}:${String(finalStartMins % 60).padStart(2, '0')}`;
+    if (result.hasOverlap) {
       const clickedHourStr = `${String(hour).padStart(2, '0')}:00`;
-
       message.info(
-        `Khung giờ ${clickedHourStr} bị trùng với buổi học đã có (${sessionStartStr} - ${sessionEndStr}). Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${adjStartStr}.`
+        `Khung giờ ${clickedHourStr} bị trùng với buổi học đã có (${result.overlappingSessionStr}). Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${result.adjustedStartStr}.`
       );
     }
 
-    const finalEndMins = finalStartMins + sessionDurationMins;
-
-    const finalStartHour = Math.floor(finalStartMins / 60) % 24;
-    const finalStartMin = finalStartMins % 60;
+    const finalEndMins = result.adjustedStartMins + sessionDurationMins;
     const finalEndHour = Math.floor(finalEndMins / 60) % 24;
     const finalEndMin = finalEndMins % 60;
 
     setCreatePanelInitialDate(dateIso);
-    setCreatePanelInitialHour(finalStartHour);
+    setCreatePanelInitialHour(result.adjustedStartHour);
 
     setAddedGridCellEvent({
       dateIso,
-      startHour: finalStartHour,
-      startMinute: finalStartMin,
+      startHour: result.adjustedStartHour,
+      startMinute: result.adjustedStartMin,
       endHour: finalEndHour,
       endMinute: finalEndMin,
       timestamp: Date.now(),

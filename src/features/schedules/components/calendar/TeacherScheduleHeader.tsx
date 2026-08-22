@@ -13,12 +13,12 @@ interface TeacherScheduleHeaderProps {
   onOpenDrawer: () => void;
   onCloseDrawer: () => void;
   onSelectClass: (classId: string) => void;
-  viewMode: ScheduleViewMode;
-  onChangeViewMode: (mode: ScheduleViewMode) => void;
+  viewMode?: ScheduleViewMode;
+  onChangeViewMode?: (mode: ScheduleViewMode) => void;
   dateRangeText: string;
   onPrevDateRange: () => void;
   onNextDateRange: () => void;
-  onToday: () => void;
+  onToday?: () => void;
   isTeacher: boolean;
   onOpenCreateModal?: () => void;
 }
@@ -35,12 +35,12 @@ export function TeacherScheduleHeader({
   onOpenDrawer,
   onCloseDrawer,
   onSelectClass,
-  viewMode,
-  onChangeViewMode,
+  viewMode: _viewMode,
+  onChangeViewMode: _onChangeViewMode,
   dateRangeText,
   onPrevDateRange,
   onNextDateRange,
-  onToday,
+  onToday: _onToday,
   isTeacher,
   onOpenCreateModal,
 }: TeacherScheduleHeaderProps) {

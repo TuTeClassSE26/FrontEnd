@@ -12,12 +12,12 @@ interface StudentScheduleHeaderProps {
   onOpenDrawer: () => void;
   onCloseDrawer: () => void;
   onSelectClass: (classId: string) => void;
-  viewMode: ScheduleViewMode;
-  onChangeViewMode: (mode: ScheduleViewMode) => void;
+  viewMode?: ScheduleViewMode;
+  onChangeViewMode?: (mode: ScheduleViewMode) => void;
   dateRangeText: string;
   onPrevDateRange: () => void;
   onNextDateRange: () => void;
-  onToday: () => void;
+  onToday?: () => void;
 }
 
 const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
@@ -31,12 +31,12 @@ export function StudentScheduleHeader({
   onOpenDrawer,
   onCloseDrawer,
   onSelectClass,
-  viewMode,
-  onChangeViewMode,
+  viewMode: _viewMode,
+  onChangeViewMode: _onChangeViewMode,
   dateRangeText,
   onPrevDateRange,
   onNextDateRange,
-  onToday,
+  onToday: _onToday,
 }: StudentScheduleHeaderProps) {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
   const selectedName = selectedClass ? selectedClass.className : 'Tất cả lớp';
