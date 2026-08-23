@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Modal } from 'antd'
+import dayjs from 'dayjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditSessionModal } from '@/features/schedules/components/edit/EditSessionModal'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
 import { buildSessionDetailViewModel } from '@/features/schedules/services/sessionDetailMapper'
+import { formatPatternUpdateSuccess } from '@/features/schedules/utils/patternUpdateResult.utils'
 import type {
   SchedulePatternDetailDto,
   ScheduleSessionDetailDto,
@@ -19,10 +21,15 @@ const mocks = vi.hoisted(() => ({
     isLoading: false,
     isError: false,
   },
+  calendarSessions: [] as ScheduleSessionDto[],
 }))
 
 vi.mock('@/features/schedules/hooks/useTeacherSchedules', () => ({
   useSchedulePattern: () => mocks.patternQuery,
+  useScheduleCalendar: () => ({
+    data: { sessions: mocks.calendarSessions },
+    isLoading: false,
+  }),
   useUpdateSessionMutation: () => ({
     isPending: false,
     mutateAsync: mocks.updateSession,
@@ -66,7 +73,8 @@ const pattern: SchedulePatternDetailDto = {
 
 function renderEditor(
   session: ScheduleSessionDetailDto,
-  onSuccess = vi.fn()
+  onSuccess = vi.fn(),
+  onDirtyChange?: (isDirty: boolean) => void
 ) {
   return {
     onSuccess,
@@ -76,6 +84,7 @@ function renderEditor(
         session={session}
         onClose={vi.fn()}
         onSuccess={onSuccess}
+        onDirtyChange={onDirtyChange}
       />
     ),
   }
@@ -95,6 +104,7 @@ describe('schedule session edit recurrence rules', () => {
     mocks.patternQuery.data = pattern
     mocks.patternQuery.isLoading = false
     mocks.patternQuery.isError = false
+    mocks.calendarSessions = []
   })
 
   it('does not offer recurrence for a session created without a pattern', async () => {
@@ -111,10 +121,12 @@ describe('schedule session edit recurrence rules', () => {
     confirmImmediately()
     renderEditor(recurringSession)
 
-    expect(screen.getByLabelText('Không lặp lại')).toBeChecked()
+    expect(screen.getByLabelText('Chỉ buổi này')).toBeChecked()
     expect(screen.queryByText('Lặp đến')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Lặp lại'))
+    fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
+    expect(screen.getByText(/Áp dụng từ 19\/08\/2026/i)).toBeInTheDocument()
+    expect(screen.getByText(/Dự kiến ảnh hưởng 4 buổi/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'T4' })).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(screen.getByRole('button', { name: 'T3' }))
@@ -138,15 +150,71 @@ describe('schedule session edit recurrence rules', () => {
     expect(mocks.updateSession).not.toHaveBeenCalled()
   })
 
+  it('stays safe while mounted without a selected session, then opens normally', () => {
+    const { rerender } = render(
+      <EditSessionModal
+        open={false}
+        session={null}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+
+    rerender(
+      <EditSessionModal
+        open
+        session={singleSession}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('complementary')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Lưu thay đổi/i })).toBeEnabled()
+  })
+
+  it('warns about a previewed overlap but still keeps save enabled', () => {
+    mocks.calendarSessions = [{
+      sessionId: 'other-session',
+      classId: 'class-2',
+      className: 'Lớp Anh',
+      startDateTime: '2026-08-19T02:30:00.000Z',
+      endDateTime: '2026-08-19T03:30:00.000Z',
+      isOnline: false,
+      status: 'Scheduled',
+    }]
+    renderEditor(recurringSession)
+
+    fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
+
+    expect(screen.getByText('Có lịch trùng với thời gian dự kiến')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Lưu thay đổi/i })).toBeEnabled()
+  })
+
+  it('shows and lets the teacher switch the recurrence end condition', () => {
+    renderEditor(recurringSession)
+
+    fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
+
+    expect(screen.getByText('Còn 6 buổi')).toBeInTheDocument()
+    expect(screen.getByLabelText('Số buổi còn lại')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Đến ngày'))
+
+    expect(screen.getByLabelText('Lặp đến')).toBeInTheDocument()
+  })
+
   it('keeps single-session editing available when pattern metadata fails', async () => {
     mocks.patternQuery.data = undefined
     mocks.patternQuery.isError = true
     renderEditor(recurringSession)
 
-    fireEvent.click(screen.getByLabelText('Lặp lại'))
+    fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
     expect(screen.getByRole('button', { name: /Lưu thay đổi/i })).toBeDisabled()
 
-    fireEvent.click(screen.getByLabelText('Không lặp lại'))
+    fireEvent.click(screen.getByLabelText('Chỉ buổi này'))
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
     await waitFor(() => expect(mocks.updateSession).toHaveBeenCalledOnce())
@@ -170,16 +238,110 @@ describe('linear single-session edit', () => {
     expect(confirm).not.toHaveBeenCalled()
   })
 
+  it('reports dirty state after a form change so the page can confirm before closing', async () => {
+    const onDirtyChange = vi.fn()
+    renderEditor(singleSession, vi.fn(), onDirtyChange)
+
+    fireEvent.change(screen.getByLabelText('Địa điểm'), { target: { value: 'Phòng mới' } })
+
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
+  })
+
+  it('accepts a calendar slot in the same editor and reports the synchronized preview', async () => {
+    const targetDate = dayjs().add(14, 'day').startOf('day')
+    const onCalendarDraftChange = vi.fn()
+
+    render(
+      <EditSessionModal
+        open
+        session={singleSession}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        calendarSlot={{ dateIso: targetDate.format('YYYY-MM-DD'), startHour: 14 }}
+        onCalendarDraftChange={onCalendarDraftChange}
+      />
+    )
+
+    await waitFor(() => expect(onCalendarDraftChange).toHaveBeenLastCalledWith({
+      scope: 'single',
+      slots: [{
+        dateIso: targetDate.format('YYYY-MM-DD'),
+        startMinutes: 14 * 60,
+        endMinutes: 15 * 60 + 30,
+      }],
+    }))
+    expect(screen.getByText('Hoặc chọn ngày và giờ mới trực tiếp trên lịch.')).toBeInTheDocument()
+  })
+
+  it('keeps the form-adjusted duration when selecting a new calendar slot', async () => {
+    const targetDate = dayjs().add(14, 'day').startOf('day')
+    const onCalendarDraftChange = vi.fn()
+    const customDurationSession = {
+      ...singleSession,
+      endDateTime: new Date(`${targetDate.format('YYYY-MM-DD')}T05:30:00+07:00`).toISOString(),
+      startDateTime: new Date(`${targetDate.format('YYYY-MM-DD')}T03:00:00+07:00`).toISOString(),
+      sessionDurationMinutes: 90,
+    }
+
+    render(
+      <EditSessionModal
+        open
+        session={customDurationSession}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        calendarSlot={{ dateIso: targetDate.format('YYYY-MM-DD'), startHour: 7 }}
+        onCalendarDraftChange={onCalendarDraftChange}
+      />
+    )
+
+    await waitFor(() => expect(onCalendarDraftChange).toHaveBeenLastCalledWith({
+      scope: 'single',
+      slots: [{ dateIso: targetDate.format('YYYY-MM-DD'), startMinutes: 7 * 60, endMinutes: 9 * 60 + 30 }],
+    }))
+  })
+
+  it('keeps calendar slot selection active for a recurring edit and previews every affected occurrence', async () => {
+    const targetDate = dayjs().add(14, 'day').startOf('day')
+    const onCalendarDraftChange = vi.fn()
+
+    render(
+      <EditSessionModal
+        open
+        session={recurringSession}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        calendarSlot={{ dateIso: targetDate.format('YYYY-MM-DD'), startHour: 14 }}
+        onCalendarDraftChange={onCalendarDraftChange}
+      />
+    )
+
+    fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
+
+    await waitFor(() => expect(onCalendarDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      scope: 'pattern',
+      slots: expect.arrayContaining([expect.objectContaining({
+        startMinutes: 14 * 60,
+        endMinutes: 15 * 60 + 30,
+      })]),
+    })))
+    expect(screen.getByText(new RegExp(`Xem trước trên lịch: .*${targetDate.format('14:00')}–15:30`))).toBeInTheDocument()
+  })
+
   it('confirms a date change and anchors success to the requested date', async () => {
+    const sourceDate = dayjs().add(14, 'day').startOf('week').add(3, 'day')
+    const targetDate = sourceDate.startOf('week').add(4, 'day')
+    const futureSession = {
+      ...singleSession,
+      startDateTime: new Date(`${sourceDate.format('YYYY-MM-DD')}T09:00:00+07:00`).toISOString(),
+      endDateTime: new Date(`${sourceDate.format('YYYY-MM-DD')}T10:30:00+07:00`).toISOString(),
+    }
     const confirm = confirmImmediately()
     const onSuccess = vi.fn()
-    mocks.updateSession.mockResolvedValue({
-      ...singleSession,
-      startDateTime: '2026-08-19T02:00:00.000Z',
-    })
-    renderEditor(singleSession, onSuccess)
+    mocks.updateSession.mockResolvedValue(futureSession)
+    renderEditor(futureSession, onSuccess)
 
     fireEvent.click(screen.getByRole('button', { name: 'T5' }))
+    expect(screen.getByText(`Đã chọn: Thứ 5, ${targetDate.format('DD/MM/YYYY')}. Pill chỉ đổi thứ trong tuần của ngày này.`)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({
@@ -187,10 +349,10 @@ describe('linear single-session edit', () => {
     }))
     await waitFor(() => expect(mocks.updateSession).toHaveBeenCalledOnce())
     expect(mocks.updateSession).toHaveBeenCalledWith(expect.objectContaining({
-      startDateTime: '2026-08-20T02:00:00.000Z',
+      startDateTime: new Date(`${targetDate.format('YYYY-MM-DD')}T09:00:00+07:00`).toISOString(),
     }))
     expect(onSuccess).toHaveBeenCalledOnce()
-    expect(onSuccess.mock.calls[0][0].format('YYYY-MM-DD')).toBe('2026-08-20')
+    expect(onSuccess.mock.calls[0][0].format('YYYY-MM-DD')).toBe(targetDate.format('YYYY-MM-DD'))
   })
 
   it('shows SequenceLocked from BE and keeps the editor open', async () => {
@@ -233,6 +395,17 @@ describe('updated pattern result contract', () => {
     }
 
     expect(result.deletedCount).toBe(0)
+  })
+
+  it('formats only non-zero pattern update counts for the success toast', () => {
+    expect(formatPatternUpdateSuccess({
+      patternId: 'pattern-2',
+      keptCount: 2,
+      updatedCount: 6,
+      createdCount: 0,
+      deletedCount: 0,
+      message: 'Updated',
+    })).toBe('Đã cập nhật 6 buổi. 2 buổi được giữ nguyên.')
   })
 })
 
@@ -277,6 +450,43 @@ describe('calendar and detail contract', () => {
       />
     )
     expect(container.querySelector('.teacher-schedule-card__menu-btn')).toBeInTheDocument()
+  })
+
+  it('shows a movable preview and reports the selected destination slot without saving', () => {
+    const tomorrow = dayjs().add(1, 'day').startOf('day')
+    const moveSession: ScheduleSessionDto = {
+      ...calendarSession,
+      status: 'Scheduled',
+      startDateTime: new Date(`${tomorrow.format('YYYY-MM-DD')}T09:00:00+07:00`).toISOString(),
+      endDateTime: new Date(`${tomorrow.format('YYYY-MM-DD')}T10:30:00+07:00`).toISOString(),
+    }
+    const onMoveSlotClick = vi.fn()
+    const moveWeekDay = [{
+      date: tomorrow.toDate(),
+      dayName: 'Ngày mai',
+      dayNumber: tomorrow.date(),
+      isToday: false,
+      dateIso: tomorrow.format('YYYY-MM-DD'),
+    }]
+
+    render(
+      <ScheduleGrid
+        currentWeekDays={moveWeekDay}
+        sessions={[moveSession]}
+        onSelectSession={vi.fn()}
+        isTeacher
+        isMoveMode
+        movingSessionId={moveSession.sessionId}
+        moveScope="single"
+        movePreviews={[{ dateIso: tomorrow.format('YYYY-MM-DD'), startMinutes: 7 * 60, endMinutes: 8 * 60 + 30 }]}
+        onMoveSlotClick={onMoveSlotClick}
+      />
+    )
+
+    expect(screen.getByLabelText('Vị trí dời lịch dự kiến')).toBeInTheDocument()
+    expect(screen.getByText('07:00–08:30')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Dời lịch đến Ngày mai lúc 7:00/i }))
+    expect(onMoveSlotClick).toHaveBeenCalledWith(tomorrow.format('YYYY-MM-DD'), 7)
   })
 
   it('maps session detail without legacy cancellation fields', () => {

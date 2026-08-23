@@ -906,6 +906,29 @@
   height: 85vh;
 }
 
+/* The edit-mode marker uses a large centered dot while create mode keeps '+'. */
+.teacher-schedule-grid__plus-btn.is-move-slot {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.teacher-schedule-card.is-moving-source {
+  opacity: 0.35;
+  outline: 2px dashed #f97316;
+  outline-offset: 2px;
+}
+
+.teacher-schedule-card--move-preview {
+  z-index: 20;
+  pointer-events: none;
+}
+
+.edit-session-panel__summary,
+.edit-session-panel__conflicts {
+  margin: 0;
+}
+
 @keyframes slideInPanel {
   from { transform: translateX(20px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
@@ -983,6 +1006,11 @@
   border-color: #ff5c00;
   color: #ff5c00;
   background: #fff7ed;
+}
+
+.teacher-create-panel__day-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .teacher-create-panel__selected-days {

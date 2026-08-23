@@ -34,11 +34,16 @@ export function useMyScheduleClasses() {
   });
 }
 
-export function useScheduleCalendar(startDate: string, endDate: string, classId?: string) {
+export function useScheduleCalendar(
+  startDate: string,
+  endDate: string,
+  classId?: string,
+  enabled = true
+) {
   return useQuery({
     queryKey: scheduleQueryKeys.calendar(startDate, endDate, classId),
     queryFn: () => schedulesApi.getCalendar({ startDate, endDate, classId }),
-    enabled: Boolean(startDate && endDate),
+    enabled: Boolean(startDate && endDate) && enabled,
     staleTime: 60 * 1000,
   });
 }
