@@ -29,7 +29,7 @@ describe('schedule API error messages', () => {
     ],
     [
       'Schedule.Session.SequenceLocked',
-      'Không thể thay đổi vì chuỗi lịch có buổi đã hoàn thành hoặc đã nghỉ.',
+      'Không thể thay đổi vì khoảng di chuyển có buổi đã bắt đầu hoặc đã hoàn thành.',
     ],
     [
       'Schedule.Session.PastCannotBeScheduled',

@@ -5,30 +5,30 @@ import { confirmDialog } from '@/shared/components/ConfirmDialog';
 import {
   CreateSchedulePanel,
   type AddedGridCellEvent,
-} from './create/CreateSchedulePanel';
-import { EditSessionModal } from './edit/EditSessionModal';
-import type { CalendarEditPreview } from '../types/scheduleEdit.types';
-import { ScheduleDetailModal } from './session-detail/ScheduleDetailModal';
-import { SessionStatusDialog } from './session-detail/SessionStatusDialog';
-import { ScheduleGrid } from './calendar/ScheduleGrid';
-import { TeacherScheduleHeader } from './calendar/TeacherScheduleHeader';
+} from '../create/CreateSchedulePanel';
+import { EditSessionModal } from '../edit/EditSessionModal';
+import type { CalendarEditPreview } from '../../types/scheduleEdit.types';
+import { ScheduleDetailModal } from '../session-detail/ScheduleDetailModal';
+import { SessionStatusDialog } from '../session-detail/SessionStatusDialog';
+import { ScheduleGrid } from './ScheduleGrid';
+import { TeacherScheduleHeader } from './TeacherScheduleHeader';
 import {
   useDeleteSessionMutation,
   useMyScheduleClasses,
   useScheduleCalendar,
   useScheduleSessionDetail,
-} from '../hooks/useSchedules';
+} from '../../hooks/useSchedules';
 import type {
   ScheduleSessionDto,
   ScheduleViewMode,
   UpdatePatternResultDto,
-} from '../types/schedule.types';
-import type { SessionStatusDialogMode } from '../types/sessionDetail.types';
-import { getScheduleLocalDateIso } from '../utils/scheduleDateTime.utils';
-import { calculateAdjustedSlotTime } from '../utils/sessionOverlap.utils';
-import { formatPatternUpdateSuccess } from '../utils/patternUpdateResult.utils';
-import { getScheduleApiErrorMessage } from '../utils/scheduleError.utils';
-import './calendar/teacherSchedule.css';
+} from '../../types/schedule.types';
+import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
+import { getScheduleLocalDateIso } from '../../utils/scheduleDateTime.utils';
+import { calculateAdjustedSlotTime } from '../../utils/sessionOverlap.utils';
+import { formatPatternUpdateSuccess } from '../../utils/patternUpdateResult.utils';
+import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
+import './teacherSchedule.css';
 
 export interface TeacherScheduleScreenProps {
   selectedClassId?: string;

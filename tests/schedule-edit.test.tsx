@@ -365,7 +365,7 @@ describe('linear single-session edit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
-    expect(await screen.findByText('Không thể đổi lịch vì trong khoảng di chuyển có buổi đã hoàn thành hoặc đã nghỉ.')).toBeInTheDocument()
+    expect(await screen.findByText('Không thể đổi lịch vì trong khoảng di chuyển có buổi đã bắt đầu hoặc đã hoàn thành.')).toBeInTheDocument()
     expect(screen.getByRole('complementary')).toBeInTheDocument()
   })
 

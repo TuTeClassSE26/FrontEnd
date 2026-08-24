@@ -11,7 +11,7 @@ const scheduleErrorMessages: Readonly<Record<string, string>> = {
   'Schedule.Session.Overlap':
     'Không thể khôi phục vì giáo viên đã có buổi học khác trong khung giờ này.',
   'Schedule.Session.SequenceLocked':
-    'Không thể thay đổi vì chuỗi lịch có buổi đã hoàn thành hoặc đã nghỉ.',
+    'Không thể thay đổi vì khoảng di chuyển có buổi đã bắt đầu hoặc đã hoàn thành.',
   'Schedule.Session.PastCannotBeScheduled': PAST_SCHEDULE_ERROR,
 };
 
@@ -26,7 +26,7 @@ const scheduleEditErrorMessages: Readonly<Record<string, string>> = {
   'Schedule.Session.Overlap':
     'Giáo viên đã có buổi học khác trong khoảng thời gian này. Lịch trên calendar chưa thay đổi. Vui lòng chọn giờ khác.',
   'Schedule.Session.SequenceLocked':
-    'Không thể đổi lịch vì trong khoảng di chuyển có buổi đã hoàn thành hoặc đã nghỉ.',
+    'Không thể đổi lịch vì trong khoảng di chuyển có buổi đã bắt đầu hoặc đã hoàn thành.',
   'Schedule.Session.InvalidStatus':
     'Chỉ có thể sửa buổi học ở trạng thái Đã lên lịch.',
 };

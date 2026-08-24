@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { TeacherScheduleScreen } from '../components/TeacherScheduleScreen';
+import { TeacherScheduleScreen } from '../components/calendar/TeacherScheduleContainer';
 
 export default function TeacherSchedulePage() {
   const [searchParams, setSearchParams] = useSearchParams();

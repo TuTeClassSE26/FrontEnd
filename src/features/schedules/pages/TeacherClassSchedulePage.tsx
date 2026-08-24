@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { TeacherScheduleScreen } from '../components/TeacherScheduleScreen';
+import { TeacherScheduleScreen } from '../components/calendar/TeacherScheduleContainer';
 
 export default function TeacherClassSchedulePage() {
   const { classId } = useParams<{ classId: string }>();
