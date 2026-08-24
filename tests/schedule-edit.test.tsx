@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   calendarSessions: [] as ScheduleSessionDto[],
 }))
 
-vi.mock('@/features/schedules/hooks/useTeacherSchedules', () => ({
+vi.mock('@/features/schedules/hooks/useSchedules', () => ({
   useSchedulePattern: () => mocks.patternQuery,
   useScheduleCalendar: () => ({
     data: { sessions: mocks.calendarSessions },

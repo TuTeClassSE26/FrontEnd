@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import type { TeacherClassTone } from '@/features/classes/types/class.types';
+import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import { SessionActionMenu } from './SessionActionMenu';
 import type { ScheduleSessionDto } from '../../types/schedule.types';
 import type { CalendarPreviewSlot } from '../../types/scheduleEdit.types';
@@ -44,9 +44,9 @@ interface ScheduleGridProps {
 const ROW_HEIGHT = 44; // Vừa vặn để lịch chính hiển thị được 14-15 giờ trên cùng một màn hình
 const MIN_VISIBLE_HOURS = 14;
 const GRID_TOP_OFFSET = 18; // Offset để mốc giờ đầu tiên không bị che bởi sticky header
-const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
+const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
 
-function getClassTone(classId: string, index: number): TeacherClassTone {
+function getClassTone(classId: string, index: number): ClassSwitcherTone {
   return defaultTones[index % defaultTones.length];
 }
 
@@ -211,7 +211,7 @@ export function ScheduleGrid({
 
   // Unique class tone mapping
   const classToneMap = useMemo(() => {
-    const map: Record<string, TeacherClassTone> = {};
+    const map: Record<string, ClassSwitcherTone> = {};
     let count = 0;
     sessions.forEach((s) => {
       if (!map[s.classId]) {

@@ -1,4 +1,4 @@
-import type { TeacherClassTone } from '@/features/classes/types/class.types';
+import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 
 export interface MyScheduleClassDto {
   classId: string;
@@ -7,7 +7,7 @@ export interface MyScheduleClassDto {
   isFocused?: boolean;
   studentCount?: number;
   imageUrl?: string | null;
-  tone?: TeacherClassTone;
+  tone?: ClassSwitcherTone;
 }
 
 export type ScheduleSessionStatus = 'Scheduled' | 'Completed' | 'Cancelled';
@@ -28,7 +28,7 @@ export interface ScheduleSessionDto {
   status?: ScheduleSessionStatus | null;
   isFocused?: boolean;
   isMuted?: boolean;
-  tone?: TeacherClassTone;
+  tone?: ClassSwitcherTone;
 }
 
 export interface ScheduleCalendarResponse {

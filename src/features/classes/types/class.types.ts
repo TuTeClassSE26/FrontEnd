@@ -1,3 +1,5 @@
+import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+
 export interface TeacherClassMineDto {
   readonly classId?: string;
   readonly className?: string | null;
@@ -6,7 +8,7 @@ export interface TeacherClassMineDto {
   readonly status?: string | null;
   readonly studentCount?: number;
 }
-export type TeacherClassTone = 'amber' | 'blue' | 'rose' | 'violet';
+export type TeacherClassTone = ClassSwitcherTone;
 export type ClassStatusFilter = 'All' | 'Active' | 'Completed';
 export type TeacherClassStatus = Exclude<ClassStatusFilter, 'All'>;
 

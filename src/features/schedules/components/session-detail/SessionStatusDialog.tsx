@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Input, Modal, message } from 'antd';
-import { useUpdateSessionStatusMutation } from '../../hooks/useTeacherSchedules';
+import { useUpdateSessionStatusMutation } from '../../hooks/useSchedules';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
 import './schedule-detail.css';

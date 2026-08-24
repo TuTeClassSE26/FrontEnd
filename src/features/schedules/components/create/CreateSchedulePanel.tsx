@@ -10,7 +10,7 @@ import {
   message,
 } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useCreateScheduleMutation } from '../../hooks/useTeacherSchedules';
+import { useCreateScheduleMutation } from '../../hooks/useSchedules';
 import {
   getExistingSessionDay,
   getExistingSessionMinutes,

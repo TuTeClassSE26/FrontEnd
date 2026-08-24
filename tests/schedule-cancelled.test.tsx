@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   updateStatus: vi.fn(),
 }))
 
-vi.mock('@/features/schedules/hooks/useTeacherSchedules', () => ({
+vi.mock('@/features/schedules/hooks/useSchedules', () => ({
   useScheduleSessionDetail: () => ({
     data: mocks.detail,
     isLoading: false,

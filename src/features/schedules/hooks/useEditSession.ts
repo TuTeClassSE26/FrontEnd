@@ -5,7 +5,7 @@ import {
   useSchedulePattern,
   useUpdatePatternMutation,
   useUpdateSessionMutation,
-} from './useTeacherSchedules';
+} from './useSchedules';
 import type {
   PatternRepeatType,
   ScheduleSessionDetailDto,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Modal, Spin } from 'antd';
 import './schedule-detail.css';
-import { useScheduleSessionDetail } from '../../hooks/useTeacherSchedules';
+import { useScheduleSessionDetail } from '../../hooks/useSchedules';
 import { buildSessionDetailViewModel } from '../../services/sessionDetailMapper';
 import { SessionDetailTopbar } from './SessionDetailTopbar';
 import { SessionDetailMetaRow } from './SessionDetailMetaRow';
