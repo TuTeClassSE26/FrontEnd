@@ -10,7 +10,7 @@ export interface MyScheduleClassDto {
   tone?: TeacherClassTone;
 }
 
-export type ScheduleSessionStatus = 'Scheduled' | 'Completed';
+export type ScheduleSessionStatus = 'Scheduled' | 'Completed' | 'Cancelled';
 
 export interface ScheduleSessionDto {
   sessionId: string;
@@ -65,6 +65,7 @@ export interface ScheduleSessionDetailDto {
   status?: ScheduleSessionStatus | null;
   location?: string | null;
   meetingLink?: string | null;
+  cancellationReason?: string | null;
   sessionDurationMinutes?: number | null;
   lesson?: LessonDto | null;
 }
@@ -118,6 +119,11 @@ export interface UpdateSessionPayload {
   endDateTime: string;
   location?: string | null;
   meetingLink?: string | null;
+}
+
+export interface UpdateSessionStatusPayload {
+  status: Extract<ScheduleSessionStatus, 'Scheduled' | 'Cancelled'>;
+  cancellationReason?: string | null;
 }
 
 export interface SchedulePatternDetailDto {

@@ -14,6 +14,7 @@ import type {
   UpdatePatternPayload,
   UpdatePatternResultDto,
   UpdateSessionPayload,
+  UpdateSessionStatusPayload,
 } from '../types/schedule.types';
 
 export const schedulesApi = {
@@ -64,6 +65,17 @@ export const schedulesApi = {
   ): Promise<ScheduleSessionDetailDto> => {
     const response = await apiClient.patch<ScheduleSessionDetailDto>(
       scheduleEndpoints.updateSession(sessionId),
+      payload
+    );
+    return response.data;
+  },
+
+  updateSessionStatus: async (
+    sessionId: string,
+    payload: UpdateSessionStatusPayload
+  ): Promise<ScheduleSessionDetailDto> => {
+    const response = await apiClient.patch<ScheduleSessionDetailDto>(
+      scheduleEndpoints.updateSessionStatus(sessionId),
       payload
     );
     return response.data;

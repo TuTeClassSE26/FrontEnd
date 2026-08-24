@@ -6,6 +6,7 @@ import type {
   CreateScheduleInputDto,
   UpdatePatternPayload,
   UpdateSessionPayload,
+  UpdateSessionStatusPayload,
 } from '../types/schedule.types';
 
 async function refreshScheduleQueries(
@@ -69,6 +70,17 @@ export function useUpdateSessionMutation(sessionId: string) {
   return useMutation({
     mutationFn: (payload: UpdateSessionPayload) =>
       schedulesApi.updateSession(sessionId, payload),
+    onSuccess: async () => {
+      await refreshScheduleQueries(queryClient, { sessionId });
+    },
+  });
+}
+
+export function useUpdateSessionStatusMutation(sessionId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateSessionStatusPayload) =>
+      schedulesApi.updateSessionStatus(sessionId, payload),
     onSuccess: async () => {
       await refreshScheduleQueries(queryClient, { sessionId });
     },

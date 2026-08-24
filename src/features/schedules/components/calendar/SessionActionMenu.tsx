@@ -1,10 +1,18 @@
-import { DeleteOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown } from 'antd';
+import {
+  DeleteOutlined,
+  EditOutlined,
+  MoreOutlined,
+  StopOutlined,
+  UndoOutlined,
+} from '@ant-design/icons';
+import { Button, Dropdown, type MenuProps } from 'antd';
 import { confirmDialog } from '@/shared/components/ConfirmDialog';
 
 interface SessionActionMenuProps {
-  onEdit: () => void;
+  onEdit?: () => void;
   onDelete?: () => void | Promise<void>;
+  onMarkCancelled?: () => void;
+  onRestore?: () => void;
   triggerClassName?: string;
   triggerAriaLabel?: string;
 }
@@ -12,6 +20,8 @@ interface SessionActionMenuProps {
 export function SessionActionMenu({
   onEdit,
   onDelete,
+  onMarkCancelled,
+  onRestore,
   triggerClassName = 'teacher-schedule-card__menu-btn',
   triggerAriaLabel = 'Thao tác buổi học',
 }: SessionActionMenuProps) {
@@ -29,32 +39,51 @@ export function SessionActionMenu({
     });
   }
 
+  const items: MenuProps['items'] = [
+    ...(onEdit ? [{
+      key: 'edit',
+      icon: <EditOutlined />,
+      label: 'Sửa lịch',
+      onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
+        domEvent.stopPropagation();
+        onEdit();
+      },
+    }] : []),
+    ...(onMarkCancelled ? [{
+      key: 'cancel-session',
+      icon: <StopOutlined />,
+      danger: true,
+      label: 'Đánh dấu nghỉ',
+      onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
+        domEvent.stopPropagation();
+        onMarkCancelled();
+      },
+    }] : []),
+    ...(onRestore ? [{
+      key: 'restore-session',
+      icon: <UndoOutlined />,
+      label: 'Khôi phục buổi học',
+      onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
+        domEvent.stopPropagation();
+        onRestore();
+      },
+    }] : []),
+    ...(onDelete ? [{
+      key: 'delete',
+      icon: <DeleteOutlined />,
+      danger: true,
+      label: 'Xóa buổi',
+      onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
+        domEvent.stopPropagation();
+        handleDeleteClick();
+      },
+    }] : []),
+  ];
+
   return (
     <Dropdown
       trigger={['click']}
-      menu={{
-        items: [
-          {
-            key: 'edit',
-            icon: <EditOutlined />,
-            label: 'Sửa lịch',
-            onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
-              domEvent.stopPropagation();
-              onEdit();
-            },
-          },
-          ...(onDelete ? [{
-            key: 'delete',
-            icon: <DeleteOutlined />,
-            danger: true,
-            label: 'Xóa buổi',
-            onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
-              domEvent.stopPropagation();
-              handleDeleteClick();
-            },
-          }] : []),
-        ],
-      }}
+      menu={{ items }}
     >
       <Button
         type="text"

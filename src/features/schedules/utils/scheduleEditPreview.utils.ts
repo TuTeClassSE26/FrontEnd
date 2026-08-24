@@ -41,7 +41,7 @@ export function getPreviewConflicts(
   return sessions.filter((candidate) => {
     if (options.scope === 'single' && candidate.sessionId === options.sessionId) return false;
     const candidateDate = parseUtcToScheduleDayjs(candidate.startDateTime);
-    if (options.scope === 'pattern' && candidate.patternId === options.patternId && candidate.status !== 'Completed' && !candidateDate.isBefore(options.effectiveFrom, 'day')) return false;
+    if (options.scope === 'pattern' && candidate.patternId === options.patternId && candidate.status === 'Scheduled' && !candidateDate.isBefore(options.effectiveFrom, 'day')) return false;
     return affectedDates.some((affectedDate) => sessionsOverlap(
       candidate,
       affectedDate,

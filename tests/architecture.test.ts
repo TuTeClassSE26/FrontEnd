@@ -39,6 +39,15 @@ describe('refactored frontend architecture', () => {
     expect(violations).toEqual([])
   })
 
+  it('keeps schedule business error codes inside the schedule feature', () => {
+    const genericApiErrorMapper = readFileSync(
+      join(sourceRoot, 'services/api/getApiErrorMessage.ts'),
+      'utf8',
+    )
+
+    expect(genericApiErrorMapper).not.toContain('Schedule.Session.')
+  })
+
   it('does not restore retired root architecture folders', () => {
     const retired = ['src/contexts', 'src/pages', 'src/routes']
       .filter((path) => existsSync(join(root, path)))

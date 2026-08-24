@@ -365,7 +365,7 @@ describe('linear single-session edit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
-    expect(await screen.findByText('Không thể đổi lịch vì trong khoảng di chuyển có buổi đã hoàn thành.')).toBeInTheDocument()
+    expect(await screen.findByText('Không thể đổi lịch vì trong khoảng di chuyển có buổi đã hoàn thành hoặc đã nghỉ.')).toBeInTheDocument()
     expect(screen.getByRole('complementary')).toBeInTheDocument()
   })
 
@@ -381,6 +381,27 @@ describe('linear single-session edit', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('calendar')
     expect(screen.getByRole('complementary')).toBeInTheDocument()
+  })
+
+  it('rechecks the current Vietnam time at submit and rejects a slot that just became past', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-08-24T16:00:00.000Z'))
+      const todaySession: ScheduleSessionDetailDto = {
+        ...singleSession,
+        startDateTime: '2026-08-24T16:15:00.000Z',
+        endDateTime: '2026-08-24T17:45:00.000Z',
+      }
+      renderEditor(todaySession)
+
+      vi.setSystemTime(new Date('2026-08-24T16:16:00.000Z'))
+      fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
+
+      expect(await screen.findByText('Không thể chuyển buổi học về thời điểm đã qua. Vui lòng chọn ngày và giờ khác.')).toBeInTheDocument()
+      expect(mocks.updateSession).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -491,10 +512,10 @@ describe('calendar and detail contract', () => {
     expect(onMoveSlotClick).toHaveBeenCalledWith(tomorrow.format('YYYY-MM-DD'), 7)
   })
 
-  it('maps session detail without legacy cancellation fields', () => {
+  it('maps an active session without cancellation state', () => {
     const viewModel = buildSessionDetailViewModel(singleSession, true)
 
-    expect(viewModel).not.toHaveProperty('isCancelled')
-    expect(viewModel).not.toHaveProperty('cancellationReason')
+    expect(viewModel.isCancelled).toBe(false)
+    expect(viewModel.cancellationReason).toBeNull()
   })
 })
