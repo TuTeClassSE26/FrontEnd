@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import type { TeacherClassTone } from '@/features/classes/types/class.types';
 import { SessionActionMenu } from './SessionActionMenu';
 import type { ScheduleSessionDto } from '../../types/schedule.types';
+import type { CalendarPreviewSlot } from '../../types/scheduleEdit.types';
 import {
   formatScheduleLocalTimeRange,
   getScheduleLocalDateIso,
@@ -26,9 +27,16 @@ interface ScheduleGridProps {
   isLoading?: boolean;
   isTeacher?: boolean;
   isCreateMode?: boolean;
+  isMoveMode?: boolean;
+  movingSessionId?: string | null;
+  movingPatternId?: string | null;
+  moveEffectiveFrom?: string | null;
+  moveScope?: 'single' | 'pattern' | null;
+  movePreviews?: CalendarPreviewSlot[];
   onEditSession?: (sessionId: string, patternId?: string | null) => void;
   onDeleteSession?: (sessionId: string) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
+  onMoveSlotClick?: (dateIso: string, hour: number) => void;
 }
 
 const ROW_HEIGHT = 44; // Vừa vặn để lịch chính hiển thị được 14-15 giờ trên cùng một màn hình
@@ -53,9 +61,16 @@ export function ScheduleGrid({
   isLoading = false,
   isTeacher = true,
   isCreateMode = false,
+  isMoveMode = false,
+  movingSessionId,
+  movingPatternId,
+  moveEffectiveFrom,
+  moveScope,
+  movePreviews = [],
   onEditSession,
   onDeleteSession,
   onGridCellClick,
+  onMoveSlotClick,
 }: ScheduleGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -202,6 +217,7 @@ export function ScheduleGrid({
     });
     return map;
   }, [sessions]);
+  const moveEffectiveDateIso = moveEffectiveFrom ? getScheduleLocalDateIso(moveEffectiveFrom) : null;
 
   if (isLoading) {
     return (
@@ -212,11 +228,11 @@ export function ScheduleGrid({
   }
 
   return (
-    <div className={`teacher-schedule-grid-container${isCreateMode ? ' is-create-mode' : ''}`} ref={containerRef}>
+    <div className={`teacher-schedule-grid-container${isCreateMode ? ' is-create-mode' : ''}${isMoveMode ? ' is-move-mode' : ''}`} ref={containerRef}>
       <div className="teacher-schedule-grid">
         {/* Top-Left Header Cell */}
         <div className="teacher-schedule-grid__corner">
-          {isCreateMode && <span className="teacher-schedule-grid__gmt">GMT+7</span>}
+          {(isCreateMode || isMoveMode) && <span className="teacher-schedule-grid__gmt">GMT+7</span>}
         </div>
 
         {/* Days Column Headers */}
@@ -301,7 +317,6 @@ export function ScheduleGrid({
               const dayDraftSessions = draftSessionsByDayIso[day.dateIso] || [];
 
               const todayIso = dayjs().format('YYYY-MM-DD');
-              const nowHour = dayjs().hour();
               const isPastDay = day.dateIso < todayIso;
 
               return (
@@ -312,24 +327,26 @@ export function ScheduleGrid({
                   }`}
                 >
                   {/* Plus icons inside cells when in Create Mode */}
-                  {isCreateMode && isTeacher && (
+                  {(isCreateMode || isMoveMode) && isTeacher && (
                     <div className="teacher-schedule-grid__plus-slots" style={{ paddingTop: `${GRID_TOP_OFFSET}px` }}>
                       {hoursList.slice(0, -1).map((hour) => {
-                        const isPastSlot = isPastDay || (day.dateIso === todayIso && hour < nowHour);
+                        const slotDateTime = dayjs(`${day.dateIso} ${String(hour).padStart(2, '0')}:00`, 'YYYY-MM-DD HH:mm');
+                        const isPastSlot = isPastDay || (day.dateIso === todayIso && slotDateTime.isBefore(dayjs(), 'minute'));
 
                         return (
                           <button
                             key={hour}
                             type="button"
-                            className={`teacher-schedule-grid__plus-btn${isPastSlot ? ' is-past' : ''}`}
+                            className={`teacher-schedule-grid__plus-btn${isMoveMode ? ' is-move-slot' : ''}${isPastSlot ? ' is-past' : ''}`}
                             style={{ height: `${ROW_HEIGHT}px` }}
                             onClick={(e) => {
                               e.stopPropagation();
-                              onGridCellClick?.(day.dateIso, hour);
+                              if (isMoveMode) onMoveSlotClick?.(day.dateIso, hour);
+                              else onGridCellClick?.(day.dateIso, hour);
                             }}
-                            aria-label={`Thêm lịch ngày ${day.dayName} lúc ${hour}:00`}
+                            aria-label={`${isMoveMode ? 'Dời lịch đến' : 'Thêm lịch ngày'} ${day.dayName} lúc ${hour}:00`}
                           >
-                            +
+                            {isMoveMode ? '•' : '+'}
                           </button>
                         );
                       })}
@@ -357,6 +374,12 @@ export function ScheduleGrid({
                     const tone = session.tone || classToneMap[session.classId] || 'violet';
 
                     const isCompleted = session.status === 'Completed';
+                    const isMovingPatternSource = moveScope === 'pattern'
+                      && Boolean(movingPatternId)
+                      && session.patternId === movingPatternId
+                      && !isCompleted
+                      && (!moveEffectiveDateIso || (getScheduleLocalDateIso(session.startDateTime) ?? '') >= moveEffectiveDateIso);
+                    const isMovingSingleSource = moveScope === 'single' && movingSessionId === session.sessionId;
 
                     const timeRangeText = formatScheduleLocalTimeRange(session.startDateTime, session.endDateTime);
                     const locationText =
@@ -374,7 +397,7 @@ export function ScheduleGrid({
                           isFocus ? ' is-focused' : ''
                         }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${
                           isCompact ? ' is-compact' : ''
-                        }${isExtraCompact ? ' is-extra-compact' : ''}`}
+                        }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}`}
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx - 4}px`,
@@ -446,6 +469,25 @@ export function ScheduleGrid({
                           </span>
                         </div>
                       </button>
+                    );
+                  })}
+
+                  {isMoveMode && movePreviews.filter((preview) => preview.dateIso === day.dateIso).map((preview) => {
+                    const topPx = ((preview.startMinutes - gridStartMinutes) / 60) * ROW_HEIGHT + GRID_TOP_OFFSET;
+                    const heightPx = ((preview.endMinutes - preview.startMinutes) / 60) * ROW_HEIGHT;
+                    const timeText = `${String(Math.floor(preview.startMinutes / 60)).padStart(2, '0')}:${String(preview.startMinutes % 60).padStart(2, '0')}–${String(Math.floor(preview.endMinutes / 60)).padStart(2, '0')}:${String(preview.endMinutes % 60).padStart(2, '0')}`;
+                    return (
+                      <div
+                        key={`move-preview-${preview.dateIso}-${preview.startMinutes}`}
+                        className="teacher-schedule-card teacher-schedule-card--draft teacher-schedule-card--move-preview"
+                        style={{ top: `${topPx}px`, height: `${heightPx - 4}px` }}
+                        aria-label="Vị trí dời lịch dự kiến"
+                      >
+                        <div className="teacher-schedule-card__content">
+                          <strong className="teacher-schedule-card__title">Vị trí mới</strong>
+                          <span className="teacher-schedule-card__time">{timeText}</span>
+                        </div>
+                      </div>
                     );
                   })}
 

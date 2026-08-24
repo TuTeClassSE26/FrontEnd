@@ -3,10 +3,17 @@ import { Button, Dropdown, Modal } from 'antd';
 
 interface SessionActionMenuProps {
   onEdit: () => void;
-  onDelete?: () => void;
+  onDelete?: () => void | Promise<void>;
+  triggerClassName?: string;
+  triggerAriaLabel?: string;
 }
 
-export function SessionActionMenu({ onEdit, onDelete }: SessionActionMenuProps) {
+export function SessionActionMenu({
+  onEdit,
+  onDelete,
+  triggerClassName = 'teacher-schedule-card__menu-btn',
+  triggerAriaLabel = 'Thao tác buổi học',
+}: SessionActionMenuProps) {
   function handleDeleteClick() {
     Modal.confirm({
       title: 'Xóa buổi học',
@@ -16,7 +23,7 @@ export function SessionActionMenu({ onEdit, onDelete }: SessionActionMenuProps) 
       okType: 'danger',
       cancelText: 'Hủy',
       onOk() {
-        onDelete?.();
+        return onDelete?.();
       },
     });
   }
@@ -30,31 +37,31 @@ export function SessionActionMenu({ onEdit, onDelete }: SessionActionMenuProps) 
             key: 'edit',
             icon: <EditOutlined />,
             label: 'Sửa lịch',
-            onClick: ({ domEvent }) => {
+            onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
               domEvent.stopPropagation();
               onEdit();
             },
           },
-          {
+          ...(onDelete ? [{
             key: 'delete',
             icon: <DeleteOutlined />,
             danger: true,
             label: 'Xóa buổi',
-            onClick: ({ domEvent }) => {
+            onClick: ({ domEvent }: { domEvent: { stopPropagation: () => void } }) => {
               domEvent.stopPropagation();
               handleDeleteClick();
             },
-          },
+          }] : []),
         ],
       }}
     >
       <Button
         type="text"
         size="small"
-        className="teacher-schedule-card__menu-btn"
+        className={triggerClassName}
         icon={<MoreOutlined />}
         onClick={(event) => event.stopPropagation()}
-        aria-label="Thao tác buổi học"
+        aria-label={triggerAriaLabel}
       />
     </Dropdown>
   );

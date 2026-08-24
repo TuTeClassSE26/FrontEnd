@@ -11,9 +11,11 @@ interface ScheduleDetailModalProps {
   sessionId: string | null;
   onClose: () => void;
   isTeacher: boolean;
+  onEditSession?: (sessionId: string) => void;
+  onDeleteSession?: (sessionId: string) => Promise<void>;
 }
 
-export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleDetailModalProps) {
+export function ScheduleDetailModal({ sessionId, onClose, isTeacher, onEditSession, onDeleteSession }: ScheduleDetailModalProps) {
   const { data: session, isLoading, error, refetch } = useScheduleSessionDetail(sessionId);
 
   function handleClose() {
@@ -21,6 +23,7 @@ export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleD
   }
 
   const viewModel = session ? buildSessionDetailViewModel(session, isTeacher) : null;
+  const canManageSchedule = isTeacher && session?.status === 'Scheduled' && Boolean(onEditSession);
 
   return (
     <Modal
@@ -54,6 +57,12 @@ export function ScheduleDetailModal({ sessionId, onClose, isTeacher }: ScheduleD
             className={viewModel.className}
             sessionLabel={viewModel.sessionLabel}
             onClose={handleClose}
+            canManageSchedule={canManageSchedule}
+            onEditSession={() => onEditSession?.(session.sessionId)}
+            onDeleteSession={onDeleteSession ? async () => {
+              await onDeleteSession(session.sessionId);
+              onClose();
+            } : undefined}
           />
 
           <div className="sd-header">

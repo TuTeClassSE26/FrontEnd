@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
+import { SessionActionMenu } from '../calendar/SessionActionMenu';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 
 interface SessionDetailTopbarProps {
   className: string;
   sessionLabel: string | null;
   onClose: () => void;
+  canManageSchedule: boolean;
+  onEditSession?: () => void;
+  onDeleteSession?: () => void;
 }
 
 function UnavailableIconButton({ children }: { children: ReactNode }) {
@@ -15,7 +19,14 @@ function UnavailableIconButton({ children }: { children: ReactNode }) {
   );
 }
 
-export function SessionDetailTopbar({ className, sessionLabel, onClose }: SessionDetailTopbarProps) {
+export function SessionDetailTopbar({
+  className,
+  sessionLabel,
+  onClose,
+  canManageSchedule,
+  onEditSession,
+  onDeleteSession,
+}: SessionDetailTopbarProps) {
   return (
     <div className="sd-topbar">
       <div className="sd-crumb">
@@ -41,13 +52,14 @@ export function SessionDetailTopbar({ className, sessionLabel, onClose }: Sessio
             <line x1="12" y1="2" x2="12" y2="15" />
           </svg>
         </UnavailableIconButton>
-        <UnavailableIconButton>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="19" cy="12" r="1" />
-            <circle cx="5" cy="12" r="1" />
-          </svg>
-        </UnavailableIconButton>
+        {canManageSchedule && onEditSession && (
+          <SessionActionMenu
+            onEdit={onEditSession}
+            onDelete={onDeleteSession}
+            triggerClassName="sd-icon-btn"
+            triggerAriaLabel="Thao tác buổi học"
+          />
+        )}
         <button
           type="button"
           className="sd-icon-btn"
