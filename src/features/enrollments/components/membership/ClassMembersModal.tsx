@@ -5,7 +5,14 @@ import { useClassMembers } from '../../hooks/useStudentMembership'
 export function ClassMembersModal({ classId, open, onClose }: { classId: string | null; open: boolean; onClose: () => void }) {
   const query = useClassMembers(classId, open)
   return (
-    <Modal open={open} onCancel={onClose} title={query.data?.className ? `Thành viên · ${query.data.className}` : 'Thành viên lớp'} footer={<Button onClick={onClose}>Đóng</Button>}>
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title={query.data?.className ? `Thành viên · ${query.data.className}` : 'Thành viên lớp'}
+      footer={<Button onClick={onClose}>Đóng</Button>}
+      centered
+      className="confirm-dialog-modal"
+    >
       {query.isLoading && <div className="student-membership-state"><Spin /></div>}
       {query.isError && <Alert type="error" showIcon message="Không thể tải thành viên lớp" action={<Button size="small" onClick={() => void query.refetch()}>Thử lại</Button>} />}
       {query.data && (

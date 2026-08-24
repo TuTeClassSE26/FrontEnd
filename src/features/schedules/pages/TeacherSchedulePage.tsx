@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { message, Modal } from 'antd';
+import { message } from 'antd';
+import { confirmDialog } from '@/shared/components/ConfirmDialog';
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
 import { getMyProfile } from '@/features/profile';
 import { ROLES } from '@/shared/constants/roles';
@@ -19,6 +20,10 @@ import {
   useScheduleSessionDetail,
 } from '../hooks/useTeacherSchedules';
 import type { ScheduleSessionDto, ScheduleViewMode, UpdatePatternResultDto } from '../types/schedule.types';
+import {
+  getScheduleLocalDateIso,
+  parseUtcToScheduleDayjs,
+} from '../utils/scheduleDateTime.utils';
 import { formatPatternUpdateSuccess } from '../utils/patternUpdateResult.utils';
 import '../components/calendar/teacherSchedule.css';
 
@@ -136,13 +141,13 @@ export default function TeacherSchedulePage() {
       discard();
       return;
     }
-    Modal.confirm({
+    void confirmDialog({
+      type: 'danger',
       title: 'Bỏ thay đổi chưa lưu?',
       content: 'Các thay đổi trong lịch chưa được lưu sẽ bị mất.',
-      okText: 'Bỏ thay đổi',
-      okType: 'danger',
+      confirmText: 'Bỏ thay đổi',
       cancelText: 'Tiếp tục chỉnh sửa',
-      onOk: discard,
+      onConfirm: discard,
     });
   }
 
@@ -223,21 +228,21 @@ export default function TeacherSchedulePage() {
 
     let finalStartMins = hour * 60;
     const allSessions = [
-      ...sessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
-      ...draftSessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
+      ...sessions.filter((s) => getScheduleLocalDateIso(s.startDateTime) === dateIso),
+      ...draftSessions.filter((s) => getScheduleLocalDateIso(s.startDateTime) === dateIso),
     ];
 
     const overlappingSession = allSessions.find((s) => {
-      const sStart = dayjs(s.startDateTime);
-      const sEnd = dayjs(s.endDateTime);
+      const sStart = parseUtcToScheduleDayjs(s.startDateTime);
+      const sEnd = parseUtcToScheduleDayjs(s.endDateTime);
       const startMins = sStart.hour() * 60 + sStart.minute();
       const endMins = sEnd.hour() * 60 + sEnd.minute();
       return finalStartMins >= startMins && finalStartMins < endMins;
     });
 
     if (overlappingSession) {
-      const sStart = dayjs(overlappingSession.startDateTime);
-      const sEnd = dayjs(overlappingSession.endDateTime);
+      const sStart = parseUtcToScheduleDayjs(overlappingSession.startDateTime);
+      const sEnd = parseUtcToScheduleDayjs(overlappingSession.endDateTime);
       const endMins = sEnd.hour() * 60 + sEnd.minute();
 
       finalStartMins = endMins;
@@ -281,16 +286,9 @@ export default function TeacherSchedulePage() {
 
   return (
     <main
-      className={`teacher-schedule${isSidePanelOpen ? ' is-split-view' : ''}`}
+      className={`teacher-schedule${isOpenDrawer ? ' has-left-drawer' : ''}${isSidePanelOpen ? ' is-split-view' : ''}`}
       aria-label="Giao diện Lịch dạy và học"
     >
-      {isSidePanelOpen && (
-        <div
-          className="teacher-schedule-overlay"
-          onClick={closeSidePanel}
-          aria-hidden="true"
-        />
-      )}
 
       <div className="teacher-schedule-card-wrapper">
         <TeacherScheduleHeader

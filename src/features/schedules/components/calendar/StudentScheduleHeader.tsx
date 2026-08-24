@@ -75,6 +75,7 @@ export function StudentScheduleHeader({
             isLoading={isLoadingClasses}
             error={classesError}
             emptyMessage="Bạn chưa đăng ký lớp học nào."
+            variant="push"
             action={{ label: 'Đóng', onClick: onCloseDrawer }}
             onOpen={onOpenDrawer}
             onClose={onCloseDrawer}

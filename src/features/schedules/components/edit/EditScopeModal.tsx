@@ -45,6 +45,8 @@ export function EditScopeModal({
       okText="Tiếp tục"
       cancelText="Đóng"
       destroyOnClose
+      centered
+      className="confirm-dialog-modal"
     >
       {hasRecurringPattern ? (
         <>

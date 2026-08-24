@@ -1,5 +1,6 @@
 import { DeleteOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Modal } from 'antd';
+import { Button, Dropdown } from 'antd';
+import { confirmDialog } from '@/shared/components/ConfirmDialog';
 
 interface SessionActionMenuProps {
   onEdit: () => void;
@@ -15,14 +16,14 @@ export function SessionActionMenu({
   triggerAriaLabel = 'Thao tác buổi học',
 }: SessionActionMenuProps) {
   function handleDeleteClick() {
-    Modal.confirm({
+    void confirmDialog({
+      type: 'danger',
       title: 'Xóa buổi học',
       content:
         'Bạn có chắc chắn muốn xóa buổi học này không? Hành động này sẽ xóa hẳn buổi học khỏi lịch và không thể hoàn tác.',
-      okText: 'Xóa buổi học',
-      okType: 'danger',
+      confirmText: 'Xóa buổi học',
       cancelText: 'Hủy',
-      onOk() {
+      onConfirm() {
         return onDelete?.();
       },
     });

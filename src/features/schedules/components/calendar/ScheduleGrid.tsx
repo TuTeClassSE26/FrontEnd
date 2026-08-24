@@ -390,9 +390,10 @@ export function ScheduleGrid({
                     const isExtraCompact = heightPx <= 48;
 
                     return (
-                      <button
+                      <div
                         key={session.sessionId}
-                        type="button"
+                        role="button"
+                        tabIndex={0}
                         className={`teacher-schedule-card teacher-schedule-card--${tone}${
                           isFocus ? ' is-focused' : ''
                         }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${
@@ -405,6 +406,12 @@ export function ScheduleGrid({
                         onClick={(e) => {
                           e.stopPropagation();
                           onSelectSession(session.sessionId);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.stopPropagation();
+                            onSelectSession(session.sessionId);
+                          }
                         }}
                       >
                         {isTeacher && !isCompleted && (
@@ -468,7 +475,7 @@ export function ScheduleGrid({
                             </span>
                           </span>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
 
