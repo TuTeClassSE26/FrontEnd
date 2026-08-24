@@ -9,6 +9,8 @@ interface SessionDetailTopbarProps {
   canManageSchedule: boolean;
   onEditSession?: () => void;
   onDeleteSession?: () => void;
+  onMarkCancelled?: () => void;
+  onRestoreSession?: () => void;
 }
 
 function UnavailableIconButton({ children }: { children: ReactNode }) {
@@ -26,6 +28,8 @@ export function SessionDetailTopbar({
   canManageSchedule,
   onEditSession,
   onDeleteSession,
+  onMarkCancelled,
+  onRestoreSession,
 }: SessionDetailTopbarProps) {
   return (
     <div className="sd-topbar">
@@ -52,10 +56,12 @@ export function SessionDetailTopbar({
             <line x1="12" y1="2" x2="12" y2="15" />
           </svg>
         </UnavailableIconButton>
-        {canManageSchedule && onEditSession && (
+        {canManageSchedule && (
           <SessionActionMenu
             onEdit={onEditSession}
             onDelete={onDeleteSession}
+            onMarkCancelled={onMarkCancelled}
+            onRestore={onRestoreSession}
             triggerClassName="sd-icon-btn"
             triggerAriaLabel="Thao tác buổi học"
           />

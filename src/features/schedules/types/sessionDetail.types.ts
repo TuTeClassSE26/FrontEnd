@@ -1,5 +1,7 @@
 export const UNAVAILABLE_LABEL = 'Chưa khả dụng';
 
+export type SessionStatusDialogMode = 'cancel' | 'restore';
+
 // Future BE fields to wire in Phase C:
 // - sessionNumber -> sessionLabel (`Buổi ${n}`)
 // - attendanceSummary -> attendanceLabel (`Điểm danh: ${present}/${total} học sinh`)
@@ -20,5 +22,7 @@ export interface SessionDetailViewModel {
   description: string | null;
   teacherNote: string | null;
   showTeacherNote: boolean;
+  isCancelled: boolean;
+  cancellationReason: string | null;
   hasPattern: boolean;
 }

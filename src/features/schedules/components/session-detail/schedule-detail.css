@@ -60,6 +60,51 @@
   color: var(--sd-rose);
 }
 
+.sd-cancelled-banner {
+  margin: 18px 22px 0;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.sd-cancelled-banner strong {
+  display: block;
+  font-size: 14px;
+}
+
+.sd-cancelled-banner p {
+  margin: 4px 0 0;
+  color: #be123c;
+  line-height: 1.5;
+}
+
+.sd-status-dialog__error {
+  margin-bottom: 16px;
+}
+
+.sd-status-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sd-status-dialog__content p {
+  margin: 0;
+  color: #475569;
+}
+
+.sd-status-dialog__content label {
+  color: #334155;
+  font-weight: 600;
+}
+
+.sd-status-dialog__reason-field {
+  /* Ant Design positions showCount below the textarea; reserve its own row above the modal footer. */
+  margin-bottom: 22px;
+}
+
 /* Topbar */
 .sd-topbar {
   display: flex;

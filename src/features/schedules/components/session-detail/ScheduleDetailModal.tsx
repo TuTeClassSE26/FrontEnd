@@ -1,11 +1,14 @@
+import { useEffect, useState } from 'react';
 import { Button, Modal, Spin } from 'antd';
 import './schedule-detail.css';
-import { useScheduleSessionDetail } from '../../hooks/useTeacherSchedules';
+import { useScheduleSessionDetail } from '../../hooks/useSchedules';
 import { buildSessionDetailViewModel } from '../../services/sessionDetailMapper';
 import { SessionDetailTopbar } from './SessionDetailTopbar';
 import { SessionDetailMetaRow } from './SessionDetailMetaRow';
 import { SessionDetailMainPanel } from './SessionDetailMainPanel';
 import { SessionDetailSidebar } from './SessionDetailSidebar';
+import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
+import { SessionStatusDialog } from './SessionStatusDialog';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -15,67 +18,126 @@ interface ScheduleDetailModalProps {
   onDeleteSession?: (sessionId: string) => Promise<void>;
 }
 
-export function ScheduleDetailModal({ sessionId, onClose, isTeacher, onEditSession, onDeleteSession }: ScheduleDetailModalProps) {
-  const { data: session, isLoading, error, refetch } = useScheduleSessionDetail(sessionId);
+export function ScheduleDetailModal({
+  sessionId,
+  onClose,
+  isTeacher,
+  onEditSession,
+  onDeleteSession,
+}: ScheduleDetailModalProps) {
+  const {
+    data: session,
+    isLoading,
+    error,
+    refetch,
+  } = useScheduleSessionDetail(sessionId);
+  const [statusDialogMode, setStatusDialogMode] =
+    useState<SessionStatusDialogMode | null>(null);
+
+  useEffect(() => {
+    setStatusDialogMode(null);
+  }, [sessionId]);
 
   function handleClose() {
     onClose();
   }
 
-  const viewModel = session ? buildSessionDetailViewModel(session, isTeacher) : null;
-  const canManageSchedule = isTeacher && session?.status === 'Scheduled' && Boolean(onEditSession);
+  const viewModel = session
+    ? buildSessionDetailViewModel(session, isTeacher)
+    : null;
+  const isScheduled = session?.status === 'Scheduled';
+  const isCancelled = session?.status === 'Cancelled';
+  const canManageSchedule = isTeacher && (isScheduled || isCancelled);
 
   return (
-    <Modal
-      title={null}
-      open={Boolean(sessionId)}
-      onCancel={handleClose}
-      footer={null}
-      destroyOnClose
-      width="min(1400px, 96vw)"
-      className="schedule-detail-modal"
-      closable={false}
-      centered={false}
-      style={{ top: 20, paddingBottom: 0 }}
-      styles={{ body: { padding: 0 } }}
-    >
-      {isLoading ? (
-        <div className="schedule-detail-modal__state">
-          <Spin />
-          <span>Đang tải thông tin buổi học...</span>
-        </div>
-      ) : error || !session || !viewModel ? (
-        <div className="schedule-detail-modal__state schedule-detail-modal__state--error">
-          <span>Không tìm thấy buổi học.</span>
-          <Button size="small" onClick={() => void refetch()}>
-            Thử lại
-          </Button>
-        </div>
-      ) : (
-        <div className="sd-shell">
-          <SessionDetailTopbar
-            className={viewModel.className}
-            sessionLabel={viewModel.sessionLabel}
-            onClose={handleClose}
-            canManageSchedule={canManageSchedule}
-            onEditSession={() => onEditSession?.(session.sessionId)}
-            onDeleteSession={onDeleteSession ? async () => {
-              await onDeleteSession(session.sessionId);
-              onClose();
-            } : undefined}
-          />
-
-          <div className="sd-header">
-            <h1>{viewModel.title}</h1>
-            <SessionDetailMetaRow viewModel={viewModel} />
+    <>
+      <Modal
+        title={null}
+        open={Boolean(sessionId)}
+        onCancel={handleClose}
+        footer={null}
+        destroyOnClose
+        width="min(1400px, 96vw)"
+        className="schedule-detail-modal"
+        closable={false}
+        centered={false}
+        style={{ top: 20, paddingBottom: 0 }}
+        styles={{ body: { padding: 0 } }}
+      >
+        {isLoading ? (
+          <div className="schedule-detail-modal__state">
+            <Spin />
+            <span>Đang tải thông tin buổi học...</span>
           </div>
-
-          <div className="sd-body">
-            <SessionDetailMainPanel viewModel={viewModel} />
-            <SessionDetailSidebar />
+        ) : error || !session || !viewModel ? (
+          <div className="schedule-detail-modal__state schedule-detail-modal__state--error">
+            <span>Không tìm thấy buổi học.</span>
+            <Button size="small" onClick={() => void refetch()}>
+              Thử lại
+            </Button>
           </div>
-        </div>
-      )}
-    </Modal>
+        ) : (
+          <div className="sd-shell">
+            <SessionDetailTopbar
+              className={viewModel.className}
+              sessionLabel={viewModel.sessionLabel}
+              onClose={handleClose}
+              canManageSchedule={canManageSchedule}
+              onEditSession={
+                isScheduled && onEditSession
+                  ? () => onEditSession(session.sessionId)
+                  : undefined
+              }
+              onMarkCancelled={
+                isScheduled
+                  ? () => {
+                      setStatusDialogMode('cancel');
+                    }
+                  : undefined
+              }
+              onRestoreSession={
+                isCancelled
+                  ? () => {
+                      setStatusDialogMode('restore');
+                    }
+                  : undefined
+              }
+              onDeleteSession={
+                isScheduled && onDeleteSession
+                  ? async () => {
+                      await onDeleteSession(session.sessionId);
+                      onClose();
+                    }
+                  : undefined
+              }
+            />
+
+            {viewModel.isCancelled && (
+              <div className="sd-cancelled-banner" role="status">
+                <strong>Buổi học nghỉ</strong>
+                {viewModel.cancellationReason && (
+                  <p>{viewModel.cancellationReason}</p>
+                )}
+              </div>
+            )}
+
+            <div className="sd-header">
+              <h1>{viewModel.title}</h1>
+              <SessionDetailMetaRow viewModel={viewModel} />
+            </div>
+
+            <div className="sd-body">
+              <SessionDetailMainPanel viewModel={viewModel} />
+              <SessionDetailSidebar />
+            </div>
+          </div>
+        )}
+      </Modal>
+      <SessionStatusDialog
+        sessionId={sessionId}
+        mode={statusDialogMode}
+        onClose={() => setStatusDialogMode(null)}
+      />
+    </>
   );
 }

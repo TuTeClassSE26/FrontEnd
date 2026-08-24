@@ -6,6 +6,8 @@ export const scheduleEndpoints = {
   sessionDetail: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
   create: `${scheduleBase}/create`,
   updateSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
+  updateSessionStatus: (sessionId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/status`,
   patternDetail: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,
   updatePattern: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,
   convertToRecurring: (sessionId: string) =>

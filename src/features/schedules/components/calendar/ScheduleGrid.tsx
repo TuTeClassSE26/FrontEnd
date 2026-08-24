@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import type { TeacherClassTone } from '@/features/classes/types/class.types';
+import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import { SessionActionMenu } from './SessionActionMenu';
 import type { ScheduleSessionDto } from '../../types/schedule.types';
 import type { CalendarPreviewSlot } from '../../types/scheduleEdit.types';
@@ -35,6 +35,8 @@ interface ScheduleGridProps {
   movePreviews?: CalendarPreviewSlot[];
   onEditSession?: (sessionId: string, patternId?: string | null) => void;
   onDeleteSession?: (sessionId: string) => void;
+  onMarkSessionCancelled?: (sessionId: string) => void;
+  onRestoreSession?: (sessionId: string) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
   onMoveSlotClick?: (dateIso: string, hour: number) => void;
 }
@@ -42,9 +44,9 @@ interface ScheduleGridProps {
 const ROW_HEIGHT = 44; // Vừa vặn để lịch chính hiển thị được 14-15 giờ trên cùng một màn hình
 const MIN_VISIBLE_HOURS = 14;
 const GRID_TOP_OFFSET = 18; // Offset để mốc giờ đầu tiên không bị che bởi sticky header
-const defaultTones: TeacherClassTone[] = ['violet', 'amber', 'blue', 'rose'];
+const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
 
-function getClassTone(classId: string, index: number): TeacherClassTone {
+function getClassTone(classId: string, index: number): ClassSwitcherTone {
   return defaultTones[index % defaultTones.length];
 }
 
@@ -69,6 +71,8 @@ export function ScheduleGrid({
   movePreviews = [],
   onEditSession,
   onDeleteSession,
+  onMarkSessionCancelled,
+  onRestoreSession,
   onGridCellClick,
   onMoveSlotClick,
 }: ScheduleGridProps) {
@@ -207,7 +211,7 @@ export function ScheduleGrid({
 
   // Unique class tone mapping
   const classToneMap = useMemo(() => {
-    const map: Record<string, TeacherClassTone> = {};
+    const map: Record<string, ClassSwitcherTone> = {};
     let count = 0;
     sessions.forEach((s) => {
       if (!map[s.classId]) {
@@ -341,9 +345,11 @@ export function ScheduleGrid({
                             style={{ height: `${ROW_HEIGHT}px` }}
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (isPastSlot) return;
                               if (isMoveMode) onMoveSlotClick?.(day.dateIso, hour);
                               else onGridCellClick?.(day.dateIso, hour);
                             }}
+                            disabled={isPastSlot}
                             aria-label={`${isMoveMode ? 'Dời lịch đến' : 'Thêm lịch ngày'} ${day.dayName} lúc ${hour}:00`}
                           >
                             {isMoveMode ? '•' : '+'}
@@ -374,10 +380,12 @@ export function ScheduleGrid({
                     const tone = session.tone || classToneMap[session.classId] || 'violet';
 
                     const isCompleted = session.status === 'Completed';
+                    const isCancelled = session.status === 'Cancelled';
                     const isMovingPatternSource = moveScope === 'pattern'
                       && Boolean(movingPatternId)
                       && session.patternId === movingPatternId
                       && !isCompleted
+                      && !isCancelled
                       && (!moveEffectiveDateIso || (getScheduleLocalDateIso(session.startDateTime) ?? '') >= moveEffectiveDateIso);
                     const isMovingSingleSource = moveScope === 'single' && movingSessionId === session.sessionId;
 
@@ -396,7 +404,7 @@ export function ScheduleGrid({
                         tabIndex={0}
                         className={`teacher-schedule-card teacher-schedule-card--${tone}${
                           isFocus ? ' is-focused' : ''
-                        }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${
+                        }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${isCancelled ? ' is-cancelled' : ''}${
                           isCompact ? ' is-compact' : ''
                         }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}`}
                         style={{
@@ -414,13 +422,21 @@ export function ScheduleGrid({
                           }
                         }}
                       >
-                        {isTeacher && !isCompleted && (
+                        {isTeacher && (isCompleted ? false : isCancelled ? Boolean(onRestoreSession) : true) && (
                           <div className="teacher-schedule-card__menu">
                             <SessionActionMenu
-                              onEdit={() =>
+                              onEdit={!isCancelled ? () =>
                                 onEditSession?.(session.sessionId, session.patternId ?? null)
-                              }
-                              onDelete={() => onDeleteSession?.(session.sessionId)}
+                              : undefined}
+                              onMarkCancelled={!isCancelled
+                                ? () => onMarkSessionCancelled?.(session.sessionId)
+                                : undefined}
+                              onRestore={isCancelled
+                                ? () => onRestoreSession?.(session.sessionId)
+                                : undefined}
+                              onDelete={!isCancelled
+                                ? () => onDeleteSession?.(session.sessionId)
+                                : undefined}
                             />
                           </div>
                         )}
@@ -435,6 +451,19 @@ export function ScheduleGrid({
                               strokeLinejoin="round"
                             >
                               <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          </div>
+                        )}
+                        {isCancelled && (
+                          <div className="teacher-schedule-card__cancelled-circle" title="Buổi học nghỉ">
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                            >
+                              <path d="M6 6l12 12M18 6 6 18" />
                             </svg>
                           </div>
                         )}

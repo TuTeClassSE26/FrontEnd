@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
 import { StudentScheduleHeader } from '../components/calendar/StudentScheduleHeader';
-import { useMyScheduleClasses, useScheduleCalendar } from '../hooks/useTeacherSchedules';
+import { useMyScheduleClasses, useScheduleCalendar } from '../hooks/useSchedules';
 import type { ScheduleViewMode } from '../types/schedule.types';
 import '../components/calendar/teacherSchedule.css';
 

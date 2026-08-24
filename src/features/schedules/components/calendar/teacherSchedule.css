@@ -703,6 +703,63 @@
   height: 14px;
 }
 
+.teacher-schedule-card.is-cancelled {
+  background: #fff1f2 !important;
+  border: 1px solid #fecdd3 !important;
+  border-left: 6px solid #e11d48 !important;
+  color: #881337 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08) !important;
+  padding-right: 36px;
+}
+
+/* A cancelled session outside the selected class remains identifiable, but muted. */
+.teacher-schedule-card.is-cancelled.is-muted {
+  opacity: 0.35 !important;
+  filter: grayscale(40%) !important;
+}
+
+.teacher-schedule-card.is-cancelled:hover {
+  background: #ffe4e6 !important;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.14) !important;
+}
+
+.teacher-schedule-card.is-cancelled .teacher-schedule-card__title,
+.teacher-schedule-card.is-cancelled .teacher-schedule-card__time,
+.teacher-schedule-card.is-cancelled .teacher-schedule-card__location {
+  color: #881337;
+}
+
+.teacher-schedule-card__cancelled-circle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fecdd3;
+  color: #be123c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(190, 18, 60, 0.15);
+  z-index: 10;
+}
+
+.teacher-schedule-card.is-cancelled:has(.teacher-schedule-card__menu) {
+  padding-right: 66px;
+}
+
+.teacher-schedule-card.is-cancelled:has(.teacher-schedule-card__menu) .teacher-schedule-card__cancelled-circle {
+  right: 36px;
+}
+
+.teacher-schedule-card__cancelled-circle svg {
+  width: 14px;
+  height: 14px;
+}
+
 .teacher-schedule-card__content {
   display: flex;
   flex-direction: column;

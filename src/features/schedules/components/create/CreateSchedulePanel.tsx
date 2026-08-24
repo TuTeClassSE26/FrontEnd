@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { DatePicker, Input, InputNumber, Radio, Select, TimePicker, message } from 'antd';
+import {
+  DatePicker,
+  Input,
+  InputNumber,
+  Radio,
+  Select,
+  TimePicker,
+  message,
+} from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
-import { useCreateScheduleMutation } from '../../hooks/useTeacherSchedules';
+import { useCreateScheduleMutation } from '../../hooks/useSchedules';
 import {
   getExistingSessionDay,
   getExistingSessionMinutes,
 } from '../../utils/sessionOverlap.utils';
 import { getEarliestDateFromSelectedDays } from '../../utils/scheduleDateTime.utils';
+import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
 import type {
   CreateDailyScheduleDto,
   CreateScheduleInputDto,
@@ -83,16 +91,20 @@ export function CreateSchedulePanel({
   onDraftSessionsChange,
 }: CreateSchedulePanelProps) {
   const [selectedClassId, setSelectedClassId] = useState<string>(
-    defaultClassId || classes[0]?.classId || ''
+    defaultClassId || classes[0]?.classId || '',
   );
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
-  const [timeSlotsByDay, setTimeSlotsByDay] = useState<Record<number, TimeSlotItem[]>>({});
+  const [timeSlotsByDay, setTimeSlotsByDay] = useState<
+    Record<number, TimeSlotItem[]>
+  >({});
 
   const [isRecurring, setIsRecurring] = useState<boolean>(false); // False = Không lặp lại (Image 4), True = Lặp lại (Image 3)
   const [startDate, setStartDate] = useState<Dayjs>(
-    defaultStartDate ? dayjs(defaultStartDate) : dayjs()
+    defaultStartDate ? dayjs(defaultStartDate) : dayjs(),
   );
-  const [repeatUntilType, setRepeatUntilType] = useState<'Occurrences' | 'UntilDate'>('Occurrences');
+  const [repeatUntilType, setRepeatUntilType] = useState<
+    'Occurrences' | 'UntilDate'
+  >('Occurrences');
   const [occurrences, setOccurrences] = useState<number>(1);
   const [endDate, setEndDate] = useState<Dayjs | null>(dayjs().add(1, 'month'));
   const [location, setLocation] = useState<string>('Phòng A');
@@ -110,8 +122,8 @@ export function CreateSchedulePanel({
     const baseDate = initialDateIso
       ? dayjs(initialDateIso)
       : defaultStartDate
-      ? dayjs(defaultStartDate)
-      : dayjs();
+        ? dayjs(defaultStartDate)
+        : dayjs();
 
     setStartDate(baseDate);
 
@@ -139,7 +151,14 @@ export function CreateSchedulePanel({
         setTimeSlotsByDay({});
       }
     }
-  }, [open, defaultStartDate, initialDateIso, initialHour, addedGridCell, onDraftSessionsChange]);
+  }, [
+    open,
+    defaultStartDate,
+    initialDateIso,
+    initialHour,
+    addedGridCell,
+    onDraftSessionsChange,
+  ]);
 
   // Handle cell clicks from grid with smart deduplication & start time update
   useEffect(() => {
@@ -148,7 +167,9 @@ export function CreateSchedulePanel({
     const targetDate = dayjs(addedGridCell.dateIso);
     const dayVal = targetDate.day();
 
-    setSelectedDays((prev) => (prev.includes(dayVal) ? prev : [...prev, dayVal]));
+    setSelectedDays((prev) =>
+      prev.includes(dayVal) ? prev : [...prev, dayVal],
+    );
 
     const startStr = `${String(addedGridCell.startHour).padStart(2, '0')}:${String(addedGridCell.startMinute).padStart(2, '0')}`;
     const endStr = `${String(addedGridCell.endHour).padStart(2, '0')}:${String(addedGridCell.endMinute).padStart(2, '0')}`;
@@ -158,7 +179,7 @@ export function CreateSchedulePanel({
 
       // Check if a slot with the exact same startTime already exists
       const existingIndex = existing.findIndex(
-        (slot) => slot.startTime?.format('HH:mm') === startStr
+        (slot) => slot.startTime?.format('HH:mm') === startStr,
       );
 
       if (existingIndex >= 0) {
@@ -193,7 +214,8 @@ export function CreateSchedulePanel({
       return;
     }
 
-    const selectedClassObj = classes.find((c) => c.classId === selectedClassId) || classes[0];
+    const selectedClassObj =
+      classes.find((c) => c.classId === selectedClassId) || classes[0];
     const classNameStr = selectedClassObj?.className || 'Lớp học';
 
     const drafts: ScheduleSessionDto[] = [];
@@ -220,7 +242,12 @@ export function CreateSchedulePanel({
         const diffDays = dayVal === 0 ? 6 : dayVal - 1;
         const slotDate = currentWeekMonday.add(diffDays, 'day');
 
-        if (isRecurring && repeatUntilType === 'UntilDate' && endDate && slotDate.isAfter(endDate, 'day')) {
+        if (
+          isRecurring &&
+          repeatUntilType === 'UntilDate' &&
+          endDate &&
+          slotDate.isAfter(endDate, 'day')
+        ) {
           return;
         }
 
@@ -278,7 +305,10 @@ export function CreateSchedulePanel({
     // Auto-sync startDate to match the earliest selected day in the week
     if (nextDays.length > 0) {
       const baseMonday = startDate.startOf('week').add(1, 'day');
-      const earliestDate = getEarliestDateFromSelectedDays(nextDays, baseMonday);
+      const earliestDate = getEarliestDateFromSelectedDays(
+        nextDays,
+        baseMonday,
+      );
       setStartDate(earliestDate);
     }
 
@@ -304,7 +334,9 @@ export function CreateSchedulePanel({
       const validEndTimes = existing
         .map((s) => s.endTime)
         .filter((t): t is Dayjs => Boolean(t))
-        .sort((a, b) => a.hour() * 60 + a.minute() - (b.hour() * 60 + b.minute()));
+        .sort(
+          (a, b) => a.hour() * 60 + a.minute() - (b.hour() * 60 + b.minute()),
+        );
 
       if (validEndTimes.length > 0) {
         const lastEnd = validEndTimes[validEndTimes.length - 1];
@@ -339,7 +371,7 @@ export function CreateSchedulePanel({
     dayVal: number,
     slotId: string,
     field: 'startTime' | 'endTime',
-    value: Dayjs | null
+    value: Dayjs | null,
   ) => {
     setTimeSlotsByDay((prev) => {
       const current = prev[dayVal] || [];
@@ -354,20 +386,22 @@ export function CreateSchedulePanel({
         const slotDate = baseWeekMonday.add(diffDays, 'day');
         const slotStartDateTime = dayjs(
           `${slotDate.format('YYYY-MM-DD')} ${candidate.startTime.format('HH:mm')}`,
-          'YYYY-MM-DD HH:mm'
+          'YYYY-MM-DD HH:mm',
         );
 
         if (slotStartDateTime.isBefore(dayjs(), 'minute')) {
           message.warning(
-            `Khung giờ ${candidate.startTime.format('HH:mm')} ngày ${slotDate.format('DD/MM/YYYY')} đã qua trong quá khứ.`
+            `Khung giờ ${candidate.startTime.format('HH:mm')} ngày ${slotDate.format('DD/MM/YYYY')} đã qua trong quá khứ.`,
           );
           return prev;
         }
       }
 
       if (candidate.startTime && candidate.endTime) {
-        const candidateStart = candidate.startTime.hour() * 60 + candidate.startTime.minute();
-        const candidateEnd = candidate.endTime.hour() * 60 + candidate.endTime.minute();
+        const candidateStart =
+          candidate.startTime.hour() * 60 + candidate.startTime.minute();
+        const candidateEnd =
+          candidate.endTime.hour() * 60 + candidate.endTime.minute();
 
         if (candidateEnd <= candidateStart) {
           message.warning('Giờ kết thúc phải sau giờ bắt đầu.');
@@ -376,26 +410,37 @@ export function CreateSchedulePanel({
         const existingConflict = existingSessions.find((session) => {
           if (getExistingSessionDay(session) !== dayVal) return false;
           const existingTime = getExistingSessionMinutes(session);
-          return Math.max(candidateStart, existingTime.start) < Math.min(candidateEnd, existingTime.end);
+          return (
+            Math.max(candidateStart, existingTime.start) <
+            Math.min(candidateEnd, existingTime.end)
+          );
         });
 
         if (existingConflict) {
           message.warning(
-            `Khung giờ này trùng với lớp ${existingConflict.className} (${getExistingSessionMinutes(existingConflict).label}).`
+            `Khung giờ này trùng với lớp ${existingConflict.className} (${getExistingSessionMinutes(existingConflict).label}).`,
           );
           return prev;
         }
 
         const draftConflict = current.find((slot) => {
-          if (slot.id === slotId || !slot.startTime || !slot.endTime) return false;
-          const slotStart = slot.startTime.hour() * 60 + slot.startTime.minute();
+          if (slot.id === slotId || !slot.startTime || !slot.endTime)
+            return false;
+          const slotStart =
+            slot.startTime.hour() * 60 + slot.startTime.minute();
           const slotEnd = slot.endTime.hour() * 60 + slot.endTime.minute();
-          return Math.max(candidateStart, slotStart) < Math.min(candidateEnd, slotEnd);
+          return (
+            Math.max(candidateStart, slotStart) <
+            Math.min(candidateEnd, slotEnd)
+          );
         });
 
         if (draftConflict && draftConflict.startTime && draftConflict.endTime) {
           const originalStartTimeStr = candidate.startTime.format('HH:mm');
-          const durationMins = candidateEnd - candidateStart > 0 ? candidateEnd - candidateStart : 120;
+          const durationMins =
+            candidateEnd - candidateStart > 0
+              ? candidateEnd - candidateStart
+              : 120;
           const adjustedStart = draftConflict.endTime;
           const adjustedEnd = draftConflict.endTime.add(durationMins, 'minute');
 
@@ -403,14 +448,16 @@ export function CreateSchedulePanel({
           candidate.endTime = adjustedEnd;
 
           message.info(
-            `Khung giờ ${originalStartTimeStr} bị trùng với khung giờ ${draftConflict.startTime.format('HH:mm')}-${draftConflict.endTime.format('HH:mm')}. Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${adjustedStart.format('HH:mm')}.`
+            `Khung giờ ${originalStartTimeStr} bị trùng với khung giờ ${draftConflict.startTime.format('HH:mm')}-${draftConflict.endTime.format('HH:mm')}. Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${adjustedStart.format('HH:mm')}.`,
           );
         }
       }
 
       return {
         ...prev,
-        [dayVal]: current.map((slot) => (slot.id === slotId ? candidate : slot)),
+        [dayVal]: current.map((slot) =>
+          slot.id === slotId ? candidate : slot,
+        ),
       };
     });
   };
@@ -424,7 +471,9 @@ export function CreateSchedulePanel({
       const slots = timeSlotsByDay[day] || [];
 
       if (slots.length === 0) {
-        message.error(`Vui lòng thêm ít nhất 1 khung giờ cho ${dayOfWeekFullMap[day]}.`);
+        message.error(
+          `Vui lòng thêm ít nhất 1 khung giờ cho ${dayOfWeekFullMap[day]}.`,
+        );
         return true;
       }
 
@@ -435,18 +484,20 @@ export function CreateSchedulePanel({
         const s1 = slots[i];
 
         if (!s1.startTime || !s1.endTime) {
-          message.error(`Vui lòng chọn đầy đủ giờ bắt đầu và giờ kết thúc cho ${dayOfWeekFullMap[day]}.`);
+          message.error(
+            `Vui lòng chọn đầy đủ giờ bắt đầu và giờ kết thúc cho ${dayOfWeekFullMap[day]}.`,
+          );
           return true;
         }
 
         const slotStartDateTime = dayjs(
           `${targetDate.format('YYYY-MM-DD')} ${s1.startTime.format('HH:mm')}`,
-          'YYYY-MM-DD HH:mm'
+          'YYYY-MM-DD HH:mm',
         );
 
         if (slotStartDateTime.isBefore(now, 'minute')) {
           message.warning(
-            `Khung giờ ${s1.startTime.format('HH:mm')} ngày ${targetDate.format('DD/MM/YYYY')} đã qua trong quá khứ. Vui lòng chọn thời gian tương lai.`
+            `Khung giờ ${s1.startTime.format('HH:mm')} ngày ${targetDate.format('DD/MM/YYYY')} đã qua trong quá khứ. Vui lòng chọn thời gian tương lai.`,
           );
           return true;
         }
@@ -455,24 +506,33 @@ export function CreateSchedulePanel({
         const s1End = s1.endTime.hour() * 60 + s1.endTime.minute();
 
         if (s1End <= s1Start) {
-          message.error(`Khung giờ học trên ${dayOfWeekFullMap[day]} không hợp lệ (Giờ kết thúc phải sau giờ bắt đầu).`);
+          message.error(
+            `Khung giờ học trên ${dayOfWeekFullMap[day]} không hợp lệ (Giờ kết thúc phải sau giờ bắt đầu).`,
+          );
           return true;
         }
 
         const conflictingSession = existingSessions.find((session) => {
           const sessionStart = dayjs(session.startDateTime);
           const sessionEnd = dayjs(session.endDateTime);
-          if (!sessionStart.isValid() || !sessionEnd.isValid() || getExistingSessionDay(session) !== day) {
+          if (
+            !sessionStart.isValid() ||
+            !sessionEnd.isValid() ||
+            getExistingSessionDay(session) !== day
+          ) {
             return false;
           }
 
           const existingTime = getExistingSessionMinutes(session);
-          return Math.max(s1Start, existingTime.start) < Math.min(s1End, existingTime.end);
+          return (
+            Math.max(s1Start, existingTime.start) <
+            Math.min(s1End, existingTime.end)
+          );
         });
 
         if (conflictingSession) {
           message.error(
-            `${dayOfWeekFullMap[day]} ${s1.startTime.format('HH:mm')}-${s1.endTime.format('HH:mm')} trùng với lớp ${conflictingSession.className} (${getExistingSessionMinutes(conflictingSession).label}).`
+            `${dayOfWeekFullMap[day]} ${s1.startTime.format('HH:mm')}-${s1.endTime.format('HH:mm')} trùng với lớp ${conflictingSession.className} (${getExistingSessionMinutes(conflictingSession).label}).`,
           );
           return true;
         }
@@ -485,7 +545,7 @@ export function CreateSchedulePanel({
 
           if (Math.max(s1Start, s2Start) < Math.min(s1End, s2End)) {
             message.error(
-              `Khung giờ học trên ${dayOfWeekFullMap[day]} bị trùng lặp (${s1.startTime.format('HH:mm')}-${s1.endTime.format('HH:mm')} và ${s2.startTime.format('HH:mm')}-${s2.endTime.format('HH:mm')}). Vui lòng kiểm tra lại.`
+              `Khung giờ học trên ${dayOfWeekFullMap[day]} bị trùng lặp (${s1.startTime.format('HH:mm')}-${s1.endTime.format('HH:mm')} và ${s2.startTime.format('HH:mm')}-${s2.endTime.format('HH:mm')}). Vui lòng kiểm tra lại.`,
             );
             return true;
           }
@@ -519,20 +579,27 @@ export function CreateSchedulePanel({
 
     if (isRecurring && repeatUntilType === 'UntilDate' && endDate) {
       if (endDate.diff(startDate, 'month') > 6) {
-        message.error('Ngày kết thúc lặp lại không vượt quá 6 tháng từ ngày bắt đầu');
+        message.error(
+          'Ngày kết thúc lặp lại không vượt quá 6 tháng từ ngày bắt đầu',
+        );
         return;
       }
     }
 
-    const dailySchedules: CreateDailyScheduleDto[] = selectedDays.map((day) => ({
-      dayOfWeek: day,
-      timeSlots: (timeSlotsByDay[day] || [])
-        .filter((s): s is TimeSlotItem & { startTime: Dayjs; endTime: Dayjs } => Boolean(s.startTime && s.endTime))
-        .map((s) => ({
-          startTime: s.startTime.format('HH:mm'),
-          endTime: s.endTime.format('HH:mm'),
-        })),
-    }));
+    const dailySchedules: CreateDailyScheduleDto[] = selectedDays.map(
+      (day) => ({
+        dayOfWeek: day,
+        timeSlots: (timeSlotsByDay[day] || [])
+          .filter(
+            (s): s is TimeSlotItem & { startTime: Dayjs; endTime: Dayjs } =>
+              Boolean(s.startTime && s.endTime),
+          )
+          .map((s) => ({
+            startTime: s.startTime.format('HH:mm'),
+            endTime: s.endTime.format('HH:mm'),
+          })),
+      }),
+    );
 
     const payload: CreateScheduleInputDto = {
       classId: selectedClassId,
@@ -557,7 +624,12 @@ export function CreateSchedulePanel({
       message.success('Tạo lịch học thành công!');
       onClose();
     } catch (err: unknown) {
-      message.error(getApiErrorMessage(err, 'Không thể tạo lịch học. Vui lòng kiểm tra lại.'));
+      message.error(
+        getScheduleApiErrorMessage(
+          err,
+          'Không thể tạo lịch học. Vui lòng kiểm tra lại.',
+        ),
+      );
     }
   };
 
@@ -565,9 +637,19 @@ export function CreateSchedulePanel({
   const recurringSummaryNote = useMemo(() => {
     if (!isRecurring) return '';
     const dayNames = selectedDays.map((d) => dayOfWeekMap[d]).join(', ');
-    const countStr = repeatUntilType === 'Occurrences' ? `${occurrences} buổi` : `đến ngày ${endDate ? endDate.format('DD/MM/YYYY') : ''}`;
+    const countStr =
+      repeatUntilType === 'Occurrences'
+        ? `${occurrences} buổi`
+        : `đến ngày ${endDate ? endDate.format('DD/MM/YYYY') : ''}`;
     return `Lịch sẽ lặp ${countStr} vào ${dayNames}, bắt đầu từ ${startDate.format('DD/MM/YYYY')}`;
-  }, [isRecurring, selectedDays, repeatUntilType, occurrences, endDate, startDate]);
+  }, [
+    isRecurring,
+    selectedDays,
+    repeatUntilType,
+    occurrences,
+    endDate,
+    startDate,
+  ]);
 
   if (!open) return null;
 
@@ -607,7 +689,9 @@ export function CreateSchedulePanel({
 
         {/* Day of Week Selector Pills (T2, T3, T4, T5, T6, T7, CN) */}
         <div className="teacher-create-panel__section">
-          <label className="teacher-create-panel__label">Ngày học & khung giờ</label>
+          <label className="teacher-create-panel__label">
+            Ngày học & khung giờ
+          </label>
           <div className="teacher-create-panel__days">
             {[1, 2, 3, 4, 5, 6, 0].map((dayVal) => {
               const isSelected = selectedDays.includes(dayVal);
@@ -631,47 +715,53 @@ export function CreateSchedulePanel({
           {[1, 2, 3, 4, 5, 6, 0]
             .filter((dayVal) => selectedDays.includes(dayVal))
             .map((dayVal) => (
-            <div key={dayVal} className="teacher-create-panel__slots-box">
-              <span className="teacher-create-panel__slots-day">{dayOfWeekFullMap[dayVal]}</span>
-              {(timeSlotsByDay[dayVal] || []).map((slot) => (
-              <div key={slot.id} className="teacher-create-panel__slot-row">
-              <TimePicker
-                value={slot.startTime}
-                placeholder="--:--"
-                format="HH:mm"
-                minuteStep={15}
-                onChange={(val) => updateTimeSlot(dayVal, slot.id, 'startTime', val)}
-                className="teacher-create-panel__time-picker"
-              />
-              <span className="teacher-create-panel__arrow">→</span>
-              <TimePicker
-                value={slot.endTime}
-                placeholder="--:--"
-                format="HH:mm"
-                minuteStep={15}
-                onChange={(val) => updateTimeSlot(dayVal, slot.id, 'endTime', val)}
-                className="teacher-create-panel__time-picker"
-              />
-              <button
-                type="button"
-                className="teacher-create-panel__remove-slot"
-                onClick={() => removeTimeSlot(dayVal, slot.id)}
-                aria-label="Xóa khung giờ"
-              >
-                <DeleteOutlined />
-              </button>
-            </div>
-              ))}
+              <div key={dayVal} className="teacher-create-panel__slots-box">
+                <span className="teacher-create-panel__slots-day">
+                  {dayOfWeekFullMap[dayVal]}
+                </span>
+                {(timeSlotsByDay[dayVal] || []).map((slot) => (
+                  <div key={slot.id} className="teacher-create-panel__slot-row">
+                    <TimePicker
+                      value={slot.startTime}
+                      placeholder="--:--"
+                      format="HH:mm"
+                      minuteStep={15}
+                      onChange={(val) =>
+                        updateTimeSlot(dayVal, slot.id, 'startTime', val)
+                      }
+                      className="teacher-create-panel__time-picker"
+                    />
+                    <span className="teacher-create-panel__arrow">→</span>
+                    <TimePicker
+                      value={slot.endTime}
+                      placeholder="--:--"
+                      format="HH:mm"
+                      minuteStep={15}
+                      onChange={(val) =>
+                        updateTimeSlot(dayVal, slot.id, 'endTime', val)
+                      }
+                      className="teacher-create-panel__time-picker"
+                    />
+                    <button
+                      type="button"
+                      className="teacher-create-panel__remove-slot"
+                      onClick={() => removeTimeSlot(dayVal, slot.id)}
+                      aria-label="Xóa khung giờ"
+                    >
+                      <DeleteOutlined />
+                    </button>
+                  </div>
+                ))}
 
-          <button
-            type="button"
-            className="teacher-create-panel__add-slot"
-            onClick={() => addTimeSlot(dayVal)}
-          >
-            <PlusOutlined /> Thêm khung giờ
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  className="teacher-create-panel__add-slot"
+                  onClick={() => addTimeSlot(dayVal)}
+                >
+                  <PlusOutlined /> Thêm khung giờ
+                </button>
+              </div>
+            ))}
         </div>
 
         {/* Repeat Mode Radio (Không lặp lại vs Lặp lại) */}
@@ -697,7 +787,9 @@ export function CreateSchedulePanel({
                 id="create-start-date"
                 value={startDate}
                 format="DD/MM/YYYY"
-                disabledDate={(current) => current && current.isBefore(dayjs().startOf('day'))}
+                disabledDate={(current) =>
+                  current && current.isBefore(dayjs().startOf('day'))
+                }
                 onChange={(val) => val && setStartDate(val)}
                 className="teacher-create-panel__input"
               />
@@ -712,7 +804,9 @@ export function CreateSchedulePanel({
                 id="create-start-date-recurring"
                 value={startDate}
                 format="DD/MM/YYYY"
-                disabledDate={(current) => current && current.isBefore(dayjs().startOf('day'))}
+                disabledDate={(current) =>
+                  current && current.isBefore(dayjs().startOf('day'))
+                }
                 onChange={(val) => val && setStartDate(val)}
                 className="teacher-create-panel__input"
               />
@@ -750,7 +844,9 @@ export function CreateSchedulePanel({
                 />
               )}
 
-              <p className="teacher-create-panel__note">{recurringSummaryNote}</p>
+              <p className="teacher-create-panel__note">
+                {recurringSummaryNote}
+              </p>
             </div>
           </>
         )}

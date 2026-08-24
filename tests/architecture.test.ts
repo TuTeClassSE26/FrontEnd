@@ -39,6 +39,40 @@ describe('refactored frontend architecture', () => {
     expect(violations).toEqual([])
   })
 
+  it('keeps schedule business error codes inside the schedule feature', () => {
+    const genericApiErrorMapper = readFileSync(
+      join(sourceRoot, 'services/api/getApiErrorMessage.ts'),
+      'utf8',
+    )
+
+    expect(genericApiErrorMapper).not.toContain('Schedule.Session.')
+  })
+
+  it('keeps schedules independent from profile and classes features', () => {
+    const scheduleSources = filesUnder(join(sourceRoot, 'features', 'schedules'))
+      .filter((path) => /\.tsx?$/.test(path))
+      .map((path) => ({ path: relative(root, path), source: readFileSync(path, 'utf8') }))
+
+    expect(scheduleSources.filter(({ source }) => /from\s+['"]@\/features\/(profile|classes)/.test(source))).toEqual([])
+    expect(scheduleSources.filter(({ path }) => path.endsWith('useTeacherSchedules.ts'))).toEqual([])
+  })
+
+  it('keeps teacher schedule routes as thin adapters over one shared screen', () => {
+    const teacherSchedulePage = readFileSync(
+      join(sourceRoot, 'features/schedules/pages/TeacherSchedulePage.tsx'),
+      'utf8',
+    )
+    const teacherClassSchedulePage = readFileSync(
+      join(sourceRoot, 'features/schedules/pages/TeacherClassSchedulePage.tsx'),
+      'utf8',
+    )
+
+    expect(teacherSchedulePage).toContain('TeacherScheduleScreen')
+    expect(teacherClassSchedulePage).toContain('TeacherScheduleScreen')
+    expect(teacherSchedulePage).not.toContain('getMyProfile')
+    expect(teacherClassSchedulePage).not.toContain('getMyProfile')
+  })
+
   it('does not restore retired root architecture folders', () => {
     const retired = ['src/contexts', 'src/pages', 'src/routes']
       .filter((path) => existsSync(join(root, path)))
