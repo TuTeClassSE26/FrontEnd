@@ -90,10 +90,12 @@ function renderEditor(
   }
 }
 
+import * as ConfirmDialogModule from '@/shared/components/ConfirmDialog/ConfirmDialog'
+
 function confirmImmediately() {
-  return vi.spyOn(Modal, 'confirm').mockImplementation((config) => {
-    void config.onOk?.()
-    return { destroy: vi.fn(), update: vi.fn() }
+  return vi.spyOn(ConfirmDialogModule, 'confirmDialog').mockImplementation((options) => {
+    void options.onConfirm?.()
+    return Promise.resolve(true)
   })
 }
 
