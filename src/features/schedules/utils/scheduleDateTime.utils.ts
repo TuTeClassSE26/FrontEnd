@@ -99,3 +99,23 @@ export function combineScheduleLocalDateTimeToUtcIso(date: Dayjs, time: Dayjs): 
   const timeStr = time.format('HH:mm:ss');
   return new Date(`${dateStr}T${timeStr}+07:00`).toISOString();
 }
+
+/**
+ * Given selected days of the week (1=Monday...7=Sunday or 0=Sunday...6=Saturday),
+ * find the chronologically earliest date in the target week corresponding to the selected days.
+ */
+export function getEarliestDateFromSelectedDays(selectedDays: number[], baseWeekMonday: Dayjs): Dayjs {
+  if (!selectedDays || selectedDays.length === 0) return baseWeekMonday;
+  let earliest: Dayjs | null = null;
+  const monday = baseWeekMonday.startOf('day');
+
+  selectedDays.forEach((dayVal) => {
+    const diffDays = dayVal === 0 ? 6 : dayVal - 1;
+    const slotDate = monday.add(diffDays, 'day');
+    if (!earliest || slotDate.isBefore(earliest, 'day')) {
+      earliest = slotDate;
+    }
+  });
+
+  return earliest || monday;
+}

@@ -81,6 +81,7 @@ export function TeacherScheduleHeader({
             isLoading={isLoadingClasses}
             error={classesError}
             emptyMessage="Bạn chưa có lớp học nào."
+            variant="push"
             action={
               isTeacher
                 ? { label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }
@@ -122,7 +123,7 @@ export function TeacherScheduleHeader({
               className="teacher-schedule-btn teacher-schedule-btn--primary"
               onClick={onOpenCreateModal}
             >
-              <PlusOutlined /> Tạo lịch học
+              <PlusOutlined /> Cài đặt lịch
             </button>
           )}
         </div>

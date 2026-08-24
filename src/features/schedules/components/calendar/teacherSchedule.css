@@ -75,11 +75,24 @@
   position: relative;
   max-height: 100%;
   overflow: hidden;
+  transition: margin-left 0.26s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* When a side panel is open, keep the entire calendar area bright above the page overlay. */
 .teacher-schedule.is-split-view .teacher-schedule-card-wrapper {
   z-index: 50;
+}
+
+/* Push Layout (Split View) for Left Drawer (ClassSwitcher) */
+@media (min-width: 769px) {
+  .teacher-schedule.has-left-drawer .teacher-schedule-card-wrapper {
+    margin-left: 345px;
+  }
+
+  /* When ALL 3 columns are open simultaneously */
+  .teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card-wrapper {
+    margin-left: 265px;
+  }
 }
 
 .teacher-schedule__main-panel {
@@ -886,13 +899,13 @@
 
 /* Create Schedule Right Panel (Images 3 & 4) */
 .teacher-create-panel {
-  width: 380px;
+  width: 360px;
   background: #ffffff;
   border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  border: 1px solid #eef2f7;
   display: flex;
   flex-direction: column;
-  /* Side panels stay above the page overlay and the calendar area. */
   z-index: 60;
   max-height: 85vh;
   overflow-y: auto;
@@ -900,6 +913,13 @@
   box-sizing: border-box;
   position: sticky;
   top: 1.5rem;
+  transition: width 0.25s ease, min-width 0.25s ease !important;
+}
+
+/* Compact 310px width ONLY when all 3 columns are open simultaneously */
+.teacher-schedule.has-left-drawer.is-split-view .teacher-create-panel {
+  width: 310px !important;
+  min-width: 310px !important;
 }
 
 .edit-session-panel {
@@ -1139,13 +1159,28 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
-  padding: 1rem 1.5rem;
+  padding: 1rem 1.5rem 1.5rem;
   border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .edit-session-panel .teacher-create-panel__footer {
   margin-top: auto;
   flex-shrink: 0;
+}
+
+/* Compact typography for schedule cards in 3-column split view */
+.teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card {
+  padding: 4px 6px !important;
+}
+
+.teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card__title {
+  font-size: 11.5px !important;
+  line-height: 1.25 !important;
+  word-break: break-word !important;
 }
 
 .teacher-create-panel__btn {

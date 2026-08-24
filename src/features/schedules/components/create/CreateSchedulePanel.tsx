@@ -8,6 +8,7 @@ import {
   getExistingSessionDay,
   getExistingSessionMinutes,
 } from '../../utils/sessionOverlap.utils';
+import { getEarliestDateFromSelectedDays } from '../../utils/scheduleDateTime.utils';
 import type {
   CreateDailyScheduleDto,
   CreateScheduleInputDto,
@@ -274,12 +275,11 @@ export function CreateSchedulePanel({
 
     setSelectedDays(nextDays);
 
-    // Auto-sync startDate to match the selected day-of-week if adding a day
-    if (!isRemoving && nextDays.length > 0) {
-      const targetDay = nextDays[0];
-      const currentDay = startDate.day();
-      const diff = targetDay - currentDay;
-      setStartDate(startDate.add(diff, 'day'));
+    // Auto-sync startDate to match the earliest selected day in the week
+    if (nextDays.length > 0) {
+      const baseMonday = startDate.startOf('week').add(1, 'day');
+      const earliestDate = getEarliestDateFromSelectedDays(nextDays, baseMonday);
+      setStartDate(earliestDate);
     }
 
     setTimeSlotsByDay((prev) => {
@@ -394,10 +394,17 @@ export function CreateSchedulePanel({
         });
 
         if (draftConflict && draftConflict.startTime && draftConflict.endTime) {
-          message.warning(
-            `Khung giờ này trùng với ${draftConflict.startTime.format('HH:mm')}-${draftConflict.endTime.format('HH:mm')} đã chọn trong ${dayOfWeekFullMap[dayVal]}.`
+          const originalStartTimeStr = candidate.startTime.format('HH:mm');
+          const durationMins = candidateEnd - candidateStart > 0 ? candidateEnd - candidateStart : 120;
+          const adjustedStart = draftConflict.endTime;
+          const adjustedEnd = draftConflict.endTime.add(durationMins, 'minute');
+
+          candidate.startTime = adjustedStart;
+          candidate.endTime = adjustedEnd;
+
+          message.info(
+            `Khung giờ ${originalStartTimeStr} bị trùng với khung giờ ${draftConflict.startTime.format('HH:mm')}-${draftConflict.endTime.format('HH:mm')}. Hệ thống đã tự động điều chỉnh giờ bắt đầu sang ${adjustedStart.format('HH:mm')}.`
           );
-          return prev;
         }
       }
 
@@ -565,9 +572,9 @@ export function CreateSchedulePanel({
   if (!open) return null;
 
   return (
-    <aside className="teacher-create-panel" aria-label="Panel Tạo lịch học">
+    <aside className="teacher-create-panel" aria-label="Panel Cài đặt lịch">
       <header className="teacher-create-panel__head">
-        <h2>Tạo lịch học</h2>
+        <h2>Cài đặt lịch</h2>
         <button
           type="button"
           className="teacher-create-panel__close"

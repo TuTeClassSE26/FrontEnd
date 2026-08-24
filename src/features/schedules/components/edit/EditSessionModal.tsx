@@ -1,6 +1,7 @@
-import { Alert, DatePicker, Input, InputNumber, Modal, Radio, Spin, TimePicker } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { Alert, DatePicker, Input, InputNumber, Radio, Spin, TimePicker } from 'antd';
+import { CalendarOutlined, CloseOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
+import { confirmDialog } from '@/shared/components/ConfirmDialog';
 import { useEditSession } from '../../hooks/useEditSession';
 import type { CalendarEditPreview } from '../../types/scheduleEdit.types';
 import type { ScheduleSessionDetailDto, UpdatePatternResultDto } from '../../types/schedule.types';
@@ -16,11 +17,30 @@ export function EditSessionModal(props: EditSessionModalProps) {
   const handleSubmit = () => {
     if (!props.session) return;
     if (!editor.isRecurring) {
-      if (editor.date && !editor.date.isSame(editor.startDayjs, 'day')) Modal.confirm({ title: 'Xác nhận đổi ngày học', content: 'Khi đổi ngày, thời gian của các buổi nằm giữa có thể được sắp xếp lại để giữ đúng thứ tự nội dung của lớp. Bạn có chắc muốn tiếp tục?', okText: 'Xác nhận lưu', cancelText: 'Hủy', onOk: editor.submitSingle });
-      else void editor.submitSingle();
+      if (editor.date && !editor.date.isSame(editor.startDayjs, 'day')) {
+        void confirmDialog({
+          type: 'primary',
+          title: 'Xác nhận đổi ngày học',
+          content: 'Khi đổi ngày, thời gian của các buổi nằm giữa có thể được sắp xếp lại để giữ đúng thứ tự nội dung của lớp. Bạn có chắc muốn tiếp tục?',
+          confirmText: 'Xác nhận lưu',
+          cancelText: 'Hủy',
+          confirmIcon: <CalendarOutlined />,
+          onConfirm: editor.submitSingle,
+        });
+      } else {
+        void editor.submitSingle();
+      }
       return;
     }
-    Modal.confirm({ title: 'Xác nhận sửa lịch lặp', content: `Thay đổi sẽ áp dụng từ ${editor.startDayjs.format('DD/MM/YYYY')} cho ${editor.affectedDates.length} buổi dự kiến. Các buổi trước đó và buổi đã hoàn thành sẽ được giữ nguyên. Bạn có chắc muốn tiếp tục?`, okText: 'Xác nhận lưu', cancelText: 'Hủy', onOk: editor.submitRecurring });
+    void confirmDialog({
+      type: 'primary',
+      title: 'Xác nhận sửa lịch lặp',
+      content: `Thay đổi sẽ áp dụng từ ${editor.startDayjs.format('DD/MM/YYYY')} cho ${editor.affectedDates.length} buổi dự kiến. Các buổi trước đó và buổi đã hoàn thành sẽ được giữ nguyên. Bạn có chắc muốn tiếp tục?`,
+      confirmText: 'Xác nhận lưu',
+      cancelText: 'Hủy',
+      confirmIcon: <ReloadOutlined />,
+      onConfirm: editor.submitRecurring,
+    });
   };
   if (editor.isLoadingSession) return <aside className="teacher-create-panel edit-session-panel"><div className="schedule-detail-modal__state"><Spin /><span>Đang tải thông tin buổi học...</span></div></aside>;
   return <aside className="teacher-create-panel edit-session-panel" aria-label={editor.isRecurring ? 'Sửa lịch từ buổi này' : 'Sửa một buổi'}>

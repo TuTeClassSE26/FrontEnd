@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { message, Modal } from 'antd';
+import { message } from 'antd';
+import { confirmDialog } from '@/shared/components/ConfirmDialog';
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
 import { getMyProfile } from '@/features/profile';
 import { ROLES } from '@/shared/constants/roles';
@@ -20,6 +21,7 @@ import {
 } from '../hooks/useTeacherSchedules';
 import type { ScheduleSessionDto, ScheduleViewMode, UpdatePatternResultDto } from '../types/schedule.types';
 import { calculateAdjustedSlotTime } from '../utils/sessionOverlap.utils';
+import { getScheduleLocalDateIso } from '../utils/scheduleDateTime.utils';
 import { formatPatternUpdateSuccess } from '../utils/patternUpdateResult.utils';
 import '../components/calendar/teacherSchedule.css';
 
@@ -131,13 +133,13 @@ export default function TeacherClassSchedulePage() {
       discard();
       return;
     }
-    Modal.confirm({
+    void confirmDialog({
+      type: 'danger',
       title: 'Bỏ thay đổi chưa lưu?',
       content: 'Các thay đổi trong lịch chưa được lưu sẽ bị mất.',
-      okText: 'Bỏ thay đổi',
-      okType: 'danger',
+      confirmText: 'Bỏ thay đổi',
       cancelText: 'Tiếp tục chỉnh sửa',
-      onOk: discard,
+      onConfirm: discard,
     });
   }
 
@@ -207,8 +209,8 @@ export default function TeacherClassSchedulePage() {
     }
 
     const allSessions = [
-      ...sessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
-      ...draftSessions.filter((s) => s.startDateTime.slice(0, 10) === dateIso),
+      ...sessions.filter((s) => getScheduleLocalDateIso(s.startDateTime) === dateIso),
+      ...draftSessions.filter((s) => getScheduleLocalDateIso(s.startDateTime) === dateIso),
     ];
 
     const result = calculateAdjustedSlotTime(allSessions, dateIso, hour);
@@ -246,16 +248,9 @@ export default function TeacherClassSchedulePage() {
 
   return (
     <main
-      className={`teacher-schedule${isSidePanelOpen ? ' is-split-view' : ''}`}
+      className={`teacher-schedule${isOpenDrawer ? ' has-left-drawer' : ''}${isSidePanelOpen ? ' is-split-view' : ''}`}
       aria-label="Giao diện Lịch dạy theo lớp"
     >
-      {isSidePanelOpen && (
-        <div
-          className="teacher-schedule-overlay"
-          onClick={closeSidePanel}
-          aria-hidden="true"
-        />
-      )}
 
       <div className="teacher-schedule-card-wrapper">
         <TeacherScheduleHeader

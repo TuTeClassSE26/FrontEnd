@@ -1,1 +1,92 @@
-.student-membership-form{display:grid;gap:15px}.student-membership-form>p{margin:0;color:#647895}.student-membership-actions{display:flex;justify-content:flex-end;gap:9px}.student-join-preview{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:14px;border:1px solid #efd8b6;border-radius:14px;background:#fffaf1}.student-join-preview>img{width:58px;height:58px;border-radius:12px;object-fit:cover}.student-join-preview>div{display:grid;gap:4px}.student-join-preview>div span{color:#647895;font-size:13px}.student-join-preview>.ant-alert{grid-column:1/-1}.student-membership-state{display:grid;min-height:180px;place-items:center}.student-membership-teacher{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #dce9f9;border-radius:14px;background:#f3f8ff}.student-membership-teacher>div{display:grid;gap:2px}.student-membership-teacher small{color:#7186a3}
+/* Refined styles for student membership modals */
+
+.student-membership-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.student-membership-input {
+  height: 46px !important;
+  border-radius: 14px !important;
+  font-size: 15px !important;
+  border-color: #cbd5e1 !important;
+  transition: all 0.2s ease !important;
+}
+
+.student-membership-input:focus,
+.student-membership-input:hover {
+  border-color: #2f7cff !important;
+  box-shadow: 0 0 0 3px rgba(47, 124, 255, 0.12) !important;
+}
+
+.student-join-preview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1.5px solid #ffe3c6;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffcf7 0%, #fff8ee 100%);
+  box-shadow: 0 4px 12px rgba(255, 160, 66, 0.06);
+  text-align: left;
+}
+
+.student-join-preview > img {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #ffe0c2;
+}
+
+.student-join-preview > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.student-join-preview > div strong {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b2f66;
+}
+
+.student-join-preview > div span {
+  color: #64748b;
+  font-size: 13.5px;
+}
+
+.student-join-preview > .ant-alert {
+  grid-column: 1 / -1;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+
+.student-membership-state {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+}
+
+.student-membership-teacher {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dce9f9;
+  border-radius: 14px;
+  background: #f3f8ff;
+}
+
+.student-membership-teacher > div {
+  display: grid;
+  gap: 2px;
+}
+
+.student-membership-teacher small {
+  color: #7186a3;
+}

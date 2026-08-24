@@ -1,4 +1,5 @@
-import { Button, Modal } from "antd";
+import { Button } from "antd";
+import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import type { ClassSettingsFlowController } from "@/features/classes/types/classSettings.types";
 
 export function ClassDangerZone({
@@ -44,20 +45,17 @@ export function ClassDangerZone({
           </Button>
         </div>
       </div>
-      <Modal
-        title="Xóa lớp học"
+      <ConfirmDialog
         open={flow.isDeleteModalOpen}
-        onOk={flow.handleConfirmDelete}
-        onCancel={flow.closeDeleteModal}
-        okText="Xóa lớp"
+        type="danger"
+        title="Xóa lớp học"
+        content="Bạn có chắc chắn muốn xóa lớp học này không? Hành động này sẽ ẩn lớp khỏi danh sách đang hoạt động và không thể hoàn tác."
+        confirmText="Xóa lớp"
         cancelText="Hủy"
-        okButtonProps={{ danger: true, loading: flow.isDeleting }}
-      >
-        <p>
-          Bạn có chắc chắn muốn xóa lớp học này không? Hành động này không thể
-          hoàn tác.
-        </p>
-      </Modal>
+        loading={flow.isDeleting}
+        onConfirm={flow.handleConfirmDelete}
+        onCancel={flow.closeDeleteModal}
+      />
     </>
   );
 }

@@ -80,7 +80,7 @@ export default function StudentSchedulePage() {
   };
 
   return (
-    <main className="teacher-schedule" aria-label="Giao diện Lịch học của học sinh">
+    <main className={`teacher-schedule${isOpenDrawer ? ' has-left-drawer' : ''}`} aria-label="Giao diện Lịch học của học sinh">
       <div className="teacher-schedule-card-wrapper">
         <StudentScheduleHeader
           selectedClassId={selectedClassId}
