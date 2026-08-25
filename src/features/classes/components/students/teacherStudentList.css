@@ -292,3 +292,8 @@
   .teacher-student-detail__header { align-items: flex-start; }
   .teacher-student-detail__avatar { width: 52px; height: 52px; font-size: 18px; }
 }
+
+@media (min-width: 769px) {
+  .teacher-student-list { transition: padding-left .26s cubic-bezier(.4, 0, .2, 1); }
+  .teacher-student-list.has-left-drawer { padding-left: 377px; }
+}

@@ -106,7 +106,7 @@ export function TeacherStudentListScreen({
     (flow.error.status === 403 || flow.error.status === 404);
 
   return (
-    <main className="teacher-student-list" aria-label="Danh sách học viên lớp">
+    <main className={`teacher-student-list${flow.isClassDrawerOpen ? ' has-left-drawer' : ''}`} aria-label="Danh sách học viên lớp">
       <header className="teacher-student-list__header">
         <div>
           <div>

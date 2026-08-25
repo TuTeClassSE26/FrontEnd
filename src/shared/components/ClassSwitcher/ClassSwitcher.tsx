@@ -104,7 +104,7 @@ export function ClassSwitcher({
         <h1>{heading} <strong>{selectedName}</strong></h1>
         <span className="class-switcher__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg></span>
       </button>
-      {isOpen && variant !== 'push' && <button type="button" className="class-switcher__overlay" aria-label="Đóng danh sách lớp" onClick={onClose} />}
+      {isOpen && <button type="button" className={`class-switcher__overlay${variant === 'push' ? ' class-switcher__overlay--push' : ''}`} aria-label="Đóng danh sách lớp" onClick={onClose} />}
       <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}
