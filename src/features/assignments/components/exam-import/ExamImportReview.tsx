@@ -1,6 +1,6 @@
-import { ArrowLeftOutlined, CheckCircleOutlined, SendOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CheckCircleOutlined, LeftOutlined, RightOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Popover, message } from 'antd'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import type {
   ExamImportReview as ExamImportReviewData,
@@ -42,11 +42,18 @@ export function ExamImportReview({
   const [isDirty, setIsDirty] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [issuesOpen, setIssuesOpen] = useState(false)
+  const questionStripRef = useRef<HTMLDivElement>(null)
 
   const selectedQuestion = useMemo(
     () => review.questions.find((question) => question.questionId === selectedId) ?? firstQuestion,
     [firstQuestion, review.questions, selectedId],
   )
+  const selectedIndex = selectedQuestion ? review.questions.findIndex((question) => question.questionId === selectedQuestion.questionId) : -1
+
+  useEffect(() => {
+    const activeQuestion = questionStripRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    activeQuestion?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+  }, [selectedId])
 
   const selectQuestion = (question: ReviewQuestion) => {
     if (question.questionId === selectedQuestion?.questionId) return true
@@ -62,6 +69,17 @@ export function ExamImportReview({
     if (!questionId) return
     const question = review.questions.find((item) => item.questionId === questionId)
     if (question && selectQuestion(question)) setIssuesOpen(false)
+  }
+
+  const selectAdjacentQuestion = (offset: number) => {
+    const question = review.questions[selectedIndex + offset]
+    if (question) selectQuestion(question)
+  }
+
+  const scrollQuestionsWithWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+    event.currentTarget.scrollLeft += event.deltaY
+    event.preventDefault()
   }
 
   const saveQuestion = async (input: UpdateExamQuestionInput) => {
@@ -142,8 +160,15 @@ export function ExamImportReview({
 
         <section className="teacher-exam-import__review-workspace">
           <aside className="teacher-exam-import__question-strip" aria-label="Danh sách câu hỏi">
-            <header><h2>Câu hỏi</h2><span>{review.questions.length} câu</span></header>
-            <div role="tablist" aria-label="Chọn câu hỏi">
+            <header>
+              <h2>Câu hỏi</h2>
+              <div className="teacher-exam-import__question-navigation">
+                <span>Câu {selectedIndex + 1}/{review.questions.length}</span>
+                <Button size="small" aria-label="Câu trước" icon={<LeftOutlined />} disabled={selectedIndex <= 0} onClick={() => selectAdjacentQuestion(-1)} />
+                <Button size="small" aria-label="Câu tiếp theo" icon={<RightOutlined />} disabled={selectedIndex < 0 || selectedIndex >= review.questions.length - 1} onClick={() => selectAdjacentQuestion(1)} />
+              </div>
+            </header>
+            <div className="teacher-exam-import__question-list" ref={questionStripRef} role="tablist" aria-label="Chọn câu hỏi" onWheel={scrollQuestionsWithWheel}>
               {review.questions.map((question) => (
                 <button
                   key={question.questionId}

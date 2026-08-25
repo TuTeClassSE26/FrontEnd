@@ -79,7 +79,7 @@ export function ExamImportJobTracker() {
   }, [messageApi, queries, queryClient, trackedJobs])
 
   const entries = useMemo(() => trackedJobs.map((tracked, index) => ({ tracked, query: queries[index] })), [queries, trackedJobs])
-  const latest = entries[0]
+  const latest = entries.find(({ tracked }) => !location.pathname.includes(`/imports/${encodeURIComponent(tracked.jobId)}`))
   if (!latest) return contextHolder
 
   const job = latest.query.data
@@ -88,7 +88,6 @@ export function ExamImportJobTracker() {
   const destination = isFailed
     ? teacherAssignmentImportPath(latest.tracked.classId)
     : teacherExamImportJobPath(latest.tracked.jobId, latest.tracked.classId)
-  const isOnCurrentJob = location.pathname.includes(`/imports/${encodeURIComponent(latest.tracked.jobId)}`)
 
   return (
     <>
@@ -105,8 +104,8 @@ export function ExamImportJobTracker() {
           <p>{isFailed ? job?.errorMessage ?? 'Quá trình xử lý đã thất bại.' : isReady ? 'Đề đã sẵn sàng để kiểm tra' : job ? stageLabels[job.currentStage] : 'Đang kết nối tiến trình...'}</p>
           {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ff5d13" />}
         </div>
-        <Button type="text" disabled={isOnCurrentJob} onClick={() => navigate(destination)}>
-          {isFailed ? 'Thử lại' : isOnCurrentJob ? 'Đang xem' : 'Xem tiến độ'} <RightOutlined />
+        <Button type="text" onClick={() => navigate(destination)}>
+          {isFailed ? 'Thử lại' : isReady ? 'Kiểm tra đề' : 'Xem tiến độ'} <RightOutlined />
         </Button>
       </aside>
     </>

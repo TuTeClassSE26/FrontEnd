@@ -74,10 +74,18 @@ describe('compact exam import review', () => {
     const tabs = screen.getAllByRole('tab')
     expect(tabs).toHaveLength(2)
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(document.querySelectorAll('.teacher-exam-import__question-list > button')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Câu trước' }).closest('.teacher-exam-import__question-list')).toBeNull()
 
-    fireEvent.click(tabs[1])
+    const strip = screen.getByRole('tablist', { name: 'Chọn câu hỏi' })
+    Object.defineProperty(strip, 'scrollLeft', { value: 0, writable: true })
+    fireEvent.wheel(strip, { deltaY: 120, deltaX: 0 })
+    expect(strip.scrollLeft).toBe(120)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
 
     expect(tabs[1]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Câu 2/2')).toBeInTheDocument()
     expect(screen.getByText('Trang 2/2')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Giải và biện luận phương trình.')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Trình bày đủ các trường hợp.')).toBeInTheDocument()
