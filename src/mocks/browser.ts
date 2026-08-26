@@ -1,5 +1,4 @@
 import { setupWorker } from 'msw/browser'
-import { examImportHandlers } from './examImport.handlers'
+import { assignmentImportHandlers } from './assignmentImport.handlers'
 
-export const mockWorker = setupWorker(...examImportHandlers)
-
+export const mockWorker = setupWorker(...assignmentImportHandlers)

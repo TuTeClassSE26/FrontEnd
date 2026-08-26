@@ -18,10 +18,13 @@ export interface TeacherAssignmentSummary {
   assignmentType: string
   isExam: boolean
   deadline: string | null
+  durationMinutes?: number | null
+  allowLateSubmission?: boolean
+  description?: string | null
+  sessionId?: string | null
   status: TeacherAssignmentStatus
   submittedCount: number
   totalStudentCount: number
   needsGradingCount: number
   lesson: AssignmentLessonSummary | null
 }
-

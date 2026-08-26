@@ -1,1 +1,1 @@
-export { ExamImportJobTracker } from './components/exam-import/ExamImportJobTracker'
+export { AssignmentJobTracker } from './components/teacher/processing/AssignmentJobTracker'

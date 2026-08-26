@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
-import { ExamImportJobTracker } from '@/features/assignments'
+import { AssignmentJobTracker } from '@/features/assignments'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
@@ -51,7 +51,7 @@ export function TeacherLayout() {
       <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}`}>
         <Outlet />
       </div>
-      <ExamImportJobTracker />
+      <AssignmentJobTracker />
       <TeacherWorkspaceDock />
     </div>
   )
