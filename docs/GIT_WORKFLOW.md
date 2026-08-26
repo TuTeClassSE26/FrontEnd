@@ -1,6 +1,6 @@
 # Git Workflow Convention
 
-Quy định làm việc Git cho nhóm TuteClass Backend.
+Quy định làm việc Git cho nhóm TuteClass Frontend.
 
 ## Branch Naming Convention
 
