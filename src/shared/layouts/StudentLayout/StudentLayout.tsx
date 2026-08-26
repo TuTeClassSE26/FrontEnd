@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
-import { ROUTES } from '@/shared/constants/routes'
+import { ROUTES, studentAssignmentPath } from '@/shared/constants/routes'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { StudentWorkspaceDock } from './StudentWorkspaceDock'
@@ -19,6 +19,7 @@ export function StudentLayout() {
   const classId = new URLSearchParams(location.search).get('classId')
   const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
+  const assignmentsPath = studentAssignmentPath(classId ?? undefined)
   return (
     <div className="student-workspace">
       <header className="student-workspace__topbar">
@@ -26,7 +27,7 @@ export function StudentLayout() {
         <nav className="student-workspace__nav" aria-label="Điều hướng học sinh">
           <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
-          <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} />
+          <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="book" />} />
         </nav>
         <label className="student-workspace__search"><WorkspaceIcon name="search" /><input disabled aria-label="Tìm kiếm lớp và bài tập" placeholder="Tìm kiếm lớp và bài tập..." /></label>
