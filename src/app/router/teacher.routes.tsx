@@ -10,6 +10,9 @@ import {
   TeacherTuitionPage,
   TeacherSchedulePage,
   TeacherClassSchedulePage,
+  TeacherAssignmentListPage,
+  AssignmentUploadPage,
+  AssignmentWorkflowPage,
 } from '@/app/router/lazy.pages'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
@@ -32,6 +35,9 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
       { path: '/teacher/schedules', element: <TeacherSchedulePage /> },
       { path: '/classes/:classId/schedules', element: <TeacherClassSchedulePage /> },
+      { path: '/teacher/assignments', element: <TeacherAssignmentListPage /> },
+      { path: '/teacher/assignments/import', element: <AssignmentUploadPage /> },
+      { path: '/teacher/assignments/imports/:jobId', element: <AssignmentWorkflowPage /> },
       { path: '/teacher/profile', element: <ProfilePage /> },
     ],
   },

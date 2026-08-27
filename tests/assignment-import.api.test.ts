@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiClient } from '@/services/api/apiClient'
+import { assignmentImportApi } from '@/features/assignments/api/assignmentImport.api'
+import { assignmentsApi } from '@/features/assignments/api/assignments.api'
+import { assignmentPublicationApi } from '@/features/assignments/api/assignmentPublication.api'
+
+vi.mock('@/services/api/apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }))
+const get = vi.mocked(apiClient.get)
+const post = vi.mocked(apiClient.post)
+const patch = vi.mocked(apiClient.patch)
+
+describe('teacher assignment APIs', () => {
+  beforeEach(() => { get.mockReset(); post.mockReset(); patch.mockReset() })
+
+  it('uploads the agreed multipart contract', async () => {
+    post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'QUEUED' } })
+    const file = new File(['exam'], 'exam.pdf', { type: 'application/pdf' })
+    await assignmentImportApi.create({ file, examName: 'Kiểm tra', classId: 'class-1', subjectId: 'subject-1', gradeId: 'grade-9', sessionId: 'session-1' })
+    const [url, body] = post.mock.calls[0]
+    expect(url).toBe('/api/exam-imports')
+    expect(body).toBeInstanceOf(FormData)
+    expect((body as FormData).get('file')).toBe(file)
+    expect((body as FormData).get('examName')).toBe('Kiểm tra')
+    expect((body as FormData).get('classId')).toBeNull()
+    expect((body as FormData).get('subjectId')).toBe('subject-1')
+    expect((body as FormData).get('gradeId')).toBe('grade-9')
+    expect((body as FormData).get('sessionId')).toBe('session-1')
+  })
+
+  it('uses the API layer for list, question, verify and publication', async () => {
+    get.mockResolvedValueOnce({ data: [] })
+    patch.mockResolvedValueOnce({ data: { questionId: 'q-1', questionType: 'MCQ', content: 'Câu hỏi', score: 2, orderIndex: 1, explanation: null, choices: [{ optionId: 'a', content: 'A', isCorrect: true, orderIndex: 1 }], reviewIssues: [] } })
+    post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'VERIFIED', progress: 100, currentStage: 'Verified', previewAvailable: true, completedAt: null, error: null } })
+    post.mockResolvedValueOnce({ data: { jobId: 'job-1', examId: 'a-1', examName: 'Kiểm tra', classId: 'class-1', sessionId: 'session-1', questionCount: 1, totalScore: 2, status: 'Published', publishedAt: new Date().toISOString() } })
+    await assignmentsApi.getTeacherAssignments('class/1')
+    await assignmentsApi.updateQuestion('job-1', 'q-1', { orderIndex: 1, content: 'Câu hỏi', score: 2, options: [{ optionId: 'a', content: 'A', isCorrect: true, orderIndex: 1 }], explanation: null })
+    await assignmentPublicationApi.verify('job-1')
+    const published = await assignmentPublicationApi.publish('job-1')
+    expect(get).toHaveBeenCalledWith('/api/assignments', { params: { classId: 'class/1' } })
+    expect(patch).toHaveBeenCalledWith('/api/exam-imports/job-1/questions/q-1', expect.objectContaining({ questionType: 'MCQ', orderIndex: 1 }))
+    expect(post).toHaveBeenNthCalledWith(1, '/api/exam-imports/job-1/verify')
+    expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish')
+    expect(published).toEqual({ assignmentId: 'a-1', classId: 'class-1', sessionId: 'session-1', status: 'PUBLISHED' })
+  })
+})
