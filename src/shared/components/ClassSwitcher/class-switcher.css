@@ -400,13 +400,13 @@
   }
   .class-switcher__drawer--push {
     top: 86px;
-    bottom: 82px;
+    bottom: 24px;
     left: 24px;
     z-index: 36;
     width: 320px;
     min-width: 320px;
     height: auto;
-    max-height: calc(100vh - 168px);
+    max-height: calc(100vh - 110px);
     padding: 22px 20px;
     border: 1px solid #ecd8bb;
     border-radius: 20px;
@@ -423,10 +423,13 @@
     opacity: 1;
   }
   .class-switcher__drawer--push .class-switcher__list {
-    gap: 20px;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   .class-switcher__drawer--push .class-switcher__card {
-    min-height: 126px;
-    padding: 20px;
+    min-height: 120px;
+    padding: 18px;
   }
 }
