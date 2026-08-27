@@ -31,7 +31,6 @@ export function StudentAssignmentFilters({ activeFilter, searchText, sortOrder, 
           <option value="newest">Mới nhất</option>
           <option value="deadline_asc">Hạn nộp gần nhất</option>
           <option value="deadline_desc">Hạn nộp xa nhất</option>
-          <option value="title">Tên bài tập</option>
         </select>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { CloseOutlined, FilterOutlined, LoadingOutlined } from '@ant-design/icons'
+import { CloseOutlined, FilterOutlined, LoadingOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import './class-switcher.css'
@@ -41,6 +41,8 @@ interface ClassSwitcherProps {
   filter?: ClassSwitcherFilter
   action?: ClassSwitcherAction
   variant?: 'overlay' | 'push'
+  triggerPosition?: 'left' | 'right'
+  subtitle?: ReactNode
   onOpen: () => void
   onClose: () => void
   onRetry?: () => void
@@ -66,6 +68,8 @@ export function ClassSwitcher({
   filter,
   action,
   variant = 'overlay',
+  triggerPosition = 'left',
+  subtitle,
   onOpen,
   onClose,
   onRetry,
@@ -100,11 +104,44 @@ export function ClassSwitcher({
 
   return (
     <>
-      <button className="class-switcher__trigger" type="button" onClick={onOpen} aria-expanded={isOpen} aria-controls="class-switcher-drawer">
-        <h1>{heading} <strong>{selectedName}</strong></h1>
-        <span className="class-switcher__chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg></span>
-      </button>
-      {isOpen && <button type="button" className={`class-switcher__overlay${variant === 'push' ? ' class-switcher__overlay--push' : ''}`} aria-label="Đóng danh sách lớp" onClick={onClose} />}
+      {triggerPosition === 'left' ? (
+        <div className="class-switcher__trigger-wrapper">
+          <button
+            className="class-switcher__circle-btn"
+            type="button"
+            onClick={onOpen}
+            aria-expanded={isOpen}
+            aria-controls="class-switcher-drawer"
+            aria-label="Mở danh sách lớp"
+          >
+            <UnorderedListOutlined />
+          </button>
+          <div className="class-switcher__title-block">
+            <h1 className="class-switcher__title-heading">
+              {heading} <strong>{selectedName}</strong>
+            </h1>
+            {subtitle && <p className="class-switcher__subtitle">{subtitle}</p>}
+          </div>
+        </div>
+      ) : (
+        <button
+          className="class-switcher__trigger"
+          type="button"
+          onClick={onOpen}
+          aria-expanded={isOpen}
+          aria-controls="class-switcher-drawer"
+        >
+          <h1>
+            {heading} <strong>{selectedName}</strong>
+          </h1>
+          <span className="class-switcher__chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+      )}
+      {isOpen && variant !== 'push' && <div className="class-switcher__overlay" aria-hidden="true" />}
       <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}

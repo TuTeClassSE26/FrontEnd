@@ -85,13 +85,14 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   ]
 
   return (
-    <main className={`teacher-assignments${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
+    <main className="teacher-assignments">
       <div className="teacher-assignments__content">
         <header className="teacher-assignments__header">
           <div className="teacher-assignments__heading">
             <ClassSwitcher
               heading="Bài tập"
               drawerTitle="Lớp của tôi"
+              subtitle="Quản lý đề, bài tập và tiến độ nộp bài của lớp."
               selectedName={selectedClass?.className ?? 'Chọn lớp'}
               selectedId={props.selectedClassId ?? ''}
               items={classSwitcherItems}
@@ -99,17 +100,15 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
               isLoading={props.isClassesLoading}
               error={props.classesError}
               emptyMessage="Bạn chưa có lớp học nào."
-              variant="push"
+              variant="overlay"
               action={{ label: 'Thêm lớp', icon: <PlusOutlined />, to: props.createClassPath }}
               onOpen={() => setIsClassDrawerOpen(true)}
               onClose={() => setIsClassDrawerOpen(false)}
               onRetry={props.onRetry}
               onSelect={(classId) => {
                 props.onClassChange(classId)
-                setIsClassDrawerOpen(false)
               }}
             />
-            <p>Quản lý đề, bài tập và tiến độ nộp bài của lớp.</p>
           </div>
           <div className="teacher-assignments__header-actions">
             <Link className={`teacher-assignments__create${!props.selectedClassId ? ' is-disabled' : ''}`} to={props.selectedClassId ? props.importPath : '#'} aria-disabled={!props.selectedClassId}>

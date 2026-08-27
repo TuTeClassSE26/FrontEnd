@@ -82,6 +82,7 @@ export function TeacherScheduleHeader({
             error={classesError}
             emptyMessage="Bạn chưa có lớp học nào."
             variant="push"
+            subtitle="Theo dõi và quản lý thời khóa biểu giảng dạy"
             action={
               isTeacher
                 ? { label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }
@@ -91,9 +92,6 @@ export function TeacherScheduleHeader({
             onClose={onCloseDrawer}
             onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
           />
-          <p className="teacher-schedule-header__subtitle">
-            Theo dõi và quản lý thời khóa biểu giảng dạy
-          </p>
         </div>
 
         <div className="teacher-schedule-header__actions">

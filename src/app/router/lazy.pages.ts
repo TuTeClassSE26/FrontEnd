@@ -26,5 +26,6 @@ export const StudentClassesPage = lazy(() => import('@/features/enrollments/page
 export const StudentSchedulePage = lazy(() => import('@/features/schedules/pages/StudentSchedulePage'))
 export const StudentAssignmentListPage = lazy(() => import('@/features/assignments/pages/student/StudentAssignmentListPage'))
 export const StudentAttemptPage = lazy(() => import('@/features/submissions/pages/student/StudentAttemptPage'))
+export const StudentAttemptResultPage = lazy(() => import('@/features/submissions/pages/student/StudentAttemptResultPage'))
 export const AdminUsersPage = lazy(() => import('@/features/administration/pages/AdminUsersPage'))
 

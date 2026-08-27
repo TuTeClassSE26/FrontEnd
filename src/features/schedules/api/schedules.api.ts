@@ -24,9 +24,17 @@ export const schedulesApi = {
   },
 
   getCalendar: async (query: ScheduleCalendarQuery): Promise<ScheduleCalendarResponse> => {
+    let startDate = query.startDate;
+    let endDate = query.endDate;
+    if (startDate && !startDate.includes('T')) {
+      startDate = new Date(`${startDate}T00:00:00Z`).toISOString();
+    }
+    if (endDate && !endDate.includes('T')) {
+      endDate = new Date(`${endDate}T23:59:59Z`).toISOString();
+    }
     const params = new URLSearchParams({
-      startDate: query.startDate,
-      endDate: query.endDate,
+      startDate,
+      endDate,
     });
     if (query.classId) {
       params.append('classId', query.classId);

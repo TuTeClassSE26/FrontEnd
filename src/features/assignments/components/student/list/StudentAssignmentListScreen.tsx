@@ -20,9 +20,10 @@ interface Props {
   onCycleClassFilter: () => void
   assignmentFlow: AssignmentFlow
   onOpenAttempt: (assignment: StudentAssignmentListItem) => void
+  busyAssignmentId: string | null
 }
 
-export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt }: Props) {
+export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId }: Props) {
   const classLabel = selectedClass.className.replace(/^lớp\s+/i, '')
   return (
     <main className="student-assignment-page">
@@ -30,6 +31,7 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
         <div>
           <StudentClassSwitcher
             heading={`Bài tập lớp ${classLabel}`}
+            subtitle="Theo dõi bài tập được giao, làm bài, nộp bài và xem kết quả giáo viên chấm."
             selectedName={selectedClass.subjectName || selectedClass.className}
             classes={filteredClasses}
             selected={selectedClass}
@@ -41,7 +43,6 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
             onSelect={onSelectClass}
             onCycleFilter={onCycleClassFilter}
           />
-          <p>Theo dõi bài tập được giao, làm bài, nộp bài và xem kết quả giáo viên chấm.</p>
         </div>
         <AssignmentSummaryCard total={assignmentFlow.totalAssignments} />
       </header>
@@ -64,6 +65,7 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
           pageSize={assignmentFlow.pageSize}
           onPageChange={assignmentFlow.setCurrentPage}
           onOpenAttempt={onOpenAttempt}
+          busyAssignmentId={busyAssignmentId}
         />
       </section>
     </main>
