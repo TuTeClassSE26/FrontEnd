@@ -6,7 +6,7 @@ export function AssignmentValidationSummary({ review }: { review: AssignmentRevi
   const invalidCount = review.questions.filter((question) => !isAssignmentQuestionValid(question)).length
   const errorIssueCount = review.reviewIssues.filter((issue) => issue.severity === 'ERROR').length
   const blockingCount = invalidCount + errorIssueCount
-  const totalScore = review.questions.reduce((sum, question) => sum + question.score, 0)
+  const totalScore = review.questions.reduce((sum, question) => sum + (question.score ?? 0), 0)
   return <section className="teacher-assignment-workflow__validation-card">
     <header><h3>Tình trạng đề</h3><span className={blockingCount ? 'is-invalid' : 'is-valid'}>{blockingCount ? <WarningOutlined /> : <CheckCircleOutlined />} {blockingCount ? `${blockingCount} lỗi cần xử lý` : 'Đề hợp lệ'}</span></header>
     <div className="teacher-assignment-workflow__validation-stats"><span><strong>{review.questions.length}</strong> câu hỏi</span><span><strong>{totalScore}</strong> điểm</span><span><strong>{review.reviewIssues.length}</strong> cảnh báo</span></div>

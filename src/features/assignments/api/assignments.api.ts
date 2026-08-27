@@ -24,8 +24,8 @@ export const assignmentsApi = {
       choices: input.options.map((option, index) => ({
         optionId: option.optionId || null,
         content: option.content,
-        isCorrect: option.isCorrect,
-        orderIndex: option.orderIndex > 0 ? option.orderIndex : index + 1,
+        isCorrect: Boolean(option.isCorrect),
+        orderIndex: (option.orderIndex ?? 0) > 0 ? option.orderIndex! : index + 1,
       })),
     })
     return mapAssignmentQuestionResponse(response.data)

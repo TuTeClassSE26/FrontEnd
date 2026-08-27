@@ -17,20 +17,20 @@ interface QuestionEditorProps {
 
 export function QuestionEditor({ question, isSaving, errorMessage, onDirtyChange, onSave }: QuestionEditorProps) {
   const [content, setContent] = useState(question.content)
-  const [score, setScore] = useState(question.score)
+  const [score, setScore] = useState(question.score ?? 0)
   const [options, setOptions] = useState<AssignmentQuestionOption[]>(question.options)
   const [explanation, setExplanation] = useState(question.explanation ?? '')
 
   useEffect(() => {
     setContent(question.content)
-    setScore(question.score)
+    setScore(question.score ?? 0)
     setOptions(question.options)
     setExplanation(question.explanation ?? '')
   }, [question])
 
   const dirty = useMemo(() => (
     content !== question.content
-    || score !== question.score
+    || score !== (question.score ?? 0)
     || JSON.stringify(options) !== JSON.stringify(question.options)
     || explanation !== (question.explanation ?? '')
   ), [content, explanation, options, question, score])
@@ -54,7 +54,7 @@ export function QuestionEditor({ question, isSaving, errorMessage, onDirtyChange
   }
 
   const save = () => onSave({
-    orderIndex: question.orderIndex,
+    orderIndex: question.orderIndex ?? 0,
     content: content.trim(),
     score,
     options: options.map((item, index) => ({ ...item, content: item.content.trim(), orderIndex: item.orderIndex || index + 1 })),
@@ -64,7 +64,7 @@ export function QuestionEditor({ question, isSaving, errorMessage, onDirtyChange
   return (
     <div className="teacher-exam-import__editor">
       <div className="teacher-exam-import__editor-meta">
-        <span className={`is-${question.type.toLowerCase()}`}>{isMultipleChoice ? 'Trắc nghiệm' : 'Tự luận'}</span>
+        <span className={`is-${(question.type ?? 'MULTIPLE_CHOICE').toLowerCase()}`}>{isMultipleChoice ? 'Trắc nghiệm' : 'Tự luận'}</span>
         {!isMultipleChoice && <em>Backend hiện chưa hỗ trợ chỉnh sửa hoặc xuất bản câu tự luận</em>}
       </div>
 

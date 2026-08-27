@@ -39,7 +39,7 @@ interface ClassSwitcherProps {
   error?: Error | null
   emptyMessage?: string
   filter?: ClassSwitcherFilter
-  action: ClassSwitcherAction
+  action?: ClassSwitcherAction
   variant?: 'overlay' | 'push'
   onOpen: () => void
   onClose: () => void
@@ -108,7 +108,7 @@ export function ClassSwitcher({
       <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}
-        <div className="class-switcher__list">{list}<Action action={action} /></div>
+        <div className="class-switcher__list">{list}{action && <Action action={action} />}</div>
       </aside>
     </>
   )

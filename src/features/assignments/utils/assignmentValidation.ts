@@ -21,7 +21,8 @@ export function validateAssignmentFile(file: File, maxSizeMb: number): Assignmen
 }
 
 export function isAssignmentQuestionValid(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
-  if (!question.content.trim() || !Number.isFinite(question.score) || question.score <= 0) return false
+  const score = question.score ?? 0
+  if (!question.content.trim() || !Number.isFinite(score) || score <= 0) return false
   if ('type' in question && question.type === 'ESSAY') return false
   const correctCount = question.options.filter((option) => option.isCorrect).length
   return question.options.length >= 2

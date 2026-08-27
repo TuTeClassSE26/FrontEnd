@@ -3,19 +3,22 @@ export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
 export interface AssignmentQuestionOption {
   optionId: string
   content: string
-  isCorrect: boolean
-  orderIndex: number
+  label?: string
+  isCorrect?: boolean
+  orderIndex?: number
 }
 
 export interface AssignmentQuestion {
   questionId: string
-  type: AssignmentQuestionType
+  assignmentId?: string
+  type?: AssignmentQuestionType
   content: string
-  score: number
-  orderIndex: number
+  score?: number
+  orderIndex?: number
+  order?: number
   options: AssignmentQuestionOption[]
   explanation?: string | null
-  reviewIssues: Array<{ code: string; message: string; severity: string; field: string | null }>
+  reviewIssues?: Array<{ code: string; message: string; severity: string; field: string | null }>
 }
 
 export interface UpdateAssignmentQuestionInput {
