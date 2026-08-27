@@ -46,12 +46,16 @@ pipeline {
                         returnStdout: true
                     ).trim()
 
+                    env.CI_IMAGE =
+                        "${env.APP_NAME}-ci:${env.GIT_COMMIT_SHORT}"
+
                     env.BUILD_IMAGE =
                         "${env.APP_NAME}:${env.GIT_COMMIT_SHORT}"
                 }
 
-                echo "Branch : ${env.CURRENT_BRANCH}"
-                echo "Commit : ${env.GIT_COMMIT_SHORT}"
+                echo "Branch   : ${env.CURRENT_BRANCH}"
+                echo "Commit   : ${env.GIT_COMMIT_SHORT}"
+                echo "CI Image : ${env.CI_IMAGE}"
             }
         }
 
@@ -95,7 +99,30 @@ pipeline {
 
 
         // =====================================
-        // 3. CODE QUALITY & LINT (OXLINT + TSC)
+        // 3. BUILD CI IMAGE
+        // =====================================
+
+        stage('Build CI Image') {
+            steps {
+
+                sh '''
+                    set -eu
+
+                    echo "======================================"
+                    echo "Building Frontend CI Docker Image"
+                    echo "======================================"
+
+                    docker build \
+                        --target ci \
+                        --tag "${CI_IMAGE}" \
+                        .
+                '''
+            }
+        }
+
+
+        // =====================================
+        // 4. CODE QUALITY & LINT (OXLINT + TSC)
         // =====================================
 
         stage('Lint & Type-Check') {
@@ -109,17 +136,15 @@ pipeline {
                     echo "======================================"
 
                     docker run --rm \
-                        -v "${WORKSPACE}:/app" \
-                        -w /app \
-                        node:22-alpine \
-                        sh -c "npm ci && npm run lint && npx tsc -b --noEmit"
+                        "${CI_IMAGE}" \
+                        sh -c "npm run lint && npx tsc -b --noEmit"
                 '''
             }
         }
 
 
         // =====================================
-        // 4. UNIT TEST (VITEST)
+        // 5. UNIT TEST (VITEST)
         // =====================================
 
         stage('Test') {
@@ -129,38 +154,22 @@ pipeline {
                     set -eu
 
                     echo "======================================"
-                    echo "Running Frontend Unit Tests (Vitest)"
+                    echo "Running Frontend Unit Tests"
                     echo "======================================"
 
-                    rm -rf test-results
-                    mkdir -p test-results
-
                     docker run --rm \
-                        -v "${WORKSPACE}:/app" \
-                        -v "${WORKSPACE}/test-results:/app/test-results" \
-                        -w /app \
-                        node:22-alpine \
-                        sh -c "npx vitest run --reporter=default --reporter=junit --outputFile=test-results/vitest-results.xml || npm run test"
+                        "${CI_IMAGE}" \
+                        npm test
                 '''
-            }
-
-            post {
-                always {
-                    junit(
-                        testResults: 'test-results/*.xml',
-                        allowEmptyResults: true,
-                        keepLongStdio: true
-                    )
-                }
             }
         }
 
 
         // =====================================
-        // 5. BUILD PRODUCTION DOCKER IMAGE
+        // 6. BUILD PRODUCTION DOCKER IMAGE
         // =====================================
 
-        stage('Build Image') {
+        stage('Build Production Image') {
             steps {
 
                 sh '''
@@ -216,6 +225,12 @@ pipeline {
 
             sh '''
                 echo "Cleaning temporary Docker images..."
+
+                if [ -n "${CI_IMAGE:-}" ]; then
+                    docker image rm \
+                        "${CI_IMAGE}" \
+                        2>/dev/null || true
+                fi
 
                 if [ -n "${BUILD_IMAGE:-}" ]; then
                     docker image rm \
