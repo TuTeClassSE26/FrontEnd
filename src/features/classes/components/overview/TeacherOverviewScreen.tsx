@@ -348,7 +348,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   );
 
   return (
-    <main className="teacher-overview" aria-label="Tổng quan lớp giáo viên">
+    <main className={`teacher-overview${flow.isClassDrawerOpen ? ' has-left-drawer' : ''}`} aria-label="Tổng quan lớp giáo viên">
       <div className="teacher-overview__content">
         <header className="teacher-overview-page-head">
           <div>

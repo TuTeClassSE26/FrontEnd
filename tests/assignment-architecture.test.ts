@@ -1,0 +1,121 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const projectRoot = process.cwd()
+const root = resolve(projectRoot, 'src/features/assignments')
+const filesUnder = (directory: string): string[] => {
+  if (!existsSync(directory)) return []
+  return readdirSync(directory).flatMap((name) => {
+    const path = resolve(directory, name)
+    return statSync(path).isDirectory() ? filesUnder(path) : [path]
+  })
+}
+
+describe('assignment feature architecture', () => {
+  it('keeps thin assignment route pages and the public facade', () => {
+    const pages = filesUnder(resolve(root, 'pages')).filter((file) => file.endsWith('.tsx'))
+    expect(pages.map((file) => file.split(/[\\/]/).at(-1)).sort()).toEqual([
+      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'StudentAssignmentListPage.tsx', 'TeacherAssignmentListPage.tsx',
+    ])
+    expect(readFileSync(resolve(root, 'index.ts'), 'utf8')).toContain("export { AssignmentJobTracker }")
+  })
+
+  it('does not keep retired ExamImport modules or endpoints outside API', () => {
+    const retired = ['api/examImports.api.ts', 'hooks/useExamImport.ts', 'types/examImport.types.ts', 'services/examImportJobStorage.ts']
+    retired.forEach((path) => expect(existsSync(resolve(root, path))).toBe(false))
+    const nonApiFiles = filesUnder(root).filter((file) => !file.includes(`${resolve(root, 'api')}`))
+    nonApiFiles.forEach((file) => expect(readFileSync(file, 'utf8')).not.toMatch(/['"]\/api\//))
+  })
+
+  it('keeps only the interactive student preview in the editor', () => {
+    const editor = resolve(root, 'components/teacher/editor')
+    expect(existsSync(resolve(editor, 'StudentQuestionPreview.tsx'))).toBe(true)
+    expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(false)
+    expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(false)
+    expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('StudentQuestionPreview')
+  })
+
+  it('routes HTTP through apiClient and has no empty feature folders', () => {
+    filesUnder(resolve(root, 'api')).filter((file) => file.endsWith('.api.ts')).forEach((file) => expect(readFileSync(file, 'utf8')).toContain('apiClient'))
+    const walk = (directory: string) => {
+      const entries = readdirSync(directory)
+      expect(entries.length, `${directory} should not be empty`).toBeGreaterThan(0)
+      entries.forEach((name) => { const path = resolve(directory, name); if (statSync(path).isDirectory()) walk(path) })
+    }
+    walk(root)
+  })
+
+  it('uses public facades for class and schedule data', () => {
+    const workflow = readFileSync(resolve(root, 'components/teacher/AssignmentWorkflowContainer.tsx'), 'utf8')
+    const settings = readFileSync(resolve(root, 'components/teacher/settings/AssignmentSettingsContainer.tsx'), 'utf8')
+    expect(workflow).toContain("from '@/features/classes'")
+    expect(settings).toContain("from '@/features/schedules'")
+    expect(settings).not.toContain('/features/schedules/hooks/')
+  })
+
+  it('keeps workflow navigation in the compact header', () => {
+    const workflow = readFileSync(resolve(root, 'components/teacher/AssignmentWorkflowContainer.tsx'), 'utf8')
+    const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
+    expect(workflow).toContain('teacher-assignment-workflow__controls')
+    expect(workflow).not.toContain('teacher-assignment-workflow__step-actions')
+    expect(styles).toMatch(/\.teacher-assignment-workflow__controls \{[^}]*display: grid;[^}]*grid-template-columns: 150px 340px 230px;/)
+    expect(workflow).toContain('teacher-assignment-workflow__leading-action')
+    expect(styles).toMatch(/\.teacher-assignment-workflow__steps \{[^}]*width: 340px;[^}]*background: transparent;/)
+    expect(styles).toMatch(/\.teacher-assignment-workflow__steps \{[^}]*display: grid !important;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+    expect(styles).toMatch(/\.teacher-assignment-workflow__steps \.ant-steps-item:first-child::after \{[^}]*right: -50%;[^}]*left: 50%;/)
+    expect(styles).toMatch(/\.teacher-assignment-workflow__steps \.ant-steps-item-icon \{[^}]*border-radius: 50%;/)
+    expect(styles).toMatch(/\.teacher-exam-import__option-row \.ant-radio,[\s\S]*\.teacher-exam-import__option-row \.ant-checkbox \{ top: 0; \}/)
+    expect(workflow).not.toContain('Quay về bài tập')
+  })
+
+  it('locks desktop workflow scrolling to the content panels', () => {
+    const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
+    expect(styles).toMatch(/@media \(min-width: 921px\)[\s\S]*\.teacher-workspace__main:has\(> \.teacher-assignment-workflow\)[\s\S]*height: calc\(100dvh - 62px\);[\s\S]*overflow: hidden;/)
+    expect(styles).toMatch(/\.teacher-exam-import__review-layout \{[^}]*min-height: 0;[^}]*flex: 1;[^}]*overflow: hidden;/)
+    expect(styles).toMatch(/@media \(max-width: 920px\)[\s\S]*\.teacher-assignment-workflow\.teacher-exam-import--review \{[^}]*height: auto;[^}]*overflow: visible;/)
+  })
+
+  it('keeps the student preview header and question grid responsive', () => {
+    const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
+    expect(styles).toMatch(/\.teacher-exam-import__preview > header \{[^}]*min-height: 54px;[^}]*padding: 7px 14px;/)
+    expect(styles).toMatch(/\.teacher-exam-import__preview > header span \{[^}]*color: #77879a;[^}]*font-size: 14px;/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-grid \{[^}]*grid-template-columns: repeat\(auto-fill, 34px\);[^}]*justify-content: space-between;/)
+    expect(styles).not.toMatch(/\.teacher-exam-import__question-grid \{[^}]*grid-template-columns: repeat\((?:10|8|5), 34px\);/)
+  })
+
+  it('uses the requested question metadata typography', () => {
+    const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
+    expect(styles).toMatch(/\.teacher-exam-import__question-panel > header span \{[^}]*font-size: 20px;[^}]*font-weight: 800;/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-panel > header em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
+    expect(styles).toMatch(/\.teacher-exam-import__editor-meta span \{[^}]*font-size: 12px;[^}]*font-weight: 800;/)
+    expect(styles).toMatch(/\.teacher-exam-import__editor-meta em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
+  })
+
+  it('does not keep the retired MSW mock layer', () => {
+    expect(existsSync(resolve(projectRoot, 'src/mocks/assignmentImport.data.ts'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'src/mocks/assignmentImport.handlers.ts'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'src/mocks/browser.ts'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'public/mockServiceWorker.js'))).toBe(false)
+  })
+
+  it('does not import the retired MSW runtime', () => {
+    const forbidden = /(?:from\s+['"]msw|mockServiceWorker|enableMocks)/
+    const violations = [resolve(projectRoot, 'src'), resolve(projectRoot, 'tests')]
+      .flatMap((directory) => filesUnder(directory))
+      .filter((file) => /\.tsx?$/.test(file))
+      .filter((file) => file !== resolve(projectRoot, 'tests/assignment-architecture.test.ts'))
+      .filter((file) => forbidden.test(readFileSync(file, 'utf8')))
+    expect(violations).toEqual([])
+  })
+
+  it('shares the question player through the assignments public facade', () => {
+    const facade = readFileSync(resolve(root, 'index.ts'), 'utf8')
+    const submissionFiles = filesUnder(resolve(projectRoot, 'src/features/submissions'))
+      .filter((file) => /\.[jt]sx?$/.test(file))
+      .map((file) => readFileSync(file, 'utf8'))
+    expect(facade).toContain('AssignmentQuestionPlayer')
+    expect(existsSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'))).toBe(true)
+    submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments\//))
+  })
+})
