@@ -357,19 +357,61 @@
 .teacher-exam-import__option-row .ant-input { min-width: 0; width: 100%; }
 .teacher-exam-import__option-row > svg { color: #15915e; }
 
-.teacher-exam-job-tracker {
+.teacher-exam-job-tracker-shell {
   position: fixed;
   z-index: 38;
   right: 24px;
   bottom: 88px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  max-width: calc(100vw - 32px);
+}
+.teacher-exam-job-tracker-shell.is-minimized {
+  right: 0;
+  width: auto;
+}
+.teacher-exam-job-tracker__toggle {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  margin-right: -1px;
+  border: 1px solid #efc58f;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  color: #073d7b;
+  background: #fff8ef;
+  box-shadow: -4px 6px 18px rgb(52 68 85 / 12%);
+  cursor: pointer;
+}
+.teacher-exam-job-tracker-shell.is-minimized .teacher-exam-job-tracker__toggle {
+  width: 32px;
+  height: 44px;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 8px 20px rgb(52 68 85 / 16%);
+}
+.teacher-exam-job-tracker-shell.is-ready .teacher-exam-job-tracker__toggle {
+  border-color: #a8d8c3;
+  background: #eefaf4;
+}
+.teacher-exam-job-tracker-shell.is-failed .teacher-exam-job-tracker__toggle {
+  border-color: #efb8c2;
+  background: #fff1f4;
+}
+.teacher-exam-job-tracker {
   display: grid;
   grid-template-columns: 42px minmax(190px, 1fr) auto;
-  width: min(520px, calc(100vw - 32px));
+  width: min(492px, calc(100vw - 60px));
   align-items: center;
   gap: 11px;
   padding: 12px 13px;
   border: 1px solid #efc58f;
-  border-radius: 17px;
+  border-radius: 0 17px 17px 0;
   color: #073d7b;
   background: #fffdf9;
   box-shadow: 0 14px 34px rgb(52 68 85 / 18%);
@@ -386,6 +428,35 @@
 .teacher-exam-job-tracker__body p { margin: 3px 0; overflow: hidden; color: #667c97; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-exam-job-tracker__body .ant-progress { display: block; margin: 0; line-height: 1; }
 .teacher-exam-job-tracker > .ant-btn { color: #073d7b; font-size: 12px; font-weight: 800; }
+.teacher-exam-job-tracker__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #fff;
+  background: #ff5d13;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.teacher-exam-job-tracker__pulse {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid rgb(255 93 19 / 45%);
+  border-radius: 14px;
+  animation: teacher-exam-job-tracker-pulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes teacher-exam-job-tracker-pulse {
+  0% { opacity: .85; transform: scale(.96); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
 
 /* Desktop Wizard chiếm đúng vùng còn lại dưới Teacher header; nội dung tự cuộn trong panel. */
 @media (min-width: 921px) {
@@ -463,8 +534,18 @@
   .teacher-exam-import__processing ol { grid-template-columns: 1fr; }
   .teacher-exam-import__preview { height: 520px; }
   .teacher-exam-import__review-actions .ant-btn { flex: 1; }
-  .teacher-exam-job-tracker { right: 12px; bottom: 74px; grid-template-columns: 38px minmax(0, 1fr); width: calc(100vw - 24px); }
-  .teacher-exam-job-tracker > .ant-btn { grid-column: 1 / -1; justify-self: stretch; border-top: 1px solid #f0dfc7; border-radius: 0; }
+  .teacher-exam-job-tracker-shell { right: 12px; bottom: 74px; }
+  .teacher-exam-job-tracker-shell.is-minimized { right: 0; }
+  .teacher-exam-job-tracker {
+    grid-template-columns: 38px minmax(0, 1fr);
+    width: min(420px, calc(100vw - 52px));
+  }
+  .teacher-exam-job-tracker > .ant-btn {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    border-top: 1px solid #f0dfc7;
+    border-radius: 0;
+  }
   .teacher-exam-import__question-strip > header { padding-inline: 10px; }
   .teacher-exam-import__question-strip h2 { font-size: 14px; }
   .teacher-exam-import__question-carousel { grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 5px; padding-inline: 10px; }

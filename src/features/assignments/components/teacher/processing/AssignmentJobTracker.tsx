@@ -1,11 +1,13 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { Button, Progress, message } from 'antd'
+import { Button, Progress, Tooltip, message } from 'antd'
 import {
   CheckCircleFilled,
   CloseCircleFilled,
   FileSearchOutlined,
+  LeftOutlined,
   LoadingOutlined,
+  MinusOutlined,
   RightOutlined,
 } from '@ant-design/icons'
 import { isAxiosError } from 'axios'
@@ -41,6 +43,7 @@ export function AssignmentJobTracker() {
   const location = useLocation()
   const queryClient = useQueryClient()
   const [messageApi, contextHolder] = message.useMessage()
+  const [minimized, setMinimized] = useState(false)
   const queries = useQueries({
     queries: trackedJobs.map((tracked) => ({
       queryKey: assignmentQueryKeys.importJob(tracked.jobId),
@@ -64,9 +67,11 @@ export function AssignmentJobTracker() {
       if (job.status === 'REVIEW_REQUIRED') {
         void messageApi.success(`Đề “${job.examName}” đã sẵn sàng để kiểm tra.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
+        setMinimized(false)
       } else if (job.status === 'FAILED') {
         void messageApi.error(`Tạo đề “${job.examName}” không thành công.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
+        setMinimized(false)
       } else if (job.status === 'VERIFIED') {
         void messageApi.success(`Đề “${job.examName}” đã được xác nhận và có thể xuất bản.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
@@ -88,26 +93,65 @@ export function AssignmentJobTracker() {
   const destination = isFailed
     ? teacherAssignmentImportPath(latest.tracked.classId)
     : teacherAssignmentWorkflowPath(latest.tracked.jobId, latest.tracked.classId)
+  const statusLabel = isFailed
+    ? job?.errorMessage ?? 'Quá trình xử lý đã thất bại.'
+    : isReady
+      ? 'Đề đã sẵn sàng để kiểm tra'
+      : job
+        ? stageLabels[job.currentStage]
+        : 'Đang kết nối tiến trình...'
+  const shellClass = [
+    'teacher-exam-job-tracker-shell',
+    minimized ? 'is-minimized' : '',
+    isReady ? 'is-ready' : '',
+    isFailed ? 'is-failed' : '',
+  ].filter(Boolean).join(' ')
+  const panelClass = [
+    'teacher-exam-job-tracker',
+    isReady ? 'is-ready' : '',
+    isFailed ? 'is-failed' : '',
+  ].filter(Boolean).join(' ')
 
   return (
     <>
       {contextHolder}
-      <aside className={`teacher-exam-job-tracker${isReady ? ' is-ready' : ''}${isFailed ? ' is-failed' : ''}`} aria-live="polite">
-        <div className="teacher-exam-job-tracker__icon">
-          {isFailed ? <CloseCircleFilled /> : isReady ? <CheckCircleFilled /> : latest.query.isLoading ? <LoadingOutlined spin /> : <FileSearchOutlined />}
-        </div>
-        <div className="teacher-exam-job-tracker__body">
-          <div className="teacher-exam-job-tracker__title">
-            <strong>{latest.tracked.examName}</strong>
-            {trackedJobs.length > 1 && <span>+{trackedJobs.length - 1} đề khác</span>}
-          </div>
-          <p>{isFailed ? job?.errorMessage ?? 'Quá trình xử lý đã thất bại.' : isReady ? 'Đề đã sẵn sàng để kiểm tra' : job ? stageLabels[job.currentStage] : 'Đang kết nối tiến trình...'}</p>
-          {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ff5d13" />}
-        </div>
-        <Button type="text" onClick={() => navigate(destination)}>
-          {isFailed ? 'Thử lại' : isReady ? 'Kiểm tra đề' : 'Xem tiến độ'} <RightOutlined />
-        </Button>
-      </aside>
+      <div className={shellClass} aria-live="polite">
+        <Tooltip title={minimized ? `${latest.tracked.examName} — ${statusLabel}. Bấm để mở lại.` : 'Thu nhỏ thông báo'}>
+          <button
+            type="button"
+            className="teacher-exam-job-tracker__toggle"
+            aria-label={minimized ? 'Mở lại thông báo đề đang xử lý' : 'Thu nhỏ thông báo'}
+            onClick={() => setMinimized((value) => !value)}
+          >
+            {minimized ? <LeftOutlined /> : <MinusOutlined />}
+            {minimized && trackedJobs.length > 1 && (
+              <em className="teacher-exam-job-tracker__badge">{trackedJobs.length}</em>
+            )}
+            {minimized && !isFailed && !isReady && (
+              <span className="teacher-exam-job-tracker__pulse" aria-hidden />
+            )}
+          </button>
+        </Tooltip>
+
+        {!minimized && (
+          <aside className={panelClass}>
+            <div className="teacher-exam-job-tracker__icon">
+              {isFailed ? <CloseCircleFilled /> : isReady ? <CheckCircleFilled /> : latest.query.isLoading ? <LoadingOutlined spin /> : <FileSearchOutlined />}
+            </div>
+            <div className="teacher-exam-job-tracker__body">
+              <div className="teacher-exam-job-tracker__title">
+                <strong>{latest.tracked.examName}</strong>
+                {trackedJobs.length > 1 && <span>+{trackedJobs.length - 1} đề khác</span>}
+              </div>
+              <p>{statusLabel}</p>
+              {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ff5d13" />}
+            </div>
+            <Button type="text" onClick={() => navigate(destination)}>
+              {isFailed ? 'Thử lại' : isReady ? 'Kiểm tra đề' : 'Xem tiến độ'} <RightOutlined />
+            </Button>
+          </aside>
+        )}
+      </div>
     </>
   )
 }
