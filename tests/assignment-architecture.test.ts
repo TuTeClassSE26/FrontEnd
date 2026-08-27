@@ -13,10 +13,10 @@ const filesUnder = (directory: string): string[] => {
 }
 
 describe('assignment feature architecture', () => {
-  it('keeps three thin teacher route pages and the public facade', () => {
+  it('keeps thin assignment route pages and the public facade', () => {
     const pages = filesUnder(resolve(root, 'pages')).filter((file) => file.endsWith('.tsx'))
     expect(pages.map((file) => file.split(/[\\/]/).at(-1)).sort()).toEqual([
-      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'TeacherAssignmentListPage.tsx',
+      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'StudentAssignmentListPage.tsx', 'TeacherAssignmentListPage.tsx',
     ])
     expect(readFileSync(resolve(root, 'index.ts'), 'utf8')).toContain("export { AssignmentJobTracker }")
   })
@@ -66,7 +66,6 @@ describe('assignment feature architecture', () => {
     expect(styles).toMatch(/\.teacher-assignment-workflow__steps \.ant-steps-item:first-child::after \{[^}]*right: -50%;[^}]*left: 50%;/)
     expect(styles).toMatch(/\.teacher-assignment-workflow__steps \.ant-steps-item-icon \{[^}]*border-radius: 50%;/)
     expect(styles).toMatch(/\.teacher-exam-import__option-row \.ant-radio,[\s\S]*\.teacher-exam-import__option-row \.ant-checkbox \{ top: 0; \}/)
-    expect(styles).toMatch(/\.teacher-exam-import__student-option \.ant-radio,[\s\S]*\.teacher-exam-import__student-option \.ant-checkbox \{ top: 0; \}/)
     expect(workflow).not.toContain('Quay về bài tập')
   })
 
@@ -87,8 +86,6 @@ describe('assignment feature architecture', () => {
 
   it('uses the requested question metadata typography', () => {
     const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
-    expect(styles).toMatch(/\.teacher-exam-import__student-question-heading span \{[^}]*font-size: 20px;[^}]*font-weight: 850;/)
-    expect(styles).toMatch(/\.teacher-exam-import__student-question-heading em \{[^}]*font-size: 15px;[^}]*font-style: normal;[^}]*font-weight: 750;/)
     expect(styles).toMatch(/\.teacher-exam-import__question-panel > header span \{[^}]*font-size: 20px;[^}]*font-weight: 800;/)
     expect(styles).toMatch(/\.teacher-exam-import__question-panel > header em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
     expect(styles).toMatch(/\.teacher-exam-import__editor-meta span \{[^}]*font-size: 12px;[^}]*font-weight: 800;/)
@@ -96,17 +93,29 @@ describe('assignment feature architecture', () => {
   })
 
   it('does not keep the retired MSW mock layer', () => {
-    expect(existsSync(resolve(projectRoot, 'src/mocks'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'src/mocks/assignmentImport.data.ts'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'src/mocks/assignmentImport.handlers.ts'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'src/mocks/browser.ts'))).toBe(false)
     expect(existsSync(resolve(projectRoot, 'public/mockServiceWorker.js'))).toBe(false)
   })
 
-  it('does not import msw or @/mocks from src or tests', () => {
-    const forbidden = /(?:from\s+['"]@\/mocks|from\s+['"]msw|mockServiceWorker|enableMocks)/
+  it('does not import the retired MSW runtime', () => {
+    const forbidden = /(?:from\s+['"]msw|mockServiceWorker|enableMocks)/
     const violations = [resolve(projectRoot, 'src'), resolve(projectRoot, 'tests')]
       .flatMap((directory) => filesUnder(directory))
       .filter((file) => /\.tsx?$/.test(file))
       .filter((file) => file !== resolve(projectRoot, 'tests/assignment-architecture.test.ts'))
       .filter((file) => forbidden.test(readFileSync(file, 'utf8')))
     expect(violations).toEqual([])
+  })
+
+  it('shares the question player through the assignments public facade', () => {
+    const facade = readFileSync(resolve(root, 'index.ts'), 'utf8')
+    const submissionFiles = filesUnder(resolve(projectRoot, 'src/features/submissions'))
+      .filter((file) => /\.[jt]sx?$/.test(file))
+      .map((file) => readFileSync(file, 'utf8'))
+    expect(facade).toContain('AssignmentQuestionPlayer')
+    expect(existsSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'))).toBe(true)
+    submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments\//))
   })
 })

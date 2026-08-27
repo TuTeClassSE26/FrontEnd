@@ -8,6 +8,7 @@ import { AssignmentProcessingScreen } from '@/features/assignments/components/te
 import { QuestionEditor } from '@/features/assignments/components/teacher/editor/QuestionEditor'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from '@/features/assignments/components/teacher/settings/AssignmentSettingsScreen'
 import { AssignmentRow } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
+import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
 import type { AssignmentQuestion } from '@/features/assignments/types/assignmentQuestion.types'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
 
@@ -42,12 +43,17 @@ describe('assignment wizard', () => {
     expect(meta).toHaveTextContent('Góc nhìn học sinhCâu 1 · 2 điểm')
   })
 
-  it('allows local student answers without revealing the correct answer', () => {
+  it('uses the student attempt interaction locally without revealing the correct answer', () => {
     const singleQuestion: AssignmentQuestion = review.questions[0]
     const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    const singleAnswers = container.querySelectorAll<HTMLInputElement>('.teacher-exam-import__student-option .ant-radio-input')
-    fireEvent.click(singleAnswers[1])
-    expect(singleAnswers[1]).toBeChecked()
+    const secondAnswer = screen.getByRole('button', { name: /BHai/ })
+    fireEvent.click(secondAnswer)
+    expect(secondAnswer).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(secondAnswer)
+    expect(secondAnswer).toHaveAttribute('aria-pressed', 'false')
+    const flag = screen.getByRole('button', { name: /Đánh dấu/ })
+    fireEvent.click(flag)
+    expect(screen.getByRole('button', { name: /Đã đánh dấu/ })).toHaveAttribute('aria-pressed', 'true')
     expect(container.querySelector('.is-correct')).not.toBeInTheDocument()
     expect(screen.queryByText(/Độ tin cậy/)).not.toBeInTheDocument()
 
@@ -61,10 +67,47 @@ describe('assignment wizard', () => {
       reviewIssues: [],
     }
     rerender(<StudentQuestionPreview question={essayQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    const essayAnswer = screen.getByPlaceholderText('Nhập câu trả lời...')
-    fireEvent.change(essayAnswer, { target: { value: 'Bài làm thử của học sinh' } })
-    expect(essayAnswer).toHaveValue('Bài làm thử của học sinh')
+    expect(screen.getByRole('note')).toHaveTextContent('Câu tự luận chưa được hỗ trợ trong giao diện làm bài hiện tại.')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByText('Đáp án chỉ dành cho giáo viên')).not.toBeInTheDocument()
+  })
+
+  it('keeps the same question player in Student Attempt and Teacher Preview', () => {
+    const question: AssignmentQuestion = { ...review.questions[0], order: 1 }
+    const { container, rerender } = render(
+      <AttemptQuestionView
+        question={question}
+        selectedOptionId="a"
+        flagged={false}
+        isFirst
+        isLast={false}
+        onAnswer={vi.fn()}
+        onFlag={vi.fn()}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    )
+    expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
+    rerender(<StudentQuestionPreview question={question} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
+  })
+
+  it('routes preview navigation through the supplied editor callbacks', () => {
+    const onPrevious = vi.fn()
+    const onNext = vi.fn()
+    render(<StudentQuestionPreview
+      question={review.questions[0]}
+      collapsed={false}
+      isFirst={false}
+      isLast={false}
+      onToggleCollapsed={vi.fn()}
+      onPrevious={onPrevious}
+      onNext={onNext}
+    />)
+    fireEvent.click(screen.getByRole('button', { name: /Câu trước/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Câu tiếp theo/ }))
+    expect(onPrevious).toHaveBeenCalledOnce()
+    expect(onNext).toHaveBeenCalledOnce()
   })
 
   it('shows Backend-controlled settings as a read-only summary', () => {

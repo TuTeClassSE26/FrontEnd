@@ -1,26 +1,51 @@
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
-import { Button, Input, Radio } from 'antd'
+import { Button } from 'antd'
 import { useState } from 'react'
+import { AssignmentQuestionPlayer } from '../../common/AssignmentQuestionPlayer'
 import type { AssignmentQuestion } from '../../../types/assignmentQuestion.types'
-
-type StudentPreviewAnswer = string
 
 interface StudentQuestionPreviewProps {
   question?: AssignmentQuestion
   collapsed: boolean
+  isFirst?: boolean
+  isLast?: boolean
   onToggleCollapsed: () => void
+  onPrevious?: () => void
+  onNext?: () => void
 }
 
-export function StudentQuestionPreview({ question, collapsed, onToggleCollapsed }: StudentQuestionPreviewProps) {
-  const [answers, setAnswers] = useState<Record<string, StudentPreviewAnswer>>({})
+export function StudentQuestionPreview({
+  question,
+  collapsed,
+  isFirst = true,
+  isLast = true,
+  onToggleCollapsed,
+  onPrevious = () => undefined,
+  onNext = () => undefined,
+}: StudentQuestionPreviewProps) {
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [flaggedQuestionIds, setFlaggedQuestionIds] = useState<Set<string>>(() => new Set())
   const answer = question ? answers[question.questionId] : undefined
 
-  const setAnswer = (value: StudentPreviewAnswer) => {
+  const toggleAnswer = (optionId: string) => {
     if (!question) return
-    setAnswers((current) => ({ ...current, [question.questionId]: value }))
+    setAnswers((current) => {
+      if (current[question.questionId] !== optionId) return { ...current, [question.questionId]: optionId }
+      const next = { ...current }
+      delete next[question.questionId]
+      return next
+    })
   }
 
-  const isMultipleChoice = question?.type === 'MULTIPLE_CHOICE'
+  const toggleFlag = () => {
+    if (!question) return
+    setFlaggedQuestionIds((current) => {
+      const next = new Set(current)
+      if (next.has(question.questionId)) next.delete(question.questionId)
+      else next.add(question.questionId)
+      return next
+    })
+  }
 
   return (
     <section className={`teacher-exam-import__preview${collapsed ? ' is-collapsed' : ''}`} aria-label="Góc nhìn học sinh">
@@ -45,35 +70,24 @@ export function StudentQuestionPreview({ question, collapsed, onToggleCollapsed 
       {!collapsed && (
         <div className="teacher-exam-import__student-preview-body">
           {question ? (
-            <article className="teacher-exam-import__student-question">
-              <div className="teacher-exam-import__student-question-heading">
-                <span>Câu {question.orderIndex}</span>
-                <em>{question.score} điểm</em>
-              </div>
-              <h2>{question.content}</h2>
-
-              {isMultipleChoice ? (
-                <div className="teacher-exam-import__student-options">
-                  {question.options.map((option, index) => (
-                    <label key={option.optionId} className="teacher-exam-import__student-option">
-                      <Radio checked={answer === option.optionId} onChange={() => setAnswer(option.optionId)} />
-                      <span>{String.fromCharCode(65 + index)}</span>
-                      <p>{option.content}</p>
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <label className="teacher-exam-import__student-essay">
-                  Câu trả lời của em
-                  <Input.TextArea
-                    value={typeof answer === 'string' ? answer : ''}
-                    autoSize={{ minRows: 6, maxRows: 12 }}
-                    placeholder="Nhập câu trả lời..."
-                    onChange={(event) => setAnswer(event.target.value)}
-                  />
-                </label>
-              )}
-            </article>
+            <AssignmentQuestionPlayer
+              questionNumber={question.orderIndex ?? question.order ?? 1}
+              content={question.content}
+              options={question.options.map((option, index) => ({
+                optionId: option.optionId,
+                label: option.label ?? String.fromCharCode(65 + index),
+                content: option.content,
+              }))}
+              selectedOptionId={answer}
+              flagged={flaggedQuestionIds.has(question.questionId)}
+              isFirst={isFirst}
+              isLast={isLast}
+              unsupportedMessage={question.type === 'ESSAY' ? 'Câu tự luận chưa được hỗ trợ trong giao diện làm bài hiện tại.' : undefined}
+              onSelectOption={toggleAnswer}
+              onToggleFlag={toggleFlag}
+              onPrevious={onPrevious}
+              onNext={onNext}
+            />
           ) : <p className="teacher-exam-import__student-preview-empty">Không có câu hỏi để xem trước.</p>}
         </div>
       )}

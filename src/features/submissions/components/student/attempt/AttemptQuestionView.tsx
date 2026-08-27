@@ -1,6 +1,4 @@
-import { BookOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
-import type { AssignmentQuestion } from '@/features/assignments/types/assignmentQuestion.types'
-import { AnswerField } from './AnswerField'
+import { AssignmentQuestionPlayer, type AssignmentQuestion } from '@/features/assignments'
 
 interface Props {
   question: AssignmentQuestion
@@ -25,39 +23,24 @@ export function AttemptQuestionView({
   onPrevious,
   onNext,
 }: Props) {
+  const questionNumber = question.order ?? question.orderIndex ?? 1
   return (
-    <div className="attempt-question-wrap">
-      <article className="attempt-question">
-        <div className="attempt-question__meta">
-          <strong>Câu {question.order}</strong>
-          <button type="button" className={flagged ? 'is-flagged' : ''} onClick={onFlag}>
-            <BookOutlined /> {flagged ? 'Đã đánh dấu' : 'Đánh dấu'}
-          </button>
-        </div>
-
-        <h2>{question.content}</h2>
-
-        <div className="attempt-answer-list">
-          {question.options.map((option) => (
-            <AnswerField
-              key={option.optionId}
-              option={option}
-              selected={selectedOptionId === option.optionId}
-              onSelect={() => onAnswer(option.optionId)}
-            />
-          ))}
-        </div>
-      </article>
-
-      <footer className="attempt-question-nav">
-        <button type="button" disabled={isFirst} onClick={onPrevious}>
-          <LeftOutlined /> Câu trước
-        </button>
-        <span>Câu {question.order}</span>
-        <button type="button" disabled={isLast} onClick={onNext}>
-          Câu tiếp theo <RightOutlined />
-        </button>
-      </footer>
-    </div>
+    <AssignmentQuestionPlayer
+      questionNumber={questionNumber}
+      content={question.content}
+      options={question.options.map((option, index) => ({
+        optionId: option.optionId,
+        label: option.label ?? String.fromCharCode(65 + index),
+        content: option.content,
+      }))}
+      selectedOptionId={selectedOptionId}
+      flagged={flagged}
+      isFirst={isFirst}
+      isLast={isLast}
+      onSelectOption={onAnswer}
+      onToggleFlag={onFlag}
+      onPrevious={onPrevious}
+      onNext={onNext}
+    />
   )
 }

@@ -22,6 +22,7 @@ export function AssignmentEditorScreen({ review, isSaving, onDirtyChange, onSave
   const [previewCollapsed, setPreviewCollapsed] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const selected = useMemo(() => review.questions.find((item) => item.questionId === selectedId) ?? first, [first, review.questions, selectedId])
+  const selectedIndex = selected ? review.questions.findIndex((item) => item.questionId === selected.questionId) : -1
 
   const setDirtyState = (value: boolean) => { setDirty(value); onDirtyChange(value) }
   const select = (question: AssignmentQuestion) => {
@@ -37,7 +38,15 @@ export function AssignmentEditorScreen({ review, isSaving, onDirtyChange, onSave
   }
 
   return <div className={`teacher-exam-import__review-layout${previewCollapsed ? ' is-preview-collapsed' : ''}`}>
-    <StudentQuestionPreview question={selected} collapsed={previewCollapsed} onToggleCollapsed={() => setPreviewCollapsed((current) => !current)} />
+    <StudentQuestionPreview
+      question={selected}
+      collapsed={previewCollapsed}
+      isFirst={selectedIndex <= 0}
+      isLast={selectedIndex < 0 || selectedIndex === review.questions.length - 1}
+      onToggleCollapsed={() => setPreviewCollapsed((current) => !current)}
+      onPrevious={() => { if (selectedIndex > 0) select(review.questions[selectedIndex - 1]) }}
+      onNext={() => { if (selectedIndex >= 0 && selectedIndex < review.questions.length - 1) select(review.questions[selectedIndex + 1]) }}
+    />
     <section className="teacher-exam-import__review-workspace">
       <QuestionNavigator questions={review.questions} selectedId={selected?.questionId ?? ''} onSelect={select} />
       {selected ? <section className="teacher-exam-import__question-panel"><header><div><span>CÂU {selected.orderIndex}</span><h2>Kiểm tra và chỉnh sửa</h2></div><EditorSaveIndicator dirty={dirty} saving={isSaving} /></header>
