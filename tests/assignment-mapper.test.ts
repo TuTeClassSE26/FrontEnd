@@ -26,6 +26,7 @@ function assignmentDto(overrides: Partial<TeacherAssignmentListItemResponseDto> 
       status: 'Scheduled',
       lesson: null,
     },
+    importJobId: null,
     ...overrides,
   }
 }
@@ -58,6 +59,14 @@ describe('assignmentMapper', () => {
     const [result] = mapTeacherAssignmentsResponse([assignmentDto({ session: null })])
     expect(result.sessionId).toBe('session-1')
     expect(result.session).toBeNull()
+  })
+
+  it('maps importJobId for draft resume links', () => {
+    const [result] = mapTeacherAssignmentsResponse([
+      assignmentDto({ status: 'Draft', importJobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01' }),
+    ])
+    expect(result.importJobId).toBe('ffffffff-ffff-ffff-ffff-ffffffffff01')
+    expect(result.status).toBe('DRAFT')
   })
 
   it('rejects malformed or inconsistent Backend responses', () => {

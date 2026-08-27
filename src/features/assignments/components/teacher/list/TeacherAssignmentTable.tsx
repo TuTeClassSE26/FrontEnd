@@ -1,4 +1,6 @@
 import { CalendarOutlined, FileTextOutlined, FormOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
+import { teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
 
@@ -16,7 +18,11 @@ function assignmentMeta(assignment: TeacherAssignmentSummary) {
 }
 
 function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary }) {
-  return <article className="teacher-assignments__assignment-row">
+  const draftHref = assignment.status === 'DRAFT' && assignment.importJobId
+    ? teacherAssignmentWorkflowPath(assignment.importJobId, assignment.classId, 'editor')
+    : null
+
+  const body = <>
     <span className={`teacher-assignments__file-type${assignment.isExam ? ' is-exam' : ''}`}>
       {assignment.isExam ? <FormOutlined /> : <FileTextOutlined />}
     </span>
@@ -29,7 +35,13 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
       <span>{assignment.submittedCount}/{assignment.totalStudentCount} đã nộp</span>
       {assignment.needsGradingCount > 0 && <em>{assignment.needsGradingCount} cần chấm</em>}
     </div>
-  </article>
+  </>
+
+  if (draftHref) {
+    return <Link className="teacher-assignments__assignment-row is-clickable" to={draftHref}>{body}</Link>
+  }
+
+  return <article className="teacher-assignments__assignment-row">{body}</article>
 }
 
 export function TeacherAssignmentTable({ assignments }: TeacherAssignmentTableProps) {

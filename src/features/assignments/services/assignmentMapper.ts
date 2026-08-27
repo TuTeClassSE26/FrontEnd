@@ -115,6 +115,7 @@ export function mapTeacherAssignmentsResponse(value: unknown): TeacherAssignment
       totalStudentCount: requireNonNegativeInteger(raw.totalStudentCount, `assignments[${index}].totalStudentCount`),
       needsGradingCount: requireNonNegativeInteger(raw.needsGradingCount, `assignments[${index}].needsGradingCount`),
       session,
+      importJobId: nullableString(raw.importJobId, `assignments[${index}].importJobId`),
     }
   })
 }

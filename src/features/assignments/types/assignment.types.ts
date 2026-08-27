@@ -48,6 +48,7 @@ export interface TeacherAssignmentListItemResponseDto {
   totalStudentCount: number
   needsGradingCount: number
   session: TeacherAssignmentSessionResponseDto | null
+  importJobId: string | null
 }
 
 export interface TeacherAssignmentSummary {
@@ -67,4 +68,5 @@ export interface TeacherAssignmentSummary {
   totalStudentCount: number
   needsGradingCount: number
   session: AssignmentSessionSummary | null
+  importJobId: string | null
 }

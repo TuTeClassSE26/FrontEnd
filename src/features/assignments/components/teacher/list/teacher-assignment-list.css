@@ -101,6 +101,13 @@
 .teacher-assignments__session-badge.is-cancelled { color: #a33a3a; background: #ffe7e3; }
 .teacher-assignments__assignment-row { gap: 12px; padding: 13px 16px; border-top: 1px solid #f0dfc7; background: #fff; transition: background .15s ease; }
 .teacher-assignments__assignment-row:hover { background: #fffaf4; }
+a.teacher-assignments__assignment-row {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+}
+a.teacher-assignments__assignment-row.is-clickable { cursor: pointer; }
 .teacher-assignments__file-type { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 10px; color: #cc315e; background: #ffe7ee; }
 .teacher-assignments__file-type.is-exam { color: #d87800; background: #fff0d8; }
 .teacher-assignments__assignment-copy { display: grid; flex: 1; gap: 3px; }

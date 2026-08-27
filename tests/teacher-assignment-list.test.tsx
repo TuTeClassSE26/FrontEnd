@@ -40,6 +40,7 @@ function assignment(overrides: Partial<TeacherAssignmentSummary> = {}): TeacherA
     totalStudentCount: 20,
     needsGradingCount: 2,
     session: session('session-1', '2026-08-20T01:00:00Z', { lessonNumber: 3, title: 'Phương trình bậc hai' }),
+    importJobId: null,
     ...overrides,
   }
 }
@@ -90,6 +91,51 @@ describe('TeacherAssignmentTable', () => {
     ]} />)
     expect(screen.getByText('Buổi học — Chưa có thông tin lịch')).toBeInTheDocument()
     expect(screen.queryByText('Chưa có thông tin lịch', { selector: 'small' })).not.toBeInTheDocument()
+  })
+
+  it('links draft rows with importJobId to the editor wizard', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable assignments={[
+          assignment({
+            assignmentId: 'draft-1',
+            status: 'DRAFT',
+            title: 'Nháp — Ôn tập',
+            importJobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+          }),
+        ]} />
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: /Nháp — Ôn tập/i })
+    expect(link).toHaveAttribute(
+      'href',
+      '/teacher/assignments/imports/ffffffff-ffff-ffff-ffff-ffffffffff01?classId=class-1&step=editor',
+    )
+  })
+
+  it('does not link published rows or drafts without importJobId', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable assignments={[
+          assignment({
+            assignmentId: 'published-1',
+            status: 'PUBLISHED',
+            title: 'Đề đã giao',
+            importJobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+          }),
+          assignment({
+            assignmentId: 'draft-plain',
+            status: 'DRAFT',
+            title: 'Nháp không job',
+            importJobId: null,
+          }),
+        ]} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('link', { name: /Đề đã giao/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Nháp không job/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Đề đã giao')).toBeInTheDocument()
+    expect(screen.getByText('Nháp không job')).toBeInTheDocument()
   })
 })
 

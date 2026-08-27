@@ -239,7 +239,7 @@ describe('assignment wizard', () => {
 
   it('keeps the full assignment title available without requiring visible overflow', () => {
     const title = '15_05_2026___31c37359e170831609ac7870aed6cfaa'
-    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null }} />)
+    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null, importJobId: null }} />)
     expect(screen.getByText(title)).toHaveAttribute('title', title)
   })
 })
