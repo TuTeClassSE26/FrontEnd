@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTeacherClasses } from '@/features/classes'
 import { ROUTES, teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { useTeacherAssignments } from '../../../hooks/teacher/useTeacherAssignments'
@@ -33,4 +34,3 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     onRetry={() => { void classesQuery.refetch(); void assignmentsQuery.refetch() }}
   />
 }
-import { useEffect } from 'react'

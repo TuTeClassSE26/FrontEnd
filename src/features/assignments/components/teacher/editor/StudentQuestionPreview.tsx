@@ -1,9 +1,9 @@
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
-import { Button, Checkbox, Input, Radio } from 'antd'
+import { Button, Input, Radio } from 'antd'
 import { useState } from 'react'
 import type { AssignmentQuestion } from '../../../types/assignmentQuestion.types'
 
-type StudentPreviewAnswer = string | string[]
+type StudentPreviewAnswer = string
 
 interface StudentQuestionPreviewProps {
   question?: AssignmentQuestion
@@ -20,15 +20,7 @@ export function StudentQuestionPreview({ question, collapsed, onToggleCollapsed 
     setAnswers((current) => ({ ...current, [question.questionId]: value }))
   }
 
-  const toggleMultipleAnswer = (optionId: string) => {
-    const selected = Array.isArray(answer) ? answer : []
-    setAnswer(selected.includes(optionId)
-      ? selected.filter((item) => item !== optionId)
-      : [...selected, optionId])
-  }
-
   const isMultipleChoice = question?.type === 'MULTIPLE_CHOICE'
-  const selectionMode = question?.selectionMode ?? 'SINGLE'
 
   return (
     <section className={`teacher-exam-import__preview${collapsed ? ' is-collapsed' : ''}`} aria-label="Góc nhìn học sinh">
@@ -64,17 +56,7 @@ export function StudentQuestionPreview({ question, collapsed, onToggleCollapsed 
                 <div className="teacher-exam-import__student-options">
                   {question.options.map((option, index) => (
                     <label key={option.optionId} className="teacher-exam-import__student-option">
-                      {selectionMode === 'MULTIPLE' ? (
-                        <Checkbox
-                          checked={Array.isArray(answer) && answer.includes(option.optionId)}
-                          onChange={() => toggleMultipleAnswer(option.optionId)}
-                        />
-                      ) : (
-                        <Radio
-                          checked={answer === option.optionId}
-                          onChange={() => setAnswer(option.optionId)}
-                        />
-                      )}
+                      <Radio checked={answer === option.optionId} onChange={() => setAnswer(option.optionId)} />
                       <span>{String.fromCharCode(65 + index)}</span>
                       <p>{option.content}</p>
                     </label>

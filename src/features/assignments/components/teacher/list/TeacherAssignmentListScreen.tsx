@@ -46,8 +46,10 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   }))
   const visibleAssignments = useMemo(() => {
     const filtered = props.assignments.filter((item) => {
-      if (statusFilter === 'needs-grading') return item.needsGradingCount > 0
-      if (statusFilter === 'missing') return item.submittedCount < item.totalStudentCount
+      if (statusFilter === 'draft') return item.status === 'DRAFT'
+      if (statusFilter === 'published') return item.status === 'PUBLISHED'
+      if (statusFilter === 'needs-grading') return item.status !== 'DRAFT' && item.needsGradingCount > 0
+      if (statusFilter === 'missing') return item.status === 'PUBLISHED' && item.submittedCount < item.totalStudentCount
       if (statusFilter === 'closed') return item.status === 'CLOSED'
       return true
     })
@@ -58,12 +60,13 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         return deadlineA - deadlineB
       }
       if (sortBy === 'name') return a.title.localeCompare(b.title, 'vi')
-      return (b.lesson?.lessonNumber ?? 0) - (a.lesson?.lessonNumber ?? 0)
+      return (b.session ? new Date(b.session.startDateTime).getTime() : 0)
+        - (a.session ? new Date(a.session.startDateTime).getTime() : 0)
     })
   }, [props.assignments, sortBy, statusFilter])
-  const courseAssignments = visibleAssignments.filter((item) => !item.lessonId)
+  const courseAssignments = visibleAssignments.filter((item) => !item.sessionId)
   const urgent = props.assignments
-    .filter((item) => item.deadline && new Date(item.deadline).getTime() > Date.now())
+    .filter((item) => item.status !== 'DRAFT' && item.deadline && new Date(item.deadline).getTime() > Date.now())
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     .slice(0, 3)
   const tabItems = [
@@ -147,9 +150,9 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
           <section className="teacher-assignments__summary">
             <header><h2>Tổng quan</h2></header>
             <dl>
-              <div><dt>Bài đã giao</dt><dd>{props.assignments.length}</dd></div>
-              <div><dt>Cần chấm</dt><dd>{props.assignments.reduce((sum, item) => sum + item.needsGradingCount, 0)}</dd></div>
-              <div><dt>Chưa nộp</dt><dd>{props.assignments.reduce((sum, item) => sum + Math.max(0, item.totalStudentCount - item.submittedCount), 0)}</dd></div>
+              <div><dt>Bài đã giao</dt><dd>{props.assignments.filter((item) => item.status !== 'DRAFT').length}</dd></div>
+              <div><dt>Cần chấm</dt><dd>{props.assignments.reduce((sum, item) => item.status === 'DRAFT' ? sum : sum + item.needsGradingCount, 0)}</dd></div>
+              <div><dt>Chưa nộp</dt><dd>{props.assignments.reduce((sum, item) => item.status === 'PUBLISHED' ? sum + Math.max(0, item.totalStudentCount - item.submittedCount) : sum, 0)}</dd></div>
             </dl>
           </section>
         </aside>

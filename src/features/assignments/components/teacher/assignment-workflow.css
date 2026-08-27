@@ -18,6 +18,11 @@
 .teacher-assignment-workflow__settings-step > header p { margin: 0; color: #68788d; }
 .teacher-assignment-workflow__settings-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 24px; margin-block: 24px; }
 .teacher-assignment-workflow__settings-form { display: grid; gap: 17px; }
+.teacher-assignment-workflow__settings-summary { display: grid; align-content: start; gap: 16px; }
+.teacher-assignment-workflow__settings-summary dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.teacher-assignment-workflow__settings-summary dl > div { min-width: 0; padding: 13px 14px; border: 1px solid #efd8b6; border-radius: 12px; background: #fffaf4; }
+.teacher-assignment-workflow__settings-summary dt { color: #748499; font-size: 12px; font-weight: 700; }
+.teacher-assignment-workflow__settings-summary dd { margin: 5px 0 0; overflow-wrap: anywhere; color: var(--tei-navy); font-weight: 800; }
 .teacher-assignment-workflow__settings-form fieldset { margin: 0; padding: 0; border: 0; }
 .teacher-assignment-workflow__settings-form legend,
 .teacher-assignment-workflow__settings-form > label,
@@ -454,6 +459,7 @@
 @media (max-width: 620px) {
   .teacher-exam-import { padding: 18px 14px 98px; }
   .teacher-exam-import__readonly-grid,
+  .teacher-assignment-workflow__settings-summary dl,
   .teacher-exam-import__processing ol { grid-template-columns: 1fr; }
   .teacher-exam-import__preview { height: 520px; }
   .teacher-exam-import__review-actions .ant-btn { flex: 1; }

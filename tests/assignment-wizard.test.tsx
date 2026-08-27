@@ -13,8 +13,8 @@ import type { AssignmentReview } from '@/features/assignments/types/assignmentRe
 
 const review: AssignmentReview = {
   job: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'COMPLETED', examName: 'Đề Toán', classId: 'class-1' },
-  className: '9A', subjectName: 'Toán', gradeLevel: '9', originalFileName: 'de.pdf', previewPdfUrl: null, previewPages: [], reviewIssues: [],
-  questions: [{ questionId: 'q-1', type: 'MULTIPLE_CHOICE', content: 'Kết quả là?', score: 2, orderIndex: 1, source: { pageNumber: 1, bbox: { x: 0, y: 0, width: 1, height: 1 } }, options: [{ optionId: 'a', content: 'Một', isCorrect: true }, { optionId: 'b', content: 'Hai', isCorrect: false }] }],
+  className: '9A', subjectName: 'Toán', subjectId: 'subject-1', gradeLevel: '9', sessionId: 'session-1', originalFileName: 'de.pdf', previewPdfUrl: null, reviewIssues: [],
+  questions: [{ questionId: 'q-1', type: 'MULTIPLE_CHOICE', content: 'Kết quả là?', score: 2, orderIndex: 1, explanation: null, reviewIssues: [], options: [{ optionId: 'a', content: 'Một', isCorrect: true, orderIndex: 1 }, { optionId: 'b', content: 'Hai', isCorrect: false, orderIndex: 2 }] }],
 }
 
 describe('assignment wizard', () => {
@@ -43,17 +43,7 @@ describe('assignment wizard', () => {
   })
 
   it('allows local student answers without revealing the correct answer', () => {
-    const singleQuestion: AssignmentQuestion = { ...review.questions[0], selectionMode: 'SINGLE', confidence: 95 }
-    const multipleQuestion: AssignmentQuestion = {
-      ...singleQuestion,
-      questionId: 'q-2',
-      orderIndex: 2,
-      selectionMode: 'MULTIPLE',
-      options: [
-        { optionId: 'a', content: 'Một', isCorrect: true },
-        { optionId: 'b', content: 'Hai', isCorrect: true },
-      ],
-    }
+    const singleQuestion: AssignmentQuestion = review.questions[0]
     const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
     const singleAnswers = container.querySelectorAll<HTMLInputElement>('.teacher-exam-import__student-option .ant-radio-input')
     fireEvent.click(singleAnswers[1])
@@ -61,23 +51,14 @@ describe('assignment wizard', () => {
     expect(container.querySelector('.is-correct')).not.toBeInTheDocument()
     expect(screen.queryByText(/Độ tin cậy/)).not.toBeInTheDocument()
 
-    rerender(<StudentQuestionPreview question={multipleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    const multipleAnswers = container.querySelectorAll<HTMLInputElement>('.teacher-exam-import__student-option .ant-checkbox-input')
-    fireEvent.click(multipleAnswers[0])
-    fireEvent.click(multipleAnswers[1])
-    expect(multipleAnswers[0]).toBeChecked()
-    expect(multipleAnswers[1]).toBeChecked()
-
-    rerender(<StudentQuestionPreview question={singleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    expect(container.querySelectorAll<HTMLInputElement>('.teacher-exam-import__student-option .ant-radio-input')[1]).toBeChecked()
-
     const essayQuestion: AssignmentQuestion = {
       ...singleQuestion,
       questionId: 'q-3',
       orderIndex: 3,
       type: 'ESSAY',
       options: [],
-      answerGuide: 'Đáp án chỉ dành cho giáo viên',
+      explanation: 'Đáp án chỉ dành cho giáo viên',
+      reviewIssues: [],
     }
     rerender(<StudentQuestionPreview question={essayQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
     const essayAnswer = screen.getByPlaceholderText('Nhập câu trả lời...')
@@ -86,17 +67,13 @@ describe('assignment wizard', () => {
     expect(screen.queryByText('Đáp án chỉ dành cho giáo viên')).not.toBeInTheDocument()
   })
 
-  it('shows conditional homework and exam settings', () => {
-    const value = { assignmentType: 'HOMEWORK' as const, title: 'Bài tập Toán', description: '', sessionId: null, durationMinutes: null, deadline: null, allowLateSubmission: false }
-    render(<AssignmentSettingsScreen status="REVIEW_REQUIRED" review={review} className="Lớp 9A" sessions={[]} sessionsLoading={false} sessionsError={null} value={value} errors={{ deadline: 'Bài tập phải có hạn nộp.' }} blockingCount={0} submitError={false} dialogOpen={false} isSubmitting={false} onChange={vi.fn()} onCancelDialog={vi.fn()} onConfirm={vi.fn()} />)
-    expect(screen.queryByText('Thời gian làm bài (phút)')).not.toBeInTheDocument()
-    expect(screen.getByText('Bài tập phải có hạn nộp.')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Lớp 9A')).toHaveAttribute('readonly')
+  it('shows Backend-controlled settings as a read-only summary', () => {
+    render(<AssignmentSettingsScreen review={review} className="Lớp 9A" subjectName="Toán" session={null} sessionLoading={false} sessionError={null} blockingCount={0} />)
+    expect(screen.getByText('Xác nhận thông tin bài kiểm tra')).toBeInTheDocument()
+    expect(screen.getByText('Lớp 9A')).toBeInTheDocument()
+    expect(screen.getByText('Toán')).toBeInTheDocument()
     expect(screen.getByText('de.pdf')).toBeInTheDocument()
-    const titleInput = screen.getByDisplayValue('Bài tập Toán')
-    expect(titleInput).toHaveAttribute('aria-required', 'true')
-    expect(titleInput.closest('label')).not.toHaveTextContent('*')
-    expect(screen.getByText('Cho phép học sinh nộp muộn').parentElement).toHaveTextContent('Cho phép học sinh nộp muộn· Chỉ áp dụng khi bài có hạn nộp.')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   it('provides settings actions for the workflow header', () => {
@@ -125,8 +102,7 @@ describe('assignment wizard', () => {
       content: `Nội dung câu ${index + 1}`,
       score: 2,
       orderIndex: index + 1,
-      options: [],
-      source: { pageNumber: 1, bbox: { x: 0, y: 0, width: 1, height: 1 } },
+      options: [], reviewIssues: [],
     }))
     const onSelect = vi.fn()
     render(<QuestionNavigator questions={questions} selectedId="q-1" onSelect={onSelect} />)
@@ -146,8 +122,7 @@ describe('assignment wizard', () => {
       content: `Câu hỏi ${index + 1}`,
       score: 1,
       orderIndex: index + 1,
-      options: [],
-      source: { pageNumber: 1, bbox: { x: 0, y: 0, width: 1, height: 1 } },
+      options: [], reviewIssues: [],
     }))
 
     function NavigatorHarness() {
@@ -176,8 +151,7 @@ describe('assignment wizard', () => {
       content: `Câu hỏi ${index + 1}`,
       score: 1,
       orderIndex: index + 1,
-      options: [],
-      source: { pageNumber: 1, bbox: { x: 0, y: 0, width: 1, height: 1 } },
+      options: [], reviewIssues: [],
     }))
 
     function NavigatorHarness() {
@@ -219,52 +193,41 @@ describe('assignment wizard', () => {
     expect(screen.queryByRole('tablist', { name: 'Lưới câu hỏi' })).not.toBeInTheDocument()
   })
 
-  it('edits a multiple-answer question with independent checkboxes', () => {
+  it('edits an MCQ with exactly one correct answer', () => {
     const onSave = vi.fn().mockResolvedValue(undefined)
     const question: AssignmentQuestion = {
       ...review.questions[0],
-      selectionMode: 'SINGLE',
       options: [
-        { optionId: 'a', content: 'Một', isCorrect: true },
-        { optionId: 'b', content: 'Hai', isCorrect: false },
-        { optionId: 'c', content: 'Ba', isCorrect: false },
+        { optionId: 'a', content: 'Một', isCorrect: true, orderIndex: 1 },
+        { optionId: 'b', content: 'Hai', isCorrect: false, orderIndex: 2 },
+        { optionId: 'c', content: 'Ba', isCorrect: false, orderIndex: 3 },
       ],
     }
     render(<QuestionEditor question={question} isSaving={false} errorMessage={null} onDirtyChange={vi.fn()} onSave={onSave} />)
 
-    fireEvent.click(screen.getByText('Nhiều đáp án'))
-    const checkboxes = screen.getAllByRole('checkbox')
-    expect(checkboxes).toHaveLength(3)
-    expect(checkboxes[0]).toBeChecked()
-    fireEvent.click(checkboxes[1])
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(3)
+    fireEvent.click(radios[1])
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/ }))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-      selectionMode: 'MULTIPLE',
       options: expect.arrayContaining([
-        expect.objectContaining({ optionId: 'a', isCorrect: true }),
+        expect.objectContaining({ optionId: 'a', isCorrect: false }),
         expect.objectContaining({ optionId: 'b', isCorrect: true }),
       ]),
     }))
   })
 
-  it('clears correct answers when switching from multiple to single mode', () => {
+  it('shows ESSAY as read-only and prevents saving', () => {
     const question: AssignmentQuestion = {
       ...review.questions[0],
-      selectionMode: 'MULTIPLE',
-      options: [
-        { optionId: 'a', content: 'Một', isCorrect: true },
-        { optionId: 'b', content: 'Hai', isCorrect: true },
-        { optionId: 'c', content: 'Ba', isCorrect: false },
-      ],
+      type: 'ESSAY',
+      options: [],
     }
     const { container } = render(<QuestionEditor question={question} isSaving={false} errorMessage={null} onDirtyChange={vi.fn()} onSave={vi.fn()} />)
 
-    fireEvent.click(screen.getByText('Một đáp án'))
-    const answerRadios = Array.from(container.querySelectorAll<HTMLInputElement>('.teacher-exam-import__option-row .ant-radio-input'))
-    expect(answerRadios).toHaveLength(3)
-    answerRadios.forEach((radio) => expect(radio).not.toBeChecked())
-    expect(screen.getByText('Điền đủ nội dung và chọn đúng một đáp án.')).toBeInTheDocument()
+    expect(container.querySelectorAll('.teacher-exam-import__option-row')).toHaveLength(0)
+    expect(screen.getByText(/Backend hiện chưa hỗ trợ chỉnh sửa hoặc xuất bản câu tự luận/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Lưu thay đổi/ })).toBeDisabled()
   })
 
@@ -276,7 +239,7 @@ describe('assignment wizard', () => {
 
   it('keeps the full assignment title available without requiring visible overflow', () => {
     const title = '15_05_2026___31c37359e170831609ac7870aed6cfaa'
-    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', lessonId: null, title, assignmentType: 'EXAM', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, lesson: null }} />)
+    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null }} />)
     expect(screen.getByText(title)).toHaveAttribute('title', title)
   })
 })

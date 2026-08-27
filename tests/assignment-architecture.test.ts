@@ -2,11 +2,15 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const root = resolve(process.cwd(), 'src/features/assignments')
-const filesUnder = (directory: string): string[] => readdirSync(directory).flatMap((name) => {
-  const path = resolve(directory, name)
-  return statSync(path).isDirectory() ? filesUnder(path) : [path]
-})
+const projectRoot = process.cwd()
+const root = resolve(projectRoot, 'src/features/assignments')
+const filesUnder = (directory: string): string[] => {
+  if (!existsSync(directory)) return []
+  return readdirSync(directory).flatMap((name) => {
+    const path = resolve(directory, name)
+    return statSync(path).isDirectory() ? filesUnder(path) : [path]
+  })
+}
 
 describe('assignment feature architecture', () => {
   it('keeps three thin teacher route pages and the public facade', () => {
@@ -89,5 +93,20 @@ describe('assignment feature architecture', () => {
     expect(styles).toMatch(/\.teacher-exam-import__question-panel > header em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
     expect(styles).toMatch(/\.teacher-exam-import__editor-meta span \{[^}]*font-size: 12px;[^}]*font-weight: 800;/)
     expect(styles).toMatch(/\.teacher-exam-import__editor-meta em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
+  })
+
+  it('does not keep the retired MSW mock layer', () => {
+    expect(existsSync(resolve(projectRoot, 'src/mocks'))).toBe(false)
+    expect(existsSync(resolve(projectRoot, 'public/mockServiceWorker.js'))).toBe(false)
+  })
+
+  it('does not import msw or @/mocks from src or tests', () => {
+    const forbidden = /(?:from\s+['"]@\/mocks|from\s+['"]msw|mockServiceWorker|enableMocks)/
+    const violations = [resolve(projectRoot, 'src'), resolve(projectRoot, 'tests')]
+      .flatMap((directory) => filesUnder(directory))
+      .filter((file) => /\.tsx?$/.test(file))
+      .filter((file) => file !== resolve(projectRoot, 'tests/assignment-architecture.test.ts'))
+      .filter((file) => forbidden.test(readFileSync(file, 'utf8')))
+    expect(violations).toEqual([])
   })
 })

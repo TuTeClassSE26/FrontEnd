@@ -1,7 +1,7 @@
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { Alert, Button, Skeleton, Steps } from 'antd'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useTeacherClasses } from '@/features/classes'
+import { useClassSettingsQuery, useTeacherClasses } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentProcessing, useRememberAssignmentImportJob } from '../../hooks/teacher/useAssignmentProcessing'
 import { useAssignmentReview } from '../../hooks/teacher/useAssignmentReview'
@@ -14,7 +14,7 @@ import './assignment-workflow.css'
 export type AssignmentWorkflowStep = 'editor' | 'settings'
 
 export function resolveAssignmentWorkflowStep(status: AssignmentImportStatus, requested: string | null): AssignmentWorkflowStep | null {
-  if (status === 'QUEUED' || status === 'PROCESSING' || status === 'FAILED') return null
+  if (status === 'UPLOADING' || status === 'QUEUED' || status === 'PROCESSING' || status === 'FAILED') return null
   if (status === 'REVIEW_REQUIRED') {
     if (requested === 'review' || requested === 'publication') return 'settings'
     if (requested === 'preview') return 'editor'
@@ -43,6 +43,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   const reviewEnabled = Boolean(jobQuery.data && ['REVIEW_REQUIRED', 'VERIFIED', 'PUBLISHED'].includes(jobQuery.data.status))
   const reviewQuery = useAssignmentReview(props.jobId, reviewEnabled)
   const classesQuery = useTeacherClasses()
+  const classDetailQuery = useClassSettingsQuery(jobQuery.data?.classId || undefined)
   const [dirty, setDirty] = useState(false)
   const step = jobQuery.data ? resolveAssignmentWorkflowStep(jobQuery.data.status, props.requestedStep) : null
 
@@ -58,7 +59,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   if (reviewQuery.isError || !reviewQuery.data) return <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--state"><Alert type="error" showIcon message="Không thể tải dữ liệu đề" description={getApiErrorMessage(reviewQuery.error)} action={<Button onClick={() => void reviewQuery.refetch()}>Thử lại</Button>} /></main>
 
   const review = reviewQuery.data
-  const classFromList = classesQuery.data?.find((item) => item.classId === job.classId)?.className
+  const classFromList = classDetailQuery.data?.className ?? classesQuery.data?.find((item) => item.classId === job.classId)?.className
   const className = classesQuery.isLoading
     ? 'Đang tải tên lớp…'
     : isUsableClassName(classFromList, job.classId)
@@ -75,7 +76,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   const renderShell = (content: ReactNode, actions: { leading?: ReactNode; trailing: ReactNode }) => <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--review">
     <header className="teacher-exam-import__review-head">
       <button type="button" aria-label="Quay lại danh sách bài tập" onClick={() => props.onBackToAssignments(job.classId)}><ArrowLeftOutlined /></button>
-      <div className="teacher-assignment-workflow__heading"><span>WIZARD TẠO BÀI TẬP</span><h1 title={review.job.examName}>{review.job.examName}</h1><p title={`${className} · ${review.subjectName} · ${review.originalFileName}`}>{className} · {review.subjectName} · {review.originalFileName}</p></div>
+      <div className="teacher-assignment-workflow__heading"><span>WIZARD TẠO BÀI TẬP</span><h1 title={review.job.examName}>{review.job.examName}</h1><p title={`${className} · ${classDetailQuery.data?.subject.subjectName ?? review.subjectName} · ${review.originalFileName}`}>{className} · {(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'} · {review.originalFileName || 'Tệp đề gốc'}</p></div>
       <div className="teacher-assignment-workflow__controls">
         <div className="teacher-assignment-workflow__leading-action">{actions.leading}</div>
         <Steps size="small" className="teacher-assignment-workflow__steps" current={step === 'editor' ? 0 : 1} items={[
@@ -99,8 +100,9 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     status={job.status}
     review={review}
     className={className}
+    subjectName={(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'}
     onBackToEditor={() => changeStep('editor')}
-    onPublished={() => props.onBackToAssignments(job.classId)}
+    onPublished={(classId) => props.onBackToAssignments(classId)}
     render={(screen, actions) => renderShell(screen, actions)}
   />
 }

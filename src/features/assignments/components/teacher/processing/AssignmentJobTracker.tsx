@@ -32,7 +32,7 @@ const stageLabels: Record<AssignmentImportStage, string> = {
 }
 
 function isProcessing(job?: AssignmentImportJob) {
-  return job?.status === 'QUEUED' || job?.status === 'PROCESSING'
+  return job?.status === 'UPLOADING' || job?.status === 'QUEUED' || job?.status === 'PROCESSING'
 }
 
 export function AssignmentJobTracker() {
@@ -44,7 +44,7 @@ export function AssignmentJobTracker() {
   const queries = useQueries({
     queries: trackedJobs.map((tracked) => ({
       queryKey: assignmentQueryKeys.importJob(tracked.jobId),
-      queryFn: () => assignmentImportApi.getJob(tracked.jobId),
+      queryFn: () => assignmentImportApi.getJob(tracked.jobId, tracked),
       refetchInterval: (query: { state: { data?: AssignmentImportJob } }) => isProcessing(query.state.data) ? 2_000 : false,
       retry: false,
     })),

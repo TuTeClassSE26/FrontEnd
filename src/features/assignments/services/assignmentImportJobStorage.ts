@@ -55,7 +55,11 @@ export function subscribeTrackedAssignmentImportJobs(listener: () => void) {
 }
 
 export function trackAssignmentImportJob(job: Omit<TrackedAssignmentImportJob, 'lastNotifiedStatus'>) {
-  if (snapshot.some((item) => item.jobId === job.jobId)) return
+  const current = snapshot.find((item) => item.jobId === job.jobId)
+  if (current) {
+    writeJobs(snapshot.map((item) => item.jobId === job.jobId ? { ...item, ...job, createdAt: item.createdAt, lastNotifiedStatus: item.lastNotifiedStatus } : item))
+    return
+  }
   writeJobs([job, ...snapshot].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
 }
 

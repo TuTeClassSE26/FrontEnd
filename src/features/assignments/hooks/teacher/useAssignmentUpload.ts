@@ -10,6 +10,10 @@ export function useAssignmentUpload() {
       jobId: response.jobId,
       examName: input.examName,
       classId: input.classId,
+      sessionId: response.sessionId,
+      subjectId: response.subjectId,
+      gradeId: response.gradeId,
+      originalFileName: response.fileName,
       createdAt: new Date().toISOString(),
     }),
   })

@@ -1,7 +1,8 @@
 import { Alert, Button, Input, Select, Spin } from 'antd'
 import { ArrowLeftOutlined, CloudUploadOutlined, LockOutlined } from '@ant-design/icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ClassSettingsDetail, TeacherOwnedClass } from '@/features/classes'
+import type { ScheduleSessionDto } from '@/features/schedules'
 import type { CreateAssignmentImportInput } from '../../../types/assignmentImport.types'
 import { validateAssignmentFile } from '../../../utils/assignmentValidation'
 import { UploadedFileSummary } from './UploadedFileSummary'
@@ -10,9 +11,11 @@ export interface AssignmentUploadFormProps {
   classes: TeacherOwnedClass[]
   selectedClassId: string | null
   classDetail?: ClassSettingsDetail
+  sessions: ScheduleSessionDto[]
   maxSizeMb: number
   isLoadingClasses: boolean
   isLoadingClassDetail: boolean
+  isLoadingSessions: boolean
   isSubmitting: boolean
   errorMessage: string | null
   onClassChange: (classId: string) => void
@@ -24,7 +27,10 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [examName, setExamName] = useState('')
+  const [sessionId, setSessionId] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+
+  useEffect(() => setSessionId(null), [props.selectedClassId])
 
   const selectFile = (next: File | undefined) => {
     if (!next) return
@@ -35,13 +41,14 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
   }
 
   const submit = async () => {
-    if (!file || !examName.trim() || !props.selectedClassId || !props.classDetail) return
+    if (!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId) return
     await props.onSubmit({
       file,
       examName: examName.trim(),
       classId: props.selectedClassId,
       subjectId: props.classDetail.subject.subjectId,
-      gradeLevel: props.classDetail.gradeLevel,
+      gradeId: props.classDetail.gradeLevel,
+      sessionId,
     })
   }
 
@@ -72,14 +79,26 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
         </section>
         <section className="teacher-exam-import__settings-card">
           <header><span>2</span><div><h2>Thông tin bài tập</h2><p>Thông tin môn và khối được lấy theo lớp đã chọn.</p></div></header>
-          <label>Tên bài tập<Input value={examName} maxLength={200} placeholder="Ví dụ: Kiểm tra chương 3" onChange={(event) => setExamName(event.target.value)} /></label>
+          <label>Tên bài tập<Input value={examName} maxLength={255} placeholder="Ví dụ: Kiểm tra chương 3" onChange={(event) => setExamName(event.target.value)} /></label>
           <label>Lớp áp dụng<Select loading={props.isLoadingClasses} value={props.selectedClassId ?? undefined} placeholder="Chọn lớp học" options={props.classes.map((item) => ({ value: item.classId, label: item.className }))} onChange={props.onClassChange} /></label>
+          <label>Buổi học<Select
+            loading={props.isLoadingSessions}
+            value={sessionId ?? undefined}
+            placeholder={props.selectedClassId ? 'Chọn buổi học tương lai' : 'Chọn lớp trước'}
+            disabled={!props.selectedClassId || props.isLoadingSessions}
+            options={props.sessions.map((session) => ({
+              value: session.sessionId,
+              label: `${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(session.startDateTime))} · ${session.subjectName ?? session.className}`,
+            }))}
+            onChange={setSessionId}
+          /></label>
+          {props.selectedClassId && !props.isLoadingSessions && props.sessions.length === 0 && <small className="teacher-exam-import__field-note">Lớp này chưa có buổi học tương lai để tạo đề.</small>}
           <div className="teacher-exam-import__readonly-grid">
             <label>Môn học<Input value={props.classDetail?.subject.subjectName ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} /></label>
             <label>Khối<Input value={props.classDetail?.gradeLevel ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} /></label>
           </div>
           {props.errorMessage && <Alert type="error" showIcon message="Không thể tải và phân tích đề" description={props.errorMessage} />}
-          <Button type="primary" size="large" icon={props.isSubmitting ? <Spin size="small" /> : <CloudUploadOutlined />} disabled={!file || !examName.trim() || !props.selectedClassId || !props.classDetail || props.isSubmitting} onClick={() => void submit()}>
+          <Button type="primary" size="large" icon={props.isSubmitting ? <Spin size="small" /> : <CloudUploadOutlined />} disabled={!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId || props.isSubmitting} onClick={() => void submit()}>
             {props.isSubmitting ? 'Đang tải lên...' : 'Tải lên và phân tích'}
           </Button>
           <small className="teacher-exam-import__submit-note">Sau khi tải lên, bạn có thể làm việc ở trang khác trong lúc hệ thống tạo đề.</small>

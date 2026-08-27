@@ -34,26 +34,48 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
 
 export function TeacherAssignmentTable({ assignments }: TeacherAssignmentTableProps) {
   const groups = Array.from(assignments.reduce((result, assignment) => {
-    const lesson = assignment.lesson
-    if (!lesson) return result
-    const current = result.get(lesson.lessonId) ?? { lesson, assignments: [] as TeacherAssignmentSummary[] }
+    if (!assignment.sessionId) return result
+    const current = result.get(assignment.sessionId) ?? {
+      sessionId: assignment.sessionId,
+      session: assignment.session,
+      assignments: [] as TeacherAssignmentSummary[],
+    }
+    if (!current.session && assignment.session) current.session = assignment.session
     current.assignments.push(assignment)
-    result.set(lesson.lessonId, current)
+    result.set(assignment.sessionId, current)
     return result
-  }, new Map<string, { lesson: NonNullable<TeacherAssignmentSummary['lesson']>; assignments: TeacherAssignmentSummary[] }>()).values())
-    .sort((left, right) => right.lesson.lessonNumber - left.lesson.lessonNumber)
+  }, new Map<string, {
+    sessionId: string
+    session: TeacherAssignmentSummary['session']
+    assignments: TeacherAssignmentSummary[]
+  }>()).values())
+    .sort((left, right) => {
+      const leftTime = left.session ? new Date(left.session.startDateTime).getTime() : 0
+      const rightTime = right.session ? new Date(right.session.startDateTime).getTime() : 0
+      return rightTime - leftTime
+    })
 
   if (!groups.length) return <div className="teacher-assignments__empty">Chưa có bài tập nào gắn với buổi học.</div>
 
   return <div className="teacher-assignments__sessions">
-    {groups.map(({ lesson, assignments: lessonAssignments }) => <section className="teacher-assignments__session" key={lesson.lessonId}>
+    {groups.map(({ sessionId, session, assignments: sessionAssignments }) => {
+      const lessonNumber = session?.lesson?.lessonNumber
+      const sessionTitle = session?.lesson?.title
+        ?? (session ? `Buổi học ngày ${new Intl.DateTimeFormat('vi-VN').format(new Date(session.startDateTime))}` : 'Buổi học — Chưa có thông tin lịch')
+      const sessionTime = session
+        ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(session.startDateTime))
+        : null
+      return <section className="teacher-assignments__session" key={sessionId}>
       <header>
-        <span className={`teacher-assignments__session-badge is-${lesson.status.toLowerCase()}`}>Buổi {String(lesson.lessonNumber).padStart(2, '0')}</span>
-        <div><strong>{lesson.title}</strong><small><CalendarOutlined /> {lesson.startsAt ? new Intl.DateTimeFormat('vi-VN').format(new Date(lesson.startsAt)) : 'Chưa lên lịch'}</small></div>
-        <span>{lessonAssignments.length} bài tập</span>
+        <span className={`teacher-assignments__session-badge${session ? ` is-${session.status.toLowerCase()}` : ''}`}>
+          {lessonNumber ? `Buổi ${String(lessonNumber).padStart(2, '0')}` : 'Buổi học'}
+        </span>
+        <div><strong>{sessionTitle}</strong>{sessionTime && <small><CalendarOutlined /> {sessionTime}</small>}</div>
+        <span>{sessionAssignments.length} bài tập</span>
       </header>
-      <div>{lessonAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}</div>
-    </section>)}
+      <div>{sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}</div>
+    </section>
+    })}
   </div>
 }
 

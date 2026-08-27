@@ -12,6 +12,8 @@ export function TeacherAssignmentFilters(props: TeacherAssignmentFiltersProps) {
   return <div className="teacher-assignments__filters">
     <Select prefix={<FilterOutlined />} aria-label="Lọc bài tập" value={props.status} onChange={props.onStatusChange} options={[
       { value: 'all', label: 'Tất cả trạng thái' },
+      { value: 'draft', label: 'Bản nháp' },
+      { value: 'published', label: 'Đã giao' },
       { value: 'needs-grading', label: 'Cần chấm' },
       { value: 'missing', label: 'Có học sinh chưa nộp' },
       { value: 'closed', label: 'Đã đóng' },

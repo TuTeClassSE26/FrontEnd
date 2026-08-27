@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import dayjs from 'dayjs'
 import { useClassSettingsQuery, useTeacherClasses } from '@/features/classes'
+import { useScheduleCalendar } from '@/features/schedules'
 import { env } from '@/config/env.config'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentUpload } from '../../../hooks/teacher/useAssignmentUpload'
@@ -20,6 +22,14 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     ? props.requestedClassId
     : classesQuery.data?.[0]?.classId ?? null
   const classDetailQuery = useClassSettingsQuery(selectedClassId ?? undefined)
+  const startDate = useMemo(() => dayjs().startOf('day').toISOString(), [])
+  const endDate = useMemo(() => dayjs().add(180, 'day').endOf('day').toISOString(), [])
+  const sessionsQuery = useScheduleCalendar(startDate, endDate, selectedClassId ?? undefined, Boolean(selectedClassId))
+  const sessions = useMemo(() => (sessionsQuery.data?.sessions ?? []).filter((session) =>
+    session.classId === selectedClassId
+    && session.status !== 'Cancelled'
+    && new Date(session.startDateTime).getTime() > Date.now()
+  ), [selectedClassId, sessionsQuery.data?.sessions])
   const upload = useAssignmentUpload()
 
   useEffect(() => {
@@ -40,11 +50,15 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
     classDetail={classDetailQuery.data}
+    sessions={sessions}
     maxSizeMb={env.examMaxUploadMb}
     isLoadingClasses={classesQuery.isLoading}
     isLoadingClassDetail={classDetailQuery.isLoading}
+    isLoadingSessions={sessionsQuery.isLoading}
     isSubmitting={upload.isPending}
-    errorMessage={errorMessage ?? (classDetailQuery.error ? getApiErrorMessage(classDetailQuery.error, 'Không thể tải thông tin lớp.') : null)}
+    errorMessage={errorMessage
+      ?? (classDetailQuery.error ? getApiErrorMessage(classDetailQuery.error, 'Không thể tải thông tin lớp.') : null)
+      ?? (sessionsQuery.error ? getApiErrorMessage(sessionsQuery.error, 'Không thể tải danh sách buổi học.') : null)}
     onClassChange={props.onClassChange}
     onSubmit={submit}
     onBack={() => props.onBack(selectedClassId ?? undefined)}

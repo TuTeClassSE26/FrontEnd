@@ -1,4 +1,5 @@
 export type AssignmentImportStatus =
+  | 'UPLOADING'
   | 'QUEUED'
   | 'PROCESSING'
   | 'REVIEW_REQUIRED'
@@ -38,18 +39,44 @@ export interface CreateAssignmentImportInput {
   examName: string
   classId: string
   subjectId: string
-  gradeLevel: string
+  gradeId: string
+  sessionId: string
 }
 
 export interface CreateAssignmentImportResponse {
   jobId: string
-  status: 'QUEUED'
+  examName: string
+  subjectId: string
+  gradeId: string
+  sessionId: string
+  fileName: string
+  fileSizeBytes: number
+  contentType: string
+  status: AssignmentImportStatus
+  progress: number
+  originalBucket: string | null
+  originalKey: string | null
+  message: string
+}
+
+export interface AssignmentImportJobStatusResponseDto {
+  jobId: string
+  status: AssignmentImportStatus
+  progress: number
+  currentStage: string | null
+  previewAvailable: boolean
+  completedAt: string | null
+  error: { code: string; message: string } | null
 }
 
 export interface TrackedAssignmentImportJob {
   jobId: string
   examName: string
   classId: string
+  sessionId?: string
+  subjectId?: string
+  gradeId?: string
+  originalFileName?: string
   createdAt: string
   lastNotifiedStatus?: AssignmentImportStatus
 }

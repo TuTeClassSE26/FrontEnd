@@ -1,27 +1,18 @@
-export type AssignmentPublicationType = 'HOMEWORK' | 'EXAM'
-
-export interface PublishAssignmentInput {
-  classId: string
-  assignmentType: AssignmentPublicationType
-  title: string
-  description: string | null
-  sessionId: string | null
-  durationMinutes: number | null
-  deadline: string | null
-  allowLateSubmission: boolean
-}
-
 export interface PublishAssignmentResponse {
   assignmentId: string
+  classId: string
+  sessionId: string
   status: 'PUBLISHED'
 }
 
-export interface AssignmentPublicationFormValue {
-  assignmentType: AssignmentPublicationType
-  title: string
-  description: string
-  sessionId: string | null
-  durationMinutes: number | null
-  deadline: string | null
-  allowLateSubmission: boolean
+export interface PublishedExamResponseDto {
+  jobId: string
+  examId: string
+  examName: string
+  classId: string
+  sessionId: string
+  questionCount: number
+  totalScore: number
+  status: string
+  publishedAt: string
 }
