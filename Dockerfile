@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS build
+FROM node:22-alpine AS ci
 
 WORKDIR /app
 
@@ -7,6 +7,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+
+FROM ci AS build
 
 # Vite embeds public configuration at build time.
 ARG VITE_API_BASE_URL=http://localhost:8080
