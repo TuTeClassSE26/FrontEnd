@@ -85,7 +85,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   ]
 
   return (
-    <main className={`teacher-assignments${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
+    <main className="teacher-assignments">
       <div className="teacher-assignments__content">
         <header className="teacher-assignments__header">
           <div className="teacher-assignments__heading">
@@ -107,7 +107,6 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
               onRetry={props.onRetry}
               onSelect={(classId) => {
                 props.onClassChange(classId)
-                setIsClassDrawerOpen(false)
               }}
             />
           </div>
