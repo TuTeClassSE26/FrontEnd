@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { PlusOutlined, TeamOutlined } from '@ant-design/icons'
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
 import type {
@@ -7,6 +8,7 @@ import type {
 
 interface TeacherClassSelectorProps {
   heading: string;
+  subtitle?: ReactNode;
   selectedClass: TeacherOwnedClass;
   classes: TeacherOwnedClass[];
   filter?: TeacherClassFilterController;
@@ -24,6 +26,7 @@ const filterLabels = {
 
 export function TeacherClassSelector({
   heading,
+  subtitle,
   selectedClass,
   classes,
   filter,
@@ -41,6 +44,7 @@ export function TeacherClassSelector({
   return (
     <ClassSwitcher
       heading={heading}
+      subtitle={subtitle}
       selectedName={selectedClass.className}
       selectedId={selectedClass.classId}
       items={displayedClasses.map((item) => ({

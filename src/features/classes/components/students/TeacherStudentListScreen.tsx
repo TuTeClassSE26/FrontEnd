@@ -112,6 +112,7 @@ export function TeacherStudentListScreen({
           <div>
             <TeacherClassSelector
               heading="Học viên lớp"
+              subtitle="Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ."
               selectedClass={flow.selectedClass}
               classes={flow.classes}
               isOpen={flow.isClassDrawerOpen}
@@ -119,10 +120,6 @@ export function TeacherStudentListScreen({
               onClose={flow.closeClassDrawer}
               onSelect={flow.selectClass}
             />
-            <p>
-              Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia
-              và tiến độ.
-            </p>
           </div>
         </div>
         <div className="teacher-student-list__actions">

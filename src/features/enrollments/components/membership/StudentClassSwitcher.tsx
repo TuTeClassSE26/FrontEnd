@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { PlusOutlined } from '@ant-design/icons'
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
 import type { EnrolledClass } from '../../types/studentOverview.types'
@@ -5,6 +6,7 @@ import type { StudentClassFilter } from '../../types/studentClass.types'
 
 interface Props {
   heading?: string
+  subtitle?: ReactNode
   selectedName?: string
   classes: EnrolledClass[]
   selected: EnrolledClass
@@ -21,10 +23,11 @@ interface Props {
 const filterLabels = { All: 'Tất cả', Active: 'Đang học', Pending: 'Chờ duyệt' } as const
 const tones = ['amber', 'blue', 'rose', 'violet'] as const
 
-export function StudentClassSwitcher({ heading = 'Tổng quan lớp', selectedName, classes, selected, selectedId, filter, isOpen, onOpen, onClose, onSelect, onCycleFilter, onJoin }: Props) {
+export function StudentClassSwitcher({ heading = 'Tổng quan lớp', subtitle, selectedName, classes, selected, selectedId, filter, isOpen, onOpen, onClose, onSelect, onCycleFilter, onJoin }: Props) {
   return (
     <ClassSwitcher
       heading={heading}
+      subtitle={subtitle}
       selectedName={selectedName ?? selected.className}
       selectedId={selectedId}
       items={classes.map((item, index) => ({

@@ -354,6 +354,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
           <div>
             <TeacherClassSelector
               heading="Tổng quan lớp"
+              subtitle={`Chào ${selectedClass.teacherName}, đây là tình hình lớp học hôm nay 👋`}
               selectedClass={{
                 classId: selectedClass.id,
                 className: selectedClass.name,
@@ -376,10 +377,6 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
               onClose={flow.closeClassDrawer}
               onSelect={flow.selectClass}
             />
-            <p>
-              Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay
-              👋
-            </p>
           </div>
           <div className="teacher-overview-header-actions">
             <Link
