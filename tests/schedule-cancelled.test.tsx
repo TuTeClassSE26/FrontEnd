@@ -76,7 +76,7 @@ describe('cancelled schedule session', () => {
     ['with a reason', 'Giáo viên bận', 'Giáo viên bận'],
     ['without a reason', '', null],
   ])('marks a Scheduled session as Cancelled %s', async (_, reason, expectedReason) => {
-    renderDetail()
+    const { unmount } = renderDetail()
 
     fireEvent.click(screen.getByRole('button', { name: 'Thao tác buổi học' }))
     fireEvent.click(await screen.findByText('Đánh dấu nghỉ'))
@@ -95,6 +95,7 @@ describe('cancelled schedule session', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', {
       name: 'Đánh dấu buổi học là Nghỉ',
     })).not.toBeInTheDocument())
+    unmount()
   })
 
   it('shows the cancelled reason to students without management actions', () => {

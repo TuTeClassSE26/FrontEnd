@@ -1,4 +1,4 @@
-import type { StudentExamAttemptStatus } from '@/features/assignments/types/studentExamApi.types'
+import type { StudentExamAttemptStatus } from '@/features/assignments'
 
 export interface StudentAttemptStartResponse {
   attemptId: string

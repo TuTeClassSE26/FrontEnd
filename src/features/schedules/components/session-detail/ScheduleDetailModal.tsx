@@ -133,11 +133,17 @@ export function ScheduleDetailModal({
           </div>
         )}
       </Modal>
-      <SessionStatusDialog
-        sessionId={sessionId}
-        mode={statusDialogMode}
-        onClose={() => setStatusDialogMode(null)}
-      />
+      {statusDialogMode && (
+        <SessionStatusDialog
+          sessionId={sessionId}
+          mode={statusDialogMode}
+          onClose={() => setStatusDialogMode(null)}
+          onSuccess={() => {
+            setStatusDialogMode(null);
+            void refetch();
+          }}
+        />
+      )}
     </>
   );
 }

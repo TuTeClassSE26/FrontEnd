@@ -141,7 +141,14 @@ export function ClassSwitcher({
           </span>
         </button>
       )}
-      {isOpen && variant !== 'push' && <div className="class-switcher__overlay" aria-hidden="true" />}
+      {isOpen && (
+        <button
+          type="button"
+          className={`class-switcher__overlay${variant === 'push' ? ' class-switcher__overlay--push' : ''}`}
+          aria-hidden="true"
+          onClick={onClose}
+        />
+      )}
       <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}
