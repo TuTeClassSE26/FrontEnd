@@ -1,4 +1,5 @@
 import { BookOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
+import { AssignmentRichContent } from './AssignmentRichContent'
 import './assignment-question-player.css'
 
 export interface AssignmentQuestionPlayerOption {
@@ -9,8 +10,13 @@ export interface AssignmentQuestionPlayerOption {
 
 interface AssignmentQuestionPlayerProps {
   mode?: 'interactive' | 'readonly'
+  questionType?: 'MULTIPLE_CHOICE' | 'ESSAY'
+  selectionMode?: 'SINGLE' | 'MULTIPLE'
   questionNumber: number
+  questionLabel?: string
   content: string
+  imageKey?: string | null
+  imageUrl?: string | null
   options: AssignmentQuestionPlayerOption[]
   selectedOptionId?: string
   flagged: boolean
@@ -29,7 +35,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
     <div className="assignment-question-player">
       <article className="assignment-question-player__card">
         <div className="assignment-question-player__meta">
-          <strong>Câu {props.questionNumber}</strong>
+          <strong>{props.questionLabel ?? `Câu ${props.questionNumber}`}</strong>
           {!readOnly && <button
             type="button"
             className={props.flagged ? 'is-flagged' : ''}
@@ -40,9 +46,21 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           </button>}
         </div>
 
-        <h2>{props.content}</h2>
+        <AssignmentRichContent
+          className="assignment-question-player__content"
+          content={props.content}
+          imageKey={props.imageKey}
+          imageUrl={props.imageUrl}
+        />
 
-        {props.unsupportedMessage ? (
+        {props.questionType === 'ESSAY' ? (
+          <textarea
+            className="assignment-question-player__essay-answer"
+            aria-label="Câu trả lời tự luận"
+            placeholder="Học sinh nhập câu trả lời tại đây"
+            disabled={readOnly}
+          />
+        ) : props.unsupportedMessage ? (
           <div className="assignment-question-player__unsupported" role="note">
             {props.unsupportedMessage}
           </div>
@@ -51,8 +69,8 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
             {props.options.map((option) => {
               const selected = props.selectedOptionId === option.optionId
               const content = <>
-                <span>{option.label}</span>
-                <strong>{option.content}</strong>
+                <span className={props.selectionMode === 'MULTIPLE' ? 'is-checkbox' : ''}>{option.label}</span>
+                <AssignmentRichContent className="assignment-question-player__answer-content" content={option.content} />
                 {selected && <i aria-hidden="true">✓</i>}
               </>
               return readOnly ? (

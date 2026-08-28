@@ -1,4 +1,5 @@
 export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
+export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'
 
 export interface AssignmentQuestionOption {
   optionId: string
@@ -12,7 +13,14 @@ export interface AssignmentQuestion {
   questionId: string
   assignmentId?: string
   type?: AssignmentQuestionType
+  selectionMode?: AssignmentQuestionSelectionMode
+  label?: string | null
+  sequence?: number | null
   content: string
+  contentFormat?: 'markdown' | 'plain'
+  imageUrl?: string | null
+  imageKey?: string | null
+  sourceBlockIds?: string[]
   score?: number
   orderIndex?: number
   order?: number
@@ -22,6 +30,8 @@ export interface AssignmentQuestion {
 }
 
 export interface UpdateAssignmentQuestionInput {
+  questionType: 'MCQ' | 'ESSAY'
+  selectionMode?: AssignmentQuestionSelectionMode
   orderIndex: number
   content: string
   score: number

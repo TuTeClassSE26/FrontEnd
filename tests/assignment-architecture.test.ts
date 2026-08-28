@@ -28,13 +28,14 @@ describe('assignment feature architecture', () => {
     nonApiFiles.forEach((file) => expect(readFileSync(file, 'utf8')).not.toMatch(/['"]\/api\//))
   })
 
-  it('keeps only the read-only student preview in the editor', () => {
+  it('keeps the read-only student preview and source BBox preview in the editor', () => {
     const editor = resolve(root, 'components/teacher/editor')
     expect(existsSync(resolve(editor, 'StudentQuestionPreview.tsx'))).toBe(true)
-    expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(false)
-    expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(false)
+    expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(true)
+    expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(true)
     expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('StudentQuestionPreview')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('mode="readonly"')
+    expect(readFileSync(resolve(editor, 'SourceDocumentPreview.tsx'), 'utf8')).toContain('pdfjs-dist')
   })
 
   it('keeps background tracking without a standalone processing screen', () => {
@@ -130,5 +131,16 @@ describe('assignment feature architecture', () => {
     expect(facade).toContain('AssignmentQuestionPlayer')
     expect(existsSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'))).toBe(true)
     submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments\//))
+  })
+
+  it('renders AI content through the scoped Markdown and KaTeX component', () => {
+    const renderer = resolve(root, 'components/common/AssignmentRichContent.tsx')
+    const player = readFileSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'), 'utf8')
+    const editor = readFileSync(resolve(root, 'components/teacher/editor/QuestionEditor.tsx'), 'utf8')
+    expect(existsSync(renderer)).toBe(true)
+    expect(readFileSync(renderer, 'utf8')).toContain('rehypeKatex')
+    expect(readFileSync(renderer, 'utf8')).not.toContain('dangerouslySetInnerHTML')
+    expect(player).toContain('AssignmentRichContent')
+    expect(editor).toContain('AssignmentRichContent')
   })
 })

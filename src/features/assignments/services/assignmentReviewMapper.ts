@@ -12,6 +12,7 @@ import type {
   ExamImportReviewQuestionResponseDto,
   ExamImportReviewResponseDto,
 } from '../types/assignmentReview.types'
+import { isNormalizedBbox } from '../utils/bbox.utils'
 
 function requireObject(value: unknown, message: string): Record<string, unknown> {
   if (!value || typeof value !== 'object') throw new Error(message)
@@ -54,24 +55,66 @@ export function mapAssignmentImportJobResponse(value: unknown, metadata?: Partia
 }
 
 function mapIssue(issue: ExamImportReviewIssueResponseDto, index: number, questionId: string | null): AssignmentReviewIssue {
-  const normalized = issue.severity.toUpperCase()
+  const normalized = issue.severity.trim().toLowerCase()
   return {
     issueId: `${questionId ?? 'global'}:${issue.code}:${issue.field ?? ''}:${index}`, questionId,
-    severity: normalized === 'ERROR' || normalized === 'INFO' ? normalized : 'WARNING', message: issue.message,
+    severity: ['critical', 'high', 'error'].includes(normalized)
+      ? 'ERROR'
+      : ['low', 'info'].includes(normalized) ? 'INFO' : 'WARNING',
+    message: issue.message,
+    pageNumber: Number.isInteger(issue.pageNumber) && Number(issue.pageNumber) > 0 ? Number(issue.pageNumber) : null,
+    blockId: typeof issue.blockId === 'string' && issue.blockId.trim() ? issue.blockId : null,
+    bbox: isNormalizedBbox(issue.bbox) ? issue.bbox : null,
+    status: typeof issue.status === 'string' ? issue.status : null,
   }
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function normalizeChoiceLabel(value: unknown, orderIndex: number) {
+  return typeof value === 'string' && value.trim()
+    ? value.trim()
+    : String.fromCharCode(64 + Math.max(1, orderIndex))
+}
+
+function stripRepeatedChoiceLabel(content: unknown, label: string) {
+  if (typeof content !== 'string') throw new Error('Phản hồi Backend có content của lựa chọn không hợp lệ.')
+  return content.trim().replace(new RegExp(`^${escapeRegExp(label)}\\s*[.)]\\s*`, 'i'), '')
 }
 
 export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestion {
   const raw = requireObject(value, 'Phản hồi câu hỏi không hợp lệ.') as unknown as ExamImportReviewQuestionResponseDto
   if (!Array.isArray(raw.choices) || !Array.isArray(raw.reviewIssues)) throw new Error('Phản hồi câu hỏi thiếu choices hoặc reviewIssues.')
+  const answerLabels = Array.isArray(raw.answers)
+    ? raw.answers.filter((answer): answer is string => typeof answer === 'string').map((answer) => answer.trim().toUpperCase())
+    : typeof raw.answer === 'string' ? raw.answer.split(',').map((answer) => answer.trim().toUpperCase()) : []
+  const options = raw.choices.map((choice, index) => {
+    const orderIndex = Number(choice.orderIndex) || index + 1
+    const label = normalizeChoiceLabel(choice.label, orderIndex)
+    return {
+      optionId: requireString(choice.optionId, `choices[${index}].optionId`),
+      label,
+      content: stripRepeatedChoiceLabel(choice.content, label),
+      isCorrect: typeof choice.isCorrect === 'boolean' ? choice.isCorrect : answerLabels.includes(label.toUpperCase()),
+      orderIndex,
+    }
+  })
+  const correctCount = options.filter((option) => option.isCorrect).length
   return {
     questionId: requireString(raw.questionId, 'questionId'),
     type: raw.questionType === 'MCQ' ? 'MULTIPLE_CHOICE' : 'ESSAY',
-    content: requireString(raw.content, 'content'), score: Number(raw.score), orderIndex: Number(raw.orderIndex),
-    options: raw.choices.map((choice, index) => ({
-      optionId: requireString(choice.optionId, `choices[${index}].optionId`), content: choice.content,
-      isCorrect: Boolean(choice.isCorrect), orderIndex: Number(choice.orderIndex),
-    })),
+    selectionMode: raw.questionType === 'MCQ' && correctCount > 1 ? 'MULTIPLE' : 'SINGLE',
+    label: typeof raw.label === 'string' ? raw.label.trim() || null : null,
+    sequence: Number.isInteger(raw.sequence) ? raw.sequence : null,
+    content: requireString(raw.content, 'content'),
+    contentFormat: raw.contentFormat === 'plain' ? 'plain' : 'markdown',
+    imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : null,
+    imageKey: typeof raw.imageKey === 'string' ? raw.imageKey : null,
+    sourceBlockIds: Array.isArray(raw.sourceBlockIds) ? raw.sourceBlockIds.filter((id): id is string => typeof id === 'string') : [],
+    score: Number(raw.score), orderIndex: Number(raw.orderIndex),
+    options,
     explanation: raw.explanation ?? null, reviewIssues: raw.reviewIssues,
   }
 }
@@ -92,5 +135,17 @@ export function mapAssignmentReviewResponse(value: unknown, metadata?: Partial<T
       ...raw.reviewIssues.map((issue, index) => mapIssue(issue, index, null)),
       ...raw.questions.flatMap((question) => question.reviewIssues.map((issue, index) => mapIssue(issue, index, question.questionId))),
     ],
+    blocks: Array.isArray(raw.blocks) ? raw.blocks.flatMap((block) => {
+      if (typeof block.blockId !== 'string' || !block.blockId.trim()
+        || !Number.isInteger(block.pageNumber) || block.pageNumber <= 0
+        || !isNormalizedBbox(block.bbox)) return []
+      return [{
+        blockId: block.blockId,
+        pageNumber: block.pageNumber,
+        blockType: typeof block.blockType === 'string' ? block.blockType : 'text',
+        bbox: block.bbox,
+        text: typeof block.text === 'string' ? block.text : null,
+      }]
+    }) : [],
   }
 }

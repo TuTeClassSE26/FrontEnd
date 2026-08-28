@@ -104,7 +104,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   </main>
 
   if (step === 'editor') return renderShell(
-    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={setDirty} />,
+    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={setDirty} onRefreshPreview={() => reviewQuery.refetch()} />,
     { trailing: <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={() => changeStep('settings')}>Tiếp: Thiết lập bài tập</Button> },
   )
 

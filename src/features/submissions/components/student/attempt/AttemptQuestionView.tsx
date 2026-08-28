@@ -28,6 +28,8 @@ export function AttemptQuestionView({
     <AssignmentQuestionPlayer
       questionNumber={questionNumber}
       content={question.content}
+      imageKey={question.imageKey}
+      imageUrl={question.imageUrl}
       options={question.options.map((option, index) => ({
         optionId: option.optionId,
         label: option.label ?? String.fromCharCode(65 + index),
