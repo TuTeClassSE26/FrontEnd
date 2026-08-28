@@ -1,4 +1,4 @@
-import { CheckCircleOutlined, ExclamationCircleOutlined, WarningOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
 import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
 
@@ -10,6 +10,5 @@ export function AssignmentValidationSummary({ review }: { review: AssignmentRevi
   return <section className="teacher-assignment-workflow__validation-card">
     <header><h3>Tình trạng đề</h3><span className={blockingCount ? 'is-invalid' : 'is-valid'}>{blockingCount ? <WarningOutlined /> : <CheckCircleOutlined />} {blockingCount ? `${blockingCount} lỗi cần xử lý` : 'Đề hợp lệ'}</span></header>
     <div className="teacher-assignment-workflow__validation-stats"><span><strong>{review.questions.length}</strong> câu hỏi</span><span><strong>{totalScore}</strong> điểm</span><span><strong>{review.reviewIssues.length}</strong> cảnh báo</span></div>
-    {review.reviewIssues.length > 0 && <ul>{review.reviewIssues.map((issue) => <li key={issue.issueId}><ExclamationCircleOutlined /> {issue.message}</li>)}</ul>}
   </section>
 }

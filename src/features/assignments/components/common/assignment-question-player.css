@@ -16,6 +16,7 @@
 .assignment-question-player__answer > i { display: grid; width: 24px; height: 24px; place-items: center; color: #0b2f66; font-size: 13px; border: 1px solid #aac4eb; border-radius: 50%; font-style: normal; }
 .assignment-question-player__answer.is-selected { border-color: #0b3f7f; background: #f0f6ff; box-shadow: 0 0 0 1px rgb(11 63 127 / 8%); }
 .assignment-question-player__answer.is-selected > span { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
+.assignment-question-player__answer.is-readonly { cursor: default; }
 .assignment-question-player__unsupported { padding: 14px 16px; color: #9b5a0b; line-height: 1.5; border: 1px solid #f2d09c; border-radius: 12px; background: #fff8eb; }
 .assignment-question-player__navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; }
 .assignment-question-player__navigation button { min-width: 140px; padding: 10px 18px; color: #0b2f66; font-size: 14px; font-weight: 700; border: 1px solid #ecd9c3; border-radius: 99px; background: #fff; cursor: pointer; }

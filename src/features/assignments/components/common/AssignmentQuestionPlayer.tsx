@@ -8,6 +8,7 @@ export interface AssignmentQuestionPlayerOption {
 }
 
 interface AssignmentQuestionPlayerProps {
+  mode?: 'interactive' | 'readonly'
   questionNumber: number
   content: string
   options: AssignmentQuestionPlayerOption[]
@@ -16,26 +17,27 @@ interface AssignmentQuestionPlayerProps {
   isFirst: boolean
   isLast: boolean
   unsupportedMessage?: string
-  onSelectOption: (optionId: string) => void
-  onToggleFlag: () => void
+  onSelectOption?: (optionId: string) => void
+  onToggleFlag?: () => void
   onPrevious: () => void
   onNext: () => void
 }
 
 export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
+  const readOnly = props.mode === 'readonly'
   return (
     <div className="assignment-question-player">
       <article className="assignment-question-player__card">
         <div className="assignment-question-player__meta">
           <strong>Câu {props.questionNumber}</strong>
-          <button
+          {!readOnly && <button
             type="button"
             className={props.flagged ? 'is-flagged' : ''}
             aria-pressed={props.flagged}
             onClick={props.onToggleFlag}
           >
             <BookOutlined /> {props.flagged ? 'Đã đánh dấu' : 'Đánh dấu'}
-          </button>
+          </button>}
         </div>
 
         <h2>{props.content}</h2>
@@ -48,17 +50,24 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           <div className="assignment-question-player__answers">
             {props.options.map((option) => {
               const selected = props.selectedOptionId === option.optionId
-              return (
+              const content = <>
+                <span>{option.label}</span>
+                <strong>{option.content}</strong>
+                {selected && <i aria-hidden="true">✓</i>}
+              </>
+              return readOnly ? (
+                <div key={option.optionId} className="assignment-question-player__answer is-readonly">
+                  {content}
+                </div>
+              ) : (
                 <button
                   type="button"
                   key={option.optionId}
                   className={`assignment-question-player__answer${selected ? ' is-selected' : ''}`}
                   aria-pressed={selected}
-                  onClick={() => props.onSelectOption(option.optionId)}
+                  onClick={() => props.onSelectOption?.(option.optionId)}
                 >
-                  <span>{option.label}</span>
-                  <strong>{option.content}</strong>
-                  {selected && <i aria-hidden="true">✓</i>}
+                  {content}
                 </button>
               )
             })}

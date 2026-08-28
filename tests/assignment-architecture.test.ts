@@ -28,12 +28,25 @@ describe('assignment feature architecture', () => {
     nonApiFiles.forEach((file) => expect(readFileSync(file, 'utf8')).not.toMatch(/['"]\/api\//))
   })
 
-  it('keeps only the interactive student preview in the editor', () => {
+  it('keeps only the read-only student preview in the editor', () => {
     const editor = resolve(root, 'components/teacher/editor')
     expect(existsSync(resolve(editor, 'StudentQuestionPreview.tsx'))).toBe(true)
     expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(false)
     expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(false)
     expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('StudentQuestionPreview')
+    expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('mode="readonly"')
+  })
+
+  it('keeps background tracking without a standalone processing screen', () => {
+    const processing = resolve(root, 'components/teacher/processing')
+    expect(existsSync(resolve(processing, 'AssignmentJobTracker.tsx'))).toBe(true)
+    expect(existsSync(resolve(processing, 'AssignmentProcessingScreen.tsx'))).toBe(false)
+    expect(existsSync(resolve(processing, 'AssignmentProcessingContainer.tsx'))).toBe(false)
+    expect(existsSync(resolve(processing, 'ProcessingProgress.tsx'))).toBe(false)
+    expect(existsSync(resolve(processing, 'ProcessingErrorPanel.tsx'))).toBe(false)
+    const uploadPage = readFileSync(resolve(root, 'pages/teacher/AssignmentUploadPage.tsx'), 'utf8')
+    expect(uploadPage).toContain('teacherAssignmentsPath')
+    expect(uploadPage).not.toContain('teacherAssignmentWorkflowPath')
   })
 
   it('routes HTTP through apiClient and has no empty feature folders', () => {

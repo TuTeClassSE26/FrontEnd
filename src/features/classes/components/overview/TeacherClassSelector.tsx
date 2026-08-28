@@ -62,7 +62,7 @@ export function TeacherClassSelector({
       emptyMessage={emptyMessages[filter?.status ?? 'All']}
       filter={filter ? { label: filterLabels[filter.status], onCycle: filter.cycleStatus } : undefined}
       action={{ label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }}
-      variant="overlay"
+      variant="push"
       onOpen={onOpen}
       onClose={onClose}
       onRetry={filter?.retry}

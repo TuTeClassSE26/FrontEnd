@@ -65,20 +65,16 @@ export function AssignmentJobTracker() {
       const job = query.data
       if (!job || tracked.lastNotifiedStatus === job.status) return
       if (job.status === 'REVIEW_REQUIRED') {
-        void messageApi.success(`Đề “${job.examName}” đã sẵn sàng để kiểm tra.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
         setMinimized(false)
       } else if (job.status === 'FAILED') {
-        void messageApi.error(`Tạo đề “${job.examName}” không thành công.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
         setMinimized(false)
       } else if (job.status === 'VERIFIED') {
-        void messageApi.success(`Đề “${job.examName}” đã được xác nhận và có thể xuất bản.`)
         markAssignmentImportJobNotified(job.jobId, job.status)
       } else if (job.status === 'PUBLISHED') {
         void queryClient.invalidateQueries({ queryKey: assignmentQueryKeys.teacherList(job.classId) })
         removeTrackedAssignmentImportJob(job.jobId)
-        void messageApi.success(`Đã xuất bản bài tập “${job.examName}”.`)
       }
     })
   }, [messageApi, queries, queryClient, trackedJobs])
@@ -108,6 +104,7 @@ export function AssignmentJobTracker() {
   ].filter(Boolean).join(' ')
   const panelClass = [
     'teacher-exam-job-tracker',
+    !isReady && !isFailed ? 'is-processing' : '',
     isReady ? 'is-ready' : '',
     isFailed ? 'is-failed' : '',
   ].filter(Boolean).join(' ')
@@ -146,9 +143,12 @@ export function AssignmentJobTracker() {
               <p>{statusLabel}</p>
               {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ff5d13" />}
             </div>
-            <Button type="text" onClick={() => navigate(destination)}>
-              {isFailed ? 'Thử lại' : isReady ? 'Kiểm tra đề' : 'Xem tiến độ'} <RightOutlined />
-            </Button>
+            {(isFailed || isReady) && <Button type="text" onClick={() => {
+              removeTrackedAssignmentImportJob(latest.tracked.jobId)
+              navigate(destination)
+            }}>
+              {isFailed ? 'Tạo lại' : 'Xem đề'} <RightOutlined />
+            </Button>}
           </aside>
         )}
       </div>

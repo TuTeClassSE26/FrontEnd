@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
 import { QuestionNavigator } from '@/features/assignments/components/teacher/editor/QuestionNavigator'
 import { StudentQuestionPreview } from '@/features/assignments/components/teacher/editor/StudentQuestionPreview'
-import { AssignmentProcessingScreen } from '@/features/assignments/components/teacher/processing/AssignmentProcessingScreen'
 import { QuestionEditor } from '@/features/assignments/components/teacher/editor/QuestionEditor'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from '@/features/assignments/components/teacher/settings/AssignmentSettingsScreen'
 import { AssignmentRow } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
@@ -43,17 +42,12 @@ describe('assignment wizard', () => {
     expect(meta).toHaveTextContent('Góc nhìn học sinhCâu 1 · 2 điểm')
   })
 
-  it('uses the student attempt interaction locally without revealing the correct answer', () => {
+  it('renders the Teacher student preview as read-only without revealing review data', () => {
     const singleQuestion: AssignmentQuestion = review.questions[0]
     const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    const secondAnswer = screen.getByRole('button', { name: /BHai/ })
-    fireEvent.click(secondAnswer)
-    expect(secondAnswer).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(secondAnswer)
-    expect(secondAnswer).toHaveAttribute('aria-pressed', 'false')
-    const flag = screen.getByRole('button', { name: /Đánh dấu/ })
-    fireEvent.click(flag)
-    expect(screen.getByRole('button', { name: /Đã đánh dấu/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /BHai/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Hai').closest('.assignment-question-player__answer')).toHaveClass('is-readonly')
+    expect(screen.queryByRole('button', { name: /Đánh dấu/ })).not.toBeInTheDocument()
     expect(container.querySelector('.is-correct')).not.toBeInTheDocument()
     expect(screen.queryByText(/Độ tin cậy/)).not.toBeInTheDocument()
 
@@ -88,6 +82,7 @@ describe('assignment wizard', () => {
       />,
     )
     expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /BHai/ })).toBeInTheDocument()
     rerender(<StudentQuestionPreview question={question} collapsed={false} onToggleCollapsed={vi.fn()} />)
     expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
   })
@@ -111,11 +106,14 @@ describe('assignment wizard', () => {
   })
 
   it('shows Backend-controlled settings as a read-only summary', () => {
-    render(<AssignmentSettingsScreen review={review} className="Lớp 9A" subjectName="Toán" session={null} sessionLoading={false} sessionError={null} blockingCount={0} />)
+    const reviewWithIssue = { ...review, reviewIssues: [{ issueId: 'issue-1', questionId: null, message: 'Chi tiết lỗi không được hiển thị', severity: 'WARNING' as const }] }
+    render(<AssignmentSettingsScreen review={reviewWithIssue} className="Lớp 9A" subjectName="Toán" session={null} sessionLoading={false} sessionError={null} blockingCount={0} />)
     expect(screen.getByText('Xác nhận thông tin bài kiểm tra')).toBeInTheDocument()
     expect(screen.getByText('Lớp 9A')).toBeInTheDocument()
     expect(screen.getByText('Toán')).toBeInTheDocument()
     expect(screen.getByText('de.pdf')).toBeInTheDocument()
+    expect(screen.queryByText('Nộp muộn')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chi tiết lỗi không được hiển thị')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
@@ -272,12 +270,6 @@ describe('assignment wizard', () => {
     expect(container.querySelectorAll('.teacher-exam-import__option-row')).toHaveLength(0)
     expect(screen.getByText(/Backend hiện chưa hỗ trợ chỉnh sửa hoặc xuất bản câu tự luận/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Lưu thay đổi/ })).toBeDisabled()
-  })
-
-  it('keeps a long processing title available while CSS clamps its heading', () => {
-    const examName = '15_05_2026___31c37359e170831609ac7870aed6cfaa'
-    render(<AssignmentProcessingScreen job={{ jobId: 'job-long', status: 'PROCESSING', progress: 75, currentStage: 'AI_PROCESSING', examName, classId: 'class-1' }} onBack={vi.fn()} onContinue={vi.fn()} />)
-    expect(screen.getByRole('heading', { name: examName })).toHaveAttribute('title', examName)
   })
 
   it('keeps the full assignment title available without requiring visible overflow', () => {

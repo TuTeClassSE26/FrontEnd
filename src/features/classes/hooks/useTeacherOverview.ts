@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getMyProfile } from '@/features/profile';
+import { useScheduleCalendar } from '@/features/schedules';
 import { useTeacherClasses } from './useTeacherClasses';
+import { useClassSettingsQuery } from './useClassSettingsQueries';
 import type { ClassStatusFilter, TeacherClassFilterController, TeacherOwnedClass } from '../types/class.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
 import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { usePendingJoinRequestsCountQuery } from './useClassApprovalsQueries';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/classOverview.types';
+import { formatOverviewGradeLevel, getRemainingTeacherWeekRange, mapUpcomingOverviewSchedules } from '../utils/teacherOverviewPresentation';
 
 function toOverviewClass(item: TeacherOwnedClass, teacherName?: string): TeacherOverviewClass {
   return {
@@ -42,6 +45,14 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
   };
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
+  const classDetailQuery = useClassSettingsQuery(selectedClass?.id);
+  const scheduleRange = useMemo(() => getRemainingTeacherWeekRange(), []);
+  const scheduleQuery = useScheduleCalendar(
+    scheduleRange.start,
+    scheduleRange.end,
+    selectedClass?.id,
+    Boolean(selectedClass),
+  );
   const invitationQuery = useTeacherClassInvitation(selectedClass?.id ?? null);
   const pendingApprovalCountQuery = usePendingJoinRequestsCountQuery(selectedClass?.id ?? null);
   const activity = useTeacherClassActivity(selectedClass?.id ?? null);
@@ -60,11 +71,16 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
       { label: 'Bài cần chấm', value: 'Chưa có dữ liệu', badge: '—', tone: 'rose' as const },
       { label: 'Tiến độ dạy', value: 'Chưa có dữ liệu', badge: '—', tone: 'violet' as const },
     ];
+    const upcomingSchedules = mapUpcomingOverviewSchedules(scheduleQuery.data?.sessions ?? [], selectedClass.id);
     return {
       kpisByClassId: { [selectedClass.id]: kpis },
-      schedulesByClassId: { [selectedClass.id]: [] },
+      schedulesByClassId: { [selectedClass.id]: upcomingSchedules },
     };
-  }, [invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, selectedClass]);
+  }, [invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, scheduleQuery.data?.sessions, selectedClass]);
+
+  const gradeLabel = formatOverviewGradeLevel(classDetailQuery.data?.gradeLevel);
+  const subjectLabel = classDetailQuery.data?.subject.subjectName?.trim();
+  const classMetadataLabel = gradeLabel && subjectLabel ? `${gradeLabel} · ${subjectLabel}` : gradeLabel || subjectLabel || null;
 
   useEffect(() => {
     if (!teacherClasses.data || requestedClassId) return;
@@ -99,6 +115,13 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
     isInvitationLoading: invitationQuery.isLoading,
     invitationError: invitationQuery.error instanceof Error ? invitationQuery.error : null,
     pendingApprovalCount: pendingApprovalCountQuery.data?.totalCount ?? null,
+    classMetadataLabel,
+    isClassMetadataLoading: classDetailQuery.isLoading,
+    classMetadataError: classDetailQuery.error instanceof Error ? classDetailQuery.error : null,
+    retryClassMetadata: () => { void classDetailQuery.refetch(); },
+    isScheduleLoading: scheduleQuery.isLoading,
+    scheduleError: scheduleQuery.error instanceof Error ? scheduleQuery.error : null,
+    retrySchedule: () => { void scheduleQuery.refetch(); },
     classFilter,
     activity,
     isClassDrawerOpen,

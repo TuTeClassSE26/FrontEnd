@@ -3,3 +3,5 @@ export { AssignmentQuestionPlayer } from './components/common/AssignmentQuestion
 export type { AssignmentQuestionPlayerOption } from './components/common/AssignmentQuestionPlayer'
 export type { Assignment } from './types/assignment.types'
 export type { AssignmentQuestion, AssignmentQuestionOption } from './types/assignmentQuestion.types'
+export type { StudentExamAttemptStatus } from './types/studentExamApi.types'
+export { studentAssignmentKeys } from './api/studentAssignments.api'

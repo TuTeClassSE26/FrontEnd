@@ -54,9 +54,8 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
             <div><dt><CalendarOutlined /> Buổi học</dt><dd>{formatDate(props.session?.startDateTime)}</dd></div>
             <div><dt>Hạn làm bài</dt><dd>{formatDate(props.session?.endDateTime)}</dd></div>
             <div><dt><ClockCircleOutlined /> Thời lượng</dt><dd>Backend lấy từ đề AI, mặc định 45 phút nếu không có</dd></div>
-            <div><dt>Nộp muộn</dt><dd>Không cho phép</dd></div>
+            <div><dt><FileTextOutlined /> Tệp đề gốc</dt><dd title={props.review.originalFileName}>{props.review.originalFileName || 'Không có trong status API'}</dd></div>
           </dl>
-          <div className="teacher-assignment-workflow__attachment"><FileTextOutlined /><span><small>Tệp đề gốc</small><strong title={props.review.originalFileName}>{props.review.originalFileName || 'Không có trong status API'}</strong></span></div>
         </>}
         {props.sessionError && <Alert showIcon type="error" message="Không thể tải thông tin buổi học" description={props.sessionError} />}
       </section>
