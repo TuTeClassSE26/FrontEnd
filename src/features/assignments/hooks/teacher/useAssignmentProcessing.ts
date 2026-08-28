@@ -27,7 +27,7 @@ export function useTrackedAssignmentImportJobs() {
 
 export function useRememberAssignmentImportJob(job?: AssignmentImportJob) {
   useEffect(() => {
-    if (!job || job.status === 'PUBLISHED') return
+    if (!job || !isProcessing(job)) return
     if (getTrackedAssignmentImportJobs().some((item) => item.jobId === job.jobId)) return
     trackAssignmentImportJob({
       jobId: job.jobId,

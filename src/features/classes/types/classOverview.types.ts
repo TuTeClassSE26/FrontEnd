@@ -44,6 +44,7 @@ export interface TeacherOverviewKpi {
 }
 
 export interface TeacherOverviewScheduleItem {
+  sessionId: string;
   day: string;
   weekday: string;
   title: string;
@@ -68,6 +69,13 @@ export interface TeacherOverviewFlowController {
   isInvitationLoading: boolean;
   invitationError: Error | null;
   pendingApprovalCount: number | null;
+  classMetadataLabel: string | null;
+  isClassMetadataLoading: boolean;
+  classMetadataError: Error | null;
+  retryClassMetadata: () => void;
+  isScheduleLoading: boolean;
+  scheduleError: Error | null;
+  retrySchedule: () => void;
   classFilter: TeacherClassFilterController;
   activity: TeacherClassActivityController;
   isClassDrawerOpen: boolean;

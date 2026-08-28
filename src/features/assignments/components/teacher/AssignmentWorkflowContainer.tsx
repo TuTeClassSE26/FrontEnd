@@ -5,9 +5,9 @@ import { useClassSettingsQuery, useTeacherClasses } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentProcessing, useRememberAssignmentImportJob } from '../../hooks/teacher/useAssignmentProcessing'
 import { useAssignmentReview } from '../../hooks/teacher/useAssignmentReview'
+import { removeTrackedAssignmentImportJob } from '../../services/assignmentImportJobStorage'
 import type { AssignmentImportStatus } from '../../types/assignmentImport.types'
 import { AssignmentEditorContainer } from './editor/AssignmentEditorContainer'
-import { AssignmentProcessingContainer } from './processing/AssignmentProcessingContainer'
 import { AssignmentSettingsContainer } from './settings/AssignmentSettingsContainer'
 import './assignment-workflow.css'
 
@@ -51,11 +51,25 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     if (step && step !== props.requestedStep) props.onStepChange(step, true)
   }, [props.onStepChange, props.requestedStep, step])
 
+  useEffect(() => {
+    const job = jobQuery.data
+    if (!job) return
+    if (job.status === 'UPLOADING' || job.status === 'QUEUED' || job.status === 'PROCESSING' || job.status === 'PUBLISHED') {
+      props.onBackToAssignments(job.classId)
+    } else if (job.status === 'FAILED') {
+      props.onBackToUpload(job.classId)
+    }
+  }, [jobQuery.data, props.onBackToAssignments, props.onBackToUpload])
+
+  useEffect(() => {
+    if (!reviewQuery.data || !jobQuery.data || !['REVIEW_REQUIRED', 'VERIFIED'].includes(jobQuery.data.status)) return
+    removeTrackedAssignmentImportJob(props.jobId)
+  }, [jobQuery.data, props.jobId, reviewQuery.data])
+
   if (jobQuery.isLoading || (reviewEnabled && reviewQuery.isLoading)) return <main className="teacher-assignment-workflow teacher-exam-import"><Skeleton active paragraph={{ rows: 12 }} /></main>
   if (jobQuery.isError || !jobQuery.data) return <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--state"><Alert type="error" showIcon message="Không thể tải tiến trình xử lý" description={getApiErrorMessage(jobQuery.error)} action={<Button onClick={() => void jobQuery.refetch()}>Thử lại</Button>} /></main>
   const job = jobQuery.data
-  if (job.status === 'PUBLISHED') { queueMicrotask(() => props.onBackToAssignments(job.classId)); return null }
-  if (!step) return <AssignmentProcessingContainer job={job} onBack={() => props.onBackToUpload(job.classId)} onContinue={() => props.onBackToAssignments(job.classId)} />
+  if (!step) return null
   if (reviewQuery.isError || !reviewQuery.data) return <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--state"><Alert type="error" showIcon message="Không thể tải dữ liệu đề" description={getApiErrorMessage(reviewQuery.error)} action={<Button onClick={() => void reviewQuery.refetch()}>Thử lại</Button>} /></main>
 
   const review = reviewQuery.data
@@ -90,7 +104,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   </main>
 
   if (step === 'editor') return renderShell(
-    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={setDirty} />,
+    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={setDirty} onRefreshPreview={() => reviewQuery.refetch()} />,
     { trailing: <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={() => changeStep('settings')}>Tiếp: Thiết lập bài tập</Button> },
   )
 

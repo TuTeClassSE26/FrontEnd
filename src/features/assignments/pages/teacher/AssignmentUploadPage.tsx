@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AssignmentUploadContainer } from '../../components/teacher/upload/AssignmentUploadContainer'
-import { teacherAssignmentsPath, teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
+import { teacherAssignmentsPath } from '@/shared/constants/routes'
 
 export default function AssignmentUploadPage() {
   const navigate = useNavigate()
@@ -8,7 +8,7 @@ export default function AssignmentUploadPage() {
   return <AssignmentUploadContainer
     requestedClassId={searchParams.get('classId')}
     onClassChange={(classId, replace) => setSearchParams({ classId }, { replace })}
-    onUploaded={(jobId, classId) => navigate(teacherAssignmentWorkflowPath(jobId, classId))}
+    onUploaded={(_jobId, classId) => navigate(teacherAssignmentsPath(classId), { replace: true })}
     onBack={(classId) => navigate(teacherAssignmentsPath(classId))}
   />
 }

@@ -1,4 +1,5 @@
 import { BookOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
+import { AssignmentRichContent } from './AssignmentRichContent'
 import './assignment-question-player.css'
 
 export interface AssignmentQuestionPlayerOption {
@@ -8,39 +9,58 @@ export interface AssignmentQuestionPlayerOption {
 }
 
 interface AssignmentQuestionPlayerProps {
+  mode?: 'interactive' | 'readonly'
+  questionType?: 'MULTIPLE_CHOICE' | 'ESSAY'
+  selectionMode?: 'SINGLE' | 'MULTIPLE'
   questionNumber: number
+  questionLabel?: string
   content: string
+  imageKey?: string | null
+  imageUrl?: string | null
   options: AssignmentQuestionPlayerOption[]
   selectedOptionId?: string
   flagged: boolean
   isFirst: boolean
   isLast: boolean
   unsupportedMessage?: string
-  onSelectOption: (optionId: string) => void
-  onToggleFlag: () => void
+  onSelectOption?: (optionId: string) => void
+  onToggleFlag?: () => void
   onPrevious: () => void
   onNext: () => void
 }
 
 export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
+  const readOnly = props.mode === 'readonly'
   return (
     <div className="assignment-question-player">
       <article className="assignment-question-player__card">
         <div className="assignment-question-player__meta">
-          <strong>Câu {props.questionNumber}</strong>
-          <button
+          <strong>{props.questionLabel ?? `Câu ${props.questionNumber}`}</strong>
+          {!readOnly && <button
             type="button"
             className={props.flagged ? 'is-flagged' : ''}
             aria-pressed={props.flagged}
             onClick={props.onToggleFlag}
           >
             <BookOutlined /> {props.flagged ? 'Đã đánh dấu' : 'Đánh dấu'}
-          </button>
+          </button>}
         </div>
 
-        <h2>{props.content}</h2>
+        <AssignmentRichContent
+          className="assignment-question-player__content"
+          content={props.content}
+          imageKey={props.imageKey}
+          imageUrl={props.imageUrl}
+        />
 
-        {props.unsupportedMessage ? (
+        {props.questionType === 'ESSAY' ? (
+          <textarea
+            className="assignment-question-player__essay-answer"
+            aria-label="Câu trả lời tự luận"
+            placeholder="Học sinh nhập câu trả lời tại đây"
+            disabled={readOnly}
+          />
+        ) : props.unsupportedMessage ? (
           <div className="assignment-question-player__unsupported" role="note">
             {props.unsupportedMessage}
           </div>
@@ -48,17 +68,24 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           <div className="assignment-question-player__answers">
             {props.options.map((option) => {
               const selected = props.selectedOptionId === option.optionId
-              return (
+              const content = <>
+                <span className={props.selectionMode === 'MULTIPLE' ? 'is-checkbox' : ''}>{option.label}</span>
+                <AssignmentRichContent className="assignment-question-player__answer-content" content={option.content} />
+                {selected && <i aria-hidden="true">✓</i>}
+              </>
+              return readOnly ? (
+                <div key={option.optionId} className="assignment-question-player__answer is-readonly">
+                  {content}
+                </div>
+              ) : (
                 <button
                   type="button"
                   key={option.optionId}
                   className={`assignment-question-player__answer${selected ? ' is-selected' : ''}`}
                   aria-pressed={selected}
-                  onClick={() => props.onSelectOption(option.optionId)}
+                  onClick={() => props.onSelectOption?.(option.optionId)}
                 >
-                  <span>{option.label}</span>
-                  <strong>{option.content}</strong>
-                  {selected && <i aria-hidden="true">✓</i>}
+                  {content}
                 </button>
               )
             })}

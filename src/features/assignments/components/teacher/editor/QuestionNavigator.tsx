@@ -2,6 +2,7 @@ import { DownOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AssignmentQuestion } from '../../../types/assignmentQuestion.types'
+import { getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
 
 interface QuestionNavigatorProps {
   questions: AssignmentQuestion[]
@@ -36,7 +37,8 @@ export function QuestionNavigator({ questions, selectedId, onSelect }: QuestionN
 
   const questionButton = (question: AssignmentQuestion, grid = false) => {
     const typeLabel = question.type === 'MULTIPLE_CHOICE' ? 'Trắc nghiệm' : 'Tự luận'
-    const accessibleLabel = `Câu ${question.orderIndex}, ${typeLabel}, ${question.score} điểm`
+    const questionNumber = getAssignmentQuestionNumber(question)
+    const accessibleLabel = `Câu ${questionNumber}, ${typeLabel}, ${question.score} điểm`
     return <button
       key={`${grid ? 'grid' : 'strip'}-${question.questionId}`}
       type="button"
@@ -46,7 +48,7 @@ export function QuestionNavigator({ questions, selectedId, onSelect }: QuestionN
       aria-selected={question.questionId === selectedId}
       className={question.questionId === selectedId ? 'is-active' : ''}
       onClick={() => onSelect(question)}
-    >{question.orderIndex}</button>
+    >{questionNumber}</button>
   }
 
   return <aside

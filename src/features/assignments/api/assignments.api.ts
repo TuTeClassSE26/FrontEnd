@@ -17,7 +17,7 @@ export const assignmentsApi = {
   async updateQuestion(jobId: string, questionId: string, input: UpdateAssignmentQuestionInput): Promise<AssignmentQuestion> {
     const response = await apiClient.patch<ExamImportReviewQuestionResponseDto>(assignmentEndpoints.question(jobId, questionId), {
       content: input.content,
-      questionType: 'MCQ',
+      questionType: input.questionType,
       score: input.score,
       orderIndex: input.orderIndex,
       explanation: input.explanation ?? null,
