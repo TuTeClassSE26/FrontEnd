@@ -45,7 +45,7 @@ class ApplicationErrorBoundary extends Component<ApplicationErrorBoundaryProps, 
         <section className="app-error-boundary__card">
           <span className="app-error-boundary__icon" aria-hidden="true"><WarningOutlined /></span>
           <h1>Trang này đang gặp sự cố</h1>
-          <p>Bạn có thể tải lại trang để tiếp tục. Nếu vừa chuyển trang, nút Quay lại của trình duyệt vẫn có thể đưa bạn về màn hình trước.</p>
+          <p>Bạn có thể tải lại trang để tiếp tục.</p>
           <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
             Tải lại trang
           </Button>
