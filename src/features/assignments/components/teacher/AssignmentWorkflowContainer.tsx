@@ -1,6 +1,6 @@
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { Alert, Button, Skeleton, Steps } from 'antd'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useClassSettingsQuery, useTeacherClasses } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentProcessing, useRememberAssignmentImportJob } from '../../hooks/teacher/useAssignmentProcessing'
@@ -8,6 +8,7 @@ import { useAssignmentReview } from '../../hooks/teacher/useAssignmentReview'
 import { removeTrackedAssignmentImportJob } from '../../services/assignmentImportJobStorage'
 import type { AssignmentImportStatus } from '../../types/assignmentImport.types'
 import { AssignmentEditorContainer } from './editor/AssignmentEditorContainer'
+import type { SaveAllAssignmentDrafts } from './editor/AssignmentEditorScreen'
 import { AssignmentSettingsContainer } from './settings/AssignmentSettingsContainer'
 import './assignment-workflow.css'
 
@@ -26,6 +27,7 @@ export function resolveAssignmentWorkflowStep(status: AssignmentImportStatus, re
 
 interface AssignmentWorkflowContainerProps {
   jobId: string
+  requestedClassId?: string
   requestedStep: string | null
   onStepChange: (step: AssignmentWorkflowStep, replace?: boolean) => void
   onBackToUpload: (classId?: string) => void
@@ -43,9 +45,15 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   const reviewEnabled = Boolean(jobQuery.data && ['REVIEW_REQUIRED', 'VERIFIED', 'PUBLISHED'].includes(jobQuery.data.status))
   const reviewQuery = useAssignmentReview(props.jobId, reviewEnabled)
   const classesQuery = useTeacherClasses()
-  const classDetailQuery = useClassSettingsQuery(jobQuery.data?.classId || undefined)
-  const [dirty, setDirty] = useState(false)
+  const workflowClassId = jobQuery.data?.classId.trim() || props.requestedClassId?.trim() || ''
+  const classDetailQuery = useClassSettingsQuery(workflowClassId || undefined)
+  const saveAllDraftsRef = useRef<SaveAllAssignmentDrafts | null>(null)
+  const [isSavingAll, setIsSavingAll] = useState(false)
   const step = jobQuery.data ? resolveAssignmentWorkflowStep(jobQuery.data.status, props.requestedStep) : null
+  const registerSaveAll = useCallback((handler: SaveAllAssignmentDrafts | null) => {
+    saveAllDraftsRef.current = handler
+  }, [])
+  const ignoreDirtyChange = useCallback(() => undefined, [])
 
   useEffect(() => {
     if (step && step !== props.requestedStep) props.onStepChange(step, true)
@@ -55,11 +63,11 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     const job = jobQuery.data
     if (!job) return
     if (job.status === 'UPLOADING' || job.status === 'QUEUED' || job.status === 'PROCESSING' || job.status === 'PUBLISHED') {
-      props.onBackToAssignments(job.classId)
+      props.onBackToAssignments(job.classId.trim() || props.requestedClassId?.trim())
     } else if (job.status === 'FAILED') {
-      props.onBackToUpload(job.classId)
+      props.onBackToUpload(job.classId.trim() || props.requestedClassId?.trim())
     }
-  }, [jobQuery.data, props.onBackToAssignments, props.onBackToUpload])
+  }, [jobQuery.data, props.onBackToAssignments, props.onBackToUpload, props.requestedClassId])
 
   useEffect(() => {
     if (!reviewQuery.data || !jobQuery.data || !['REVIEW_REQUIRED', 'VERIFIED'].includes(jobQuery.data.status)) return
@@ -73,29 +81,34 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   if (reviewQuery.isError || !reviewQuery.data) return <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--state"><Alert type="error" showIcon message="Không thể tải dữ liệu đề" description={getApiErrorMessage(reviewQuery.error)} action={<Button onClick={() => void reviewQuery.refetch()}>Thử lại</Button>} /></main>
 
   const review = reviewQuery.data
-  const classFromList = classDetailQuery.data?.className ?? classesQuery.data?.find((item) => item.classId === job.classId)?.className
+  const classFromList = classDetailQuery.data?.className ?? classesQuery.data?.find((item) => item.classId === workflowClassId)?.className
   const className = classesQuery.isLoading
     ? 'Đang tải tên lớp…'
-    : isUsableClassName(classFromList, job.classId)
+    : isUsableClassName(classFromList, workflowClassId)
       ? classFromList!
-      : isUsableClassName(review.className, job.classId) ? review.className : 'Lớp đã chọn'
+      : isUsableClassName(review.className, workflowClassId) ? review.className : 'Lớp đã chọn'
 
-  const changeStep = (next: AssignmentWorkflowStep) => {
+  const changeStep = async (next: AssignmentWorkflowStep) => {
     if (next === step || (job.status === 'VERIFIED' && next === 'editor')) return
-    if (dirty && !window.confirm('Bạn có thay đổi chưa lưu. Bạn có muốn bỏ thay đổi và chuyển bước?')) return
-    setDirty(false)
+    if (step === 'editor' && next === 'settings') {
+      if (isSavingAll) return
+      setIsSavingAll(true)
+      const saved = await (saveAllDraftsRef.current?.() ?? Promise.resolve(true))
+      setIsSavingAll(false)
+      if (!saved) return
+    }
     props.onStepChange(next)
   }
 
   const renderShell = (content: ReactNode, actions: { leading?: ReactNode; trailing: ReactNode }) => <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--review">
     <header className="teacher-exam-import__review-head">
-      <button type="button" aria-label="Quay lại danh sách bài tập" onClick={() => props.onBackToAssignments(job.classId)}><ArrowLeftOutlined /></button>
+      <button type="button" aria-label="Quay lại danh sách bài tập" onClick={() => props.onBackToAssignments(workflowClassId || undefined)}><ArrowLeftOutlined /></button>
       <div className="teacher-assignment-workflow__heading"><span>WIZARD TẠO BÀI TẬP</span><h1 title={review.job.examName}>{review.job.examName}</h1><p title={`${className} · ${classDetailQuery.data?.subject.subjectName ?? review.subjectName} · ${review.originalFileName}`}>{className} · {(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'} · {review.originalFileName || 'Tệp đề gốc'}</p></div>
       <div className="teacher-assignment-workflow__controls">
         <div className="teacher-assignment-workflow__leading-action">{actions.leading}</div>
         <Steps size="small" className="teacher-assignment-workflow__steps" current={step === 'editor' ? 0 : 1} items={[
-          { title: 'Chỉnh sửa đề', disabled: job.status === 'VERIFIED', onClick: () => changeStep('editor') },
-          { title: 'Thiết lập & xuất bản', onClick: () => changeStep('settings') },
+          { title: 'Chỉnh sửa đề', disabled: job.status === 'VERIFIED', onClick: () => void changeStep('editor') },
+          { title: 'Thiết lập & xuất bản', onClick: () => void changeStep('settings') },
         ]} />
         <div className="teacher-assignment-workflow__header-actions">{actions.trailing}</div>
       </div>
@@ -104,8 +117,8 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
   </main>
 
   if (step === 'editor') return renderShell(
-    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={setDirty} onRefreshPreview={() => reviewQuery.refetch()} />,
-    { trailing: <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" onClick={() => changeStep('settings')}>Tiếp: Thiết lập bài tập</Button> },
+    <AssignmentEditorContainer jobId={props.jobId} review={review} onDirtyChange={ignoreDirtyChange} onRegisterSaveAll={registerSaveAll} />,
+    { trailing: <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end" loading={isSavingAll} onClick={() => void changeStep('settings')}>Tiếp: Thiết lập bài tập</Button> },
   )
 
   return <AssignmentSettingsContainer
@@ -113,9 +126,10 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     jobId={props.jobId}
     status={job.status}
     review={review}
+    classId={workflowClassId}
     className={className}
     subjectName={(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'}
-    onBackToEditor={() => changeStep('editor')}
+    onBackToEditor={() => void changeStep('editor')}
     onPublished={(classId) => props.onBackToAssignments(classId)}
     render={(screen, actions) => renderShell(screen, actions)}
   />

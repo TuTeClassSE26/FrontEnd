@@ -14,6 +14,7 @@ interface AssignmentQuestionPlayerProps {
   selectionMode?: 'SINGLE' | 'MULTIPLE'
   questionNumber: number
   questionLabel?: string
+  score?: number
   content: string
   imageKey?: string | null
   imageUrl?: string | null
@@ -36,6 +37,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
       <article className="assignment-question-player__card">
         <div className="assignment-question-player__meta">
           <strong>{props.questionLabel ?? `Câu ${props.questionNumber}`}</strong>
+          {typeof props.score === 'number' && <span className="assignment-question-player__score">{props.score} điểm</span>}
           {!readOnly && <button
             type="button"
             className={props.flagged ? 'is-flagged' : ''}

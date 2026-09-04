@@ -1,7 +1,21 @@
+export interface PublishAssignmentInput {
+  sessionId: string
+  deadline: string
+  durationMinutes: number | null
+}
+
+export interface AssignmentPublicationDraft {
+  sessionId: string
+  deadline: string | null
+  durationMinutes: number | null
+}
+
 export interface PublishAssignmentResponse {
   assignmentId: string
   classId: string
   sessionId: string
+  deadline: string
+  durationMinutes: number | null
   status: 'PUBLISHED'
 }
 
@@ -11,6 +25,8 @@ export interface PublishedExamResponseDto {
   examName: string
   classId: string
   sessionId: string
+  deadline: string
+  durationMinutes: number | null
   questionCount: number
   totalScore: number
   status: string

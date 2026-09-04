@@ -129,6 +129,7 @@ export function mapAssignmentReviewResponse(value: unknown, metadata?: Partial<T
   }, { ...metadata, examName: raw.examName })
   return {
     job, className: '', subjectName: '', subjectId: raw.subjectId, gradeLevel: raw.gradeId, sessionId: raw.sessionId,
+    durationMinutes: Number.isInteger(raw.durationMinutes) && Number(raw.durationMinutes) > 0 ? Number(raw.durationMinutes) : null,
     originalFileName: metadata?.originalFileName ?? '', previewPdfUrl: raw.previewUrl,
     questions: raw.questions.map(mapAssignmentQuestionResponse),
     reviewIssues: [

@@ -28,14 +28,15 @@ describe('assignment feature architecture', () => {
     nonApiFiles.forEach((file) => expect(readFileSync(file, 'utf8')).not.toMatch(/['"]\/api\//))
   })
 
-  it('keeps the read-only student preview and source BBox preview in the editor', () => {
+  it('keeps the read-only student preview and removes the retired source-document tab', () => {
     const editor = resolve(root, 'components/teacher/editor')
     expect(existsSync(resolve(editor, 'StudentQuestionPreview.tsx'))).toBe(true)
-    expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(true)
-    expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(true)
+    expect(existsSync(resolve(editor, 'SourceDocumentPreview.tsx'))).toBe(false)
+    expect(existsSync(resolve(editor, 'BboxOverlay.tsx'))).toBe(false)
+    expect(existsSync(resolve(editor, 'QuestionNavigator.tsx'))).toBe(false)
     expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('StudentQuestionPreview')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('mode="readonly"')
-    expect(readFileSync(resolve(editor, 'SourceDocumentPreview.tsx'), 'utf8')).toContain('pdfjs-dist')
+    expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).not.toContain('Tài liệu gốc')
   })
 
   it('keeps background tracking without a standalone processing screen', () => {
@@ -62,7 +63,7 @@ describe('assignment feature architecture', () => {
 
   it('uses public facades for class and schedule data', () => {
     const workflow = readFileSync(resolve(root, 'components/teacher/AssignmentWorkflowContainer.tsx'), 'utf8')
-    const settings = readFileSync(resolve(root, 'components/teacher/settings/AssignmentSettingsContainer.tsx'), 'utf8')
+    const settings = readFileSync(resolve(root, 'hooks/teacher/useAssignmentPublicationSettings.ts'), 'utf8')
     expect(workflow).toContain("from '@/features/classes'")
     expect(settings).toContain("from '@/features/schedules'")
     expect(settings).not.toContain('/features/schedules/hooks/')
@@ -90,20 +91,22 @@ describe('assignment feature architecture', () => {
     expect(styles).toMatch(/@media \(max-width: 920px\)[\s\S]*\.teacher-assignment-workflow\.teacher-exam-import--review \{[^}]*height: auto;[^}]*overflow: visible;/)
   })
 
-  it('keeps the student preview header and question grid responsive', () => {
+  it('keeps the student preview header and scrollable editor cards responsive', () => {
     const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
     expect(styles).toMatch(/\.teacher-exam-import__preview > header \{[^}]*min-height: 54px;[^}]*padding: 7px 14px;/)
     expect(styles).toMatch(/\.teacher-exam-import__preview > header span \{[^}]*color: #77879a;[^}]*font-size: 14px;/)
-    expect(styles).toMatch(/\.teacher-exam-import__question-grid \{[^}]*grid-template-columns: repeat\(auto-fill, 34px\);[^}]*justify-content: space-between;/)
-    expect(styles).not.toMatch(/\.teacher-exam-import__question-grid \{[^}]*grid-template-columns: repeat\((?:10|8|5), 34px\);/)
+    expect(styles).toMatch(/\.teacher-exam-import__review-layout \{[^}]*grid-template-columns: minmax\(380px, 42fr\) minmax\(560px, 58fr\);/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-editor-list \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: 22px;[^}]*overflow-y: auto;[^}]*padding: 12px;[^}]*scroll-snap-type: y proximity;/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-card \{[^}]*min-height: calc\(100% - 24px\);[^}]*overflow: visible;[^}]*scroll-snap-align: start;/)
+    expect(styles).toMatch(/\.teacher-exam-import__editor \{[^}]*gap: 10px;[^}]*padding: 14px;/)
+    expect(styles).toMatch(/\.teacher-exam-import__option-row \{[^}]*padding: 6px;/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-card\.is-active/)
   })
 
-  it('uses the requested question metadata typography', () => {
+  it('uses scoped question-card controls', () => {
     const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
-    expect(styles).toMatch(/\.teacher-exam-import__question-panel > header span \{[^}]*font-size: 20px;[^}]*font-weight: 800;/)
-    expect(styles).toMatch(/\.teacher-exam-import__question-panel > header em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
-    expect(styles).toMatch(/\.teacher-exam-import__editor-meta span \{[^}]*font-size: 12px;[^}]*font-weight: 800;/)
-    expect(styles).toMatch(/\.teacher-exam-import__editor-meta em \{[^}]*font-size: 14px;[^}]*font-style: normal;/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-card-header \{[^}]*grid-template-columns:/)
+    expect(styles).toMatch(/\.teacher-exam-import__question-type button\.is-active/)
   })
 
   it('does not keep the retired MSW mock layer', () => {
@@ -136,11 +139,9 @@ describe('assignment feature architecture', () => {
   it('renders AI content through the scoped Markdown and KaTeX component', () => {
     const renderer = resolve(root, 'components/common/AssignmentRichContent.tsx')
     const player = readFileSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'), 'utf8')
-    const editor = readFileSync(resolve(root, 'components/teacher/editor/QuestionEditor.tsx'), 'utf8')
     expect(existsSync(renderer)).toBe(true)
     expect(readFileSync(renderer, 'utf8')).toContain('rehypeKatex')
     expect(readFileSync(renderer, 'utf8')).not.toContain('dangerouslySetInnerHTML')
     expect(player).toContain('AssignmentRichContent')
-    expect(editor).toContain('AssignmentRichContent')
   })
 })

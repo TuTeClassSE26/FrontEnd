@@ -29,6 +29,7 @@ export interface AssignmentReview {
   subjectId: string
   gradeLevel: string
   sessionId: string
+  durationMinutes: number | null
   originalFileName: string
   previewPdfUrl: string | null
   questions: AssignmentQuestion[]
@@ -43,6 +44,7 @@ export interface ExamImportReviewResponseDto {
   subjectId: string
   gradeId: string
   sessionId: string
+  durationMinutes?: number | null
   previewUrl: string | null
   previewReference: string | null
   questions: ExamImportReviewQuestionResponseDto[]
