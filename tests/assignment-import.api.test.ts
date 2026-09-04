@@ -31,19 +31,20 @@ describe('teacher assignment APIs', () => {
     get.mockResolvedValueOnce({ data: [] })
     patch.mockResolvedValueOnce({ data: { questionId: 'q-1', questionType: 'MCQ', content: 'Câu hỏi', score: 2, orderIndex: 1, explanation: null, choices: [{ optionId: 'a', content: 'A', isCorrect: true, orderIndex: 1 }], reviewIssues: [] } })
     post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'VERIFIED', progress: 100, currentStage: 'Verified', previewAvailable: true, completedAt: null, error: null } })
-    post.mockResolvedValueOnce({ data: { jobId: 'job-1', examId: 'a-1', examName: 'Kiểm tra', classId: 'class-1', sessionId: 'session-1', questionCount: 1, totalScore: 2, status: 'Published', publishedAt: new Date().toISOString() } })
+    post.mockResolvedValueOnce({ data: { jobId: 'job-1', examId: 'a-1', examName: 'Kiểm tra', classId: 'class-1', sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, questionCount: 1, totalScore: 2, status: 'Published', publishedAt: new Date().toISOString() } })
     await assignmentsApi.getTeacherAssignments('class/1')
     await assignmentsApi.updateQuestion('job-1', 'q-1', { questionType: 'MCQ', selectionMode: 'SINGLE', orderIndex: 1, content: 'Câu hỏi', score: 2, options: [{ optionId: 'a', label: 'A', content: '$x = 1$', isCorrect: true, orderIndex: 1 }], explanation: null })
     await assignmentPublicationApi.verify('job-1')
-    const published = await assignmentPublicationApi.publish('job-1')
+    const publishInput = { sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null }
+    const published = await assignmentPublicationApi.publish('job-1', publishInput)
     expect(get).toHaveBeenCalledWith('/api/assignments', { params: { classId: 'class/1' } })
     expect(patch).toHaveBeenCalledWith('/api/exam-imports/job-1/questions/q-1', expect.objectContaining({ questionType: 'MCQ', orderIndex: 1 }))
     expect(patch.mock.calls[0][1]).toMatchObject({
       choices: [{ optionId: 'a', content: '$x = 1$', isCorrect: true, orderIndex: 1 }],
     })
     expect(post).toHaveBeenNthCalledWith(1, '/api/exam-imports/job-1/verify')
-    expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish')
-    expect(published).toEqual({ assignmentId: 'a-1', classId: 'class-1', sessionId: 'session-1', status: 'PUBLISHED' })
+    expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish', publishInput)
+    expect(published).toEqual({ assignmentId: 'a-1', classId: 'class-1', sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, status: 'PUBLISHED' })
   })
 
   it('keeps multiple correct choices and sends ESSAY without choices', async () => {

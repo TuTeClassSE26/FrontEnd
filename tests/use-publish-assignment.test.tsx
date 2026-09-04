@@ -6,6 +6,7 @@ import { assignmentPublicationApi } from '@/features/assignments/api/assignmentP
 import { assignmentQueryKeys } from '@/features/assignments/hooks/assignmentQueryKeys'
 import { usePublishAssignment } from '@/features/assignments/hooks/teacher/usePublishAssignment'
 import { removeTrackedAssignmentImportJob } from '@/features/assignments/services/assignmentImportJobStorage'
+import { removeAssignmentPublicationDraft } from '@/features/assignments/services/assignmentPublicationDraftStorage'
 
 vi.mock('@/features/assignments/api/assignmentPublication.api', () => ({
   assignmentPublicationApi: { publish: vi.fn() },
@@ -15,8 +16,13 @@ vi.mock('@/features/assignments/services/assignmentImportJobStorage', () => ({
   removeTrackedAssignmentImportJob: vi.fn(),
 }))
 
+vi.mock('@/features/assignments/services/assignmentPublicationDraftStorage', () => ({
+  removeAssignmentPublicationDraft: vi.fn(),
+}))
+
 const publish = vi.mocked(assignmentPublicationApi.publish)
 const removeTrackedJob = vi.mocked(removeTrackedAssignmentImportJob)
+const removePublicationDraft = vi.mocked(removeAssignmentPublicationDraft)
 
 describe('usePublishAssignment', () => {
   let queryClient: QueryClient
@@ -25,6 +31,7 @@ describe('usePublishAssignment', () => {
     queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
     publish.mockReset()
     removeTrackedJob.mockReset()
+    removePublicationDraft.mockReset()
   })
 
   it('invalidates teacher list using classId from publish response', async () => {
@@ -32,6 +39,8 @@ describe('usePublishAssignment', () => {
       assignmentId: 'assignment-1',
       classId: 'class-from-be',
       sessionId: 'session-1',
+      deadline: '2099-09-01T10:00:00Z',
+      durationMinutes: null,
       status: 'PUBLISHED',
     })
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries')
@@ -41,10 +50,13 @@ describe('usePublishAssignment', () => {
     )
 
     const { result } = renderHook(() => usePublishAssignment('job-1'), { wrapper })
-    await result.current.mutateAsync()
+    const input = { sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null }
+    await result.current.mutateAsync(input)
 
     await waitFor(() => {
       expect(removeTrackedJob).toHaveBeenCalledWith('job-1')
+      expect(removePublicationDraft).toHaveBeenCalledWith('job-1')
+      expect(publish).toHaveBeenCalledWith('job-1', input)
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: assignmentQueryKeys.teacherList('class-from-be') })
     })
   })
