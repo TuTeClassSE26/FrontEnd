@@ -19,7 +19,7 @@ interface AssignmentSettingsScreenProps {
   errors: AssignmentPublicationErrors
   sessionLoading: boolean
   sessionError: string | null
-  blockingCount: number
+  issueCount: number
   submitError: boolean
   dialogOpen: boolean
   isSubmitting: boolean
@@ -33,7 +33,6 @@ interface AssignmentSettingsScreenProps {
 interface AssignmentSettingsBackActionProps { status: AssignmentImportStatus; onBackToEditor: () => void }
 interface AssignmentSettingsPublishActionProps {
   status: AssignmentImportStatus
-  blockingCount: number
   settingsValid: boolean
   isSubmitting: boolean
   onPublishRequest: () => void
@@ -50,7 +49,7 @@ export function AssignmentSettingsPublishAction(props: AssignmentSettingsPublish
     type="primary"
     icon={<SendOutlined />}
     loading={props.isSubmitting}
-    disabled={props.isSubmitting || props.blockingCount > 0 || !props.settingsValid}
+    disabled={props.isSubmitting || !props.settingsValid}
     onClick={props.onPublishRequest}
   >
     {props.status === 'VERIFIED' ? 'Thử xuất bản lại' : 'Xác nhận và xuất bản'}
@@ -118,6 +117,6 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
       <AssignmentValidationSummary review={props.review} />
     </div>
     {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={props.status === 'VERIFIED' ? 'Đề đã được xác nhận. Bạn có thể điều chỉnh thiết lập và thử xuất bản lại.' : 'Vui lòng kiểm tra kết nối và thử lại.'} />}
-    <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.review.job.examName} warningCount={props.review.reviewIssues.filter((issue) => issue.severity !== 'ERROR').length} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
+    <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.review.job.examName} issueCount={props.issueCount} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
   </section>
 }

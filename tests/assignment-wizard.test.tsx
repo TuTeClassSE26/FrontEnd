@@ -163,7 +163,7 @@ describe('assignment wizard', () => {
       errors={{}}
       sessionLoading={false}
       sessionError={null}
-      blockingCount={2}
+      issueCount={2}
       submitError={false}
       dialogOpen={false}
       isSubmitting={false}
@@ -191,7 +191,7 @@ describe('assignment wizard', () => {
     const onPublishRequest = vi.fn()
     const { rerender } = render(<>
       <AssignmentSettingsBackAction status="REVIEW_REQUIRED" onBackToEditor={onBackToEditor} />
-      <AssignmentSettingsPublishAction status="REVIEW_REQUIRED" blockingCount={0} settingsValid isSubmitting={false} onPublishRequest={onPublishRequest} />
+      <AssignmentSettingsPublishAction status="REVIEW_REQUIRED" settingsValid isSubmitting={false} onPublishRequest={onPublishRequest} />
     </>)
     fireEvent.click(screen.getByRole('button', { name: /Quay lại chỉnh sửa/ }))
     fireEvent.click(screen.getByRole('button', { name: /Xác nhận và xuất bản/ }))
@@ -199,7 +199,7 @@ describe('assignment wizard', () => {
     expect(onPublishRequest).toHaveBeenCalledOnce()
     rerender(<>
       <AssignmentSettingsBackAction status="VERIFIED" onBackToEditor={onBackToEditor} />
-      <AssignmentSettingsPublishAction status="VERIFIED" blockingCount={0} settingsValid isSubmitting={false} onPublishRequest={onPublishRequest} />
+      <AssignmentSettingsPublishAction status="VERIFIED" settingsValid isSubmitting={false} onPublishRequest={onPublishRequest} />
     </>)
     expect(screen.queryByRole('button', { name: /Quay lại chỉnh sửa/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thử xuất bản lại/ })).toBeInTheDocument()

@@ -32,8 +32,8 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
   })
   const verify = useVerifyAssignment(props.jobId)
   const publish = usePublishAssignment(props.jobId)
-  const blockingCount = useMemo(() => props.review.questions.filter((question) => !isAssignmentQuestionValid(question)).length
-    + props.review.reviewIssues.filter((issue) => issue.severity === 'ERROR').length, [props.review.questions, props.review.reviewIssues])
+  const issueCount = useMemo(() => props.review.questions.filter((question) => !isAssignmentQuestionValid(question)).length
+    + props.review.reviewIssues.length, [props.review.questions, props.review.reviewIssues])
   const isSubmitting = verify.isPending || publish.isPending
 
   const confirm = async () => {
@@ -64,7 +64,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     errors={settings.errors}
     sessionLoading={settings.isLoading}
     sessionError={settings.error ? getApiErrorMessage(settings.error, 'Không thể tải danh sách buổi học.') : null}
-    blockingCount={blockingCount}
+    issueCount={issueCount}
     submitError={submitError}
     dialogOpen={dialogOpen}
     isSubmitting={isSubmitting}
@@ -79,7 +79,6 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     leading: <AssignmentSettingsBackAction status={props.status} onBackToEditor={props.onBackToEditor} />,
     trailing: <AssignmentSettingsPublishAction
       status={props.status}
-      blockingCount={blockingCount}
       settingsValid={settings.isValid}
       isSubmitting={isSubmitting}
       onPublishRequest={() => { setSubmitError(false); setDialogOpen(true) }}
