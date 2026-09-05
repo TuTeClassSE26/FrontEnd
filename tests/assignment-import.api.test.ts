@@ -4,13 +4,14 @@ import { assignmentImportApi } from '@/features/assignments/api/assignmentImport
 import { assignmentsApi } from '@/features/assignments/api/assignments.api'
 import { assignmentPublicationApi } from '@/features/assignments/api/assignmentPublication.api'
 
-vi.mock('@/services/api/apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }))
+vi.mock('@/services/api/apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() } }))
 const get = vi.mocked(apiClient.get)
 const post = vi.mocked(apiClient.post)
+const put = vi.mocked(apiClient.put)
 const patch = vi.mocked(apiClient.patch)
 
 describe('teacher assignment APIs', () => {
-  beforeEach(() => { get.mockReset(); post.mockReset(); patch.mockReset() })
+  beforeEach(() => { get.mockReset(); post.mockReset(); put.mockReset(); patch.mockReset() })
 
   it('uploads the agreed multipart contract', async () => {
     post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'QUEUED' } })
@@ -62,6 +63,19 @@ describe('teacher assignment APIs', () => {
 
     expect(get).toHaveBeenCalledWith('/api/exam-imports', { params: { classId: 'class-1' } })
     expect(result[0]).toMatchObject({ jobId: 'job-1', status: 'ReviewRequired' })
+  })
+
+  it('saves all question scores atomically and reopens a verified review', async () => {
+    put.mockResolvedValueOnce({ data: { jobId: 'job-1', totalScore: 10, questions: [{ questionId: 'q-1', score: 4 }, { questionId: 'q-2', score: 6 }] } })
+    post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'completed', previewAvailable: true, completedAt: null, error: null } })
+
+    const scores = await assignmentImportApi.updateQuestionScores('job-1', { questions: [{ questionId: 'q-1', score: 4 }, { questionId: 'q-2', score: 6 }] })
+    const reopened = await assignmentImportApi.reopenReview('job-1')
+
+    expect(put).toHaveBeenCalledWith('/api/exam-imports/job-1/question-scores', { questions: [{ questionId: 'q-1', score: 4 }, { questionId: 'q-2', score: 6 }] })
+    expect(scores.totalScore).toBe(10)
+    expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/reopen-review')
+    expect(reopened.status).toBe('REVIEW_REQUIRED')
   })
 
   it('sends a positive duration without changing the publication payload', async () => {

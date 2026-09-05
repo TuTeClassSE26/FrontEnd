@@ -108,6 +108,8 @@ a.teacher-assignments__assignment-row {
   align-items: center;
 }
 a.teacher-assignments__assignment-row.is-clickable { cursor: pointer; }
+button.teacher-assignments__assignment-row { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; appearance: none; }
+button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68; }
 .teacher-assignments__file-type { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 10px; color: #cc315e; background: #ffe7ee; }
 .teacher-assignments__file-type.is-exam { color: #d87800; background: #fff0d8; }
 .teacher-assignments__assignment-copy { display: grid; flex: 1; gap: 3px; }

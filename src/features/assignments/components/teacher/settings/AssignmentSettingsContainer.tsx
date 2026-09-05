@@ -4,9 +4,11 @@ import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentPublicationSettings } from '../../../hooks/teacher/useAssignmentPublicationSettings'
 import { usePublishAssignment } from '../../../hooks/teacher/usePublishAssignment'
 import { useVerifyAssignment } from '../../../hooks/teacher/useVerifyAssignment'
+import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import type { AssignmentImportStatus } from '../../../types/assignmentImport.types'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
 import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
+import { isAssignmentScoreDistributionValid } from '../../../utils/assignmentScoreDistribution'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from './AssignmentSettingsScreen'
 
 interface AssignmentSettingsContainerProps {
@@ -17,6 +19,7 @@ interface AssignmentSettingsContainerProps {
   className: string
   subjectName: string
   onBackToEditor: () => void
+  onReopened?: () => void
   onPublished: (classId: string) => void
   render: (screen: ReactNode, actions: { leading: ReactNode; trailing: ReactNode }) => ReactNode
 }
@@ -32,9 +35,24 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
   })
   const verify = useVerifyAssignment(props.jobId)
   const publish = usePublishAssignment(props.jobId)
+  const reopen = useReopenAssignmentReview()
   const issueCount = useMemo(() => props.review.questions.filter((question) => !isAssignmentQuestionValid(question)).length
     + props.review.reviewIssues.length, [props.review.questions, props.review.reviewIssues])
+  const scoreContractValid = useMemo(() => isAssignmentScoreDistributionValid(props.review.questions.map((question) => ({
+    questionId: question.questionId,
+    orderIndex: question.orderIndex ?? 0,
+    score: question.score ?? 0,
+  }))), [props.review.questions])
   const isSubmitting = verify.isPending || publish.isPending
+
+  const reopenForEditing = async () => {
+    try {
+      await reopen.mutateAsync({ jobId: props.jobId, classId: props.classId })
+      props.onReopened?.()
+    } catch (error) {
+      void message.error(getApiErrorMessage(error, 'Không thể mở lại đề để chỉnh sửa.'))
+    }
+  }
 
   const confirm = async () => {
     if (!settings.publishInput) return
@@ -76,10 +94,10 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
   />
 
   return props.render(screen, {
-    leading: <AssignmentSettingsBackAction status={props.status} onBackToEditor={props.onBackToEditor} />,
+    leading: <AssignmentSettingsBackAction status={props.status} onBackToEditor={props.onBackToEditor} onReopenReview={() => void reopenForEditing()} reopening={reopen.isPending} />,
     trailing: <AssignmentSettingsPublishAction
       status={props.status}
-      settingsValid={settings.isValid}
+      settingsValid={settings.isValid && scoreContractValid}
       isSubmitting={isSubmitting}
       onPublishRequest={() => { setSubmitError(false); setDialogOpen(true) }}
     />,

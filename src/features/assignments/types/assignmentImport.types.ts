@@ -81,6 +81,16 @@ export interface TrackedAssignmentImportJob {
   lastNotifiedStatus?: AssignmentImportStatus
 }
 
+export interface UpdateExamImportQuestionScoresInput {
+  questions: Array<{ questionId: string; score: number }>
+}
+
+export interface UpdateExamImportQuestionScoresResponse {
+  jobId: string
+  totalScore: number
+  questions: Array<{ questionId: string; score: number }>
+}
+
 export type TeacherExamImportDraftStatus = 'ReviewRequired' | 'Verified'
 
 export interface TeacherExamImportDraftLessonDto {

@@ -30,7 +30,12 @@ interface AssignmentSettingsScreenProps {
   onConfirm: () => void
 }
 
-interface AssignmentSettingsBackActionProps { status: AssignmentImportStatus; onBackToEditor: () => void }
+interface AssignmentSettingsBackActionProps {
+  status: AssignmentImportStatus
+  onBackToEditor: () => void
+  onReopenReview?: () => void
+  reopening?: boolean
+}
 interface AssignmentSettingsPublishActionProps {
   status: AssignmentImportStatus
   settingsValid: boolean
@@ -39,6 +44,7 @@ interface AssignmentSettingsPublishActionProps {
 }
 
 export function AssignmentSettingsBackAction(props: AssignmentSettingsBackActionProps) {
+  if (props.status === 'VERIFIED') return <Button icon={<ArrowLeftOutlined />} loading={props.reopening} onClick={props.onReopenReview}>Mở lại để chỉnh sửa</Button>
   if (props.status !== 'REVIEW_REQUIRED') return null
   return <Button icon={<ArrowLeftOutlined />} onClick={props.onBackToEditor}>Quay lại chỉnh sửa</Button>
 }

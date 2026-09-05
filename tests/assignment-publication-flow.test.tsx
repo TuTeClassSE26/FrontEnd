@@ -4,6 +4,7 @@ import { AssignmentSettingsContainer } from '@/features/assignments/components/t
 import { useAssignmentPublicationSettings } from '@/features/assignments/hooks/teacher/useAssignmentPublicationSettings'
 import { usePublishAssignment } from '@/features/assignments/hooks/teacher/usePublishAssignment'
 import { useVerifyAssignment } from '@/features/assignments/hooks/teacher/useVerifyAssignment'
+import { useReopenAssignmentReview } from '@/features/assignments/hooks/teacher/useReopenAssignmentReview'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
 
 vi.mock('@/features/assignments/hooks/teacher/useAssignmentPublicationSettings', () => ({
@@ -11,6 +12,7 @@ vi.mock('@/features/assignments/hooks/teacher/useAssignmentPublicationSettings',
 }))
 vi.mock('@/features/assignments/hooks/teacher/usePublishAssignment', () => ({ usePublishAssignment: vi.fn() }))
 vi.mock('@/features/assignments/hooks/teacher/useVerifyAssignment', () => ({ useVerifyAssignment: vi.fn() }))
+vi.mock('@/features/assignments/hooks/teacher/useReopenAssignmentReview', () => ({ useReopenAssignmentReview: vi.fn() }))
 vi.mock('antd', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/features/assignments/components/teacher/settings/AssignmentSettingsScreen', () => ({
   AssignmentSettingsBackAction: () => null,
@@ -25,6 +27,7 @@ vi.mock('@/features/assignments/components/teacher/settings/AssignmentSettingsSc
 const useSettings = vi.mocked(useAssignmentPublicationSettings)
 const usePublish = vi.mocked(usePublishAssignment)
 const useVerify = vi.mocked(useVerifyAssignment)
+const useReopen = vi.mocked(useReopenAssignmentReview)
 const verify = vi.fn()
 const publish = vi.fn()
 const applyPublishError = vi.fn()
@@ -119,6 +122,7 @@ describe('assignment publication flow', () => {
     } as ReturnType<typeof useAssignmentPublicationSettings>)
     useVerify.mockReturnValue({ isPending: false, isSuccess: false, mutateAsync: verify } as unknown as ReturnType<typeof useVerifyAssignment>)
     usePublish.mockReturnValue({ isPending: false, mutateAsync: publish } as unknown as ReturnType<typeof usePublishAssignment>)
+    useReopen.mockReturnValue({ isPending: false, mutateAsync: vi.fn() } as unknown as ReturnType<typeof useReopenAssignmentReview>)
   })
 
   it('verifies before publishing and retries Publish without verifying again', async () => {

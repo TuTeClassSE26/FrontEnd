@@ -16,6 +16,10 @@ interface QuestionEditorProps {
   isSaving: boolean
   errorMessage: string | null
   onChange: (question: AssignmentQuestionDraft) => void
+  onScoreChange?: (score: number) => void
+  scoreMin?: number
+  scoreMax?: number
+  scoreDisabled?: boolean
   onSave: () => Promise<unknown>
 }
 
@@ -29,7 +33,7 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   orderIndex: index + 1,
 })
 
-export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onSave }: QuestionEditorProps) {
+export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const valid = isAssignmentQuestionValid(question)
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
@@ -83,7 +87,9 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         </div>
         <label className="teacher-exam-import__score">
           <span>Điểm</span>
-          <InputNumber aria-label={`Điểm câu ${question.orderIndex}`} min={0.25} max={999.99} step={0.25} value={question.score} onChange={(score) => change({ score: score ?? 0 })} />
+          <InputNumber aria-label={`Điểm câu ${question.orderIndex}`} min={scoreMin} max={scoreMax} step={0.1} precision={1} disabled={scoreDisabled} value={question.score} onChange={(score) => {
+            if (typeof score === 'number') (onScoreChange ?? ((value) => change({ score: value })))(score)
+          }} />
         </label>
         <EditorSaveIndicator dirty={dirty} saving={isSaving} />
       </header>

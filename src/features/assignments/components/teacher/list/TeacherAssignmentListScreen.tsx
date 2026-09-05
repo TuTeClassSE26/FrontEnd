@@ -29,6 +29,9 @@ export interface TeacherAssignmentListScreenProps {
   error: Error | null
   importPath: string
   onClassChange: (classId: string) => void
+  onOpenDraft: (draft: TeacherExamImportDraft) => void
+  openingDraftId: string | null
+  draftOpenError: string | null
   onRetry: () => void
 }
 
@@ -67,7 +70,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
     {
       key: 'session',
       label: 'Theo buổi',
-      children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} />,
+      children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />,
     },
     {
       key: 'course',
@@ -107,6 +110,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         </header>
 
         {props.error && <Alert type="error" showIcon message="Không thể tải danh sách bài tập" description={props.error.message} action={<Button size="small" onClick={props.onRetry}>Thử lại</Button>} />}
+        {props.draftOpenError && <Alert type="error" showIcon message="Không thể mở đề để chỉnh sửa" description={props.draftOpenError} />}
         <div className="teacher-assignments__layout">
         <section className="teacher-assignments__main-panel">
           <div className="teacher-assignments__toolbar">

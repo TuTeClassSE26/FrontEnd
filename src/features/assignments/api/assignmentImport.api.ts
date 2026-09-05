@@ -8,6 +8,8 @@ import type {
   TrackedAssignmentImportJob,
   TeacherExamImportDraft,
   TeacherExamImportDraftResponseDto,
+  UpdateExamImportQuestionScoresInput,
+  UpdateExamImportQuestionScoresResponse,
 } from '../types/assignmentImport.types'
 import type { AssignmentReview } from '../types/assignmentReview.types'
 import type { ExamImportReviewResponseDto } from '../types/assignmentReview.types'
@@ -44,5 +46,15 @@ export const assignmentImportApi = {
   async getReview(jobId: string, metadata?: Partial<TrackedAssignmentImportJob>): Promise<AssignmentReview> {
     const response = await apiClient.get<ExamImportReviewResponseDto>(assignmentEndpoints.review(jobId))
     return mapAssignmentReviewResponse(response.data, metadata)
+  },
+
+  async updateQuestionScores(jobId: string, input: UpdateExamImportQuestionScoresInput): Promise<UpdateExamImportQuestionScoresResponse> {
+    const response = await apiClient.put<UpdateExamImportQuestionScoresResponse>(assignmentEndpoints.questionScores(jobId), input)
+    return response.data
+  },
+
+  async reopenReview(jobId: string): Promise<AssignmentImportJob> {
+    const response = await apiClient.post<AssignmentImportJobStatusResponseDto>(assignmentEndpoints.reopenReview(jobId))
+    return mapAssignmentImportJobResponse(response.data)
   },
 }

@@ -203,6 +203,7 @@ describe('assignment wizard', () => {
       <AssignmentSettingsPublishAction status="VERIFIED" settingsValid isSubmitting={false} onPublishRequest={onPublishRequest} />
     </>)
     expect(screen.queryByRole('button', { name: /Quay lại chỉnh sửa/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Mở lại để chỉnh sửa/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thử xuất bản lại/ })).toBeInTheDocument()
   })
 

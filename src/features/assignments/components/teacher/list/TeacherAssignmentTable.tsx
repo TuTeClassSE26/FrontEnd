@@ -8,6 +8,8 @@ import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
 interface TeacherAssignmentTableProps {
   assignments: TeacherAssignmentSummary[]
   drafts?: TeacherExamImportDraft[]
+  openingDraftId?: string | null
+  onOpenDraft?: (draft: TeacherExamImportDraft) => void
 }
 
 function assignmentMeta(assignment: TeacherAssignmentSummary) {
@@ -46,10 +48,12 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
   return <article className="teacher-assignments__assignment-row">{body}</article>
 }
 
-function ExamImportDraftRow({ draft }: { draft: TeacherExamImportDraft }) {
-  return <Link
+function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImportDraft; opening: boolean; onOpen?: (draft: TeacherExamImportDraft) => void }) {
+  if (onOpen) return <button
+    type="button"
     className="teacher-assignments__assignment-row is-clickable is-import-draft"
-    to={teacherAssignmentWorkflowPath(draft.jobId, draft.classId, 'editor')}
+    disabled={opening}
+    onClick={() => onOpen(draft)}
   >
     <span className="teacher-assignments__file-type is-exam"><FormOutlined /></span>
     <div className="teacher-assignments__assignment-copy">
@@ -60,10 +64,18 @@ function ExamImportDraftRow({ draft }: { draft: TeacherExamImportDraft }) {
       <AssignmentStatusBadge status="DRAFT" />
       <span>Chưa xuất bản</span>
     </div>
+  </button>
+  return <Link
+    className="teacher-assignments__assignment-row is-clickable is-import-draft"
+    to={teacherAssignmentWorkflowPath(draft.jobId, draft.classId, 'editor')}
+  >
+    <span className="teacher-assignments__file-type is-exam"><FormOutlined /></span>
+    <div className="teacher-assignments__assignment-copy"><strong title={draft.examName}>{draft.examName}</strong><span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span></div>
+    <div className="teacher-assignments__assignment-stats"><AssignmentStatusBadge status="DRAFT" /><span>Chưa xuất bản</span></div>
   </Link>
 }
 
-export function TeacherAssignmentTable({ assignments, drafts = [] }: TeacherAssignmentTableProps) {
+export function TeacherAssignmentTable({ assignments, drafts = [], openingDraftId, onOpenDraft }: TeacherAssignmentTableProps) {
   const groupsBySession = new Map<string, {
     sessionId: string
     session: TeacherAssignmentSummary['session']
@@ -122,7 +134,7 @@ export function TeacherAssignmentTable({ assignments, drafts = [] }: TeacherAssi
         <span>{sessionAssignments.length + sessionDrafts.length} bài tập</span>
       </header>
       <div>
-        {sessionDrafts.map((draft) => <ExamImportDraftRow draft={draft} key={draft.jobId} />)}
+        {sessionDrafts.map((draft) => <ExamImportDraftRow draft={draft} opening={openingDraftId === draft.jobId} onOpen={onOpenDraft} key={draft.jobId} />)}
         {sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}
       </div>
     </section>

@@ -130,6 +130,7 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     className={className}
     subjectName={(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'}
     onBackToEditor={() => void changeStep('editor')}
+    onReopened={() => props.onStepChange('editor')}
     onPublished={(classId) => props.onBackToAssignments(classId)}
     render={(screen, actions) => renderShell(screen, actions)}
   />
