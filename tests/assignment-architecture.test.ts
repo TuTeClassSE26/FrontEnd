@@ -66,11 +66,16 @@ describe('assignment feature architecture', () => {
     const workflow = readFileSync(resolve(root, 'components/teacher/AssignmentWorkflowContainer.tsx'), 'utf8')
     const upload = readFileSync(resolve(root, 'components/teacher/upload/AssignmentUploadContainer.tsx'), 'utf8')
     const settings = readFileSync(resolve(root, 'hooks/teacher/useAssignmentPublicationSettings.ts'), 'utf8')
+    const publish = readFileSync(resolve(root, 'hooks/teacher/usePublishAssignment.ts'), 'utf8')
+    const schedulesFacade = readFileSync(resolve(projectRoot, 'src/features/schedules/index.ts'), 'utf8')
     expect(workflow).toContain("from '@/features/classes'")
     expect(upload).toContain("from '@/features/classes'")
     expect(upload).not.toContain('@/features/classes/')
     expect(settings).toContain("from '@/features/schedules'")
     expect(settings).not.toContain('/features/schedules/hooks/')
+    expect(publish).toContain("from '@/features/schedules'")
+    expect(publish).not.toContain('/features/schedules/hooks/')
+    expect(schedulesFacade).toContain("export { scheduleQueryKeys } from './hooks/scheduleQueryKeys'")
   })
 
   it('keeps workflow navigation in the compact header', () => {

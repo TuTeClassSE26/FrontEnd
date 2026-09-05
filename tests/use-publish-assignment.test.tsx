@@ -7,6 +7,7 @@ import { assignmentQueryKeys } from '@/features/assignments/hooks/assignmentQuer
 import { usePublishAssignment } from '@/features/assignments/hooks/teacher/usePublishAssignment'
 import { removeTrackedAssignmentImportJob } from '@/features/assignments/services/assignmentImportJobStorage'
 import { removeAssignmentPublicationDraft } from '@/features/assignments/services/assignmentPublicationDraftStorage'
+import { scheduleQueryKeys } from '@/features/schedules'
 
 vi.mock('@/features/assignments/api/assignmentPublication.api', () => ({
   assignmentPublicationApi: { publish: vi.fn() },
@@ -34,11 +35,11 @@ describe('usePublishAssignment', () => {
     removePublicationDraft.mockReset()
   })
 
-  it('invalidates teacher list using classId from publish response', async () => {
+  it('invalidates assignment lists and session detail using the publish response', async () => {
     publish.mockResolvedValueOnce({
       assignmentId: 'assignment-1',
       classId: 'class-from-be',
-      sessionId: 'session-1',
+      sessionId: 'session-from-be',
       deadline: '2099-09-01T10:00:00Z',
       durationMinutes: null,
       status: 'PUBLISHED',
@@ -50,7 +51,7 @@ describe('usePublishAssignment', () => {
     )
 
     const { result } = renderHook(() => usePublishAssignment('job-1'), { wrapper })
-    const input = { sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null }
+    const input = { sessionId: 'session-from-request', deadline: '2099-09-01T10:00:00Z', durationMinutes: null }
     await result.current.mutateAsync(input)
 
     await waitFor(() => {
@@ -59,6 +60,7 @@ describe('usePublishAssignment', () => {
       expect(publish).toHaveBeenCalledWith('job-1', input)
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: assignmentQueryKeys.teacherList('class-from-be') })
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: assignmentQueryKeys.teacherImportDrafts('class-from-be') })
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: scheduleQueryKeys.sessionDetail('session-from-be') })
     })
   })
 })
