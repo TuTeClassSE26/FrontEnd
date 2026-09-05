@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
+import { excludeMirroredAssignmentDrafts } from '../../../utils/assignmentDraftVisibility'
 import { TeacherAssignmentListScreen } from './TeacherAssignmentListScreen'
 
 interface TeacherAssignmentListContainerProps {
@@ -23,6 +24,11 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   const draftsQuery = useTeacherExamImportDrafts(selectedClassId)
   const reopen = useReopenAssignmentReview()
   const [draftOpenError, setDraftOpenError] = useState<string | null>(null)
+  const drafts = useMemo(() => draftsQuery.data ?? [], [draftsQuery.data])
+  const assignments = useMemo(
+    () => excludeMirroredAssignmentDrafts(assignmentsQuery.data ?? [], drafts),
+    [assignmentsQuery.data, drafts],
+  )
 
   useEffect(() => {
     if (selectedClassId && requestedClassId !== selectedClassId) onClassChange(selectedClassId, true)
@@ -41,8 +47,8 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   return <TeacherAssignmentListScreen
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
-    assignments={assignmentsQuery.data ?? []}
-    drafts={draftsQuery.data ?? []}
+    assignments={assignments}
+    drafts={drafts}
     classFilter={classFilter}
     isAssignmentsLoading={assignmentsQuery.isLoading || draftsQuery.isLoading}
     error={(classesQuery.error ?? assignmentsQuery.error ?? draftsQuery.error) as Error | null}

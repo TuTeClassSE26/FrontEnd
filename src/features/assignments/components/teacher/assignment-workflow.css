@@ -42,6 +42,7 @@
 .teacher-assignment-workflow__validation-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-block: 14px; }
 .teacher-assignment-workflow__validation-stats span { display: grid; padding: 10px 6px; border-radius: 10px; color: #68788d; background: #fff; text-align: center; }
 .teacher-assignment-workflow__validation-stats strong { color: var(--tei-navy); font-size: 18px; }
+.teacher-assignment-workflow__validation-note { margin: 0; color: #748499; font-size: 12px; line-height: 1.5; }
 
 @media (max-width: 920px) {
   .teacher-assignment-workflow__settings-layout { grid-template-columns: 1fr; }

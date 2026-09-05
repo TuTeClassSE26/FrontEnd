@@ -7,7 +7,11 @@ import type {
   UpdateAssignmentQuestionInput,
 } from '../../types/assignmentQuestion.types'
 import { isAssignmentQuestionValid } from '../../utils/assignmentValidation'
-import { redistributeAssignmentScores } from '../../utils/assignmentScoreDistribution'
+import {
+  isAssignmentScoreDistributionValid,
+  normalizeAssignmentScores,
+  redistributeAssignmentScores,
+} from '../../utils/assignmentScoreDistribution'
 
 interface DraftRecord {
   draft: AssignmentQuestionDraft
@@ -74,15 +78,34 @@ const recordFromQuestion = (question: AssignmentQuestion): DraftRecord => {
   return { draft, baseline: serializeDraft(draft), dirty: false, saving: false, error: null }
 }
 
+const recordsFromQuestions = (questions: AssignmentQuestion[]): Record<string, DraftRecord> => {
+  const records = Object.fromEntries(questions.map((question) => [question.questionId, recordFromQuestion(question)]))
+  const scoreItems = questions.map((question) => ({
+    questionId: question.questionId,
+    orderIndex: question.orderIndex ?? 0,
+    score: question.score ?? 0,
+  }))
+  if (isAssignmentScoreDistributionValid(scoreItems)) return records
+
+  const normalized = normalizeAssignmentScores(scoreItems)
+  if (!normalized) return records
+  const normalizedScores = new Map(normalized.map((item) => [item.questionId, item.score]))
+  return Object.fromEntries(Object.entries(records).map(([questionId, record]) => {
+    const draft = { ...record.draft, score: normalizedScores.get(questionId) ?? record.draft.score }
+    return [questionId, { ...record, draft, dirty: serializeDraft(draft) !== record.baseline }]
+  }))
+}
+
 export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, onSaveScores }: UseAssignmentQuestionDraftsOptions) {
-  const [records, setRecords] = useState<Record<string, DraftRecord>>(() => Object.fromEntries(questions.map((question) => [question.questionId, recordFromQuestion(question)])))
+  const [records, setRecords] = useState<Record<string, DraftRecord>>(() => recordsFromQuestions(questions))
   const recordsRef = useRef(records)
   useEffect(() => { recordsRef.current = records }, [records])
 
   useEffect(() => {
+    const incomingRecords = recordsFromQuestions(questions)
     setRecords((current) => Object.fromEntries(questions.map((question) => {
       const existing = current[question.questionId]
-      const incoming = recordFromQuestion(question)
+      const incoming = incomingRecords[question.questionId]
       if (!existing) return [question.questionId, incoming]
       if (existing.dirty || existing.saving || existing.baseline === incoming.baseline) return [question.questionId, existing]
       return [question.questionId, incoming]

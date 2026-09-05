@@ -182,6 +182,8 @@ describe('assignment wizard', () => {
     expect(screen.queryByText('Nộp muộn')).not.toBeInTheDocument()
     expect(screen.queryByText('Chi tiết lỗi không được hiển thị')).not.toBeInTheDocument()
     expect(screen.queryByText('2 lỗi đang khóa xuất bản')).not.toBeInTheDocument()
+    expect(screen.getByText('Tổng điểm chưa đạt 10')).toBeInTheDocument()
+    expect(screen.queryByText('Đề hợp lệ')).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Buổi học' })).toBeInTheDocument()
     expect(screen.getByLabelText('Hạn làm bài')).toBeInTheDocument()
     expect(screen.getByLabelText('Thời lượng làm bài')).toHaveValue('')
@@ -332,7 +334,32 @@ describe('assignment wizard', () => {
 
     expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp')
     expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2')
-    expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('2 điểm')
+    expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('5 điểm')
+  })
+
+  it('normalizes legacy scores locally and persists one score batch before transition', async () => {
+    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
+    const onSaveScores = vi.fn().mockResolvedValue(undefined)
+    const onDirtyChange = vi.fn()
+    let saveAll: SaveAllAssignmentDrafts | null = null
+    render(<AssignmentEditorScreen
+      review={{ ...review, questions: [review.questions[0], second] }}
+      onDirtyChange={onDirtyChange}
+      onSave={vi.fn()}
+      onSaveScores={onSaveScores}
+      onRegisterSaveAll={(handler) => { saveAll = handler }}
+    />)
+
+    expect(screen.getAllByRole('spinbutton', { name: /Điểm câu/ }).map((input) => input.getAttribute('value'))).toEqual(['5.0', '5.0'])
+    await waitFor(() => expect(onDirtyChange).toHaveBeenCalledWith(true))
+    await waitFor(() => expect(saveAll).not.toBeNull())
+    await act(async () => { expect(await saveAll!()).toBe(true) })
+
+    expect(onSaveScores).toHaveBeenCalledOnce()
+    expect(onSaveScores).toHaveBeenCalledWith([
+      { questionId: 'q-1', score: 5 },
+      { questionId: 'q-2', score: 5 },
+    ])
   })
 
   it('updates the preview after the active card fully leaves the editor scroll area', async () => {

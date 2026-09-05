@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
 import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
 import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
+import type { TeacherExamImportDraft } from '@/features/assignments/types/assignmentImport.types'
+import { excludeMirroredAssignmentDrafts } from '@/features/assignments/utils/assignmentDraftVisibility'
 import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
 
 const classes: TeacherOwnedClass[] = [
@@ -68,6 +70,22 @@ const listScreenProps = {
 }
 
 describe('TeacherAssignmentTable', () => {
+  it('keeps the Exam Import draft as the canonical row when an Assignment Draft mirrors the same job', () => {
+    const draft: TeacherExamImportDraft = {
+      jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+      classId: 'class-1',
+      sessionId: 'session-1',
+      examName: 'Đề đang chỉnh sửa',
+      status: 'Verified',
+      createdAt: '2026-09-05T01:30:00Z',
+      session: session('session-1', '2026-08-20T01:00:00Z'),
+    }
+    const independent = assignment({ assignmentId: 'draft-independent', status: 'DRAFT', importJobId: null })
+    const mirrored = assignment({ assignmentId: 'draft-mirrored', status: 'DRAFT', importJobId: draft.jobId })
+
+    expect(excludeMirroredAssignmentDrafts([mirrored, independent], [draft])).toEqual([independent])
+  })
+
   it('places an Exam Import draft before published assignments in the same session', () => {
     render(
       <MemoryRouter>

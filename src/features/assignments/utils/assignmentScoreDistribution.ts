@@ -22,6 +22,36 @@ export function assignmentScoreBounds(questionCount: number) {
   return { min: ASSIGNMENT_SCORE_TICK, max: toScore(ASSIGNMENT_TOTAL_SCORE_TICKS - (questionCount - 1)) }
 }
 
+export function normalizeAssignmentScores(items: AssignmentScoreItem[]): AssignmentScoreItem[] | null {
+  const bounds = assignmentScoreBounds(items.length)
+  if (!bounds) return null
+  if (items.length === 1) return [{ ...items[0], score: 10 }]
+
+  const distributableTicks = ASSIGNMENT_TOTAL_SCORE_TICKS - items.length
+  const weights = items.map((item) => Math.max(0, toTicks(item.score) - 1))
+  const weightTotal = weights.reduce((sum, weight) => sum + weight, 0)
+  const quotas = items.map((item, index) => ({
+    item,
+    index,
+    quota: weightTotal > 0
+      ? distributableTicks * weights[index] / weightTotal
+      : distributableTicks / items.length,
+  }))
+  const allocated = quotas.map((item) => Math.floor(item.quota))
+  let residual = distributableTicks - allocated.reduce((sum, value) => sum + value, 0)
+  const remainderOrder = [...quotas].sort((left, right) =>
+    (right.quota - Math.floor(right.quota)) - (left.quota - Math.floor(left.quota))
+    || left.item.orderIndex - right.item.orderIndex)
+
+  for (const item of remainderOrder) {
+    if (residual <= 0) break
+    allocated[item.index] += 1
+    residual -= 1
+  }
+
+  return items.map((item, index) => ({ ...item, score: toScore(allocated[index] + 1) }))
+}
+
 export function redistributeAssignmentScores(items: AssignmentScoreItem[], questionId: string, requestedScore: number): AssignmentScoreItem[] | null {
   const bounds = assignmentScoreBounds(items.length)
   const selected = items.find((item) => item.questionId === questionId)
