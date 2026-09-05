@@ -20,11 +20,13 @@ interface AssignmentQuestionPlayerProps {
   imageUrl?: string | null
   options: AssignmentQuestionPlayerOption[]
   selectedOptionId?: string
+  answerText?: string
   flagged: boolean
   isFirst: boolean
   isLast: boolean
   unsupportedMessage?: string
   onSelectOption?: (optionId: string) => void
+  onAnswerTextChange?: (answerText: string) => void
   onToggleFlag?: () => void
   onPrevious: () => void
   onNext: () => void
@@ -59,8 +61,10 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           <textarea
             className="assignment-question-player__essay-answer"
             aria-label="Câu trả lời tự luận"
-            placeholder="Học sinh nhập câu trả lời tại đây"
+            placeholder="Nhập câu trả lời của bạn..."
+            value={props.answerText ?? ''}
             disabled={readOnly}
+            onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
           />
         ) : props.unsupportedMessage ? (
           <div className="assignment-question-player__unsupported" role="note">

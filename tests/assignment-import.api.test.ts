@@ -96,9 +96,9 @@ describe('teacher assignment APIs', () => {
       options: [{ optionId: 'a', content: 'A', isCorrect: true }, { optionId: 'b', content: 'B', isCorrect: true }],
     })
     await assignmentsApi.updateQuestion('job-1', 'q-2', {
-      questionType: 'ESSAY', orderIndex: 2, content: 'Trình bày lời giải', score: 3, explanation: 'Hướng dẫn', options: [],
+      questionType: 'ESSAY', orderIndex: 2, content: 'Trình bày lời giải', score: 3, explanation: null, options: [],
     })
     expect(patch.mock.calls[0][1]).toMatchObject({ questionType: 'MCQ', choices: [{ isCorrect: true }, { isCorrect: true }] })
-    expect(patch.mock.calls[1][1]).toMatchObject({ questionType: 'ESSAY', choices: [], explanation: 'Hướng dẫn' })
+    expect(patch.mock.calls[1][1]).toMatchObject({ questionType: 'ESSAY', choices: [], explanation: null })
   })
 })

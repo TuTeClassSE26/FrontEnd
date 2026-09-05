@@ -6,6 +6,7 @@ import { AttemptQuestionNavigator } from './AttemptQuestionNavigator'
 import { AttemptQuestionView } from './AttemptQuestionView'
 import { AttemptTimer } from './AttemptTimer'
 import { SubmitAttemptDialog } from './SubmitAttemptDialog'
+import { getAnsweredQuestionIds } from '../../../utils/attemptAnswers'
 
 interface Props {
   assignment: Assignment
@@ -20,6 +21,7 @@ interface Props {
   onPrevious: () => void
   onNext: () => void
   onAnswer: (questionId: string, optionId: string) => void
+  onAnswerTextChange: (questionId: string, answerText: string) => void
   onFlag: (questionId: string) => void
   onOpenSubmit: () => void
   onCloseSubmit: () => void
@@ -32,7 +34,7 @@ export function StudentAttemptScreen(props: Props) {
   if (!question) return null
 
   const answer = attempt.answers.find((item) => item.questionId === question.questionId)
-  const answeredIds = new Set(attempt.answers.map((item) => item.questionId))
+  const answeredIds = getAnsweredQuestionIds(attempt.answers)
   const flaggedIds = new Set(attempt.flaggedQuestionIds)
 
   return (
@@ -52,11 +54,13 @@ export function StudentAttemptScreen(props: Props) {
           <AttemptHeader answered={answeredIds.size} total={questions.length} autosaveStatus={autosaveStatus} />
           <AttemptQuestionView
             question={question}
-            selectedOptionId={answer?.optionId}
+            selectedOptionId={answer?.optionId ?? undefined}
+            answerText={answer?.answerText ?? ''}
             flagged={flaggedIds.has(question.questionId)}
             isFirst={currentIndex === 0}
             isLast={currentIndex === questions.length - 1}
             onAnswer={(optionId) => props.onAnswer(question.questionId, optionId)}
+            onAnswerTextChange={(answerText) => props.onAnswerTextChange(question.questionId, answerText)}
             onFlag={() => props.onFlag(question.questionId)}
             onPrevious={props.onPrevious}
             onNext={props.onNext}

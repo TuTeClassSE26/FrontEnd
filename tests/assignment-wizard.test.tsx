@@ -120,6 +120,7 @@ describe('assignment wizard', () => {
         isFirst
         isLast={false}
         onAnswer={vi.fn()}
+        onAnswerTextChange={vi.fn()}
         onFlag={vi.fn()}
         onPrevious={vi.fn()}
         onNext={vi.fn()}
@@ -268,9 +269,26 @@ describe('assignment wizard', () => {
     const { container } = render(<QuestionEditorHarness question={question} onSave={onSave} />)
 
     expect(container.querySelectorAll('.teacher-exam-import__option-row')).toHaveLength(0)
-    fireEvent.change(screen.getByLabelText('Đáp án mẫu / gợi ý chấm'), { target: { value: 'Hướng dẫn chấm' } })
+    expect(screen.queryByLabelText('Đáp án mẫu / gợi ý chấm')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ questionType: 'ESSAY', options: [], explanation: 'Hướng dẫn chấm' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ questionType: 'ESSAY', options: [], explanation: null }))
+  })
+
+  it('clears MCQ-only explanation when switching to ESSAY', () => {
+    const onSave = vi.fn().mockResolvedValue(undefined)
+    render(<QuestionEditorHarness
+      question={{ ...review.questions[0], explanation: 'Lời giải trắc nghiệm' }}
+      onSave={onSave}
+    />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tự luận' }))
+    fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      questionType: 'ESSAY',
+      options: [],
+      explanation: null,
+    }))
   })
 
   it('keeps MCQ choices while switching question type and limits choices from two to eight', () => {

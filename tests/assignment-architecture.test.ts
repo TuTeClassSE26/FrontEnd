@@ -37,6 +37,7 @@ describe('assignment feature architecture', () => {
     expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('StudentQuestionPreview')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('mode="readonly"')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).not.toContain('Tài liệu gốc')
+    expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).not.toContain('Đáp án mẫu / gợi ý chấm')
   })
 
   it('keeps background tracking without a standalone processing screen', () => {

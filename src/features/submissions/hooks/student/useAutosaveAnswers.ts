@@ -5,6 +5,7 @@ export type AutosaveStatus = 'saved' | 'saving' | 'error'
 
 interface PendingAnswer {
   selectedOptionId: string | null
+  answerText: string | null
   version: number
 }
 
@@ -16,7 +17,10 @@ export function useAutosaveAnswers(attemptId: string) {
 
   const persist = useCallback(async (questionId: string, answer: PendingAnswer) => {
     try {
-      await saveStudentAnswer(attemptId, questionId, { selectedOptionId: answer.selectedOptionId, answerText: null })
+      await saveStudentAnswer(attemptId, questionId, {
+        selectedOptionId: answer.selectedOptionId,
+        answerText: answer.answerText,
+      })
       if (pendingRef.current.get(questionId)?.version === answer.version) pendingRef.current.delete(questionId)
       setStatus(pendingRef.current.size ? 'saving' : 'saved')
     } catch (error) {
@@ -25,10 +29,13 @@ export function useAutosaveAnswers(attemptId: string) {
     }
   }, [attemptId])
 
-  const queueSave = useCallback((questionId: string, selectedOptionId: string | null) => {
+  const queueSave = useCallback((
+    questionId: string,
+    input: { selectedOptionId: string | null; answerText: string | null },
+  ) => {
     const previousTimer = timersRef.current.get(questionId)
     if (previousTimer) window.clearTimeout(previousTimer)
-    const answer = { selectedOptionId, version: ++versionRef.current }
+    const answer = { ...input, version: ++versionRef.current }
     pendingRef.current.set(questionId, answer)
     setStatus('saving')
     const timer = window.setTimeout(() => {

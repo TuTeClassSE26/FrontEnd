@@ -42,7 +42,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         preservedMcqOptions: question.options,
         preservedMcqExplanation: question.explanation ?? '',
         options: [],
-        explanation: question.preservedEssayExplanation,
+        explanation: '',
       })
       return
     }
@@ -54,7 +54,6 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
       options,
       explanation: question.preservedMcqExplanation,
       selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
-      preservedEssayExplanation: question.explanation ?? '',
     })
   }
 
@@ -128,18 +127,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
             </Button>
           </div>
         </>
-      ) : (
-        <label>
-          Đáp án mẫu / gợi ý chấm
-          <Input.TextArea
-            aria-label="Đáp án mẫu / gợi ý chấm"
-            value={question.explanation ?? ''}
-            rows={3}
-            placeholder="Nhập đáp án mẫu hoặc hướng dẫn chấm (không bắt buộc)"
-            onChange={(event) => change({ explanation: event.target.value, preservedEssayExplanation: event.target.value })}
-          />
-        </label>
-      )}
+      ) : null}
 
       {isMultipleChoice && (
         <label>

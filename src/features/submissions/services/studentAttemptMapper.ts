@@ -8,7 +8,9 @@ export function mapAttemptQuestions(response: StudentAttemptResponse): Assignmen
   return response.questions.map((question) => ({
     questionId: question.questionId,
     assignmentId: response.examId,
+    type: question.questionType.trim().toUpperCase() === 'ESSAY' ? 'ESSAY' : 'MULTIPLE_CHOICE',
     order: question.orderIndex,
+    score: question.score,
     content: question.content,
     options: question.choices.map((choice, index) => ({
       optionId: choice.optionId,
@@ -27,8 +29,13 @@ export function mapStudentAttempt(response: StudentAttemptResponse, classId: str
     expiresAt: response.expiresAt,
     status: response.status === 'InProgress' ? 'in_progress' : response.status === 'Expired' ? 'expired' : 'submitted',
     answers: response.savedAnswers
-      .filter((answer) => answer.selectedOptionId)
-      .map((answer) => ({ questionId: answer.questionId, optionId: answer.selectedOptionId!, savedAt: response.startedAt })),
+      .filter((answer) => Boolean(answer.selectedOptionId) || Boolean(answer.answerText?.trim()))
+      .map((answer) => ({
+        questionId: answer.questionId,
+        optionId: answer.selectedOptionId,
+        answerText: answer.answerText ?? null,
+        savedAt: response.startedAt,
+      })),
     flaggedQuestionIds: [],
     currentQuestionIndex: 0,
   }

@@ -31,7 +31,7 @@ const optionWithClientKey = (option: AssignmentQuestion['options'][number]): Ass
 export function assignmentQuestionToDraft(question: AssignmentQuestion): AssignmentQuestionDraft {
   const type = question.type ?? 'MULTIPLE_CHOICE'
   const options = question.options.map(optionWithClientKey)
-  const explanation = question.explanation ?? ''
+  const explanation = type === 'ESSAY' ? '' : question.explanation ?? ''
   return {
     ...question,
     type,
@@ -42,7 +42,6 @@ export function assignmentQuestionToDraft(question: AssignmentQuestion): Assignm
     explanation,
     preservedMcqOptions: type === 'MULTIPLE_CHOICE' ? options : [],
     preservedMcqExplanation: type === 'MULTIPLE_CHOICE' ? explanation : '',
-    preservedEssayExplanation: type === 'ESSAY' ? explanation : '',
   }
 }
 
@@ -62,7 +61,7 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
         orderIndex: index + 1,
       }))
       : [],
-    explanation: draft.explanation.trim() || null,
+    explanation: draft.type === 'ESSAY' ? null : draft.explanation.trim() || null,
   }
 }
 
@@ -115,7 +114,7 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave }
         const fresh = assignmentQuestionToDraft(saved)
         const merged = saved.type === 'ESSAY'
           ? { ...fresh, preservedMcqOptions: currentRecord.draft.preservedMcqOptions, preservedMcqExplanation: currentRecord.draft.preservedMcqExplanation }
-          : { ...fresh, preservedEssayExplanation: currentRecord.draft.preservedEssayExplanation }
+          : fresh
         return { ...current, [questionId]: { draft: merged, baseline: serializeDraft(merged), dirty: false, saving: false, error: null } }
       })
       return true

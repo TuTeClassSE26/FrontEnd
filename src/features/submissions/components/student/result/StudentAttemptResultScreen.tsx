@@ -21,6 +21,7 @@ function formatDuration(seconds: number) {
 }
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
+  const pendingGrading = result.status.trim().toLowerCase() === 'submitted'
   return (
     <main className="student-result-page">
       <div className="student-result-bg-circle top-left" />
@@ -39,8 +40,10 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         </div>
 
         {/* Title & Subtitle */}
-        <h1 className="result-main-title">Đã hoàn thành bài thi</h1>
+        <h1 className="result-main-title">{pendingGrading ? 'Đã nộp bài' : 'Đã hoàn thành bài thi'}</h1>
         <p className="result-sub-title">{result.examTitle}</p>
+
+        {pendingGrading && <p className="result-pending-message">Bài làm đang chờ giáo viên chấm.</p>}
 
         {/* Back to List Pill Button */}
         <button
@@ -53,7 +56,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         </button>
 
         {/* Result Detail Card */}
-        <div className="result-card">
+        {!pendingGrading && <div className="result-card">
           <div className="result-card-header">
             <div className="result-trophy-badge">
               <TrophyOutlined />
@@ -72,7 +75,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
               <div className="stat-info">
                 <span className="stat-label">Điểm</span>
                 <strong className="stat-value text-navy">
-                  {result.score} / {result.totalScore}
+                  {result.score ?? '—'} / {result.totalScore ?? '—'}
                 </strong>
               </div>
             </div>
@@ -84,7 +87,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Câu đúng</span>
-                <strong className="stat-value text-green">{result.correctCount}</strong>
+                <strong className="stat-value text-green">{result.correctCount ?? '—'}</strong>
               </div>
             </div>
 
@@ -95,7 +98,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Câu sai</span>
-                <strong className="stat-value text-red">{result.wrongCount}</strong>
+                <strong className="stat-value text-red">{result.wrongCount ?? '—'}</strong>
               </div>
             </div>
 
@@ -106,7 +109,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Chưa trả lời</span>
-                <strong className="stat-value text-amber">{result.unansweredCount}</strong>
+                <strong className="stat-value text-amber">{result.unansweredCount ?? '—'}</strong>
               </div>
             </div>
           </div>
@@ -114,10 +117,10 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
           <div className="result-footer-time">
             <ClockCircleOutlined />
             <span>
-              Thời gian làm bài: <strong>{formatDuration(result.durationSeconds)}</strong>
+              Thời gian làm bài: <strong>{result.durationSeconds == null ? '—' : formatDuration(result.durationSeconds)}</strong>
             </span>
           </div>
-        </div>
+        </div>}
       </div>
     </main>
   )

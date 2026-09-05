@@ -22,7 +22,6 @@ export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type'
   explanation: string
   preservedMcqOptions: AssignmentQuestionDraftOption[]
   preservedMcqExplanation: string
-  preservedEssayExplanation: string
 }
 
 export interface AssignmentQuestion {

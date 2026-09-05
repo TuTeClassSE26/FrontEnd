@@ -53,13 +53,13 @@ export interface StudentAttemptResultResponse {
   examId: string
   examTitle: string
   status: string
-  score: number
-  totalScore: number
-  correctCount: number
-  wrongCount: number
-  unansweredCount: number
+  score: number | null
+  totalScore: number | null
+  correctCount: number | null
+  wrongCount: number | null
+  unansweredCount: number | null
   totalQuestions: number
   startedAt: string
   submittedAt: string | null
-  durationSeconds: number
+  durationSeconds: number | null
 }
