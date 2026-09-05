@@ -45,6 +45,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
       void message.success('Đã xác nhận và xuất bản bài kiểm tra.')
       props.onPublished(published.classId)
     } catch (error) {
+      await settings.applyPublishError(error)
       setDialogOpen(false)
       setSubmitError(true)
       void message.error(getApiErrorMessage(error, props.status === 'REVIEW_REQUIRED' && !verify.isSuccess

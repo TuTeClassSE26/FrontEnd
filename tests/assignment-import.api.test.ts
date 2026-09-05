@@ -31,7 +31,7 @@ describe('teacher assignment APIs', () => {
     get.mockResolvedValueOnce({ data: [] })
     patch.mockResolvedValueOnce({ data: { questionId: 'q-1', questionType: 'MCQ', content: 'Câu hỏi', score: 2, orderIndex: 1, explanation: null, choices: [{ optionId: 'a', content: 'A', isCorrect: true, orderIndex: 1 }], reviewIssues: [] } })
     post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'VERIFIED', progress: 100, currentStage: 'Verified', previewAvailable: true, completedAt: null, error: null } })
-    post.mockResolvedValueOnce({ data: { jobId: 'job-1', examId: 'a-1', examName: 'Kiểm tra', classId: 'class-1', sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, questionCount: 1, totalScore: 2, status: 'Published', publishedAt: new Date().toISOString() } })
+    post.mockResolvedValueOnce({ data: { jobId: '11111111-1111-1111-1111-111111111111', examId: '22222222-2222-2222-2222-222222222222', examName: 'Kiểm tra', classId: '33333333-3333-3333-3333-333333333333', sessionId: '44444444-4444-4444-4444-444444444444', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, questionCount: 1, totalScore: 2, status: 'Published', publishedAt: new Date().toISOString() } })
     await assignmentsApi.getTeacherAssignments('class/1')
     await assignmentsApi.updateQuestion('job-1', 'q-1', { questionType: 'MCQ', selectionMode: 'SINGLE', orderIndex: 1, content: 'Câu hỏi', score: 2, options: [{ optionId: 'a', label: 'A', content: '$x = 1$', isCorrect: true, orderIndex: 1 }], explanation: null })
     await assignmentPublicationApi.verify('job-1')
@@ -44,7 +44,32 @@ describe('teacher assignment APIs', () => {
     })
     expect(post).toHaveBeenNthCalledWith(1, '/api/exam-imports/job-1/verify')
     expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish', publishInput)
-    expect(published).toEqual({ assignmentId: 'a-1', classId: 'class-1', sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, status: 'PUBLISHED' })
+    expect(published).toEqual({ assignmentId: '22222222-2222-2222-2222-222222222222', classId: '33333333-3333-3333-3333-333333333333', sessionId: '44444444-4444-4444-4444-444444444444', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, status: 'PUBLISHED' })
+  })
+
+  it('sends a positive duration without changing the publication payload', async () => {
+    post.mockResolvedValueOnce({ data: {
+      jobId: '11111111-1111-1111-1111-111111111111',
+      examId: '22222222-2222-2222-2222-222222222222',
+      examName: 'Kiểm tra',
+      classId: '33333333-3333-3333-3333-333333333333',
+      sessionId: '44444444-4444-4444-4444-444444444444',
+      deadline: '2099-09-01T10:00:00Z',
+      durationMinutes: 60,
+      questionCount: 1,
+      totalScore: 2,
+      status: 'Published',
+      publishedAt: new Date().toISOString(),
+    } })
+    const input = {
+      sessionId: '44444444-4444-4444-4444-444444444444',
+      deadline: '2099-09-01T10:00:00Z',
+      durationMinutes: 60,
+    }
+
+    await assignmentPublicationApi.publish('job-1', input)
+
+    expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/publish', input)
   })
 
   it('keeps multiple correct choices and sends ESSAY without choices', async () => {

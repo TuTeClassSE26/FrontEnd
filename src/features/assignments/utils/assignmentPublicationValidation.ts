@@ -1,11 +1,11 @@
 import type { ScheduleSessionDto } from '@/features/schedules'
-import type { AssignmentPublicationDraft, PublishAssignmentInput } from '../types/assignmentPublication.types'
+import type {
+  AssignmentPublicationDraft,
+  AssignmentPublicationErrors,
+  PublishAssignmentInput,
+} from '../types/assignmentPublication.types'
 
-export interface AssignmentPublicationErrors {
-  sessionId?: string
-  deadline?: string
-  durationMinutes?: string
-}
+export type { AssignmentPublicationErrors } from '../types/assignmentPublication.types'
 
 export function getAvailablePublicationSessions(sessions: ScheduleSessionDto[], classId: string, now = Date.now()) {
   return sessions

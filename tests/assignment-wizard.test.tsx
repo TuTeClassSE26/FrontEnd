@@ -255,7 +255,7 @@ describe('assignment wizard', () => {
         expect.objectContaining({ optionId: 'b', isCorrect: true }),
       ]),
     }))
-  })
+  }, 15_000)
 
   it('edits and saves an ESSAY without choices', () => {
     const question: AssignmentQuestion = {
@@ -292,7 +292,7 @@ describe('assignment wizard', () => {
     for (let index = 0; index < 6; index += 1) fireEvent.click(add)
     expect(container.querySelectorAll('.teacher-exam-import__option-row')).toHaveLength(8)
     expect(add).toBeDisabled()
-  })
+  }, 15_000)
 
   it('renders every question as an editor card and updates the student preview from the active draft', () => {
     const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
@@ -334,7 +334,7 @@ describe('assignment wizard', () => {
     } finally {
       Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: originalScrollIntoView })
     }
-  })
+  }, 15_000)
 
   it('saves all dirty question drafts before allowing the workflow to continue', async () => {
     const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }

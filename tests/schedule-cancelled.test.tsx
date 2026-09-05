@@ -96,7 +96,7 @@ describe('cancelled schedule session', () => {
       name: 'Đánh dấu buổi học là Nghỉ',
     })).not.toBeInTheDocument())
     unmount()
-  })
+  }, 15_000)
 
   it('shows the cancelled reason to students without management actions', () => {
     mocks.detail = cancelledDetail

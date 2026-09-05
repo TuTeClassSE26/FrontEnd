@@ -12,6 +12,7 @@ import type { ScheduleSessionDto } from '@/features/schedules'
 vi.mock('@/features/schedules', () => ({ useScheduleCalendar: vi.fn() }))
 
 const useCalendar = vi.mocked(useScheduleCalendar)
+const refetchCalendar = vi.fn()
 const sessions: ScheduleSessionDto[] = [
   { sessionId: 'scheduled-later', classId: 'class-1', className: '9A', subjectName: 'Toán', startDateTime: '2099-09-02T08:00:00Z', endDateTime: '2099-09-02T09:30:00Z', isOnline: false, status: 'Scheduled' },
   { sessionId: 'scheduled-first', classId: 'class-1', className: '9A', subjectName: 'Toán', startDateTime: '2099-09-01T08:00:00Z', endDateTime: '2099-09-01T09:30:00Z', isOnline: false, status: 'Scheduled' },
@@ -20,10 +21,16 @@ const sessions: ScheduleSessionDto[] = [
   { sessionId: 'other-class', classId: 'class-2', className: '9B', startDateTime: '2099-09-01T08:00:00Z', endDateTime: '2099-09-01T09:30:00Z', isOnline: false, status: 'Scheduled' },
 ]
 
+function backendError(code: string) {
+  return { isAxiosError: true, response: { data: { code } } }
+}
+
 describe('assignment publication settings', () => {
   beforeEach(() => {
     useCalendar.mockReset()
-    useCalendar.mockReturnValue({ data: { sessions }, isLoading: false, isError: false, error: null } as ReturnType<typeof useScheduleCalendar>)
+    refetchCalendar.mockReset()
+    refetchCalendar.mockResolvedValue({})
+    useCalendar.mockReturnValue({ data: { sessions }, isLoading: false, isError: false, error: null, refetch: refetchCalendar } as ReturnType<typeof useScheduleCalendar>)
   })
 
   it('keeps only future Scheduled sessions of the selected class and validates settings', () => {
@@ -52,5 +59,41 @@ describe('assignment publication settings', () => {
     expect(restored.result.current.draft.sessionId).toBe('scheduled-later')
     expect(restored.result.current.draft.durationMinutes).toBeNull()
     removeAssignmentPublicationDraft('job-1')
+  })
+
+  it('shows Backend field errors and refreshes an unavailable session', async () => {
+    const options = { jobId: 'job-errors', classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: null }
+    const { result } = renderHook(() => useAssignmentPublicationSettings(options))
+    await waitFor(() => expect(result.current.isValid).toBe(true))
+
+    await act(async () => {
+      await result.current.applyPublishError(backendError('SESSION_NOT_AVAILABLE'))
+    })
+
+    expect(refetchCalendar).toHaveBeenCalledOnce()
+    expect(result.current.draft.sessionId).toBe('')
+    expect(result.current.draft.deadline).toBeNull()
+    expect(result.current.errors.sessionId).toMatch(/không còn khả dụng/i)
+
+    act(() => result.current.selectSession('scheduled-later'))
+    await waitFor(() => expect(result.current.errors.sessionId).toBeUndefined())
+    expect(result.current.isValid).toBe(true)
+  })
+
+  it.each([
+    ['INVALID_DEADLINE', 'deadline'],
+    ['INVALID_DURATION', 'durationMinutes'],
+  ])('clears the %s Backend error when the field changes', async (code, field) => {
+    const options = { jobId: `job-${code}`, classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: 45 }
+    const { result } = renderHook(() => useAssignmentPublicationSettings(options))
+    await waitFor(() => expect(result.current.isValid).toBe(true))
+    await act(async () => { await result.current.applyPublishError(backendError(code)) })
+    expect(result.current.errors[field as 'deadline' | 'durationMinutes']).toEqual(expect.any(String))
+
+    act(() => {
+      if (field === 'deadline') result.current.setDeadline('2099-09-01T11:00:00Z')
+      else result.current.setDurationMinutes(60)
+    })
+    await waitFor(() => expect(result.current.errors[field as 'deadline' | 'durationMinutes']).toBeUndefined())
   })
 })

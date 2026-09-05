@@ -10,6 +10,12 @@ export interface AssignmentPublicationDraft {
   durationMinutes: number | null
 }
 
+export interface AssignmentPublicationErrors {
+  sessionId?: string
+  deadline?: string
+  durationMinutes?: string
+}
+
 export interface PublishAssignmentResponse {
   assignmentId: string
   classId: string

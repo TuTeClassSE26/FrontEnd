@@ -1,11 +1,13 @@
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { useScheduleCalendar } from '@/features/schedules'
+import { mapAssignmentPublicationError } from '../../services/assignmentPublicationErrorMapper'
 import {
   getAssignmentPublicationDraft,
   saveAssignmentPublicationDraft,
 } from '../../services/assignmentPublicationDraftStorage'
 import type { AssignmentPublicationDraft } from '../../types/assignmentPublication.types'
+import type { AssignmentPublicationErrors } from '../../types/assignmentPublication.types'
 import {
   getAvailablePublicationSessions,
   toPublishAssignmentInput,
@@ -19,6 +21,15 @@ interface UseAssignmentPublicationSettingsOptions {
   initialDurationMinutes: number | null
 }
 
+function omitServerErrors(
+  current: AssignmentPublicationErrors,
+  fields: Array<keyof AssignmentPublicationErrors>,
+) {
+  const next = { ...current }
+  fields.forEach((field) => delete next[field])
+  return next
+}
+
 export function useAssignmentPublicationSettings(options: UseAssignmentPublicationSettingsOptions) {
   const rangeStart = useMemo(() => dayjs().toISOString(), [])
   const rangeEnd = useMemo(() => dayjs().add(180, 'day').endOf('day').toISOString(), [])
@@ -28,6 +39,7 @@ export function useAssignmentPublicationSettings(options: UseAssignmentPublicati
     deadline: null,
     durationMinutes: options.initialDurationMinutes,
   })
+  const [serverErrors, setServerErrors] = useState<AssignmentPublicationErrors>({})
   const availableSessions = useMemo(() => getAvailablePublicationSessions(
     sessionsQuery.data?.sessions ?? [],
     options.classId,
@@ -46,12 +58,25 @@ export function useAssignmentPublicationSettings(options: UseAssignmentPublicati
     saveAssignmentPublicationDraft(options.jobId, draft)
   }, [draft, options.jobId])
 
-  const errors = useMemo(() => validateAssignmentPublicationDraft(draft, availableSessions), [availableSessions, draft])
-  const isValid = Object.keys(errors).length === 0
+  const clientErrors = useMemo(() => validateAssignmentPublicationDraft(draft, availableSessions), [availableSessions, draft])
+  const errors = useMemo(() => ({ ...clientErrors, ...serverErrors }), [clientErrors, serverErrors])
+  const isValid = !Object.values(errors).some(Boolean)
 
   const selectSession = (sessionId: string) => {
     const session = availableSessions.find((item) => item.sessionId === sessionId)
+    setServerErrors((current) => omitServerErrors(current, ['sessionId', 'deadline']))
     setDraft((current) => ({ ...current, sessionId, deadline: session?.endDateTime ?? null }))
+  }
+
+  const applyPublishError = async (error: unknown) => {
+    const mapped = mapAssignmentPublicationError(error)
+    if (!mapped) return false
+    setServerErrors(mapped.fieldErrors)
+    if (mapped.clearSelectedSession) {
+      setDraft((current) => ({ ...current, sessionId: '', deadline: null }))
+    }
+    if (mapped.refreshSessions) await sessionsQuery.refetch()
+    return true
   }
 
   return {
@@ -63,8 +88,15 @@ export function useAssignmentPublicationSettings(options: UseAssignmentPublicati
     isLoading: sessionsQuery.isLoading,
     error: sessionsQuery.error,
     selectSession,
-    setDeadline: (deadline: string | null) => setDraft((current) => ({ ...current, deadline })),
-    setDurationMinutes: (durationMinutes: number | null) => setDraft((current) => ({ ...current, durationMinutes })),
+    setDeadline: (deadline: string | null) => {
+      setServerErrors((current) => omitServerErrors(current, ['deadline']))
+      setDraft((current) => ({ ...current, deadline }))
+    },
+    setDurationMinutes: (durationMinutes: number | null) => {
+      setServerErrors((current) => omitServerErrors(current, ['durationMinutes']))
+      setDraft((current) => ({ ...current, durationMinutes }))
+    },
+    applyPublishError,
     publishInput: isValid ? toPublishAssignmentInput(draft) : null,
   }
 }

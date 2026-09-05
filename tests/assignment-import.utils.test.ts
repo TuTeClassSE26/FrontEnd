@@ -121,6 +121,17 @@ describe('assignment validation and Backend mapping', () => {
     expect(isAssignmentQuestionValid(response.questions[0])).toBe(false)
   })
 
+  it('treats a missing or non-positive AI duration as unlimited', () => {
+    const base = {
+      jobId: 'job-1', status: 'REVIEW_REQUIRED' as const, examName: 'Đề AI', subjectId: 'subject-1', gradeId: 'Grade9', sessionId: 'session-1',
+      previewUrl: null, previewReference: null, questions: [], reviewIssues: [],
+    }
+
+    expect(mapAssignmentReviewResponse(base).durationMinutes).toBeNull()
+    expect(mapAssignmentReviewResponse({ ...base, durationMinutes: 0 }).durationMinutes).toBeNull()
+    expect(mapAssignmentReviewResponse({ ...base, durationMinutes: -15 }).durationMinutes).toBeNull()
+  })
+
   it('creates 23 continuous Backend-compatible MCQ questions', () => {
     const questions = createBackendMcqQuestions()
     expect(questions).toHaveLength(23)
