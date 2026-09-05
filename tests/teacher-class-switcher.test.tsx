@@ -34,4 +34,35 @@ describe('teacher class switcher push drawer', () => {
     fireEvent.click(document.querySelector<HTMLButtonElement>('.class-switcher__overlay')!)
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('exposes the shared filter and closes with Escape', () => {
+    const onClose = vi.fn()
+    const cycleStatus = vi.fn()
+    render(
+      <MemoryRouter>
+        <TeacherClassSelector
+          heading="Học viên lớp"
+          selectedClass={classes[0]}
+          classes={classes}
+          filter={{
+            status: 'All',
+            classes,
+            isLoading: false,
+            error: null,
+            cycleStatus,
+            retry: vi.fn(),
+          }}
+          isOpen
+          onOpen={vi.fn()}
+          onClose={onClose}
+          onSelect={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/ }))
+    expect(cycleStatus).toHaveBeenCalledOnce()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
 })

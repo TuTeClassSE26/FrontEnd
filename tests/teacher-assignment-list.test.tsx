@@ -8,7 +8,17 @@ import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
 
 const classes: TeacherOwnedClass[] = [
   { classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active', tone: 'blue' },
+  { classId: 'class-2', className: 'Văn 8B', studentCount: 18, imageUrl: null, status: 'Completed', tone: 'rose' },
 ]
+
+const classFilter = {
+  status: 'All' as const,
+  classes,
+  isLoading: false,
+  error: null,
+  cycleStatus: vi.fn(),
+  retry: vi.fn(),
+}
 
 function session(sessionId: string, startDateTime: string, lesson?: { lessonNumber: number; title: string }) {
   return {
@@ -48,12 +58,10 @@ function assignment(overrides: Partial<TeacherAssignmentSummary> = {}): TeacherA
 const listScreenProps = {
   classes,
   selectedClassId: 'class-1',
-  isClassesLoading: false,
-  classesError: null,
+  classFilter,
   isAssignmentsLoading: false,
   error: null,
   importPath: '/teacher/classes/class-1/assignments/import',
-  createClassPath: '/teacher/classes/new',
   onClassChange: vi.fn(),
   onRetry: vi.fn(),
 }
@@ -140,6 +148,28 @@ describe('TeacherAssignmentTable', () => {
 })
 
 describe('TeacherAssignmentListScreen', () => {
+  it('uses the shared push drawer and closes it after selecting a class', () => {
+    const onClassChange = vi.fn()
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen
+          {...listScreenProps}
+          assignments={[]}
+          onClassChange={onClassChange}
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở danh sách lớp' }))
+    expect(document.querySelector('.teacher-assignments')).toHaveClass('has-left-drawer')
+    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('class-switcher__drawer--push', 'is-open')
+    expect(screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Văn 8B').closest('button')!)
+    expect(onClassChange).toHaveBeenCalledWith('class-2')
+    expect(document.querySelector('.teacher-assignments')).not.toHaveClass('has-left-drawer')
+  })
+
   it('shows only draft assignments when draft filter is active', () => {
     const assignments = [
       assignment({ assignmentId: 'draft-1', status: 'DRAFT', title: 'Bản nháp 1' }),

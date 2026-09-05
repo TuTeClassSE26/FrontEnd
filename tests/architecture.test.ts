@@ -73,6 +73,27 @@ describe('refactored frontend architecture', () => {
     expect(teacherClassSchedulePage).not.toContain('getMyProfile')
   })
 
+  it('shares the teacher class selector through the classes facade', () => {
+    const classesFacade = readFileSync(join(sourceRoot, 'features/classes/index.ts'), 'utf8')
+    const assignmentList = readFileSync(
+      join(sourceRoot, 'features/assignments/components/teacher/list/TeacherAssignmentListScreen.tsx'),
+      'utf8',
+    )
+    const studentList = readFileSync(
+      join(sourceRoot, 'features/classes/components/students/TeacherStudentListScreen.tsx'),
+      'utf8',
+    )
+
+    expect(classesFacade).toContain("export { TeacherClassSelector }")
+    expect(classesFacade).toContain("export { useTeacherClassFilter }")
+    expect(classesFacade).toContain("export { useCreateClassOptions }")
+    expect(assignmentList).toContain("from '@/features/classes'")
+    expect(assignmentList).not.toContain('@/features/classes/components/')
+    expect(assignmentList).toContain('variant="push"')
+    expect(studentList).toContain('has-left-drawer')
+    expect(studentList).toContain('filter={flow.classFilter}')
+  })
+
   it('does not restore retired root architecture folders', () => {
     const retired = ['src/contexts', 'src/pages', 'src/routes']
       .filter((path) => existsSync(join(root, path)))

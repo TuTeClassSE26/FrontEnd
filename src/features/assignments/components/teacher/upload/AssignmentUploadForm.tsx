@@ -11,13 +11,16 @@ export interface AssignmentUploadFormProps {
   classes: TeacherOwnedClass[]
   selectedClassId: string | null
   classDetail?: ClassSettingsDetail
+  gradeLevelLabel: string
   sessions: ScheduleSessionDto[]
   maxSizeMb: number
   isLoadingClasses: boolean
   isLoadingClassDetail: boolean
+  isLoadingGradeLevels: boolean
   isLoadingSessions: boolean
   isSubmitting: boolean
   errorMessage: string | null
+  gradeLevelError: string | null
   onClassChange: (classId: string) => void
   onSubmit: (input: CreateAssignmentImportInput) => Promise<void>
   onBack: () => void
@@ -95,7 +98,16 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
           {props.selectedClassId && !props.isLoadingSessions && props.sessions.length === 0 && <small className="teacher-exam-import__field-note">Lớp này chưa có buổi học tương lai để tạo đề.</small>}
           <div className="teacher-exam-import__readonly-grid">
             <label>Môn học<Input value={props.classDetail?.subject.subjectName ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} /></label>
-            <label>Khối<Input value={props.classDetail?.gradeLevel ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} /></label>
+            <label>Khối<Input
+              value={props.gradeLevelLabel}
+              readOnly
+              status={props.gradeLevelError ? 'error' : undefined}
+              placeholder={props.isLoadingClassDetail || props.isLoadingGradeLevels
+                ? 'Đang tải...'
+                : props.selectedClassId
+                  ? 'Không xác định khối lớp'
+                  : 'Chọn lớp trước'}
+            />{props.gradeLevelError && <small className="teacher-exam-import__field-error">{props.gradeLevelError}</small>}</label>
           </div>
           {props.errorMessage && <Alert type="error" showIcon message="Không thể tải và phân tích đề" description={props.errorMessage} />}
           <Button type="primary" size="large" icon={props.isSubmitting ? <Spin size="small" /> : <CloudUploadOutlined />} disabled={!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId || props.isSubmitting} onClick={() => void submit()}>

@@ -15,7 +15,7 @@ describe('teacher assignment APIs', () => {
   it('uploads the agreed multipart contract', async () => {
     post.mockResolvedValueOnce({ data: { jobId: 'job-1', status: 'QUEUED' } })
     const file = new File(['exam'], 'exam.pdf', { type: 'application/pdf' })
-    await assignmentImportApi.create({ file, examName: 'Kiểm tra', classId: 'class-1', subjectId: 'subject-1', gradeId: 'grade-9', sessionId: 'session-1' })
+    await assignmentImportApi.create({ file, examName: 'Kiểm tra', classId: 'class-1', subjectId: 'subject-1', gradeId: 'Grade9', sessionId: 'session-1' })
     const [url, body] = post.mock.calls[0]
     expect(url).toBe('/api/exam-imports')
     expect(body).toBeInstanceOf(FormData)
@@ -23,7 +23,7 @@ describe('teacher assignment APIs', () => {
     expect((body as FormData).get('examName')).toBe('Kiểm tra')
     expect((body as FormData).get('classId')).toBeNull()
     expect((body as FormData).get('subjectId')).toBe('subject-1')
-    expect((body as FormData).get('gradeId')).toBe('grade-9')
+    expect((body as FormData).get('gradeId')).toBe('Grade9')
     expect((body as FormData).get('sessionId')).toBe('session-1')
   })
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { useTeacherClasses } from '@/features/classes'
-import { ROUTES, teacherAssignmentImportPath } from '@/shared/constants/routes'
+import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
+import { teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { useTeacherAssignments } from '../../../hooks/teacher/useTeacherAssignments'
 import { TeacherAssignmentListScreen } from './TeacherAssignmentListScreen'
 
@@ -11,6 +11,7 @@ interface TeacherAssignmentListContainerProps {
 
 export function TeacherAssignmentListContainer({ requestedClassId, onClassChange }: TeacherAssignmentListContainerProps) {
   const classesQuery = useTeacherClasses()
+  const classFilter = useTeacherClassFilter()
   const selectedClassId = classesQuery.data?.some((item) => item.classId === requestedClassId)
     ? requestedClassId
     : classesQuery.data?.[0]?.classId ?? null
@@ -24,12 +25,10 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
     assignments={assignmentsQuery.data ?? []}
-    isClassesLoading={classesQuery.isLoading}
-    classesError={classesQuery.error instanceof Error ? classesQuery.error : null}
+    classFilter={classFilter}
     isAssignmentsLoading={assignmentsQuery.isLoading}
     error={(classesQuery.error ?? assignmentsQuery.error) as Error | null}
     importPath={teacherAssignmentImportPath(selectedClassId ?? undefined)}
-    createClassPath={ROUTES.teacherCreateClass}
     onClassChange={onClassChange}
     onRetry={() => { void classesQuery.refetch(); void assignmentsQuery.refetch() }}
   />

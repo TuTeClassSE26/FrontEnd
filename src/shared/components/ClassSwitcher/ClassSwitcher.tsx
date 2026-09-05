@@ -1,5 +1,5 @@
 import { CloseOutlined, FilterOutlined, LoadingOutlined, UnorderedListOutlined } from '@ant-design/icons'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import './class-switcher.css'
 
@@ -75,6 +75,15 @@ export function ClassSwitcher({
   onRetry,
   onSelect,
 }: ClassSwitcherProps) {
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [isOpen, onClose])
+
   let list: ReactNode
   if (isLoading) {
     list = <div className="class-switcher__state"><LoadingOutlined /> Đang tải lớp...</div>

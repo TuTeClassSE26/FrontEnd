@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
-import { AppErrorBoundary } from '@/app/AppErrorBoundary'
+import { AppErrorBoundary } from '@/shared/components/AppErrorBoundary'
 
 function BrokenScreen() {
   throw new Error('Render failure used by the boundary test')
