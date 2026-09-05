@@ -2,10 +2,12 @@ import { CalendarOutlined, FileTextOutlined, FormOutlined } from '@ant-design/ic
 import { Link } from 'react-router-dom'
 import { teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
+import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
 
 interface TeacherAssignmentTableProps {
   assignments: TeacherAssignmentSummary[]
+  drafts?: TeacherExamImportDraft[]
 }
 
 function assignmentMeta(assignment: TeacherAssignmentSummary) {
@@ -44,23 +46,57 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
   return <article className="teacher-assignments__assignment-row">{body}</article>
 }
 
-export function TeacherAssignmentTable({ assignments }: TeacherAssignmentTableProps) {
-  const groups = Array.from(assignments.reduce((result, assignment) => {
-    if (!assignment.sessionId) return result
-    const current = result.get(assignment.sessionId) ?? {
-      sessionId: assignment.sessionId,
-      session: assignment.session,
-      assignments: [] as TeacherAssignmentSummary[],
-    }
-    if (!current.session && assignment.session) current.session = assignment.session
-    current.assignments.push(assignment)
-    result.set(assignment.sessionId, current)
-    return result
-  }, new Map<string, {
+function ExamImportDraftRow({ draft }: { draft: TeacherExamImportDraft }) {
+  return <Link
+    className="teacher-assignments__assignment-row is-clickable is-import-draft"
+    to={teacherAssignmentWorkflowPath(draft.jobId, draft.classId, 'editor')}
+  >
+    <span className="teacher-assignments__file-type is-exam"><FormOutlined /></span>
+    <div className="teacher-assignments__assignment-copy">
+      <strong title={draft.examName}>{draft.examName}</strong>
+      <span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span>
+    </div>
+    <div className="teacher-assignments__assignment-stats">
+      <AssignmentStatusBadge status="DRAFT" />
+      <span>Chưa xuất bản</span>
+    </div>
+  </Link>
+}
+
+export function TeacherAssignmentTable({ assignments, drafts = [] }: TeacherAssignmentTableProps) {
+  const groupsBySession = new Map<string, {
     sessionId: string
     session: TeacherAssignmentSummary['session']
     assignments: TeacherAssignmentSummary[]
-  }>()).values())
+    drafts: TeacherExamImportDraft[]
+  }>()
+
+  assignments.forEach((assignment) => {
+    if (!assignment.sessionId) return
+    const current = groupsBySession.get(assignment.sessionId) ?? {
+      sessionId: assignment.sessionId,
+      session: assignment.session,
+      assignments: [],
+      drafts: [],
+    }
+    if (!current.session && assignment.session) current.session = assignment.session
+    current.assignments.push(assignment)
+    groupsBySession.set(assignment.sessionId, current)
+  })
+
+  drafts.forEach((draft) => {
+    const current = groupsBySession.get(draft.sessionId) ?? {
+      sessionId: draft.sessionId,
+      session: draft.session,
+      assignments: [],
+      drafts: [],
+    }
+    if (!current.session && draft.session) current.session = draft.session
+    current.drafts.push(draft)
+    groupsBySession.set(draft.sessionId, current)
+  })
+
+  const groups = Array.from(groupsBySession.values())
     .sort((left, right) => {
       const leftTime = left.session ? new Date(left.session.startDateTime).getTime() : 0
       const rightTime = right.session ? new Date(right.session.startDateTime).getTime() : 0
@@ -70,7 +106,7 @@ export function TeacherAssignmentTable({ assignments }: TeacherAssignmentTablePr
   if (!groups.length) return <div className="teacher-assignments__empty">Chưa có bài tập nào gắn với buổi học.</div>
 
   return <div className="teacher-assignments__sessions">
-    {groups.map(({ sessionId, session, assignments: sessionAssignments }) => {
+    {groups.map(({ sessionId, session, assignments: sessionAssignments, drafts: sessionDrafts }) => {
       const lessonNumber = session?.lesson?.lessonNumber
       const sessionTitle = session?.lesson?.title
         ?? (session ? `Buổi học ngày ${new Intl.DateTimeFormat('vi-VN').format(new Date(session.startDateTime))}` : 'Buổi học — Chưa có thông tin lịch')
@@ -83,9 +119,12 @@ export function TeacherAssignmentTable({ assignments }: TeacherAssignmentTablePr
           {lessonNumber ? `Buổi ${String(lessonNumber).padStart(2, '0')}` : 'Buổi học'}
         </span>
         <div><strong>{sessionTitle}</strong>{sessionTime && <small><CalendarOutlined /> {sessionTime}</small>}</div>
-        <span>{sessionAssignments.length} bài tập</span>
+        <span>{sessionAssignments.length + sessionDrafts.length} bài tập</span>
       </header>
-      <div>{sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}</div>
+      <div>
+        {sessionDrafts.map((draft) => <ExamImportDraftRow draft={draft} key={draft.jobId} />)}
+        {sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}
+      </div>
     </section>
     })}
   </div>

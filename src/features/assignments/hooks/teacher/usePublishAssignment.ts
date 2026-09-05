@@ -13,6 +13,7 @@ export function usePublishAssignment(jobId: string) {
       removeTrackedAssignmentImportJob(jobId)
       removeAssignmentPublicationDraft(jobId)
       await queryClient.invalidateQueries({ queryKey: assignmentQueryKeys.teacherList(published.classId) })
+      await queryClient.invalidateQueries({ queryKey: assignmentQueryKeys.teacherImportDrafts(published.classId) })
     },
   })
 }

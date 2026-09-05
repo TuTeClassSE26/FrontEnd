@@ -12,6 +12,7 @@ import {
   type TeacherOwnedClass,
 } from '@/features/classes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
+import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
 import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
@@ -22,6 +23,7 @@ export interface TeacherAssignmentListScreenProps {
   classes: TeacherOwnedClass[]
   selectedClassId: string | null
   assignments: TeacherAssignmentSummary[]
+  drafts: TeacherExamImportDraft[]
   classFilter: TeacherClassFilterController
   isAssignmentsLoading: boolean
   error: Error | null
@@ -55,6 +57,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         - (a.session ? new Date(a.session.startDateTime).getTime() : 0)
     })
   }, [props.assignments, sortBy, statusFilter])
+  const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? props.drafts : []
   const courseAssignments = visibleAssignments.filter((item) => !item.sessionId)
   const urgent = props.assignments
     .filter((item) => item.status !== 'DRAFT' && item.deadline && new Date(item.deadline).getTime() > Date.now())
@@ -64,7 +67,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
     {
       key: 'session',
       label: 'Theo buổi',
-      children: <TeacherAssignmentTable assignments={visibleAssignments} />,
+      children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} />,
     },
     {
       key: 'course',
@@ -107,14 +110,14 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         <div className="teacher-assignments__layout">
         <section className="teacher-assignments__main-panel">
           <div className="teacher-assignments__toolbar">
-            <div><strong>Danh sách bài tập</strong><span>{visibleAssignments.length} bài</span></div>
+            <div><strong>Danh sách bài tập</strong><span>{visibleAssignments.length + visibleDrafts.length} bài</span></div>
             <TeacherAssignmentFilters status={statusFilter} sort={sortBy} onStatusChange={setStatusFilter} onSortChange={setSortBy} />
           </div>
           {props.isAssignmentsLoading
             ? <Skeleton active paragraph={{ rows: 8 }} />
             : !props.selectedClassId
               ? <Empty description="Chọn lớp để xem bài tập" />
-              : props.assignments.length === 0
+              : props.assignments.length === 0 && props.drafts.length === 0
                 ? <AssignmentEmptyState />
                 : <Tabs defaultActiveKey="session" items={tabItems} />}
         </section>

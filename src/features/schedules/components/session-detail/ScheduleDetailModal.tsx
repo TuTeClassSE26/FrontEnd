@@ -128,7 +128,7 @@ export function ScheduleDetailModal({
 
             <div className="sd-body">
               <SessionDetailMainPanel viewModel={viewModel} />
-              <SessionDetailSidebar />
+              <SessionDetailSidebar assignments={session.assignments ?? []} />
             </div>
           </div>
         )}

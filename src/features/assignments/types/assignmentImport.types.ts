@@ -80,3 +80,31 @@ export interface TrackedAssignmentImportJob {
   createdAt: string
   lastNotifiedStatus?: AssignmentImportStatus
 }
+
+export type TeacherExamImportDraftStatus = 'ReviewRequired' | 'Verified'
+
+export interface TeacherExamImportDraftLessonDto {
+  lessonId: string
+  lessonNumber: number | null
+  title: string
+}
+
+export interface TeacherExamImportDraftSessionDto {
+  sessionId: string
+  startDateTime: string
+  endDateTime: string
+  status: string
+  lesson: TeacherExamImportDraftLessonDto | null
+}
+
+export interface TeacherExamImportDraftResponseDto {
+  jobId: string
+  classId: string
+  sessionId: string
+  examName: string
+  status: TeacherExamImportDraftStatus
+  createdAt: string
+  session: TeacherExamImportDraftSessionDto | null
+}
+
+export type TeacherExamImportDraft = TeacherExamImportDraftResponseDto

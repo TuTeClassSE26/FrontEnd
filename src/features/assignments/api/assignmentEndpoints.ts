@@ -1,6 +1,7 @@
 export const assignmentEndpoints = {
   teacherList: '/api/assignments',
   imports: '/api/exam-imports',
+  teacherImportDrafts: '/api/exam-imports',
   importJob: (jobId: string) => `/api/exam-imports/${encodeURIComponent(jobId)}`,
   review: (jobId: string) => `/api/exam-imports/${encodeURIComponent(jobId)}/review`,
   question: (jobId: string, questionId: string) =>

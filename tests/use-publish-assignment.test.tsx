@@ -58,6 +58,7 @@ describe('usePublishAssignment', () => {
       expect(removePublicationDraft).toHaveBeenCalledWith('job-1')
       expect(publish).toHaveBeenCalledWith('job-1', input)
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: assignmentQueryKeys.teacherList('class-from-be') })
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: assignmentQueryKeys.teacherImportDrafts('class-from-be') })
     })
   })
 })

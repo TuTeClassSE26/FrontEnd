@@ -38,6 +38,7 @@ const scheduledDetail: ScheduleSessionDetailDto = {
   location: 'Phòng A',
   meetingLink: null,
   sessionDurationMinutes: 90,
+  assignments: [],
 }
 
 const cancelledDetail: ScheduleSessionDetailDto = {
@@ -105,6 +106,31 @@ describe('cancelled schedule session', () => {
     expect(screen.getByText('Buổi học nghỉ')).toBeInTheDocument()
     expect(screen.getByText(cancelledDetail.cancellationReason!)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thao tác buổi học' })).not.toBeInTheDocument()
+  })
+
+  it('shows published exams under Bài tập and removes the separate Kiểm tra tab', () => {
+    mocks.detail = {
+      ...scheduledDetail,
+      assignments: [{
+        assignmentId: 'assignment-1',
+        title: 'Kiểm tra chương 3',
+        isExam: true,
+        assignmentType: 'Exam',
+        deadline: '2026-09-08T04:00:00Z',
+        durationMinutes: 45,
+        totalScore: 10,
+        status: 'Published',
+      }],
+    }
+    renderDetail()
+
+    expect(screen.getByRole('button', { name: 'Bài tập' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tài liệu' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
+    expect(screen.getByText('Kiểm tra chương 3')).toBeInTheDocument()
+    expect(screen.getByText('Bài kiểm tra')).toBeInTheDocument()
+    expect(screen.getByText('45 phút')).toBeInTheDocument()
+    expect(screen.getByText('10 điểm')).toBeInTheDocument()
   })
 
   it('offers only restore for a Cancelled session and sends the restore payload', async () => {

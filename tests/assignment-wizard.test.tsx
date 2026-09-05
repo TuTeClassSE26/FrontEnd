@@ -163,7 +163,7 @@ describe('assignment wizard', () => {
       errors={{}}
       sessionLoading={false}
       sessionError={null}
-      blockingCount={0}
+      blockingCount={2}
       submitError={false}
       dialogOpen={false}
       isSubmitting={false}
@@ -180,6 +180,7 @@ describe('assignment wizard', () => {
     expect(screen.queryByText('de.pdf')).not.toBeInTheDocument()
     expect(screen.queryByText('Nộp muộn')).not.toBeInTheDocument()
     expect(screen.queryByText('Chi tiết lỗi không được hiển thị')).not.toBeInTheDocument()
+    expect(screen.queryByText('2 lỗi đang khóa xuất bản')).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Buổi học' })).toBeInTheDocument()
     expect(screen.getByLabelText('Hạn làm bài')).toBeInTheDocument()
     expect(screen.getByLabelText('Thời lượng làm bài')).toHaveValue('')
@@ -313,6 +314,35 @@ describe('assignment wizard', () => {
     expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp')
     expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2')
     expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('2 điểm')
+  })
+
+  it('updates the preview after the active card fully leaves the editor scroll area', async () => {
+    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
+    const { container } = render(<AssignmentEditorScreen
+      review={{ ...review, questions: [review.questions[0], second] }}
+      onDirtyChange={vi.fn()}
+      onSave={vi.fn()}
+      onRegisterSaveAll={vi.fn()}
+    />)
+    const list = container.querySelector('.teacher-exam-import__question-editor-list') as HTMLDivElement
+    const cards = Array.from(container.querySelectorAll('.teacher-exam-import__question-card')) as HTMLElement[]
+    Object.defineProperties(list, {
+      clientHeight: { configurable: true, value: 300 },
+      scrollHeight: { configurable: true, value: 900 },
+      scrollTop: { configurable: true, writable: true, value: 100 },
+    })
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 300 } as DOMRect)
+    const firstRect = vi.spyOn(cards[0], 'getBoundingClientRect')
+    firstRect.mockReturnValue({ top: -200, bottom: 10 } as DOMRect)
+    vi.spyOn(cards[1], 'getBoundingClientRect').mockReturnValue({ top: 10, bottom: 500 } as DOMRect)
+
+    fireEvent.scroll(list)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
+
+    firstRect.mockReturnValue({ top: -300, bottom: -1 } as DOMRect)
+    fireEvent.scroll(list)
+    await waitFor(() => expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2'))
   })
 
   it('scrolls explicit question navigation to the start of the target card', () => {

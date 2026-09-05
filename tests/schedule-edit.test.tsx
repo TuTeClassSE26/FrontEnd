@@ -41,6 +41,7 @@ vi.mock('@/features/schedules/hooks/useSchedules', () => ({
 }))
 
 const singleSession: ScheduleSessionDetailDto = {
+  assignments: [],
   sessionId: 'session-1',
   classId: 'class-1',
   className: 'Lớp Toán',
@@ -54,6 +55,7 @@ const singleSession: ScheduleSessionDetailDto = {
 }
 
 const recurringSession: ScheduleSessionDetailDto = {
+  assignments: [],
   ...singleSession,
   patternId: 'pattern-1',
 }
@@ -388,6 +390,7 @@ describe('linear single-session edit', () => {
     try {
       vi.setSystemTime(new Date('2026-08-24T16:00:00.000Z'))
       const todaySession: ScheduleSessionDetailDto = {
+        assignments: [],
         ...singleSession,
         startDateTime: '2026-08-24T16:15:00.000Z',
         endDateTime: '2026-08-24T17:45:00.000Z',

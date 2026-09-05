@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { teacherAssignmentImportPath } from '@/shared/constants/routes'
-import { useTeacherAssignments } from '../../../hooks/teacher/useTeacherAssignments'
+import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { TeacherAssignmentListScreen } from './TeacherAssignmentListScreen'
 
 interface TeacherAssignmentListContainerProps {
@@ -16,6 +16,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     ? requestedClassId
     : classesQuery.data?.[0]?.classId ?? null
   const assignmentsQuery = useTeacherAssignments(selectedClassId)
+  const draftsQuery = useTeacherExamImportDrafts(selectedClassId)
 
   useEffect(() => {
     if (selectedClassId && requestedClassId !== selectedClassId) onClassChange(selectedClassId, true)
@@ -25,11 +26,12 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
     assignments={assignmentsQuery.data ?? []}
+    drafts={draftsQuery.data ?? []}
     classFilter={classFilter}
-    isAssignmentsLoading={assignmentsQuery.isLoading}
-    error={(classesQuery.error ?? assignmentsQuery.error) as Error | null}
+    isAssignmentsLoading={assignmentsQuery.isLoading || draftsQuery.isLoading}
+    error={(classesQuery.error ?? assignmentsQuery.error ?? draftsQuery.error) as Error | null}
     importPath={teacherAssignmentImportPath(selectedClassId ?? undefined)}
     onClassChange={onClassChange}
-    onRetry={() => { void classesQuery.refetch(); void assignmentsQuery.refetch() }}
+    onRetry={() => { void classesQuery.refetch(); void assignmentsQuery.refetch(); void draftsQuery.refetch() }}
   />
 }

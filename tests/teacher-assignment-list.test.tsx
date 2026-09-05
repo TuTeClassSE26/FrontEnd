@@ -58,6 +58,7 @@ function assignment(overrides: Partial<TeacherAssignmentSummary> = {}): TeacherA
 const listScreenProps = {
   classes,
   selectedClassId: 'class-1',
+  drafts: [],
   classFilter,
   isAssignmentsLoading: false,
   error: null,
@@ -67,6 +68,34 @@ const listScreenProps = {
 }
 
 describe('TeacherAssignmentTable', () => {
+  it('places an Exam Import draft before published assignments in the same session', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable
+          assignments={[assignment({ title: 'Đề đã giao' })]}
+          drafts={[{
+            jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+            classId: 'class-1',
+            sessionId: 'session-1',
+            examName: 'Đề đang chỉnh sửa',
+            status: 'ReviewRequired',
+            createdAt: '2026-09-05T01:30:00Z',
+            session: session('session-1', '2026-08-20T01:00:00Z', { lessonNumber: 3, title: 'Phương trình bậc hai' }),
+          }]}
+        />
+      </MemoryRouter>,
+    )
+
+    const rows = Array.from(document.querySelectorAll('.teacher-assignments__assignment-row'))
+    expect(rows[0]).toHaveTextContent('Đề đang chỉnh sửa')
+    expect(rows[0]).toHaveTextContent('Bản nháp')
+    expect(rows[1]).toHaveTextContent('Đề đã giao')
+    expect(screen.getByRole('link', { name: /Đề đang chỉnh sửa/ })).toHaveAttribute(
+      'href',
+      '/teacher/assignments/imports/ffffffff-ffff-ffff-ffff-ffffffffff01?classId=class-1&step=editor',
+    )
+  })
+
   it('sorts session groups by newest startDateTime first', () => {
     const assignments = [
       assignment({ assignmentId: 'a-old', sessionId: 'session-old', title: 'Bài cũ', session: session('session-old', '2026-08-01T01:00:00Z') }),

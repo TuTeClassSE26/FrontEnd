@@ -47,6 +47,23 @@ describe('teacher assignment APIs', () => {
     expect(published).toEqual({ assignmentId: '22222222-2222-2222-2222-222222222222', classId: '33333333-3333-3333-3333-333333333333', sessionId: '44444444-4444-4444-4444-444444444444', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, status: 'PUBLISHED' })
   })
 
+  it('loads server-backed Exam Import drafts for the selected class', async () => {
+    get.mockResolvedValueOnce({ data: [{
+      jobId: 'job-1',
+      classId: 'class-1',
+      sessionId: 'session-1',
+      examName: 'Đề còn chờ xuất bản',
+      status: 'ReviewRequired',
+      createdAt: '2026-09-05T01:30:00Z',
+      session: null,
+    }] })
+
+    const result = await assignmentImportApi.getTeacherDrafts('class-1')
+
+    expect(get).toHaveBeenCalledWith('/api/exam-imports', { params: { classId: 'class-1' } })
+    expect(result[0]).toMatchObject({ jobId: 'job-1', status: 'ReviewRequired' })
+  })
+
   it('sends a positive duration without changing the publication payload', async () => {
     post.mockResolvedValueOnce({ data: {
       jobId: '11111111-1111-1111-1111-111111111111',

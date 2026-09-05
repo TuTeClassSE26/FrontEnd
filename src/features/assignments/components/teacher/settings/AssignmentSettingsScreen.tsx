@@ -117,7 +117,6 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
       </section>
       <AssignmentValidationSummary review={props.review} />
     </div>
-    {props.blockingCount > 0 && <Alert showIcon type="error" message={`${props.blockingCount} lỗi đang khóa xuất bản`} description="Vui lòng quay lại chỉnh sửa những câu hỏi chưa hợp lệ trước khi xuất bản." />}
     {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={props.status === 'VERIFIED' ? 'Đề đã được xác nhận. Bạn có thể điều chỉnh thiết lập và thử xuất bản lại.' : 'Vui lòng kiểm tra kết nối và thử lại.'} />}
     <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.review.job.examName} warningCount={props.review.reviewIssues.filter((issue) => issue.severity !== 'ERROR').length} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
   </section>

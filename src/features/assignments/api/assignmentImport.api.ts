@@ -6,12 +6,22 @@ import type {
   CreateAssignmentImportInput,
   CreateAssignmentImportResponse,
   TrackedAssignmentImportJob,
+  TeacherExamImportDraft,
+  TeacherExamImportDraftResponseDto,
 } from '../types/assignmentImport.types'
 import type { AssignmentReview } from '../types/assignmentReview.types'
 import type { ExamImportReviewResponseDto } from '../types/assignmentReview.types'
 import { mapAssignmentImportJobResponse, mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
+import { mapTeacherExamImportDraftsResponse } from '../services/assignmentImportDraftMapper'
 
 export const assignmentImportApi = {
+  async getTeacherDrafts(classId: string): Promise<TeacherExamImportDraft[]> {
+    const response = await apiClient.get<TeacherExamImportDraftResponseDto[]>(assignmentEndpoints.teacherImportDrafts, {
+      params: { classId },
+    })
+    return mapTeacherExamImportDraftsResponse(response.data)
+  },
+
   async create(input: CreateAssignmentImportInput): Promise<CreateAssignmentImportResponse> {
     const body = new FormData()
     body.append('file', input.file)

@@ -54,6 +54,17 @@ export interface LessonDto {
   teacherNote?: string | null;
 }
 
+export interface SessionAssignmentSummaryDto {
+  assignmentId: string;
+  title: string;
+  isExam: boolean;
+  assignmentType: string | null;
+  deadline: string | null;
+  durationMinutes: number | null;
+  totalScore: number | null;
+  status: 'Published';
+}
+
 export interface ScheduleSessionDetailDto {
   sessionId: string;
   classId: string;
@@ -68,6 +79,7 @@ export interface ScheduleSessionDetailDto {
   cancellationReason?: string | null;
   sessionDurationMinutes?: number | null;
   lesson?: LessonDto | null;
+  assignments: SessionAssignmentSummaryDto[];
 }
 
 export interface CreateTimeSlotDto {

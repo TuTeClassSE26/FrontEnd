@@ -106,6 +106,15 @@ describe('assignment feature architecture', () => {
     expect(styles).toMatch(/\.teacher-exam-import__question-card\.is-active/)
   })
 
+  it('keeps Session Detail assignment data inside the schedules contract without a feature cycle', () => {
+    const scheduleFiles = filesUnder(resolve(projectRoot, 'src/features/schedules'))
+      .filter((file) => /\.[jt]sx?$/.test(file))
+      .map((file) => readFileSync(file, 'utf8'))
+    scheduleFiles.forEach((source) => expect(source).not.toContain('@/features/assignments'))
+    expect(readFileSync(resolve(projectRoot, 'src/features/schedules/types/schedule.types.ts'), 'utf8'))
+      .toContain('assignments: SessionAssignmentSummaryDto[]')
+  })
+
   it('uses scoped question-card controls', () => {
     const styles = readFileSync(resolve(root, 'components/teacher/assignment-workflow.css'), 'utf8')
     expect(styles).toMatch(/\.teacher-exam-import__question-card-header \{[^}]*grid-template-columns:/)
