@@ -24,15 +24,13 @@ interface Props {
 }
 
 export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId }: Props) {
-  const classLabel = selectedClass.className.replace(/^lớp\s+/i, '')
   return (
     <main className="student-assignment-page">
       <header className="student-assignment-page__header">
         <div>
           <StudentClassSwitcher
-            heading={`Bài tập lớp ${classLabel}`}
+            heading="Bài tập lớp"
             subtitle="Theo dõi bài tập được giao, làm bài, nộp bài và xem kết quả giáo viên chấm."
-            selectedName={selectedClass.subjectName || selectedClass.className}
             classes={filteredClasses}
             selected={selectedClass}
             selectedId={selectedClassId}

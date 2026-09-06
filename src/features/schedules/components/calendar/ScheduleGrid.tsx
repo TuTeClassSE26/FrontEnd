@@ -120,15 +120,21 @@ export function ScheduleGrid({
   const gridBodyHeight = totalGridHours * ROW_HEIGHT;
   const gridStartMinutes = startHour * 60;
 
-  // Initial current time calculation
-  const initialCurrentMinutes = useMemo(() => {
+  // Real-time Current Time Line State
+  const [indicatorMinutes, setIndicatorMinutes] = useState<number>(() => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
-  }, []);
+  });
 
-  // Draggable / Movable Time Line State
-  const [indicatorMinutes, setIndicatorMinutes] = useState<number>(initialCurrentMinutes);
-  const [isDragging, setIsDragging] = useState<boolean>(false);
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      setIndicatorMinutes(now.getHours() * 60 + now.getMinutes());
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const indicatorTopPx = useMemo(() => {
     const minutesFromStart = indicatorMinutes - gridStartMinutes;
@@ -140,41 +146,6 @@ export function ScheduleGrid({
     const m = Math.floor(indicatorMinutes % 60);
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }, [indicatorMinutes]);
-
-  // Update minutes from mouse Y position
-  const handlePointerY = useCallback((clientY: number) => {
-    if (!bodyRef.current) return;
-    const rect = bodyRef.current.getBoundingClientRect();
-    const relativeY = Math.max(0, Math.min(rect.height - GRID_TOP_OFFSET, clientY - rect.top - GRID_TOP_OFFSET));
-    const hoursFromStart = relativeY / ROW_HEIGHT;
-    const newTotalMinutes = Math.round(gridStartMinutes + hoursFromStart * 60);
-    const clamped = Math.max(0, Math.min(24 * 60, newTotalMinutes));
-    setIndicatorMinutes(clamped);
-  }, [gridStartMinutes]);
-
-  const handleMouseDownLine = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsDragging(true);
-  };
-
-  useEffect(() => {
-    if (!isDragging) return undefined;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      handlePointerY(e.clientY);
-    };
-
-    const handleMouseUp = () => {
-      setIsDragging(false);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, handlePointerY]);
 
   // Map sessions to week days
   const sessionsByDayIso = useMemo(() => {
@@ -259,7 +230,6 @@ export function ScheduleGrid({
         <div
           className="teacher-schedule-grid__time-axis"
           style={{ height: `${gridBodyHeight + GRID_TOP_OFFSET + 24}px` }}
-          onClick={(e) => handlePointerY(e.clientY)}
         >
           {/* Absolutely Positioned Time Labels aligned with grid lines */}
           {hoursList.map((hour) => {
@@ -275,12 +245,10 @@ export function ScheduleGrid({
             );
           })}
 
-          {/* Draggable Current Time Badge Pill on Time Axis */}
+          {/* Real-Time Current Time Badge Pill on Time Axis */}
           <div
-            className={`teacher-schedule-grid__current-badge${isDragging ? ' is-dragging' : ''}`}
+            className="teacher-schedule-grid__current-badge"
             style={{ top: `${indicatorTopPx}px` }}
-            onMouseDown={handleMouseDownLine}
-            title="Kéo rê hoặc nhấp chuột để di chuyển mốc giờ"
           >
             <span>{indicatorTimeText}</span>
             <span className="teacher-schedule-grid__current-badge-dot" aria-hidden="true" />
@@ -292,9 +260,6 @@ export function ScheduleGrid({
           className="teacher-schedule-grid__body"
           ref={bodyRef}
           style={{ height: `${gridBodyHeight + GRID_TOP_OFFSET + 24}px` }}
-          onClick={(e) => {
-            if (!isDragging) handlePointerY(e.clientY);
-          }}
         >
           {/* Background Horizontal Grid Lines (totalGridHours rows) */}
           <div className="teacher-schedule-grid__lines" style={{ paddingTop: `${GRID_TOP_OFFSET}px` }}>
@@ -307,11 +272,10 @@ export function ScheduleGrid({
             ))}
           </div>
 
-          {/* Draggable Full-Width Horizontal Current Time Indicator Line */}
+          {/* Real-Time Full-Width Horizontal Current Time Indicator Line */}
           <div
-            className={`teacher-schedule-grid__full-current-line${isDragging ? ' is-dragging' : ''}`}
+            className="teacher-schedule-grid__full-current-line"
             style={{ top: `${indicatorTopPx}px` }}
-            onMouseDown={handleMouseDownLine}
           />
 
           {/* Vertical Day Columns */}
@@ -326,9 +290,8 @@ export function ScheduleGrid({
               return (
                 <div
                   key={day.dateIso}
-                  className={`teacher-schedule-grid__col${day.isToday ? ' is-today' : ''}${
-                    isPastDay ? ' is-past' : ''
-                  }`}
+                  className={`teacher-schedule-grid__col${day.isToday ? ' is-today' : ''}${isPastDay ? ' is-past' : ''
+                    }`}
                 >
                   {/* Plus icons inside cells when in Create Mode */}
                   {(isCreateMode || isMoveMode) && isTeacher && (
@@ -402,11 +365,9 @@ export function ScheduleGrid({
                         key={session.sessionId}
                         role="button"
                         tabIndex={0}
-                        className={`teacher-schedule-card teacher-schedule-card--${tone}${
-                          isFocus ? ' is-focused' : ''
-                        }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${isCancelled ? ' is-cancelled' : ''}${
-                          isCompact ? ' is-compact' : ''
-                        }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}`}
+                        className={`teacher-schedule-card teacher-schedule-card--${tone}${isFocus ? ' is-focused' : ''
+                          }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${isCancelled ? ' is-cancelled' : ''}${isCompact ? ' is-compact' : ''
+                          }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}`}
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx - 4}px`,
@@ -427,7 +388,7 @@ export function ScheduleGrid({
                             <SessionActionMenu
                               onEdit={!isCancelled ? () =>
                                 onEditSession?.(session.sessionId, session.patternId ?? null)
-                              : undefined}
+                                : undefined}
                               onMarkCancelled={!isCancelled
                                 ? () => onMarkSessionCancelled?.(session.sessionId)
                                 : undefined}
@@ -543,9 +504,8 @@ export function ScheduleGrid({
                     return (
                       <div
                         key={draft.sessionId}
-                        className={`teacher-schedule-card teacher-schedule-card--draft${
-                          isCompact ? ' is-compact' : ''
-                        }${isExtraCompact ? ' is-extra-compact' : ''}`}
+                        className={`teacher-schedule-card teacher-schedule-card--draft${isCompact ? ' is-compact' : ''
+                          }${isExtraCompact ? ' is-extra-compact' : ''}`}
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx - 4}px`,
