@@ -6,6 +6,7 @@
 .assignment-question-player__card::-webkit-scrollbar-thumb:hover { background: #b0c4de; }
 .assignment-question-player__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .assignment-question-player__meta > strong { color: #ff5c00; font-size: 18px; }
+.assignment-question-player__score { margin-left: auto; padding: 5px 10px; color: #0b2f66; border-radius: 999px; background: #edf4ff; font-size: 14px; font-weight: 750; white-space: nowrap; }
 .assignment-question-player__meta button { color: #617491; font-size: 13px; border: 0; background: none; cursor: pointer; }
 .assignment-question-player__meta button.is-flagged { color: #e68a00; font-weight: 700; }
 .assignment-question-player__content { margin: 18px 0 20px; color: #0b2f66; font-size: 17px; line-height: 1.5; font-weight: 650; }

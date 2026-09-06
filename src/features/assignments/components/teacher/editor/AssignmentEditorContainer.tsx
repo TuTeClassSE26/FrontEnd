@@ -1,8 +1,10 @@
 import { useAssignmentEditor } from '../../../hooks/teacher/useAssignmentEditor'
+import { useAssignmentQuestionScores } from '../../../hooks/teacher/useAssignmentQuestionScores'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
-import { AssignmentEditorScreen } from './AssignmentEditorScreen'
+import { AssignmentEditorScreen, type SaveAllAssignmentDrafts } from './AssignmentEditorScreen'
 
-export function AssignmentEditorContainer({ jobId, review, onDirtyChange, onRefreshPreview }: { jobId: string; review: AssignmentReview; onDirtyChange: (dirty: boolean) => void; onRefreshPreview?: () => Promise<unknown> }) {
+export function AssignmentEditorContainer({ jobId, review, onDirtyChange, onRegisterSaveAll }: { jobId: string; review: AssignmentReview; onDirtyChange: (dirty: boolean) => void; onRegisterSaveAll: (handler: SaveAllAssignmentDrafts | null) => void }) {
   const update = useAssignmentEditor(jobId)
-  return <AssignmentEditorScreen review={review} isSaving={update.isPending} onDirtyChange={onDirtyChange} onRefreshPreview={onRefreshPreview} onSave={(questionId, input) => update.mutateAsync({ questionId, input }).then(() => undefined)} />
+  const scores = useAssignmentQuestionScores(jobId)
+  return <AssignmentEditorScreen review={review} onDirtyChange={onDirtyChange} onRegisterSaveAll={onRegisterSaveAll} onSave={(questionId, input) => update.mutateAsync({ questionId, input })} onSaveScores={(questions) => scores.mutateAsync(questions)} />
 }

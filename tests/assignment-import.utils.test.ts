@@ -99,7 +99,7 @@ describe('assignment validation and Backend mapping', () => {
 
   it('normalizes AI severities and blocks review when no correct answer exists', () => {
     const response = mapAssignmentReviewResponse({
-      jobId: 'job-1', status: 'REVIEW_REQUIRED', examName: 'Đề AI', subjectId: 'subject-1', gradeId: '12', sessionId: 'session-1',
+      jobId: 'job-1', status: 'REVIEW_REQUIRED', examName: 'Đề AI', subjectId: 'subject-1', gradeId: '12', sessionId: 'session-1', durationMinutes: 60,
       previewUrl: null, previewReference: null,
       blocks: [{ blockId: 'block-1', pageNumber: 2, blockType: 'formula', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 }, text: 'x' }],
       questions: [{
@@ -115,9 +115,21 @@ describe('assignment validation and Backend mapping', () => {
     })
 
     expect(response.reviewIssues.map((issue) => issue.severity)).toEqual(['INFO', 'ERROR'])
+    expect(response.durationMinutes).toBe(60)
     expect(response.blocks).toHaveLength(1)
     expect(response.reviewIssues[1]).toMatchObject({ pageNumber: 2, blockId: 'block-1', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 } })
     expect(isAssignmentQuestionValid(response.questions[0])).toBe(false)
+  })
+
+  it('treats a missing or non-positive AI duration as unlimited', () => {
+    const base = {
+      jobId: 'job-1', status: 'REVIEW_REQUIRED' as const, examName: 'Đề AI', subjectId: 'subject-1', gradeId: 'Grade9', sessionId: 'session-1',
+      previewUrl: null, previewReference: null, questions: [], reviewIssues: [],
+    }
+
+    expect(mapAssignmentReviewResponse(base).durationMinutes).toBeNull()
+    expect(mapAssignmentReviewResponse({ ...base, durationMinutes: 0 }).durationMinutes).toBeNull()
+    expect(mapAssignmentReviewResponse({ ...base, durationMinutes: -15 }).durationMinutes).toBeNull()
   })
 
   it('creates 23 continuous Backend-compatible MCQ questions', () => {

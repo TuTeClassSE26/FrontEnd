@@ -4,7 +4,7 @@ interface ConfirmAssignmentPublishDialogProps {
   open: boolean
   loading: boolean
   examName: string
-  warningCount: number
+  issueCount: number
   requiresVerification: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -22,6 +22,6 @@ export function ConfirmAssignmentPublishDialog(props: ConfirmAssignmentPublishDi
   >
     <p><strong>{props.examName}</strong> sẽ được phát hành dưới dạng bài kiểm tra.</p>
     {props.requiresVerification && <p>Sau khi xác nhận, nội dung đề sẽ bị khóa chỉnh sửa.</p>}
-    {props.warningCount > 0 && <p>Đề còn {props.warningCount} cảnh báo. Bạn xác nhận đã kiểm tra và muốn tiếp tục?</p>}
+    {props.issueCount > 0 && <p>Đề còn {props.issueCount} vấn đề cần lưu ý. Bạn xác nhận đã kiểm tra và muốn tiếp tục?</p>}
   </Modal>
 }

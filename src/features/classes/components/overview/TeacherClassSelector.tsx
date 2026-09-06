@@ -9,7 +9,7 @@ import type {
 interface TeacherClassSelectorProps {
   heading: string;
   subtitle?: ReactNode;
-  selectedClass: TeacherOwnedClass;
+  selectedClass?: TeacherOwnedClass | null;
   classes: TeacherOwnedClass[];
   filter?: TeacherClassFilterController;
   variant?: 'overlay' | 'push';
@@ -47,8 +47,8 @@ export function TeacherClassSelector({
     <ClassSwitcher
       heading={heading}
       subtitle={subtitle}
-      selectedName={selectedClass.className}
-      selectedId={selectedClass.classId}
+      selectedName={selectedClass?.className ?? 'Chọn lớp'}
+      selectedId={selectedClass?.classId ?? ''}
       items={displayedClasses.map((item) => ({
         id: item.classId,
         name: item.className,

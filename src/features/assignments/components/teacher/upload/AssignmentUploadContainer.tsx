@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
-import { useClassSettingsQuery, useTeacherClasses } from '@/features/classes'
+import { useClassSettingsQuery, useCreateClassOptions, useTeacherClasses } from '@/features/classes'
 import { useScheduleCalendar } from '@/features/schedules'
 import { env } from '@/config/env.config'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -22,6 +22,18 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     ? props.requestedClassId
     : classesQuery.data?.[0]?.classId ?? null
   const classDetailQuery = useClassSettingsQuery(selectedClassId ?? undefined)
+  const classOptionsQuery = useCreateClassOptions(Boolean(selectedClassId))
+  const gradeLevelLabel = useMemo(() => {
+    const gradeLevel = classDetailQuery.data?.gradeLevel
+    if (!gradeLevel) return ''
+    const option = classOptionsQuery.data?.gradeLevels.find((item) => item.value === gradeLevel)
+    return option?.displayLabel || option?.label || ''
+  }, [classDetailQuery.data?.gradeLevel, classOptionsQuery.data?.gradeLevels])
+  const gradeLevelError = selectedClassId && !classOptionsQuery.isLoading && !gradeLevelLabel
+    ? classOptionsQuery.error
+      ? 'Không thể tải tên khối lớp.'
+      : 'Không tìm thấy khối lớp tương ứng.'
+    : null
   const startDate = useMemo(() => dayjs().startOf('day').toISOString(), [])
   const endDate = useMemo(() => dayjs().add(180, 'day').endOf('day').toISOString(), [])
   const sessionsQuery = useScheduleCalendar(startDate, endDate, selectedClassId ?? undefined, Boolean(selectedClassId))
@@ -50,15 +62,18 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
     classDetail={classDetailQuery.data}
+    gradeLevelLabel={gradeLevelLabel}
     sessions={sessions}
     maxSizeMb={env.examMaxUploadMb}
     isLoadingClasses={classesQuery.isLoading}
     isLoadingClassDetail={classDetailQuery.isLoading}
+    isLoadingGradeLevels={classOptionsQuery.isLoading && !gradeLevelLabel}
     isLoadingSessions={sessionsQuery.isLoading}
     isSubmitting={upload.isPending}
     errorMessage={errorMessage
       ?? (classDetailQuery.error ? getApiErrorMessage(classDetailQuery.error, 'Không thể tải thông tin lớp.') : null)
       ?? (sessionsQuery.error ? getApiErrorMessage(sessionsQuery.error, 'Không thể tải danh sách buổi học.') : null)}
+    gradeLevelError={gradeLevelError}
     onClassChange={props.onClassChange}
     onSubmit={submit}
     onBack={() => props.onBack(selectedClassId ?? undefined)}

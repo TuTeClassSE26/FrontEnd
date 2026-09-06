@@ -9,6 +9,21 @@ export interface AssignmentQuestionOption {
   orderIndex?: number
 }
 
+export interface AssignmentQuestionDraftOption extends AssignmentQuestionOption {
+  clientKey: string
+}
+
+export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type' | 'selectionMode' | 'score' | 'orderIndex' | 'options' | 'explanation'> {
+  type: AssignmentQuestionType
+  selectionMode: AssignmentQuestionSelectionMode
+  score: number
+  orderIndex: number
+  options: AssignmentQuestionDraftOption[]
+  explanation: string
+  preservedMcqOptions: AssignmentQuestionDraftOption[]
+  preservedMcqExplanation: string
+}
+
 export interface AssignmentQuestion {
   questionId: string
   assignmentId?: string
@@ -35,6 +50,6 @@ export interface UpdateAssignmentQuestionInput {
   orderIndex: number
   content: string
   score: number
-  options: AssignmentQuestionOption[]
+  options: Array<Omit<AssignmentQuestionOption, 'optionId'> & { optionId: string | null }>
   explanation?: string | null
 }

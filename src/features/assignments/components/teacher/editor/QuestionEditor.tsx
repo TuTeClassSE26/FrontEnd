@@ -1,153 +1,161 @@
-import { CheckOutlined, SaveOutlined } from '@ant-design/icons'
+import { CheckOutlined, DeleteOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
-import { useEffect, useMemo, useState } from 'react'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
 import type {
-  AssignmentQuestion,
-  AssignmentQuestionOption,
+  AssignmentQuestionDraft,
+  AssignmentQuestionDraftOption,
   AssignmentQuestionSelectionMode,
-  UpdateAssignmentQuestionInput,
+  AssignmentQuestionType,
 } from '../../../types/assignmentQuestion.types'
-import { hasRichAssignmentContent } from '../../../utils/assignmentQuestionPresentation'
+import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
+import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { EditorSaveIndicator } from './EditorSaveIndicator'
 
 interface QuestionEditorProps {
-  question: AssignmentQuestion
+  question: AssignmentQuestionDraft
+  dirty: boolean
   isSaving: boolean
   errorMessage: string | null
-  onDirtyChange: (dirty: boolean) => void
-  onSave: (input: UpdateAssignmentQuestionInput) => Promise<void>
+  onChange: (question: AssignmentQuestionDraft) => void
+  onScoreChange?: (score: number) => void
+  scoreMin?: number
+  scoreMax?: number
+  scoreDisabled?: boolean
+  onSave: () => Promise<unknown>
 }
 
-function getInitialSelectionMode(question: AssignmentQuestion): AssignmentQuestionSelectionMode {
-  return question.selectionMode ?? (question.options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE')
-}
+let draftOptionSequence = 0
+const createOption = (questionId: string, index: number): AssignmentQuestionDraftOption => ({
+  optionId: '',
+  clientKey: `${questionId}-option-${++draftOptionSequence}`,
+  label: String.fromCharCode(65 + index),
+  content: '',
+  isCorrect: false,
+  orderIndex: index + 1,
+})
 
-export function QuestionEditor({ question, isSaving, errorMessage, onDirtyChange, onSave }: QuestionEditorProps) {
-  const [content, setContent] = useState(question.content)
-  const [score, setScore] = useState(question.score ?? 0)
-  const [options, setOptions] = useState<AssignmentQuestionOption[]>(question.options)
-  const [explanation, setExplanation] = useState(question.explanation ?? '')
-  const [selectionMode, setSelectionMode] = useState<AssignmentQuestionSelectionMode>(getInitialSelectionMode(question))
-
-  useEffect(() => {
-    setContent(question.content)
-    setScore(question.score ?? 0)
-    setOptions(question.options)
-    setExplanation(question.explanation ?? '')
-    setSelectionMode(getInitialSelectionMode(question))
-  }, [question])
-
+export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
-  const dirty = useMemo(() => (
-    content !== question.content
-    || score !== (question.score ?? 0)
-    || JSON.stringify(options) !== JSON.stringify(question.options)
-    || explanation !== (question.explanation ?? '')
-    || (isMultipleChoice && selectionMode !== getInitialSelectionMode(question))
-  ), [content, explanation, isMultipleChoice, options, question, score, selectionMode])
+  const valid = isAssignmentQuestionValid(question)
+  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
 
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
-
-  const correctCount = options.filter((item) => item.isCorrect).length
-  const valid = content.trim().length > 0 && score > 0 && (isMultipleChoice
-    ? options.length >= 2
-      && options.every((item) => item.content.trim())
-      && (selectionMode === 'MULTIPLE' ? correctCount >= 2 : correctCount === 1)
-    : true)
-
-  const setCorrect = (optionId: string) => {
-    setOptions((current) => current.map((item) => selectionMode === 'MULTIPLE'
-      ? item.optionId === optionId ? { ...item, isCorrect: !item.isCorrect } : item
-      : { ...item, isCorrect: item.optionId === optionId }))
+  const changeType = (type: AssignmentQuestionType) => {
+    if (type === question.type) return
+    if (type === 'ESSAY') {
+      change({
+        type,
+        preservedMcqOptions: question.options,
+        preservedMcqExplanation: question.explanation ?? '',
+        options: [],
+        explanation: '',
+      })
+      return
+    }
+    const options = question.preservedMcqOptions.length >= 2
+      ? question.preservedMcqOptions
+      : Array.from({ length: 4 }, (_, index) => createOption(question.questionId, index))
+    change({
+      type,
+      options,
+      explanation: question.preservedMcqExplanation,
+      selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
+    })
   }
 
-  const changeSelectionMode = (mode: AssignmentQuestionSelectionMode) => {
-    setSelectionMode(mode)
-    if (mode === 'SINGLE') setOptions((current) => current.map((item) => ({ ...item, isCorrect: false })))
-  }
-
-  const updateOption = (optionId: string, value: string) => {
-    setOptions((current) => current.map((item) => item.optionId === optionId ? { ...item, content: value } : item))
-  }
-
-  const save = () => onSave({
-    questionType: isMultipleChoice ? 'MCQ' : 'ESSAY',
-    selectionMode: isMultipleChoice ? selectionMode : undefined,
-    orderIndex: question.orderIndex ?? 0,
-    content: content.trim(),
-    score,
-    options: isMultipleChoice
-      ? options.map((item, index) => ({ ...item, content: item.content.trim(), orderIndex: item.orderIndex || index + 1 }))
-      : [],
-    explanation: explanation.trim() || null,
+  const changeSelectionMode = (selectionMode: AssignmentQuestionSelectionMode) => change({
+    selectionMode,
+    options: selectionMode === 'SINGLE'
+      ? question.options.map((option) => ({ ...option, isCorrect: false }))
+      : question.options,
   })
+
+  const updateOptions = (options: AssignmentQuestionDraftOption[]) => {
+    const normalized = options.map((option, index) => ({ ...option, label: String.fromCharCode(65 + index), orderIndex: index + 1 }))
+    change({ options: normalized, preservedMcqOptions: normalized })
+  }
+
+  const setCorrect = (clientKey: string) => updateOptions(question.options.map((option) => question.selectionMode === 'MULTIPLE'
+    ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
+    : { ...option, isCorrect: option.clientKey === clientKey }))
 
   return (
     <div className="teacher-exam-import__editor">
-      <div className="teacher-exam-import__editor-meta">
-        <span className={`is-${(question.type ?? 'MULTIPLE_CHOICE').toLowerCase()}`}>{isMultipleChoice ? 'Trắc nghiệm' : 'Tự luận'}</span>
-      </div>
+      <header className="teacher-exam-import__question-card-header">
+        <strong>Câu {question.orderIndex}</strong>
+        <div className="teacher-exam-import__question-type" role="group" aria-label={`Loại câu ${question.orderIndex}`}>
+          <button type="button" className={isMultipleChoice ? 'is-active' : ''} aria-pressed={isMultipleChoice} onClick={() => changeType('MULTIPLE_CHOICE')}>Trắc nghiệm</button>
+          <button type="button" className={!isMultipleChoice ? 'is-active' : ''} aria-pressed={!isMultipleChoice} onClick={() => changeType('ESSAY')}>Tự luận</button>
+        </div>
+        <label className="teacher-exam-import__score">
+          <span>Điểm</span>
+          <InputNumber aria-label={`Điểm câu ${question.orderIndex}`} min={scoreMin} max={scoreMax} step={0.1} precision={1} disabled={scoreDisabled} value={question.score} onChange={(score) => {
+            if (typeof score === 'number') (onScoreChange ?? ((value) => change({ score: value })))(score)
+          }} />
+        </label>
+        <EditorSaveIndicator dirty={dirty} saving={isSaving} />
+      </header>
 
       <label>
         Nội dung câu hỏi
-        <Input.TextArea value={content} autoSize={{ minRows: 3, maxRows: 7 }} onChange={(event) => setContent(event.target.value)} />
+        <Input.TextArea value={question.content} rows={2} placeholder="Nhập nội dung câu hỏi" onChange={(event) => change({ content: event.target.value })} />
       </label>
-      {hasRichAssignmentContent(content) && (
-        <div className="teacher-exam-import__rich-preview">
-          <span>Xem trước nội dung</span>
-          <AssignmentRichContent content={content} imageKey={question.imageKey} imageUrl={question.imageUrl} />
+
+      {question.imageUrl && (
+        <div className="teacher-exam-import__existing-image">
+          <span>Ảnh minh họa</span>
+          <AssignmentRichContent content="" imageKey={question.imageKey} imageUrl={question.imageUrl} />
         </div>
       )}
 
-      <label className="teacher-exam-import__score">
-        Điểm
-        <InputNumber min={0.25} max={999.99} step={0.25} value={score} onChange={(value) => setScore(value ?? 0)} />
-      </label>
-
-      {isMultipleChoice && (
+      {isMultipleChoice ? (
         <>
           <div className="teacher-exam-import__answer-mode">
             <strong>Kiểu đáp án</strong>
-            <Radio.Group value={selectionMode} onChange={(event) => changeSelectionMode(event.target.value)}>
+            <Radio.Group value={question.selectionMode} onChange={(event) => changeSelectionMode(event.target.value)}>
               <Radio value="SINGLE">Một đáp án</Radio>
               <Radio value="MULTIPLE">Nhiều đáp án</Radio>
             </Radio.Group>
           </div>
           <div className="teacher-exam-import__options">
             <strong>Lựa chọn và đáp án đúng</strong>
-            {options.map((option, index) => (
-              <label key={option.optionId} className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
-                {selectionMode === 'MULTIPLE'
-                  ? <Checkbox checked={option.isCorrect} onChange={() => setCorrect(option.optionId)} />
-                  : <Radio checked={option.isCorrect} onChange={() => setCorrect(option.optionId)} />}
+            {question.options.map((option, index) => (
+              <div key={option.clientKey} className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
+                {question.selectionMode === 'MULTIPLE'
+                  ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
+                  : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
                 <span>{option.label ?? String.fromCharCode(65 + index)}</span>
-                <Input value={option.content} onChange={(event) => updateOption(option.optionId, event.target.value)} />
-                {option.isCorrect && <CheckOutlined />}
-                {hasRichAssignmentContent(option.content) && <AssignmentRichContent className="teacher-exam-import__option-preview" content={option.content} />}
-              </label>
+                <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />
+                {option.isCorrect ? <CheckOutlined /> : <span />}
+                <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+              </div>
             ))}
+            <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createOption(question.questionId, question.options.length)])}>
+              Thêm phương án
+            </Button>
           </div>
         </>
+      ) : null}
+
+      {isMultipleChoice && (
+        <label>
+          Lời giải
+          <Input.TextArea
+            aria-label="Lời giải"
+            value={question.explanation ?? ''}
+            rows={2}
+            placeholder="Nhập lời giải hoặc giải thích đáp án..."
+            onChange={(event) => change({ explanation: event.target.value, preservedMcqExplanation: event.target.value })}
+          />
+        </label>
       )}
 
-      <label>
-        {isMultipleChoice ? 'Lời giải' : 'Hướng dẫn hoặc đáp án mẫu'}
-        <Input.TextArea
-          value={explanation}
-          autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder={isMultipleChoice ? 'Nhập lời giải hoặc giải thích đáp án...' : 'Nhập hướng dẫn chấm hoặc đáp án mẫu (không bắt buộc)...'}
-          onChange={(event) => setExplanation(event.target.value)}
-        />
-      </label>
-
       {!valid && <Alert type="warning" showIcon title={isMultipleChoice
-        ? selectionMode === 'MULTIPLE'
+        ? question.selectionMode === 'MULTIPLE'
           ? 'Điền đủ nội dung và chọn ít nhất hai đáp án đúng.'
           : 'Điền đủ nội dung và chọn đúng một đáp án.'
         : 'Câu tự luận cần có nội dung và điểm lớn hơn 0.'} />}
       {errorMessage && <Alert type="error" showIcon title={errorMessage} />}
-      <Button type="primary" icon={<SaveOutlined />} loading={isSaving} disabled={!dirty || !valid} onClick={() => void save()}>
-        Lưu thay đổi
+      <Button type="primary" icon={<SaveOutlined />} loading={isSaving} disabled={!dirty || !valid} onClick={() => void onSave()}>
+        Lưu câu {question.orderIndex}
       </Button>
     </div>
   )

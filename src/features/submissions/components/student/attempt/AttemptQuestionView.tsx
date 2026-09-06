@@ -3,10 +3,12 @@ import { AssignmentQuestionPlayer, type AssignmentQuestion } from '@/features/as
 interface Props {
   question: AssignmentQuestion
   selectedOptionId?: string
+  answerText?: string
   flagged: boolean
   isFirst: boolean
   isLast: boolean
   onAnswer: (optionId: string) => void
+  onAnswerTextChange: (answerText: string) => void
   onFlag: () => void
   onPrevious: () => void
   onNext: () => void
@@ -15,10 +17,12 @@ interface Props {
 export function AttemptQuestionView({
   question,
   selectedOptionId,
+  answerText,
   flagged,
   isFirst,
   isLast,
   onAnswer,
+  onAnswerTextChange,
   onFlag,
   onPrevious,
   onNext,
@@ -27,6 +31,8 @@ export function AttemptQuestionView({
   return (
     <AssignmentQuestionPlayer
       questionNumber={questionNumber}
+      questionType={question.type}
+      selectionMode={question.selectionMode}
       content={question.content}
       imageKey={question.imageKey}
       imageUrl={question.imageUrl}
@@ -36,10 +42,12 @@ export function AttemptQuestionView({
         content: option.content,
       }))}
       selectedOptionId={selectedOptionId}
+      answerText={answerText}
       flagged={flagged}
       isFirst={isFirst}
       isLast={isLast}
       onSelectOption={onAnswer}
+      onAnswerTextChange={onAnswerTextChange}
       onToggleFlag={onFlag}
       onPrevious={onPrevious}
       onNext={onNext}

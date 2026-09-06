@@ -2,14 +2,17 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Empty, Skeleton, Tabs } from 'antd'
 import {
   FileAddOutlined,
-  PlusOutlined,
   TeamOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
-import type { TeacherOwnedClass } from '@/features/classes'
-import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
+import {
+  TeacherClassSelector,
+  type TeacherClassFilterController,
+  type TeacherOwnedClass,
+} from '@/features/classes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
+import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
 import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
@@ -20,13 +23,15 @@ export interface TeacherAssignmentListScreenProps {
   classes: TeacherOwnedClass[]
   selectedClassId: string | null
   assignments: TeacherAssignmentSummary[]
-  isClassesLoading: boolean
-  classesError: Error | null
+  drafts: TeacherExamImportDraft[]
+  classFilter: TeacherClassFilterController
   isAssignmentsLoading: boolean
   error: Error | null
   importPath: string
-  createClassPath: string
   onClassChange: (classId: string) => void
+  onOpenDraft: (draft: TeacherExamImportDraft) => void
+  openingDraftId: string | null
+  draftOpenError: string | null
   onRetry: () => void
 }
 
@@ -35,15 +40,6 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   const [statusFilter, setStatusFilter] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
   const selectedClass = props.classes.find((item) => item.classId === props.selectedClassId)
-  const classSwitcherItems = props.classes.map((item) => ({
-    id: item.classId,
-    name: item.className,
-    meta: `${item.studentCount} học viên`,
-    imageUrl: item.imageUrl,
-    tone: item.tone,
-    status: item.status === 'Completed' ? 'completed' as const : 'active' as const,
-    statusLabel: item.status === 'Completed' ? 'Đã kết thúc' : 'Đang hoạt động',
-  }))
   const visibleAssignments = useMemo(() => {
     const filtered = props.assignments.filter((item) => {
       if (statusFilter === 'draft') return item.status === 'DRAFT'
@@ -64,6 +60,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         - (a.session ? new Date(a.session.startDateTime).getTime() : 0)
     })
   }, [props.assignments, sortBy, statusFilter])
+  const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? props.drafts : []
   const courseAssignments = visibleAssignments.filter((item) => !item.sessionId)
   const urgent = props.assignments
     .filter((item) => item.status !== 'DRAFT' && item.deadline && new Date(item.deadline).getTime() > Date.now())
@@ -73,7 +70,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
     {
       key: 'session',
       label: 'Theo buổi',
-      children: <TeacherAssignmentTable assignments={visibleAssignments} />,
+      children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />,
     },
     {
       key: 'course',
@@ -85,28 +82,23 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   ]
 
   return (
-    <main className="teacher-assignments">
+    <main className={`teacher-assignments${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <div className="teacher-assignments__content">
         <header className="teacher-assignments__header">
           <div className="teacher-assignments__heading">
-            <ClassSwitcher
+            <TeacherClassSelector
               heading="Bài tập"
-              drawerTitle="Lớp của tôi"
               subtitle="Quản lý đề, bài tập và tiến độ nộp bài của lớp."
-              selectedName={selectedClass?.className ?? 'Chọn lớp'}
-              selectedId={props.selectedClassId ?? ''}
-              items={classSwitcherItems}
+              selectedClass={selectedClass}
+              classes={props.classes}
+              filter={props.classFilter}
               isOpen={isClassDrawerOpen}
-              isLoading={props.isClassesLoading}
-              error={props.classesError}
-              emptyMessage="Bạn chưa có lớp học nào."
-              variant="overlay"
-              action={{ label: 'Thêm lớp', icon: <PlusOutlined />, to: props.createClassPath }}
+              variant="push"
               onOpen={() => setIsClassDrawerOpen(true)}
               onClose={() => setIsClassDrawerOpen(false)}
-              onRetry={props.onRetry}
               onSelect={(classId) => {
                 props.onClassChange(classId)
+                setIsClassDrawerOpen(false)
               }}
             />
           </div>
@@ -118,17 +110,18 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         </header>
 
         {props.error && <Alert type="error" showIcon message="Không thể tải danh sách bài tập" description={props.error.message} action={<Button size="small" onClick={props.onRetry}>Thử lại</Button>} />}
+        {props.draftOpenError && <Alert type="error" showIcon message="Không thể mở đề để chỉnh sửa" description={props.draftOpenError} />}
         <div className="teacher-assignments__layout">
         <section className="teacher-assignments__main-panel">
           <div className="teacher-assignments__toolbar">
-            <div><strong>Danh sách bài tập</strong><span>{visibleAssignments.length} bài</span></div>
+            <div><strong>Danh sách bài tập</strong><span>{visibleAssignments.length + visibleDrafts.length} bài</span></div>
             <TeacherAssignmentFilters status={statusFilter} sort={sortBy} onStatusChange={setStatusFilter} onSortChange={setSortBy} />
           </div>
           {props.isAssignmentsLoading
             ? <Skeleton active paragraph={{ rows: 8 }} />
             : !props.selectedClassId
               ? <Empty description="Chọn lớp để xem bài tập" />
-              : props.assignments.length === 0
+              : props.assignments.length === 0 && props.drafts.length === 0
                 ? <AssignmentEmptyState />
                 : <Tabs defaultActiveKey="session" items={tabItems} />}
         </section>

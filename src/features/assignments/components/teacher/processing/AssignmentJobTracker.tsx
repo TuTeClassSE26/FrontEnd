@@ -74,6 +74,7 @@ export function AssignmentJobTracker() {
         markAssignmentImportJobNotified(job.jobId, job.status)
       } else if (job.status === 'PUBLISHED') {
         void queryClient.invalidateQueries({ queryKey: assignmentQueryKeys.teacherList(job.classId) })
+        void queryClient.invalidateQueries({ queryKey: assignmentQueryKeys.teacherImportDrafts(job.classId) })
         removeTrackedAssignmentImportJob(job.jobId)
       }
     })

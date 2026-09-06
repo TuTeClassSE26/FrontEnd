@@ -1,63 +1,110 @@
 import { Alert, message } from 'antd'
-import { useMemo, useState } from 'react'
-import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useActiveQuestionByScroll } from '../../../hooks/teacher/useActiveQuestionByScroll'
+import { useAssignmentQuestionDrafts } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { assignmentScoreBounds, ASSIGNMENT_MAX_SCORED_QUESTIONS } from '../../../utils/assignmentScoreDistribution'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '../../../types/assignmentQuestion.types'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
-import { getAssignmentQuestionLabel } from '../../../utils/assignmentQuestionPresentation'
-import { EditorSaveIndicator } from './EditorSaveIndicator'
 import { QuestionEditor } from './QuestionEditor'
-import { QuestionNavigator } from './QuestionNavigator'
 import { StudentQuestionPreview } from './StudentQuestionPreview'
+
+export type SaveAllAssignmentDrafts = () => Promise<boolean>
 
 interface AssignmentEditorScreenProps {
   review: AssignmentReview
-  isSaving: boolean
   onDirtyChange: (dirty: boolean) => void
-  onSave: (questionId: string, input: UpdateAssignmentQuestionInput) => Promise<void>
-  onRefreshPreview?: () => Promise<unknown>
+  onSave: (questionId: string, input: UpdateAssignmentQuestionInput) => Promise<AssignmentQuestion>
+  onSaveScores?: (questions: Array<{ questionId: string; score: number }>) => Promise<unknown>
+  onRegisterSaveAll: (handler: SaveAllAssignmentDrafts | null) => void
 }
 
-export function AssignmentEditorScreen({ review, isSaving, onDirtyChange, onSave, onRefreshPreview }: AssignmentEditorScreenProps) {
-  const first = review.questions[0]
-  const [selectedId, setSelectedId] = useState(first?.questionId ?? '')
-  const [dirty, setDirty] = useState(false)
+export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll }: AssignmentEditorScreenProps) {
+  const firstId = review.questions[0]?.questionId ?? ''
+  const [activeId, setActiveId] = useState(firstId)
   const [previewCollapsed, setPreviewCollapsed] = useState(false)
-  const [saveError, setSaveError] = useState<string | null>(null)
-  const selected = useMemo(() => review.questions.find((item) => item.questionId === selectedId) ?? first, [first, review.questions, selectedId])
-  const selectedIndex = selected ? review.questions.findIndex((item) => item.questionId === selected.questionId) : -1
+  const draftFlow = useAssignmentQuestionDrafts({ questions: review.questions, onDirtyChange, onSave, onSaveScores })
+  const scoreBounds = assignmentScoreBounds(review.questions.length)
+  const questionIds = useMemo(() => review.questions.map((question) => question.questionId), [review.questions])
+  const activeIndex = Math.max(0, questionIds.indexOf(activeId))
+  const activeQuestion = draftFlow.drafts[activeIndex]
+  const { containerRef, registerQuestion, activateQuestion } = useActiveQuestionByScroll({
+    questionIds,
+    activeId: activeQuestion?.questionId ?? '',
+    onActiveChange: setActiveId,
+  })
 
-  const setDirtyState = (value: boolean) => { setDirty(value); onDirtyChange(value) }
-  const select = (question: AssignmentQuestion) => {
-    if (question.questionId === selected?.questionId) return
-    if (dirty && !window.confirm('Câu hỏi hiện tại có thay đổi chưa lưu. Bạn có muốn bỏ thay đổi?')) return
-    setSelectedId(question.questionId); setDirtyState(false); setSaveError(null)
-  }
-  const save = async (input: UpdateAssignmentQuestionInput) => {
-    if (!selected) return
-    setSaveError(null)
-    try { await onSave(selected.questionId, input); setDirtyState(false); void message.success('Đã lưu thay đổi câu hỏi.') }
-    catch (error) { setSaveError(getApiErrorMessage(error, 'Không thể lưu thay đổi.')) }
+  useEffect(() => {
+    if (!questionIds.length) setActiveId('')
+    else if (!questionIds.includes(activeId)) setActiveId(questionIds[0])
+  }, [activeId, questionIds])
+
+  const saveAllForTransition = useCallback(async () => {
+    const result = await draftFlow.saveAll()
+    if (result.success) return true
+    const firstFailed = result.failedIds[0]
+    if (firstFailed) activateQuestion(firstFailed, true)
+    void message.error(`Không thể lưu ${result.failedIds.length} câu hỏi. Vui lòng kiểm tra lại.`)
+    return false
+  }, [activateQuestion, draftFlow])
+
+  useEffect(() => {
+    onRegisterSaveAll(saveAllForTransition)
+    return () => onRegisterSaveAll(null)
+  }, [onRegisterSaveAll, saveAllForTransition])
+
+  const moveTo = (index: number) => {
+    const question = draftFlow.drafts[index]
+    if (question) activateQuestion(question.questionId, true)
   }
 
-  return <div className={`teacher-exam-import__review-layout${previewCollapsed ? ' is-preview-collapsed' : ''}`}>
-    <StudentQuestionPreview
-      question={selected}
-      collapsed={previewCollapsed}
-      previewUrl={review.previewPdfUrl}
-      blocks={review.blocks}
-      issues={review.reviewIssues}
-      isFirst={selectedIndex <= 0}
-      isLast={selectedIndex < 0 || selectedIndex === review.questions.length - 1}
-      onToggleCollapsed={() => setPreviewCollapsed((current) => !current)}
-      onPrevious={() => { if (selectedIndex > 0) select(review.questions[selectedIndex - 1]) }}
-      onNext={() => { if (selectedIndex >= 0 && selectedIndex < review.questions.length - 1) select(review.questions[selectedIndex + 1]) }}
-      onRefreshPreview={onRefreshPreview}
-    />
-    <section className="teacher-exam-import__review-workspace">
-      <QuestionNavigator questions={review.questions} selectedId={selected?.questionId ?? ''} onSelect={select} />
-      {selected ? <section className="teacher-exam-import__question-panel"><header><div><span>{getAssignmentQuestionLabel(selected).toUpperCase()}</span><h2>Kiểm tra và chỉnh sửa</h2></div><EditorSaveIndicator dirty={dirty} saving={isSaving} /></header>
-        <QuestionEditor question={selected} isSaving={isSaving} errorMessage={saveError} onDirtyChange={setDirtyState} onSave={save} />
-      </section> : <Alert type="info" message="Không có câu hỏi để chỉnh sửa." />}
-    </section>
-  </div>
+  if (!draftFlow.drafts.length) return <div className="teacher-exam-import__review-layout"><Alert type="info" message="Không có câu hỏi để chỉnh sửa." /></div>
+
+  return (
+    <div className={`teacher-exam-import__review-layout${previewCollapsed ? ' is-preview-collapsed' : ''}`}>
+      <StudentQuestionPreview
+        question={activeQuestion}
+        collapsed={previewCollapsed}
+        isFirst={activeIndex <= 0}
+        isLast={activeIndex === draftFlow.drafts.length - 1}
+        onToggleCollapsed={() => setPreviewCollapsed((current) => !current)}
+        onPrevious={() => moveTo(activeIndex - 1)}
+        onNext={() => moveTo(activeIndex + 1)}
+      />
+      <section className="teacher-exam-import__review-workspace" aria-label="Danh sách câu hỏi chỉnh sửa">
+        {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
+        <div ref={containerRef} className="teacher-exam-import__question-editor-list">
+          {draftFlow.drafts.map((question) => {
+            const record = draftFlow.records[question.questionId]
+            const active = question.questionId === activeQuestion?.questionId
+            return (
+              <article
+                key={question.questionId}
+                ref={registerQuestion(question.questionId)}
+                data-question-id={question.questionId}
+                className={`teacher-exam-import__question-card${active ? ' is-active' : ''}`}
+                onFocusCapture={() => activateQuestion(question.questionId)}
+                onPointerDown={() => activateQuestion(question.questionId)}
+              >
+                <QuestionEditor
+                  question={question}
+                  dirty={record?.dirty ?? false}
+                  isSaving={record?.saving ?? false}
+                  errorMessage={record?.error ?? null}
+                  onChange={(draft) => draftFlow.updateDraft(question.questionId, draft)}
+                  onScoreChange={(score) => draftFlow.updateScore(question.questionId, score)}
+                  scoreMin={scoreBounds?.min}
+                  scoreMax={scoreBounds?.max}
+                  scoreDisabled={!scoreBounds}
+                  onSave={async () => {
+                    const saved = await draftFlow.saveOne(question.questionId)
+                    if (saved) void message.success(`Đã lưu câu ${question.orderIndex}.`)
+                  }}
+                />
+              </article>
+            )
+          })}
+        </div>
+      </section>
+    </div>
+  )
 }

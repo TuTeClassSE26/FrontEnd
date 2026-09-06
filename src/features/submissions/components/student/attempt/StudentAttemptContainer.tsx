@@ -77,13 +77,21 @@ export function StudentAttemptContainer() {
   const answer = (questionId: string, optionId: string) => update((current) => {
     const existing = current.answers.find((item) => item.questionId === questionId)
     const selectedOptionId = existing?.optionId === optionId ? null : optionId
-    queueSave(questionId, selectedOptionId)
+    queueSave(questionId, { selectedOptionId, answerText: null })
     const answers = current.answers.filter((item) => item.questionId !== questionId)
     return selectedOptionId
-      ? { ...current, answers: [...answers, { questionId, optionId: selectedOptionId, savedAt: new Date().toISOString() }] }
+      ? { ...current, answers: [...answers, { questionId, optionId: selectedOptionId, answerText: null, savedAt: new Date().toISOString() }] }
       : { ...current, answers }
+  })
+  const answerText = (questionId: string, value: string) => update((current) => {
+    queueSave(questionId, { selectedOptionId: null, answerText: value })
+    const answers = current.answers.filter((item) => item.questionId !== questionId)
+    return {
+      ...current,
+      answers: [...answers, { questionId, optionId: null, answerText: value, savedAt: new Date().toISOString() }],
+    }
   })
   const flag = (questionId: string) => update((current) => ({ ...current, flaggedQuestionIds: current.flaggedQuestionIds.includes(questionId) ? current.flaggedQuestionIds.filter((id) => id !== questionId) : [...current.flaggedQuestionIds, questionId] }))
 
-  return <StudentAttemptScreen assignment={assignment} questions={questions} attempt={attempt} currentIndex={flow.currentIndex} remainingSeconds={flow.remainingSeconds} autosaveStatus={autosaveStatus} submitOpen={submitOpen} submitting={submitting} onGoTo={goTo} onPrevious={() => goTo(flow.currentIndex - 1)} onNext={() => goTo(flow.currentIndex + 1)} onAnswer={answer} onFlag={flag} onOpenSubmit={() => setSubmitOpen(true)} onCloseSubmit={() => setSubmitOpen(false)} onSubmit={() => void finish()} />
+  return <StudentAttemptScreen assignment={assignment} questions={questions} attempt={attempt} currentIndex={flow.currentIndex} remainingSeconds={flow.remainingSeconds} autosaveStatus={autosaveStatus} submitOpen={submitOpen} submitting={submitting} onGoTo={goTo} onPrevious={() => goTo(flow.currentIndex - 1)} onNext={() => goTo(flow.currentIndex + 1)} onAnswer={answer} onAnswerTextChange={answerText} onFlag={flag} onOpenSubmit={() => setSubmitOpen(true)} onCloseSubmit={() => setSubmitOpen(false)} onSubmit={() => void finish()} />
 }

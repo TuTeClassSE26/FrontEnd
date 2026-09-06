@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { getMyProfile } from '@/features/profile';
 import { useScheduleCalendar } from '@/features/schedules';
 import { useTeacherClasses } from './useTeacherClasses';
+import { useTeacherClassFilter } from './useTeacherClassFilter';
 import { useClassSettingsQuery } from './useClassSettingsQueries';
-import type { ClassStatusFilter, TeacherClassFilterController, TeacherOwnedClass } from '../types/class.types';
+import type { TeacherOwnedClass } from '../types/class.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
 import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { usePendingJoinRequestsCountQuery } from './useClassApprovalsQueries';
@@ -29,20 +30,11 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
   const teacherFullName = profile.data?.fullName;
   const [searchParams, setSearchParams] = useSearchParams();
   const teacherClasses = useTeacherClasses();
-  const [classStatusFilter, setClassStatusFilter] = useState<ClassStatusFilter>('All');
-  const filteredTeacherClasses = useTeacherClasses(classStatusFilter);
+  const classFilter = useTeacherClassFilter();
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [activePanelTab, setActivePanelTab] = useState<TeacherOverviewPanelTab>('tasks');
   const classes = useMemo(() => (teacherClasses.data ?? []).map((item) => toOverviewClass(item, teacherFullName)), [teacherClasses.data, teacherFullName]);
-  const classFilter: TeacherClassFilterController = {
-    status: classStatusFilter,
-    classes: filteredTeacherClasses.data ?? [],
-    isLoading: filteredTeacherClasses.isLoading || filteredTeacherClasses.isFetching,
-    error: filteredTeacherClasses.error instanceof Error ? filteredTeacherClasses.error : null,
-    cycleStatus: () => setClassStatusFilter((current) => current === 'All' ? 'Active' : current === 'Active' ? 'Completed' : 'All'),
-    retry: () => { void filteredTeacherClasses.refetch(); },
-  };
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
   const classDetailQuery = useClassSettingsQuery(selectedClass?.id);

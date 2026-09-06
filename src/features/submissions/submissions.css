@@ -792,3 +792,15 @@
     font-size: 24px;
   }
 }
+
+.result-pending-message {
+  margin: 18px 0 0;
+  padding: 14px 22px;
+  color: #0b2f66;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+}

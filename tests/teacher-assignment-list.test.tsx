@@ -4,11 +4,23 @@ import { describe, expect, it, vi } from 'vitest'
 import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
 import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
 import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
+import type { TeacherExamImportDraft } from '@/features/assignments/types/assignmentImport.types'
+import { excludeMirroredAssignmentDrafts } from '@/features/assignments/utils/assignmentDraftVisibility'
 import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
 
 const classes: TeacherOwnedClass[] = [
   { classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active', tone: 'blue' },
+  { classId: 'class-2', className: 'Văn 8B', studentCount: 18, imageUrl: null, status: 'Completed', tone: 'rose' },
 ]
+
+const classFilter = {
+  status: 'All' as const,
+  classes,
+  isLoading: false,
+  error: null,
+  cycleStatus: vi.fn(),
+  retry: vi.fn(),
+}
 
 function session(sessionId: string, startDateTime: string, lesson?: { lessonNumber: number; title: string }) {
   return {
@@ -48,17 +60,60 @@ function assignment(overrides: Partial<TeacherAssignmentSummary> = {}): TeacherA
 const listScreenProps = {
   classes,
   selectedClassId: 'class-1',
-  isClassesLoading: false,
-  classesError: null,
+  drafts: [],
+  classFilter,
   isAssignmentsLoading: false,
   error: null,
   importPath: '/teacher/classes/class-1/assignments/import',
-  createClassPath: '/teacher/classes/new',
   onClassChange: vi.fn(),
   onRetry: vi.fn(),
 }
 
 describe('TeacherAssignmentTable', () => {
+  it('keeps the Exam Import draft as the canonical row when an Assignment Draft mirrors the same job', () => {
+    const draft: TeacherExamImportDraft = {
+      jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+      classId: 'class-1',
+      sessionId: 'session-1',
+      examName: 'Đề đang chỉnh sửa',
+      status: 'Verified',
+      createdAt: '2026-09-05T01:30:00Z',
+      session: session('session-1', '2026-08-20T01:00:00Z'),
+    }
+    const independent = assignment({ assignmentId: 'draft-independent', status: 'DRAFT', importJobId: null })
+    const mirrored = assignment({ assignmentId: 'draft-mirrored', status: 'DRAFT', importJobId: draft.jobId })
+
+    expect(excludeMirroredAssignmentDrafts([mirrored, independent], [draft])).toEqual([independent])
+  })
+
+  it('places an Exam Import draft before published assignments in the same session', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable
+          assignments={[assignment({ title: 'Đề đã giao' })]}
+          drafts={[{
+            jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+            classId: 'class-1',
+            sessionId: 'session-1',
+            examName: 'Đề đang chỉnh sửa',
+            status: 'ReviewRequired',
+            createdAt: '2026-09-05T01:30:00Z',
+            session: session('session-1', '2026-08-20T01:00:00Z', { lessonNumber: 3, title: 'Phương trình bậc hai' }),
+          }]}
+        />
+      </MemoryRouter>,
+    )
+
+    const rows = Array.from(document.querySelectorAll('.teacher-assignments__assignment-row'))
+    expect(rows[0]).toHaveTextContent('Đề đang chỉnh sửa')
+    expect(rows[0]).toHaveTextContent('Bản nháp')
+    expect(rows[1]).toHaveTextContent('Đề đã giao')
+    expect(screen.getByRole('link', { name: /Đề đang chỉnh sửa/ })).toHaveAttribute(
+      'href',
+      '/teacher/assignments/imports/ffffffff-ffff-ffff-ffff-ffffffffff01?classId=class-1&step=editor',
+    )
+  })
+
   it('sorts session groups by newest startDateTime first', () => {
     const assignments = [
       assignment({ assignmentId: 'a-old', sessionId: 'session-old', title: 'Bài cũ', session: session('session-old', '2026-08-01T01:00:00Z') }),
@@ -140,6 +195,28 @@ describe('TeacherAssignmentTable', () => {
 })
 
 describe('TeacherAssignmentListScreen', () => {
+  it('uses the shared push drawer and closes it after selecting a class', () => {
+    const onClassChange = vi.fn()
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen
+          {...listScreenProps}
+          assignments={[]}
+          onClassChange={onClassChange}
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở danh sách lớp' }))
+    expect(document.querySelector('.teacher-assignments')).toHaveClass('has-left-drawer')
+    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('class-switcher__drawer--push', 'is-open')
+    expect(screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Văn 8B').closest('button')!)
+    expect(onClassChange).toHaveBeenCalledWith('class-2')
+    expect(document.querySelector('.teacher-assignments')).not.toHaveClass('has-left-drawer')
+  })
+
   it('shows only draft assignments when draft filter is active', () => {
     const assignments = [
       assignment({ assignmentId: 'draft-1', status: 'DRAFT', title: 'Bản nháp 1' }),

@@ -4,6 +4,7 @@ import { message } from "antd";
 import { useSearchParams } from "react-router-dom";
 import { createLogger } from "@/services/logger";
 import { useTeacherClasses } from "./useTeacherClasses";
+import { useTeacherClassFilter } from "./useTeacherClassFilter";
 import { teacherStudentListApi } from "../api/classStudents.api";
 import type {
   StudentListStatusFilter,
@@ -29,6 +30,7 @@ export function useClassStudents(): TeacherStudentListController {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const teacherClasses = useTeacherClasses();
+  const classFilter = useTeacherClassFilter();
   const requestedClassId = searchParams.get("classId")?.trim() || null;
   const classes = useMemo(
     () => teacherClasses.data ?? [],
@@ -72,14 +74,6 @@ export function useClassStudents(): TeacherStudentListController {
       return next;
     }, { replace: true });
   }, [classes, requestedClassId, setSearchParams, teacherClasses.data]);
-  useEffect(() => {
-    if (!isClassDrawerOpen) return undefined;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsClassDrawerOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [isClassDrawerOpen]);
   useEffect(() => {
     if (!selectedStudentId) return undefined;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -254,6 +248,7 @@ export function useClassStudents(): TeacherStudentListController {
     isLoadingClasses: teacherClasses.isLoading,
     classesError:
       teacherClasses.error instanceof Error ? teacherClasses.error : null,
+    classFilter,
     isClassDrawerOpen,
     searchInput,
     status,
@@ -307,6 +302,8 @@ export function useClassStudents(): TeacherStudentListController {
     openClassDrawer: () => setIsClassDrawerOpen(true),
     closeClassDrawer: () => setIsClassDrawerOpen(false),
     selectClass: (classId) => {
+      setSearchInputState("");
+      setDebouncedQuery("");
       setSearchParams({ classId }, { replace: true });
       setIsClassDrawerOpen(false);
       setSelectedStudentId(null);

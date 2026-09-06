@@ -1,8 +1,9 @@
 import { apiClient } from '@/services/api/apiClient'
 import { assignmentEndpoints } from './assignmentEndpoints'
 import type { AssignmentImportJob, AssignmentImportJobStatusResponseDto, TrackedAssignmentImportJob } from '../types/assignmentImport.types'
-import type { PublishedExamResponseDto, PublishAssignmentResponse } from '../types/assignmentPublication.types'
+import type { PublishedExamResponseDto, PublishAssignmentInput, PublishAssignmentResponse } from '../types/assignmentPublication.types'
 import { mapAssignmentImportJobResponse } from '../services/assignmentReviewMapper'
+import { mapPublishedExamResponse } from '../services/assignmentPublicationMapper'
 
 export const assignmentPublicationApi = {
   async verify(jobId: string, metadata?: Partial<TrackedAssignmentImportJob>): Promise<AssignmentImportJob> {
@@ -10,12 +11,8 @@ export const assignmentPublicationApi = {
     return mapAssignmentImportJobResponse(response.data, metadata)
   },
 
-  async publish(jobId: string): Promise<PublishAssignmentResponse> {
-    const response = await apiClient.post<PublishedExamResponseDto>(assignmentEndpoints.publish(jobId))
-    const { examId, classId, sessionId, status } = response.data
-    if (!examId || !classId || !sessionId || status !== 'Published') {
-      throw new Error('Phản hồi xuất bản bài kiểm tra không hợp lệ.')
-    }
-    return { assignmentId: examId, classId, sessionId, status: 'PUBLISHED' }
+  async publish(jobId: string, input: PublishAssignmentInput): Promise<PublishAssignmentResponse> {
+    const response = await apiClient.post<PublishedExamResponseDto>(assignmentEndpoints.publish(jobId), input)
+    return mapPublishedExamResponse(response.data)
   },
 }
