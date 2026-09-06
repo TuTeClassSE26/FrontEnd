@@ -93,6 +93,35 @@
   .teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card-wrapper {
     margin-left: 265px;
   }
+
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__drawer--push {
+    width: 250px;
+    min-width: 250px;
+    padding: 18px 12px;
+  }
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__card {
+    display: flex;
+    min-height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 14px;
+  }
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__status {
+    align-self: flex-start;
+    justify-self: start;
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details { width: 100%; gap: 4px; }
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details strong {
+    color: #1e2a3a;
+    font-size: 15px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details span,
+  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details small { color: #52677f; font-size: 13px; }
 }
 
 .teacher-schedule__main-panel {

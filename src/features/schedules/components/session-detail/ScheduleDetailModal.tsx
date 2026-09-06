@@ -128,16 +128,22 @@ export function ScheduleDetailModal({
 
             <div className="sd-body">
               <SessionDetailMainPanel viewModel={viewModel} />
-              <SessionDetailSidebar />
+              <SessionDetailSidebar assignments={session.assignments ?? []} />
             </div>
           </div>
         )}
       </Modal>
-      <SessionStatusDialog
-        sessionId={sessionId}
-        mode={statusDialogMode}
-        onClose={() => setStatusDialogMode(null)}
-      />
+      {statusDialogMode && (
+        <SessionStatusDialog
+          sessionId={sessionId}
+          mode={statusDialogMode}
+          onClose={() => setStatusDialogMode(null)}
+          onSuccess={() => {
+            setStatusDialogMode(null);
+            void refetch();
+          }}
+        />
+      )}
     </>
   );
 }

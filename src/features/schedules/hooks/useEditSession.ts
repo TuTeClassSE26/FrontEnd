@@ -511,7 +511,9 @@ export function useEditSession(options: UseEditSessionOptions) {
       return null;
     }
     const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
+    const isUnchangedSeriesStart = startDayjs.isBefore(freshNow, 'day');
     if (
+      !isUnchangedSeriesStart &&
       affectedDates.some((affectedDate) =>
         combineScheduleDateAndTime(affectedDate, seriesStartTime).isBefore(
           getNextFutureScheduleSlot(freshNow),

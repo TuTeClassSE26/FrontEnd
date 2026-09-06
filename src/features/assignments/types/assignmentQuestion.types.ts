@@ -1,0 +1,55 @@
+export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
+export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'
+
+export interface AssignmentQuestionOption {
+  optionId: string
+  content: string
+  label?: string
+  isCorrect?: boolean
+  orderIndex?: number
+}
+
+export interface AssignmentQuestionDraftOption extends AssignmentQuestionOption {
+  clientKey: string
+}
+
+export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type' | 'selectionMode' | 'score' | 'orderIndex' | 'options' | 'explanation'> {
+  type: AssignmentQuestionType
+  selectionMode: AssignmentQuestionSelectionMode
+  score: number
+  orderIndex: number
+  options: AssignmentQuestionDraftOption[]
+  explanation: string
+  preservedMcqOptions: AssignmentQuestionDraftOption[]
+  preservedMcqExplanation: string
+}
+
+export interface AssignmentQuestion {
+  questionId: string
+  assignmentId?: string
+  type?: AssignmentQuestionType
+  selectionMode?: AssignmentQuestionSelectionMode
+  label?: string | null
+  sequence?: number | null
+  content: string
+  contentFormat?: 'markdown' | 'plain'
+  imageUrl?: string | null
+  imageKey?: string | null
+  sourceBlockIds?: string[]
+  score?: number
+  orderIndex?: number
+  order?: number
+  options: AssignmentQuestionOption[]
+  explanation?: string | null
+  reviewIssues?: Array<{ code: string; message: string; severity: string; field: string | null }>
+}
+
+export interface UpdateAssignmentQuestionInput {
+  questionType: 'MCQ' | 'ESSAY'
+  selectionMode?: AssignmentQuestionSelectionMode
+  orderIndex: number
+  content: string
+  score: number
+  options: Array<Omit<AssignmentQuestionOption, 'optionId'> & { optionId: string | null }>
+  explanation?: string | null
+}

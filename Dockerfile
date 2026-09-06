@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS build
+FROM node:22-alpine AS ci
 
 WORKDIR /app
 
@@ -8,13 +8,17 @@ RUN npm ci
 
 COPY . .
 
+FROM ci AS build
+
 # Vite embeds public configuration at build time.
 ARG VITE_API_BASE_URL=http://localhost:8080
 ARG VITE_SIGNALR_URL=http://localhost:8080
 ARG VITE_GOOGLE_CLIENT_ID=
+ARG VITE_EXAM_MAX_UPLOAD_MB=50
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_SIGNALR_URL=$VITE_SIGNALR_URL \
-    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
+    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID \
+    VITE_EXAM_MAX_UPLOAD_MB=$VITE_EXAM_MAX_UPLOAD_MB
 
 RUN npm run build
 

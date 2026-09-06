@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
@@ -47,5 +49,11 @@ describe('shared student workspace UI', () => {
     expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveClass('is-active')
     expect(screen.getByRole('button', { name: 'Lịch học' })).toBeDisabled()
     expect(screen.getByRole('navigation', { name: 'Điều hướng học sinh' }).parentElement?.parentElement).toHaveClass('is-compact')
+  })
+
+  it('only lets actual dock controls capture pointer events', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/shared/layouts/WorkspaceDock/workspace-dock.css'), 'utf8')
+    expect(css).toMatch(/\.workspace-dock-shell,\s*\.workspace-dock\s*{\s*pointer-events:\s*none;/)
+    expect(css).toMatch(/\.workspace-dock__nav,\s*\.workspace-dock__toggle\s*{\s*pointer-events:\s*auto;/)
   })
 })

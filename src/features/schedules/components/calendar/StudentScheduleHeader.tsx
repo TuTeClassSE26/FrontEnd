@@ -76,14 +76,13 @@ export function StudentScheduleHeader({
             error={classesError}
             emptyMessage="Bạn chưa đăng ký lớp học nào."
             variant="push"
+            triggerPosition="left"
+            subtitle="Theo dõi thời khóa biểu các lớp học của bạn"
             action={{ label: 'Đóng', onClick: onCloseDrawer }}
             onOpen={onOpenDrawer}
             onClose={onCloseDrawer}
             onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
           />
-          <p className="teacher-schedule-header__subtitle">
-            Theo dõi thời khóa biểu các lớp học của bạn
-          </p>
         </div>
 
         <div className="teacher-schedule-header__actions">

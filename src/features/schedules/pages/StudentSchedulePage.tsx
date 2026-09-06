@@ -50,8 +50,15 @@ export default function StudentSchedulePage() {
   const weekDays = useMemo(() => getWeekDays(currentDate), [currentDate]);
   const dateRangeText = useMemo(() => getWeekRangeText(weekDays), [weekDays]);
 
-  const startDateIso = weekDays[0]?.dateIso ?? '';
-  const endDateIso = weekDays[weekDays.length - 1]?.dateIso ?? '';
+  const startDateIso = useMemo(() => {
+    if (weekDays.length === 0) return '';
+    return dayjs(weekDays[0].date).startOf('day').toISOString();
+  }, [weekDays]);
+
+  const endDateIso = useMemo(() => {
+    if (weekDays.length === 0) return '';
+    return dayjs(weekDays[weekDays.length - 1].date).endOf('day').toISOString();
+  }, [weekDays]);
 
   const classesQuery = useMyScheduleClasses();
   const calendarQuery = useScheduleCalendar(startDateIso, endDateIso, selectedClassId);

@@ -1,4 +1,4 @@
-import type { TeacherOwnedClass } from './class.types';
+import type { TeacherClassFilterController, TeacherOwnedClass } from './class.types';
 
 export interface AvailabilityStubDto { readonly available?: boolean }
 export interface ClassStudentListMetricsDto {
@@ -174,6 +174,7 @@ export interface TeacherStudentListController {
   selectedClass: TeacherOwnedClass | null;
   isLoadingClasses: boolean;
   classesError: Error | null;
+  classFilter: TeacherClassFilterController;
   isClassDrawerOpen: boolean;
   searchInput: string;
   status: StudentListStatusFilter;

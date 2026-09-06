@@ -348,12 +348,17 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   );
 
   return (
-    <main className="teacher-overview" aria-label="Tổng quan lớp giáo viên">
+    <main className={`teacher-overview${flow.isClassDrawerOpen ? ' has-left-drawer' : ''}`} aria-label="Tổng quan lớp giáo viên">
       <div className="teacher-overview__content">
         <header className="teacher-overview-page-head">
           <div>
             <TeacherClassSelector
               heading="Tổng quan lớp"
+              subtitle={flow.isClassMetadataLoading
+                ? 'Đang tải khối và môn học…'
+                : flow.classMetadataError
+                  ? <span className="teacher-overview-class-meta-error">Không thể tải khối và môn học. <button type="button" onClick={flow.retryClassMetadata}>Thử lại</button></span>
+                  : flow.classMetadataLabel ?? 'Chưa có thông tin khối và môn học'}
               selectedClass={{
                 classId: selectedClass.id,
                 className: selectedClass.name,
@@ -376,10 +381,6 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
               onClose={flow.closeClassDrawer}
               onSelect={flow.selectClass}
             />
-            <p>
-              Chào {selectedClass.teacherName}, đây là tình hình lớp học hôm nay
-              👋
-            </p>
           </div>
           <div className="teacher-overview-header-actions">
             <Link
@@ -439,10 +440,16 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
               <span className="teacher-overview-panel-more">Cả tuần</span>
             </div>
             <div className="teacher-overview-schedule-list">
-              {schedules.map((item) => (
+              {flow.isScheduleLoading ? (
+                <div className="teacher-overview-schedule-state">Đang tải lịch học trong tuần…</div>
+              ) : flow.scheduleError ? (
+                <div className="teacher-overview-schedule-state"><span>Không thể tải lịch học.</span><button type="button" onClick={flow.retrySchedule}>Thử lại</button></div>
+              ) : schedules.length === 0 ? (
+                <div className="teacher-overview-schedule-state">Không còn buổi học nào trong tuần.</div>
+              ) : schedules.map((item) => (
                 <div
                   className="teacher-overview-schedule"
-                  key={`${item.day}-${item.title}`}
+                  key={item.sessionId}
                 >
                   <div>
                     <strong>{item.day}</strong>

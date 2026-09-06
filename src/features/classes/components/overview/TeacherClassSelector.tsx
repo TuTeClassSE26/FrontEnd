@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { PlusOutlined, TeamOutlined } from '@ant-design/icons'
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
 import type {
@@ -7,9 +8,11 @@ import type {
 
 interface TeacherClassSelectorProps {
   heading: string;
-  selectedClass: TeacherOwnedClass;
+  subtitle?: ReactNode;
+  selectedClass?: TeacherOwnedClass | null;
   classes: TeacherOwnedClass[];
   filter?: TeacherClassFilterController;
+  variant?: 'overlay' | 'push';
   isOpen: boolean;
   onOpen: () => void;
   onClose: () => void;
@@ -24,9 +27,11 @@ const filterLabels = {
 
 export function TeacherClassSelector({
   heading,
+  subtitle,
   selectedClass,
   classes,
   filter,
+  variant = 'push',
   isOpen,
   onOpen,
   onClose,
@@ -41,8 +46,9 @@ export function TeacherClassSelector({
   return (
     <ClassSwitcher
       heading={heading}
-      selectedName={selectedClass.className}
-      selectedId={selectedClass.classId}
+      subtitle={subtitle}
+      selectedName={selectedClass?.className ?? 'Chọn lớp'}
+      selectedId={selectedClass?.classId ?? ''}
       items={displayedClasses.map((item) => ({
         id: item.classId,
         name: item.className,
@@ -58,6 +64,7 @@ export function TeacherClassSelector({
       emptyMessage={emptyMessages[filter?.status ?? 'All']}
       filter={filter ? { label: filterLabels[filter.status], onCycle: filter.cycleStatus } : undefined}
       action={{ label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }}
+      variant={variant}
       onOpen={onOpen}
       onClose={onClose}
       onRetry={filter?.retry}

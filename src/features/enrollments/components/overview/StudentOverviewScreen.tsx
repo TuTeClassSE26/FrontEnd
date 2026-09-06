@@ -43,8 +43,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
       <div className="student-overview__content">
         <header className="student-overview__head">
           <div>
-            <StudentClassSwitcher classes={flow.filteredClasses} selected={selectedClass} selectedId={selectedClassId} filter={flow.filter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} onCycleFilter={flow.cycleFilter} onJoin={() => setJoinOpen(true)} />
-            <p>Nhịp học hôm nay với {overview.teacherDisplayName || 'giáo viên của bạn'}.</p>
+            <StudentClassSwitcher subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`} classes={flow.filteredClasses} selected={selectedClass} selectedId={selectedClassId} filter={flow.filter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} onCycleFilter={flow.cycleFilter} onJoin={() => setJoinOpen(true)} />
           </div>
           <div className="student-overview__head-actions"><Button icon={<TeamOutlined />} onClick={() => setMembersOpen(true)}>Thành viên</Button><span><CalendarOutlined /> {new Date().toLocaleDateString('vi-VN')}</span><Button className="student-overview__join" type="primary" icon={<PlusOutlined />} onClick={() => setJoinOpen(true)}>Tham gia lớp</Button></div>
         </header>

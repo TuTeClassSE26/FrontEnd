@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { ROUTES, teacherOverviewPath } from '@/shared/constants/routes'
+import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { WorkspaceDock, type WorkspaceDockItem } from '@/shared/layouts/WorkspaceDock/WorkspaceDock'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 
@@ -9,13 +9,14 @@ export function TeacherWorkspaceDock() {
   const overviewPath = teacherOverviewPath(classId ?? undefined)
   const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
+  const assignmentsPath = teacherAssignmentsPath(classId ?? undefined)
 
   const items: WorkspaceDockItem[] = [
     { label: 'Tổng quan', icon: <WorkspaceIcon name="grid" />, tone: 'blue', to: overviewPath, end: true },
     { label: 'Lịch dạy', icon: <WorkspaceIcon name="calendar" />, tone: 'green', to: schedulesPath },
     { label: 'Học viên', icon: <WorkspaceIcon name="people" />, tone: 'rose', to: studentsPath },
     { label: 'Học phí', icon: <WorkspaceIcon name="card" />, tone: 'amber', to: ROUTES.teacherTuition },
-    { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'violet' },
+    { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'violet', to: assignmentsPath },
     { label: 'Tài liệu', icon: <WorkspaceIcon name="book" />, tone: 'blue' },
     { label: 'Trao đổi', icon: <WorkspaceIcon name="message" />, tone: 'green' },
     { label: 'Trợ lý AI', icon: <WorkspaceIcon name="sparkles" />, tone: 'violet' },

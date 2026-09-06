@@ -1,0 +1,39 @@
+.assignment-question-player { container-type: inline-size; min-width: 0; padding: 20px 22px; }
+.assignment-question-player__card { max-height: calc(100vh - 240px); padding: 22px 24px; overflow-y: auto; border: 1px solid #edd9c2; border-radius: 14px; background: #fff; }
+.assignment-question-player__card::-webkit-scrollbar { width: 5px; }
+.assignment-question-player__card::-webkit-scrollbar-track { background: transparent; }
+.assignment-question-player__card::-webkit-scrollbar-thumb { border-radius: 6px; background: #d4e0f0; }
+.assignment-question-player__card::-webkit-scrollbar-thumb:hover { background: #b0c4de; }
+.assignment-question-player__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.assignment-question-player__meta > strong { color: #ff5c00; font-size: 18px; }
+.assignment-question-player__score { margin-left: auto; padding: 5px 10px; color: #0b2f66; border-radius: 999px; background: #edf4ff; font-size: 14px; font-weight: 750; white-space: nowrap; }
+.assignment-question-player__meta button { color: #617491; font-size: 13px; border: 0; background: none; cursor: pointer; }
+.assignment-question-player__meta button.is-flagged { color: #e68a00; font-weight: 700; }
+.assignment-question-player__content { margin: 18px 0 20px; color: #0b2f66; font-size: 17px; line-height: 1.5; font-weight: 650; }
+.assignment-question-player__answers { display: grid; gap: 11px; margin-top: 18px; }
+.assignment-question-player__answer { display: grid; min-width: 0; min-height: 52px; align-items: center; grid-template-columns: 36px minmax(0, 1fr) 26px; gap: 12px; padding: 9px 15px; color: #0b2f66; text-align: left; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; cursor: pointer; transition: all .15s ease; }
+.assignment-question-player__answer > span { display: grid; width: 34px; height: 34px; place-items: center; color: #ff5c00; font-size: 15px; font-weight: 700; border: 1px solid #efdbc5; border-radius: 50%; }
+.assignment-question-player__answer > span.is-checkbox { border-radius: 9px; }
+.assignment-question-player__answer-content { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.assignment-question-player__answer > i { display: grid; width: 24px; height: 24px; place-items: center; color: #0b2f66; font-size: 13px; border: 1px solid #aac4eb; border-radius: 50%; font-style: normal; }
+.assignment-question-player__answer.is-selected { border-color: #0b3f7f; background: #f0f6ff; box-shadow: 0 0 0 1px rgb(11 63 127 / 8%); }
+.assignment-question-player__answer.is-selected > span { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
+.assignment-question-player__answer.is-readonly { cursor: default; }
+.assignment-question-player__essay-answer { width: 100%; min-height: 150px; margin-top: 18px; padding: 14px; color: #52657c; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; font: inherit; resize: none; }
+.assignment-question-player__essay-answer:disabled { color: #7a8797; background: #fffdf9; cursor: default; opacity: 1; }
+.assignment-question-player__unsupported { padding: 14px 16px; color: #9b5a0b; line-height: 1.5; border: 1px solid #f2d09c; border-radius: 12px; background: #fff8eb; }
+.assignment-question-player__navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; }
+.assignment-question-player__navigation button { min-width: 140px; padding: 10px 18px; color: #0b2f66; font-size: 14px; font-weight: 700; border: 1px solid #ecd9c3; border-radius: 99px; background: #fff; cursor: pointer; }
+.assignment-question-player__navigation button:last-child { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
+.assignment-question-player__navigation button:disabled { opacity: .4; cursor: not-allowed; }
+
+@container (max-width: 520px) {
+  .assignment-question-player { padding: 12px; }
+  .assignment-question-player__card { padding: 14px; }
+  .assignment-question-player__content { margin: 14px 0 10px; font-size: 15px; }
+  .assignment-question-player__answer { grid-template-columns: 28px minmax(0, 1fr) 22px; gap: 8px; padding: 6px 8px; }
+  .assignment-question-player__answer > span { width: 26px; height: 26px; font-size: 13px; }
+  .assignment-question-player__answer-content { font-size: 13px; }
+  .assignment-question-player__navigation button { min-width: 0; padding: 8px; }
+  .assignment-question-player__navigation span { font-size: 12px; }
+}

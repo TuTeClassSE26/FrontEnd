@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
+import type { SessionAssignmentSummaryDto } from '../../types/schedule.types';
 
-type SidebarTab = 'homework' | 'test' | 'materials';
+type SidebarTab = 'homework' | 'materials';
 type MaterialSubTab = 'media' | 'docs' | 'links';
 
 function UnavailableAddButton({ label }: { label: string }) {
@@ -28,6 +29,40 @@ function SidebarPanel({ addLabel, children }: { addLabel: string; children?: Rea
         {children ?? <SessionDetailUnavailable />}
       </div>
     </div>
+  );
+}
+
+function formatDeadline(deadline: string | null) {
+  if (!deadline) return 'Không có hạn nộp';
+  return `Hạn ${new Intl.DateTimeFormat('vi-VN', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(deadline))}`;
+}
+
+function HomeworkPanel({ assignments }: { assignments: SessionAssignmentSummaryDto[] }) {
+  return (
+    <SidebarPanel addLabel="Thêm bài tập">
+      {assignments.length ? (
+        <div className="sd-assignment-list">
+          {assignments.map((assignment) => (
+            <article className="sd-assignment-card" key={assignment.assignmentId}>
+              <div className="sd-assignment-card__heading">
+                <strong>{assignment.title}</strong>
+                {assignment.isExam && <span>Bài kiểm tra</span>}
+              </div>
+              <p>{formatDeadline(assignment.deadline)}</p>
+              <div className="sd-assignment-card__meta">
+                {assignment.durationMinutes && <span>{assignment.durationMinutes} phút</span>}
+                {assignment.totalScore !== null && <span>{assignment.totalScore} điểm</span>}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="sd-assignment-empty">Chưa có bài tập nào trong buổi học này.</div>
+      )}
+    </SidebarPanel>
   );
 }
 
@@ -118,7 +153,7 @@ function MaterialsPanel() {
   );
 }
 
-export function SessionDetailSidebar() {
+export function SessionDetailSidebar({ assignments }: { assignments: SessionAssignmentSummaryDto[] }) {
   const [activeTab, setActiveTab] = useState<SidebarTab>('homework');
 
   return (
@@ -133,13 +168,6 @@ export function SessionDetailSidebar() {
         </button>
         <button
           type="button"
-          className={`sd-tab${activeTab === 'test' ? ' active' : ''}`}
-          onClick={() => setActiveTab('test')}
-        >
-          Kiểm tra
-        </button>
-        <button
-          type="button"
           className={`sd-tab${activeTab === 'materials' ? ' active' : ''}`}
           onClick={() => setActiveTab('materials')}
         >
@@ -147,8 +175,7 @@ export function SessionDetailSidebar() {
         </button>
       </div>
       <div className="sd-sidebar-panels">
-        {activeTab === 'homework' && <SidebarPanel addLabel="Thêm bài tập" />}
-        {activeTab === 'test' && <SidebarPanel addLabel="Thêm kiểm tra" />}
+        {activeTab === 'homework' && <HomeworkPanel assignments={assignments} />}
         {activeTab === 'materials' && <MaterialsPanel />}
       </div>
     </aside>

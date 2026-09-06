@@ -106,23 +106,22 @@ export function TeacherStudentListScreen({
     (flow.error.status === 403 || flow.error.status === 404);
 
   return (
-    <main className="teacher-student-list" aria-label="Danh sách học viên lớp">
+    <main className={`teacher-student-list${flow.isClassDrawerOpen ? " has-left-drawer" : ""}`} aria-label="Danh sách học viên lớp">
       <header className="teacher-student-list__header">
         <div>
           <div>
             <TeacherClassSelector
               heading="Học viên lớp"
+              subtitle="Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia và tiến độ."
               selectedClass={flow.selectedClass}
               classes={flow.classes}
+              filter={flow.classFilter}
+              variant="push"
               isOpen={flow.isClassDrawerOpen}
               onOpen={flow.openClassDrawer}
               onClose={flow.closeClassDrawer}
               onSelect={flow.selectClass}
             />
-            <p>
-              Quản lý danh sách học viên của lớp, theo dõi trạng thái tham gia
-              và tiến độ.
-            </p>
           </div>
         </div>
         <div className="teacher-student-list__actions">

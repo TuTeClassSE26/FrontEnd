@@ -1,0 +1,273 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
+import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
+import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
+import type { TeacherExamImportDraft } from '@/features/assignments/types/assignmentImport.types'
+import { excludeMirroredAssignmentDrafts } from '@/features/assignments/utils/assignmentDraftVisibility'
+import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
+
+const classes: TeacherOwnedClass[] = [
+  { classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active', tone: 'blue' },
+  { classId: 'class-2', className: 'Văn 8B', studentCount: 18, imageUrl: null, status: 'Completed', tone: 'rose' },
+]
+
+const classFilter = {
+  status: 'All' as const,
+  classes,
+  isLoading: false,
+  error: null,
+  cycleStatus: vi.fn(),
+  retry: vi.fn(),
+}
+
+function session(sessionId: string, startDateTime: string, lesson?: { lessonNumber: number; title: string }) {
+  return {
+    sessionId,
+    startDateTime,
+    endDateTime: startDateTime,
+    status: 'Scheduled',
+    lesson: lesson
+      ? { lessonId: `${sessionId}-lesson`, lessonNumber: lesson.lessonNumber, title: lesson.title }
+      : null,
+  }
+}
+
+function assignment(overrides: Partial<TeacherAssignmentSummary> = {}): TeacherAssignmentSummary {
+  return {
+    assignmentId: 'assignment-1',
+    classId: 'class-1',
+    lessonId: null,
+    title: 'Bài tập mẫu',
+    assignmentType: 'Exam',
+    isExam: true,
+    deadline: '2026-09-01T10:00:00Z',
+    durationMinutes: 45,
+    allowLateSubmission: false,
+    description: null,
+    sessionId: 'session-1',
+    status: 'PUBLISHED',
+    submittedCount: 5,
+    totalStudentCount: 20,
+    needsGradingCount: 2,
+    session: session('session-1', '2026-08-20T01:00:00Z', { lessonNumber: 3, title: 'Phương trình bậc hai' }),
+    importJobId: null,
+    ...overrides,
+  }
+}
+
+const listScreenProps = {
+  classes,
+  selectedClassId: 'class-1',
+  drafts: [],
+  classFilter,
+  isAssignmentsLoading: false,
+  error: null,
+  importPath: '/teacher/classes/class-1/assignments/import',
+  onClassChange: vi.fn(),
+  onRetry: vi.fn(),
+}
+
+describe('TeacherAssignmentTable', () => {
+  it('keeps the Exam Import draft as the canonical row when an Assignment Draft mirrors the same job', () => {
+    const draft: TeacherExamImportDraft = {
+      jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+      classId: 'class-1',
+      sessionId: 'session-1',
+      examName: 'Đề đang chỉnh sửa',
+      status: 'Verified',
+      createdAt: '2026-09-05T01:30:00Z',
+      session: session('session-1', '2026-08-20T01:00:00Z'),
+    }
+    const independent = assignment({ assignmentId: 'draft-independent', status: 'DRAFT', importJobId: null })
+    const mirrored = assignment({ assignmentId: 'draft-mirrored', status: 'DRAFT', importJobId: draft.jobId })
+
+    expect(excludeMirroredAssignmentDrafts([mirrored, independent], [draft])).toEqual([independent])
+  })
+
+  it('places an Exam Import draft before published assignments in the same session', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable
+          assignments={[assignment({ title: 'Đề đã giao' })]}
+          drafts={[{
+            jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+            classId: 'class-1',
+            sessionId: 'session-1',
+            examName: 'Đề đang chỉnh sửa',
+            status: 'ReviewRequired',
+            createdAt: '2026-09-05T01:30:00Z',
+            session: session('session-1', '2026-08-20T01:00:00Z', { lessonNumber: 3, title: 'Phương trình bậc hai' }),
+          }]}
+        />
+      </MemoryRouter>,
+    )
+
+    const rows = Array.from(document.querySelectorAll('.teacher-assignments__assignment-row'))
+    expect(rows[0]).toHaveTextContent('Đề đang chỉnh sửa')
+    expect(rows[0]).toHaveTextContent('Bản nháp')
+    expect(rows[1]).toHaveTextContent('Đề đã giao')
+    expect(screen.getByRole('link', { name: /Đề đang chỉnh sửa/ })).toHaveAttribute(
+      'href',
+      '/teacher/assignments/imports/ffffffff-ffff-ffff-ffff-ffffffffff01?classId=class-1&step=editor',
+    )
+  })
+
+  it('sorts session groups by newest startDateTime first', () => {
+    const assignments = [
+      assignment({ assignmentId: 'a-old', sessionId: 'session-old', title: 'Bài cũ', session: session('session-old', '2026-08-01T01:00:00Z') }),
+      assignment({ assignmentId: 'a-new', sessionId: 'session-new', title: 'Bài mới', session: session('session-new', '2026-08-25T01:00:00Z') }),
+    ]
+    render(<TeacherAssignmentTable assignments={assignments} />)
+    const sections = Array.from(document.querySelectorAll('.teacher-assignments__session'))
+    expect(sections[0]).toHaveTextContent('Bài mới')
+    expect(sections[1]).toHaveTextContent('Bài cũ')
+  })
+
+  it('uses lesson title when session has lesson', () => {
+    render(<TeacherAssignmentTable assignments={[assignment()]} />)
+    expect(screen.getByText('Phương trình bậc hai')).toBeInTheDocument()
+    expect(screen.getByText('Buổi 03')).toBeInTheDocument()
+  })
+
+  it('uses formatted date when session has no lesson', () => {
+    const startDateTime = '2026-08-15T01:00:00Z'
+    const formattedDate = new Intl.DateTimeFormat('vi-VN').format(new Date(startDateTime))
+    render(<TeacherAssignmentTable assignments={[
+      assignment({ sessionId: 'session-date', session: session('session-date', startDateTime) }),
+    ]} />)
+    expect(screen.getByText(`Buổi học ngày ${formattedDate}`)).toBeInTheDocument()
+  })
+
+  it('shows fallback when sessionId exists but session is null', () => {
+    render(<TeacherAssignmentTable assignments={[
+      assignment({ sessionId: 'session-missing', session: null, title: 'Bài thiếu lịch' }),
+    ]} />)
+    expect(screen.getByText('Buổi học — Chưa có thông tin lịch')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có thông tin lịch', { selector: 'small' })).not.toBeInTheDocument()
+  })
+
+  it('links draft rows with importJobId to the editor wizard', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable assignments={[
+          assignment({
+            assignmentId: 'draft-1',
+            status: 'DRAFT',
+            title: 'Nháp — Ôn tập',
+            importJobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+          }),
+        ]} />
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: /Nháp — Ôn tập/i })
+    expect(link).toHaveAttribute(
+      'href',
+      '/teacher/assignments/imports/ffffffff-ffff-ffff-ffff-ffffffffff01?classId=class-1&step=editor',
+    )
+  })
+
+  it('does not link published rows or drafts without importJobId', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable assignments={[
+          assignment({
+            assignmentId: 'published-1',
+            status: 'PUBLISHED',
+            title: 'Đề đã giao',
+            importJobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+          }),
+          assignment({
+            assignmentId: 'draft-plain',
+            status: 'DRAFT',
+            title: 'Nháp không job',
+            importJobId: null,
+          }),
+        ]} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('link', { name: /Đề đã giao/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Nháp không job/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Đề đã giao')).toBeInTheDocument()
+    expect(screen.getByText('Nháp không job')).toBeInTheDocument()
+  })
+})
+
+describe('TeacherAssignmentListScreen', () => {
+  it('uses the shared push drawer and closes it after selecting a class', () => {
+    const onClassChange = vi.fn()
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen
+          {...listScreenProps}
+          assignments={[]}
+          onClassChange={onClassChange}
+        />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở danh sách lớp' }))
+    expect(document.querySelector('.teacher-assignments')).toHaveClass('has-left-drawer')
+    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('class-switcher__drawer--push', 'is-open')
+    expect(screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/ })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Văn 8B').closest('button')!)
+    expect(onClassChange).toHaveBeenCalledWith('class-2')
+    expect(document.querySelector('.teacher-assignments')).not.toHaveClass('has-left-drawer')
+  })
+
+  it('shows only draft assignments when draft filter is active', () => {
+    const assignments = [
+      assignment({ assignmentId: 'draft-1', status: 'DRAFT', title: 'Bản nháp 1' }),
+      assignment({ assignmentId: 'published-1', status: 'PUBLISHED', title: 'Đã giao 1', sessionId: null, session: null }),
+    ]
+    const draftOnly = assignments.filter((item) => item.status === 'DRAFT')
+    render(<TeacherAssignmentTable assignments={draftOnly} />)
+
+    expect(screen.getByText('Bản nháp 1')).toBeInTheDocument()
+    expect(screen.queryByText('Đã giao 1')).not.toBeInTheDocument()
+  })
+
+  it('excludes draft assignments from sidebar counters', () => {
+    const assignments = [
+      assignment({ assignmentId: 'draft-1', status: 'DRAFT', submittedCount: 0, needsGradingCount: 0, totalStudentCount: 20 }),
+      assignment({ assignmentId: 'published-1', status: 'PUBLISHED', submittedCount: 10, needsGradingCount: 3, totalStudentCount: 20 }),
+    ]
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen {...listScreenProps} assignments={assignments} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Bài đã giao').closest('div')?.querySelector('dd')).toHaveTextContent('1')
+    expect(screen.getByText('Cần chấm').closest('div')?.querySelector('dd')).toHaveTextContent('3')
+    expect(screen.getByText('Chưa nộp').closest('div')?.querySelector('dd')).toHaveTextContent('10')
+  })
+
+  it('shows empty state when class has no assignments', () => {
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen {...listScreenProps} assignments={[]} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Chưa có bài tập')).toBeInTheDocument()
+    expect(screen.getByText('Hãy tạo bài tập đầu tiên cho lớp này.')).toBeInTheDocument()
+  })
+
+  it('calls onRetry when retry is clicked on error alert', () => {
+    const onRetry = vi.fn()
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentListScreen
+          {...listScreenProps}
+          assignments={[]}
+          error={new Error('Mạng không ổn định')}
+          onRetry={onRetry}
+        />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+})
