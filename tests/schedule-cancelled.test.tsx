@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import dayjs from 'dayjs'
+import { MemoryRouter } from 'react-router-dom'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
 import { ScheduleDetailModal } from '@/features/schedules/components/session-detail/ScheduleDetailModal'
 import { buildSessionDetailViewModel } from '@/features/schedules/services/sessionDetailMapper'
@@ -57,13 +58,15 @@ const weekDays = [{
 
 function renderDetail(isTeacher = true) {
   return render(
-    <ScheduleDetailModal
-      sessionId="session-1"
-      onClose={vi.fn()}
-      isTeacher={isTeacher}
-      onEditSession={vi.fn()}
-      onDeleteSession={vi.fn()}
-    />
+    <MemoryRouter>
+      <ScheduleDetailModal
+        sessionId="session-1"
+        onClose={vi.fn()}
+        isTeacher={isTeacher}
+        onEditSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+      />
+    </MemoryRouter>
   )
 }
 
@@ -100,15 +103,34 @@ describe('cancelled schedule session', () => {
   }, 15_000)
 
   it('shows the cancelled reason to students without management actions', () => {
-    mocks.detail = cancelledDetail
+    mocks.detail = { ...cancelledDetail, startDateTime: '2099-08-25T02:00:00.000Z' }
     renderDetail(false)
 
     expect(screen.getByText('Buổi học nghỉ')).toBeInTheDocument()
     expect(screen.getByText(cancelledDetail.cancellationReason!)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thao tác buổi học' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Thêm bài tập' })).not.toBeInTheDocument()
   })
 
-  it('shows published exams under Bài tập and removes the separate Kiểm tra tab', () => {
+  it('links a future teacher session to assignment creation with its class and session', () => {
+    mocks.detail = { ...scheduledDetail, startDateTime: new Date(Date.now() + 86_400_000).toISOString() }
+    renderDetail()
+
+    expect(screen.getByRole('link', { name: 'Thêm bài tập' })).toHaveAttribute(
+      'href',
+      '/teacher/assignments/import?classId=class-1&sessionId=session-1',
+    )
+  })
+
+  it('locks assignment creation for completed sessions', () => {
+    mocks.detail = { ...scheduledDetail, startDateTime: '2000-08-25T02:00:00.000Z', status: 'Completed' }
+    renderDetail()
+
+    expect(screen.queryByRole('link', { name: 'Thêm bài tập' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Thêm bài tập' })).toHaveClass('is-disabled')
+  })
+
+  it('shows published assignments as compact rows with submitted student counts', () => {
     mocks.detail = {
       ...scheduledDetail,
       assignments: [{
@@ -120,6 +142,8 @@ describe('cancelled schedule session', () => {
         durationMinutes: 45,
         totalScore: 10,
         status: 'Published',
+        submittedCount: 3,
+        totalStudentCount: 20,
       }],
     }
     renderDetail()
@@ -128,9 +152,35 @@ describe('cancelled schedule session', () => {
     expect(screen.getByRole('button', { name: 'Tài liệu' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Kiểm tra' })).not.toBeInTheDocument()
     expect(screen.getByText('Kiểm tra chương 3')).toBeInTheDocument()
-    expect(screen.getByText('Bài kiểm tra')).toBeInTheDocument()
-    expect(screen.getByText('45 phút')).toBeInTheDocument()
-    expect(screen.getByText('10 điểm')).toBeInTheDocument()
+    expect(screen.getByText('3/20 đã làm')).toBeInTheDocument()
+    expect(document.querySelector('.sd-assignment-card__icon')).toBeInTheDocument()
+    expect(screen.queryByText('Bài kiểm tra')).not.toBeInTheDocument()
+    expect(screen.queryByText('45 phút')).not.toBeInTheDocument()
+    expect(screen.queryByText('10 điểm')).not.toBeInTheDocument()
+    expect(document.querySelector('.sd-assignment-card__heading')).not.toBeInTheDocument()
+  })
+
+  it('does not invent a submitted count while assignment statistics are unavailable', () => {
+    mocks.detail = {
+      ...scheduledDetail,
+      assignments: [{
+        assignmentId: 'assignment-without-stats',
+        title: 'Bài tập chưa tải thống kê',
+        isExam: false,
+        assignmentType: 'Homework',
+        deadline: null,
+        durationMinutes: null,
+        totalScore: null,
+        status: 'Published',
+        submittedCount: null,
+        totalStudentCount: null,
+      }],
+    }
+    renderDetail()
+
+    expect(screen.getByText('Bài tập chưa tải thống kê')).toBeInTheDocument()
+    expect(screen.getByText('Không có hạn nộp')).toBeInTheDocument()
+    expect(screen.queryByText(/\d+\/\d+ đã làm/)).not.toBeInTheDocument()
   })
 
   it('offers only restore for a Cancelled session and sends the restore payload', async () => {

@@ -63,6 +63,8 @@ export interface SessionAssignmentSummaryDto {
   durationMinutes: number | null;
   totalScore: number | null;
   status: 'Published';
+  submittedCount: number | null;
+  totalStudentCount: number | null;
 }
 
 export interface ScheduleSessionDetailDto {

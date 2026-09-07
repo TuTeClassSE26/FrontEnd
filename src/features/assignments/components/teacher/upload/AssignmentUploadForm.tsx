@@ -13,6 +13,8 @@ export interface AssignmentUploadFormProps {
   classDetail?: ClassSettingsDetail
   gradeLevelLabel: string
   sessions: ScheduleSessionDto[]
+  initialSessionId: string | null
+  sessionErrorMessage: string | null
   maxSizeMb: number
   isLoadingClasses: boolean
   isLoadingClassDetail: boolean
@@ -30,10 +32,12 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [examName, setExamName] = useState('')
-  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [sessionId, setSessionId] = useState<string | null>(props.initialSessionId)
   const [fileError, setFileError] = useState<string | null>(null)
 
-  useEffect(() => setSessionId(null), [props.selectedClassId])
+  useEffect(() => {
+    setSessionId(props.initialSessionId)
+  }, [props.initialSessionId, props.selectedClassId])
 
   const selectFile = (next: File | undefined) => {
     if (!next) return
@@ -95,6 +99,7 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
             }))}
             onChange={setSessionId}
           /></label>
+          {props.sessionErrorMessage && <small className="teacher-exam-import__field-error">{props.sessionErrorMessage}</small>}
           {props.selectedClassId && !props.isLoadingSessions && props.sessions.length === 0 && <small className="teacher-exam-import__field-note">Lớp này chưa có buổi học tương lai để tạo đề.</small>}
           <div className="teacher-exam-import__readonly-grid">
             <label>Môn học<Input value={props.classDetail?.subject.subjectName ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} /></label>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Modal, Spin } from 'antd';
+import dayjs from 'dayjs';
 import './schedule-detail.css';
 import { useScheduleSessionDetail } from '../../hooks/useSchedules';
 import { buildSessionDetailViewModel } from '../../services/sessionDetailMapper';
@@ -9,6 +10,7 @@ import { SessionDetailMainPanel } from './SessionDetailMainPanel';
 import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
+import { teacherAssignmentImportPath } from '@/shared/constants/routes';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -48,7 +50,20 @@ export function ScheduleDetailModal({
   const isScheduled = session?.status === 'Scheduled';
   const isCancelled = session?.status === 'Cancelled';
   const canManageSchedule = isTeacher && (isScheduled || isCancelled);
-
+  const sessionStartTime = session ? new Date(session.startDateTime).getTime() : 0;
+  const canCreateAssignment = Boolean(
+    isTeacher
+    && session
+    && session.status === 'Scheduled'
+    && sessionStartTime > Date.now()
+    && sessionStartTime <= dayjs().add(180, 'day').endOf('day').valueOf()
+  );
+  const createAssignmentPath = canCreateAssignment && session
+    ? teacherAssignmentImportPath(session.classId, session.sessionId)
+    : undefined;
+  const createAssignmentTooltip = isTeacher && !canCreateAssignment
+    ? 'Chỉ có thể tạo đề cho buổi học tương lai.'
+    : undefined;
   return (
     <>
       <Modal
@@ -128,7 +143,11 @@ export function ScheduleDetailModal({
 
             <div className="sd-body">
               <SessionDetailMainPanel viewModel={viewModel} />
-              <SessionDetailSidebar assignments={session.assignments ?? []} />
+              <SessionDetailSidebar
+                assignments={session.assignments ?? []}
+                createAssignmentPath={createAssignmentPath}
+                createAssignmentTooltip={createAssignmentTooltip}
+              />
             </div>
           </div>
         )}

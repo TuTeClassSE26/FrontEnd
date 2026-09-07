@@ -10,6 +10,7 @@ import { AssignmentUploadScreen } from './AssignmentUploadScreen'
 
 interface AssignmentUploadContainerProps {
   requestedClassId: string | null
+  requestedSessionId: string | null
   onClassChange: (classId: string, replace?: boolean) => void
   onUploaded: (jobId: string, classId: string) => void
   onBack: (classId?: string) => void
@@ -39,9 +40,21 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
   const sessionsQuery = useScheduleCalendar(startDate, endDate, selectedClassId ?? undefined, Boolean(selectedClassId))
   const sessions = useMemo(() => (sessionsQuery.data?.sessions ?? []).filter((session) =>
     session.classId === selectedClassId
-    && session.status !== 'Cancelled'
+    && session.status === 'Scheduled'
     && new Date(session.startDateTime).getTime() > Date.now()
   ), [selectedClassId, sessionsQuery.data?.sessions])
+  const initialSessionId = useMemo(() => {
+    if (!props.requestedSessionId) return null
+    if (sessionsQuery.isLoading) return props.requestedSessionId
+    return sessions.some((session) => session.sessionId === props.requestedSessionId)
+      ? props.requestedSessionId
+      : null
+  }, [props.requestedSessionId, sessions, sessionsQuery.isLoading])
+  const initialSessionError = props.requestedSessionId
+    && !sessionsQuery.isLoading
+    && !initialSessionId
+    ? 'Buổi học được chọn không còn khả dụng. Vui lòng chọn buổi học tương lai khác.'
+    : null
   const upload = useAssignmentUpload()
 
   useEffect(() => {
@@ -64,6 +77,8 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     classDetail={classDetailQuery.data}
     gradeLevelLabel={gradeLevelLabel}
     sessions={sessions}
+    initialSessionId={initialSessionId}
+    sessionErrorMessage={initialSessionError}
     maxSizeMb={env.examMaxUploadMb}
     isLoadingClasses={classesQuery.isLoading}
     isLoadingClassDetail={classDetailQuery.isLoading}
