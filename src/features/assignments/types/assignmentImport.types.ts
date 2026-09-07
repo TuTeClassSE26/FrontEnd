@@ -115,6 +115,7 @@ export interface TeacherExamImportDraftResponseDto {
   status: TeacherExamImportDraftStatus
   createdAt: string
   session: TeacherExamImportDraftSessionDto | null
+  mockEditorId?: string
 }
 
 export type TeacherExamImportDraft = TeacherExamImportDraftResponseDto

@@ -5,7 +5,7 @@ import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherA
 import {
   restoreMockAssignment,
   softDeleteMockAssignment,
-  useMockDeletedAssignmentIds,
+  useMockAssignmentLifecycles,
 } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 import type { AssignmentGradingStudent } from '../../../types/assignmentGrading.types'
 import { AssignmentGradingScreen } from './AssignmentGradingScreen'
@@ -13,11 +13,12 @@ import { AssignmentGradingScreen } from './AssignmentGradingScreen'
 interface AssignmentGradingContainerProps {
   assignmentId: string
   onBack: () => void
+  onRestoreToEditor: () => void
 }
 
-export function AssignmentGradingContainer({ assignmentId, onBack }: AssignmentGradingContainerProps) {
+export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEditor }: AssignmentGradingContainerProps) {
   const initialData = useMemo(() => createMockTeacherAssignmentGrading(assignmentId), [assignmentId])
-  const deletedAssignmentIds = useMockDeletedAssignmentIds()
+  const assignmentLifecycles = useMockAssignmentLifecycles()
   const [students, setStudents] = useState(initialData.students)
   const [selectedStudentId, setSelectedStudentId] = useState(initialData.students[0]?.studentId ?? '')
   const [filter, setFilter] = useState<'all' | 'needs_grading'>('all')
@@ -38,7 +39,7 @@ export function AssignmentGradingContainer({ assignmentId, onBack }: AssignmentG
 
   return <AssignmentGradingScreen
     data={{ ...initialData, students }}
-    isSoftDeleted={deletedAssignmentIds.has(assignmentId)}
+    isSoftDeleted={assignmentLifecycles.get(assignmentId) === 'deleted'}
     selectedStudent={selectedStudent}
     visibleStudents={visibleStudents}
     filter={filter}
@@ -72,11 +73,12 @@ export function AssignmentGradingContainer({ assignmentId, onBack }: AssignmentG
       void confirmDialog({
         type: 'primary',
         title: 'Khôi phục bài tập',
-        content: 'Bài tập sẽ xuất hiện lại trong danh sách và chi tiết buổi học.',
+        content: 'Bài tập sẽ trở thành bản nháp để bạn chỉnh sửa trước khi xuất bản lại.',
         confirmText: 'Khôi phục bài tập',
         onConfirm: () => {
           restoreMockAssignment(assignmentId)
           void message.success('Đã khôi phục bài tập thành công.')
+          onRestoreToEditor()
         },
       })
     }}

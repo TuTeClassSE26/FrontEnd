@@ -50,6 +50,16 @@ export function teacherAssignmentGradingPath(assignmentId: string, classId?: str
   return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
 }
 
+export function teacherRestoredAssignmentEditorPath(assignmentId: string, classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/${encodeURIComponent(assignmentId)}/restore-editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
+export function teacherMockPrePublishAssignmentPath(classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/mock-drafts/pre-publish/editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
 export function teacherAssignmentWorkflowPath(jobId: string, classId?: string, step?: 'editor' | 'settings') {
   const path = `${ROUTES.teacherAssignments}/imports/${encodeURIComponent(jobId)}`
   const params = new URLSearchParams()

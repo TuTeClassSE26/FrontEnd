@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { teacherAssignmentImportPath } from '@/shared/constants/routes'
+import { createMockPrePublishDraft } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   restoreMockAssignment,
-  useMockDeletedAssignmentIds,
+  useMockAssignmentLifecycles,
 } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 import { message } from 'antd'
 import { confirmDialog } from '@/shared/components/ConfirmDialog'
@@ -18,9 +19,11 @@ interface TeacherAssignmentListContainerProps {
   requestedClassId: string | null
   onClassChange: (classId: string, replace?: boolean) => void
   onOpenWorkflow: (jobId: string, classId: string) => void
+  onOpenRestoredEditor: (assignmentId: string, classId: string) => void
+  onOpenMockPrePublishDraft: (classId: string) => void
 }
 
-export function TeacherAssignmentListContainer({ requestedClassId, onClassChange, onOpenWorkflow }: TeacherAssignmentListContainerProps) {
+export function TeacherAssignmentListContainer({ requestedClassId, onClassChange, onOpenWorkflow, onOpenRestoredEditor, onOpenMockPrePublishDraft }: TeacherAssignmentListContainerProps) {
   const classesQuery = useTeacherClasses()
   const classFilter = useTeacherClassFilter()
   const selectedClassId = classesQuery.data?.some((item) => item.classId === requestedClassId)
@@ -29,20 +32,27 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   const assignmentsQuery = useTeacherAssignments(selectedClassId)
   const draftsQuery = useTeacherExamImportDrafts(selectedClassId)
   const reopen = useReopenAssignmentReview()
-  const deletedAssignmentIds = useMockDeletedAssignmentIds()
+  const assignmentLifecycles = useMockAssignmentLifecycles()
   const [draftOpenError, setDraftOpenError] = useState<string | null>(null)
-  const drafts = useMemo(() => draftsQuery.data ?? [], [draftsQuery.data])
+  const apiDrafts = useMemo(() => draftsQuery.data ?? [], [draftsQuery.data])
   const allAssignments = useMemo(
-    () => excludeMirroredAssignmentDrafts(assignmentsQuery.data ?? [], drafts),
-    [assignmentsQuery.data, drafts],
+    () => excludeMirroredAssignmentDrafts(assignmentsQuery.data ?? [], apiDrafts),
+    [assignmentsQuery.data, apiDrafts],
   )
+  const drafts = useMemo(() => selectedClassId
+    ? [createMockPrePublishDraft(selectedClassId, allAssignments.find((assignment) => assignment.session)?.session ?? apiDrafts.find((draft) => draft.session)?.session ?? null), ...apiDrafts]
+    : apiDrafts, [allAssignments, apiDrafts, selectedClassId])
   const assignments = useMemo(
-    () => allAssignments.filter((assignment) => !deletedAssignmentIds.has(assignment.assignmentId)),
-    [allAssignments, deletedAssignmentIds],
+    () => allAssignments.flatMap((assignment) => {
+      const lifecycle = assignmentLifecycles.get(assignment.assignmentId)
+      if (lifecycle === 'deleted') return []
+      return [{ ...assignment, mockLifecycle: lifecycle === 'restored_draft' ? 'restored_draft' as const : undefined, status: lifecycle === 'restored_draft' ? 'DRAFT' as const : assignment.status }]
+    }),
+    [allAssignments, assignmentLifecycles],
   )
   const deletedAssignments = useMemo(
-    () => allAssignments.filter((assignment) => deletedAssignmentIds.has(assignment.assignmentId)),
-    [allAssignments, deletedAssignmentIds],
+    () => allAssignments.filter((assignment) => assignmentLifecycles.get(assignment.assignmentId) === 'deleted'),
+    [allAssignments, assignmentLifecycles],
   )
 
   useEffect(() => {
@@ -51,6 +61,10 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
 
   const openDraft = async (draft: TeacherExamImportDraft) => {
     setDraftOpenError(null)
+    if (draft.mockEditorId) {
+      onOpenMockPrePublishDraft(draft.classId)
+      return
+    }
     try {
       if (draft.status === 'Verified') await reopen.mutateAsync({ jobId: draft.jobId, classId: draft.classId })
       onOpenWorkflow(draft.jobId, draft.classId)
@@ -75,11 +89,13 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
       void confirmDialog({
         type: 'primary',
         title: 'Khôi phục bài tập',
-        content: 'Bài tập sẽ xuất hiện lại trong danh sách và chi tiết buổi học.',
+        content: 'Bài tập sẽ trở thành bản nháp để bạn chỉnh sửa trước khi xuất bản lại.',
         confirmText: 'Khôi phục bài tập',
         onConfirm: () => {
           restoreMockAssignment(assignmentId)
           void message.success('Đã khôi phục bài tập thành công.')
+          const assignment = deletedAssignments.find((item) => item.assignmentId === assignmentId)
+          if (assignment) onOpenRestoredEditor(assignmentId, assignment.classId)
         },
       })
     }}

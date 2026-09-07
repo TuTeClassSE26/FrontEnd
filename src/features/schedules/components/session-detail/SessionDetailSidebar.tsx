@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useMockDeletedAssignmentIds } from '@/mocks/assignments/assignmentSoftDelete.mock-store';
+import { useMockAssignmentLifecycles } from '@/mocks/assignments/assignmentSoftDelete.mock-store';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
@@ -66,8 +66,8 @@ interface HomeworkPanelProps {
 
 function HomeworkPanel({ assignments, createAssignmentPath, createAssignmentTooltip }: HomeworkPanelProps) {
   // Temporary frontend-only visibility while assignment soft-delete endpoints are pending.
-  const deletedAssignmentIds = useMockDeletedAssignmentIds();
-  const visibleAssignments = assignments.filter((assignment) => !deletedAssignmentIds.has(assignment.assignmentId));
+  const assignmentLifecycles = useMockAssignmentLifecycles();
+  const visibleAssignments = assignments.filter((assignment) => !assignmentLifecycles.has(assignment.assignmentId));
 
   return (
     <SidebarPanel

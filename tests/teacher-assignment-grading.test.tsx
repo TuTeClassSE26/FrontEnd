@@ -4,7 +4,7 @@ import { AssignmentGradingContainer } from '@/features/assignments/components/te
 
 describe('AssignmentGradingContainer', () => {
   it('renders a photo submission and grades the selected student in the current session', () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} />)
+    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} />)
 
     expect(screen.getByText('3/10 đã chấm')).toBeInTheDocument()
     expect(screen.getByAltText('Ảnh bài làm 1')).toBeInTheDocument()
@@ -24,7 +24,7 @@ describe('AssignmentGradingContainer', () => {
   })
 
   it('filters the list to students needing manual grading', () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} />)
+    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cần chấm' }))
     expect(screen.queryByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' })).not.toBeInTheDocument()
