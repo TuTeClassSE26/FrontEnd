@@ -4,6 +4,12 @@ import { teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import {
+  restoreMockAssignment,
+  useMockDeletedAssignmentIds,
+} from '@/mocks/assignments/assignmentSoftDelete.mock-store'
+import { message } from 'antd'
+import { confirmDialog } from '@/shared/components/ConfirmDialog'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { excludeMirroredAssignmentDrafts } from '../../../utils/assignmentDraftVisibility'
 import { TeacherAssignmentListScreen } from './TeacherAssignmentListScreen'
@@ -23,11 +29,20 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   const assignmentsQuery = useTeacherAssignments(selectedClassId)
   const draftsQuery = useTeacherExamImportDrafts(selectedClassId)
   const reopen = useReopenAssignmentReview()
+  const deletedAssignmentIds = useMockDeletedAssignmentIds()
   const [draftOpenError, setDraftOpenError] = useState<string | null>(null)
   const drafts = useMemo(() => draftsQuery.data ?? [], [draftsQuery.data])
-  const assignments = useMemo(
+  const allAssignments = useMemo(
     () => excludeMirroredAssignmentDrafts(assignmentsQuery.data ?? [], drafts),
     [assignmentsQuery.data, drafts],
+  )
+  const assignments = useMemo(
+    () => allAssignments.filter((assignment) => !deletedAssignmentIds.has(assignment.assignmentId)),
+    [allAssignments, deletedAssignmentIds],
+  )
+  const deletedAssignments = useMemo(
+    () => allAssignments.filter((assignment) => deletedAssignmentIds.has(assignment.assignmentId)),
+    [allAssignments, deletedAssignmentIds],
   )
 
   useEffect(() => {
@@ -48,6 +63,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     classes={classesQuery.data ?? []}
     selectedClassId={selectedClassId}
     assignments={assignments}
+    deletedAssignments={deletedAssignments}
     drafts={drafts}
     classFilter={classFilter}
     isAssignmentsLoading={assignmentsQuery.isLoading || draftsQuery.isLoading}
@@ -55,6 +71,18 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     importPath={teacherAssignmentImportPath(selectedClassId ?? undefined)}
     onClassChange={onClassChange}
     onOpenDraft={(draft) => void openDraft(draft)}
+    onRestoreAssignment={(assignmentId) => {
+      void confirmDialog({
+        type: 'primary',
+        title: 'Khôi phục bài tập',
+        content: 'Bài tập sẽ xuất hiện lại trong danh sách và chi tiết buổi học.',
+        confirmText: 'Khôi phục bài tập',
+        onConfirm: () => {
+          restoreMockAssignment(assignmentId)
+          void message.success('Đã khôi phục bài tập thành công.')
+        },
+      })
+    }}
     openingDraftId={reopen.isPending ? reopen.variables?.jobId ?? null : null}
     draftOpenError={draftOpenError}
     onRetry={() => { void classesQuery.refetch(); void assignmentsQuery.refetch(); void draftsQuery.refetch() }}
