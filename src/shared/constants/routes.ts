@@ -37,8 +37,12 @@ export function teacherAssignmentsPath(classId?: string) {
   return classId ? `${ROUTES.teacherAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherAssignments
 }
 
-export function teacherAssignmentImportPath(classId?: string) {
-  return classId ? `${ROUTES.teacherAssignmentImport}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherAssignmentImport
+export function teacherAssignmentImportPath(classId?: string, sessionId?: string) {
+  const params = new URLSearchParams()
+  if (classId) params.set('classId', classId)
+  if (sessionId) params.set('sessionId', sessionId)
+  const query = params.toString()
+  return query ? `${ROUTES.teacherAssignmentImport}?${query}` : ROUTES.teacherAssignmentImport
 }
 
 export function teacherAssignmentWorkflowPath(jobId: string, classId?: string, step?: 'editor' | 'settings') {

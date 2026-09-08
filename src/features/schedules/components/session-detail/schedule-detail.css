@@ -606,50 +606,69 @@
 }
 
 .sd-assignment-card {
-  padding: 14px;
-  border: 1px solid var(--sd-line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f3c690;
   border-radius: 12px;
   background: #fff;
 }
 
-.sd-assignment-card__heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
+.sd-list-add.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 
-.sd-assignment-card__heading strong {
+.sd-list-add.is-disabled:hover {
+  border-color: #cdd5df;
+  background: #fafbfc;
+}
+
+.sd-list-add.is-disabled:hover .sd-list-add-label {
+  background: var(--sd-accent);
+  transform: none;
+}
+
+.sd-assignment-card__icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #ecfdf3;
+  color: var(--sd-green);
+}
+
+.sd-assignment-card__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sd-assignment-card__copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sd-assignment-card__copy strong {
   min-width: 0;
   color: var(--sd-ink);
   font-size: 14px;
   line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sd-assignment-card__heading span {
-  flex: 0 0 auto;
-  padding: 3px 7px;
-  border-radius: 999px;
-  color: var(--sd-accent);
-  background: var(--sd-accent-soft);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.sd-assignment-card p {
-  margin: 8px 0 0;
+.sd-assignment-card__copy span,
+.sd-assignment-card__copy small {
   color: var(--sd-muted);
   font-size: 12px;
-}
-
-.sd-assignment-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 8px;
-  color: var(--sd-ink-soft);
-  font-size: 12px;
-  font-weight: 600;
+  line-height: 1.35;
 }
 
 .sd-assignment-empty {

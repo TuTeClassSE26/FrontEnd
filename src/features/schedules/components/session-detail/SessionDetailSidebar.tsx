@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
@@ -8,9 +9,9 @@ import type { SessionAssignmentSummaryDto } from '../../types/schedule.types';
 type SidebarTab = 'homework' | 'materials';
 type MaterialSubTab = 'media' | 'docs' | 'links';
 
-function UnavailableAddButton({ label }: { label: string }) {
+function UnavailableAddButton({ label, tooltip = UNAVAILABLE_LABEL }: { label: string; tooltip?: string }) {
   return (
-    <SessionDetailUnavailableAction className="sd-list-add" tooltip={UNAVAILABLE_LABEL} aria-label={label}>
+    <SessionDetailUnavailableAction className="sd-list-add is-disabled" tooltip={tooltip} aria-label={label}>
       <span className="sd-list-add-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -21,11 +22,27 @@ function UnavailableAddButton({ label }: { label: string }) {
   );
 }
 
-function SidebarPanel({ addLabel, children }: { addLabel: string; children?: ReactNode }) {
+interface SidebarPanelProps {
+  addLabel: string;
+  addPath?: string;
+  addTooltip?: string;
+  children?: ReactNode;
+}
+
+function SidebarPanel({ addLabel, addPath, addTooltip, children }: SidebarPanelProps) {
   return (
     <div className="sd-tab-panel active">
       <div className="sd-list-wrap">
-        <UnavailableAddButton label={addLabel} />
+        {addPath ? (
+          <Link className="sd-list-add" to={addPath} aria-label={addLabel}>
+            <span className="sd-list-add-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              {addLabel}
+            </span>
+          </Link>
+        ) : <UnavailableAddButton label={addLabel} tooltip={addTooltip} />}
         {children ?? <SessionDetailUnavailable />}
       </div>
     </div>
@@ -40,21 +57,35 @@ function formatDeadline(deadline: string | null) {
   }).format(new Date(deadline))}`;
 }
 
-function HomeworkPanel({ assignments }: { assignments: SessionAssignmentSummaryDto[] }) {
+interface HomeworkPanelProps {
+  assignments: SessionAssignmentSummaryDto[];
+  createAssignmentPath?: string;
+  createAssignmentTooltip?: string;
+}
+
+function HomeworkPanel({ assignments, createAssignmentPath, createAssignmentTooltip }: HomeworkPanelProps) {
   return (
-    <SidebarPanel addLabel="Thêm bài tập">
+    <SidebarPanel
+      addLabel="Thêm bài tập"
+      addPath={createAssignmentPath}
+      addTooltip={createAssignmentTooltip}
+    >
       {assignments.length ? (
         <div className="sd-assignment-list">
           {assignments.map((assignment) => (
             <article className="sd-assignment-card" key={assignment.assignmentId}>
-              <div className="sd-assignment-card__heading">
+              <span className="sd-assignment-card__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+              </span>
+              <div className="sd-assignment-card__copy">
                 <strong>{assignment.title}</strong>
-                {assignment.isExam && <span>Bài kiểm tra</span>}
-              </div>
-              <p>{formatDeadline(assignment.deadline)}</p>
-              <div className="sd-assignment-card__meta">
-                {assignment.durationMinutes && <span>{assignment.durationMinutes} phút</span>}
-                {assignment.totalScore !== null && <span>{assignment.totalScore} điểm</span>}
+                <span>{formatDeadline(assignment.deadline)}</span>
+                {assignment.submittedCount !== null && assignment.totalStudentCount !== null && (
+                  <small>{assignment.submittedCount}/{assignment.totalStudentCount} đã làm</small>
+                )}
               </div>
             </article>
           ))}
@@ -153,7 +184,17 @@ function MaterialsPanel() {
   );
 }
 
-export function SessionDetailSidebar({ assignments }: { assignments: SessionAssignmentSummaryDto[] }) {
+interface SessionDetailSidebarProps {
+  assignments: SessionAssignmentSummaryDto[];
+  createAssignmentPath?: string;
+  createAssignmentTooltip?: string;
+}
+
+export function SessionDetailSidebar({
+  assignments,
+  createAssignmentPath,
+  createAssignmentTooltip,
+}: SessionDetailSidebarProps) {
   const [activeTab, setActiveTab] = useState<SidebarTab>('homework');
 
   return (
@@ -175,7 +216,13 @@ export function SessionDetailSidebar({ assignments }: { assignments: SessionAssi
         </button>
       </div>
       <div className="sd-sidebar-panels">
-        {activeTab === 'homework' && <HomeworkPanel assignments={assignments} />}
+        {activeTab === 'homework' && (
+          <HomeworkPanel
+            assignments={assignments}
+            createAssignmentPath={createAssignmentPath}
+            createAssignmentTooltip={createAssignmentTooltip}
+          />
+        )}
         {activeTab === 'materials' && <MaterialsPanel />}
       </div>
     </aside>
