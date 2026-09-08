@@ -21,7 +21,22 @@ function formatDuration(seconds: number) {
 }
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
-  const pendingGrading = result.status.trim().toLowerCase() === 'submitted'
+  const statusLower = result.status.trim().toLowerCase()
+  const isGraded = statusLower === 'graded' || statusLower === 'completed'
+  const allowViewScore = result.allowViewScore !== false
+  const allStudentsCompleted = result.allStudentsCompleted !== false
+
+  const canShowResultCard = isGraded && allowViewScore && allStudentsCompleted
+
+  let messageNotice: string | null = null
+  if (!allStudentsCompleted) {
+    messageNotice = 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh trong lớp hoàn thành bài thi.'
+  } else if (!allowViewScore) {
+    messageNotice = 'Bài làm đã được ghi nhận. Điểm số hiện đang tạm ẩn theo thiết lập của giáo viên.'
+  } else if (!isGraded) {
+    messageNotice = 'Bài làm đang chờ giáo viên chấm.'
+  }
+
   return (
     <main className="student-result-page">
       <div className="student-result-bg-circle top-left" />
@@ -40,10 +55,10 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         </div>
 
         {/* Title & Subtitle */}
-        <h1 className="result-main-title">{pendingGrading ? 'Đã nộp bài' : 'Đã hoàn thành bài thi'}</h1>
+        <h1 className="result-main-title">{canShowResultCard ? 'Đã hoàn thành bài làm' : 'Đã nộp bài'}</h1>
         <p className="result-sub-title">{result.examTitle}</p>
 
-        {pendingGrading && <p className="result-pending-message">Bài làm đang chờ giáo viên chấm.</p>}
+        {messageNotice && <p className="result-pending-message">{messageNotice}</p>}
 
         {/* Back to List Pill Button */}
         <button
@@ -56,7 +71,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         </button>
 
         {/* Result Detail Card */}
-        {!pendingGrading && <div className="result-card">
+        {canShowResultCard && <div className="result-card">
           <div className="result-card-header">
             <div className="result-trophy-badge">
               <TrophyOutlined />

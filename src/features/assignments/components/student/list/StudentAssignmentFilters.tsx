@@ -3,9 +3,6 @@ import type { StudentAssignmentFilter, StudentAssignmentSort } from '../../../ty
 
 const filters: Array<{ value: StudentAssignmentFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'by_session', label: 'Theo buổi' },
-  { value: 'multiple_choice', label: 'Trắc nghiệm' },
-  { value: 'essay', label: 'Tự luận' },
   { value: 'submitted', label: 'Đã nộp' },
   { value: 'not_started', label: 'Chưa làm' },
 ]

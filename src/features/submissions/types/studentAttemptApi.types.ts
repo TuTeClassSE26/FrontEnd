@@ -62,4 +62,6 @@ export interface StudentAttemptResultResponse {
   startedAt: string
   submittedAt: string | null
   durationSeconds: number | null
+  allowViewScore?: boolean
+  allStudentsCompleted?: boolean
 }
