@@ -43,6 +43,8 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
     status,
     attemptId: exam.latestAttemptId ?? undefined,
     primaryAction,
+    allowViewScore: exam.allowViewScore,
+    allStudentsCompleted: exam.allStudentsCompleted,
   }
 }
 

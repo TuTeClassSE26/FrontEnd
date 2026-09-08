@@ -14,6 +14,8 @@ export interface StudentExamSummaryResponse {
   availableUntil: string | null
   attemptStatus: StudentExamAttemptStatus
   latestAttemptId: string | null
+  allowViewScore?: boolean
+  allStudentsCompleted?: boolean
 }
 
 export interface StudentExamDetailResponse extends Omit<StudentExamSummaryResponse, 'latestAttemptId'> {

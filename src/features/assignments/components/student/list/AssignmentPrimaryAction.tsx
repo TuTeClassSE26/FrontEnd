@@ -1,10 +1,33 @@
-import { BarChartOutlined, EyeOutlined, FormOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { EyeOutlined, FileTextOutlined, FormOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { assignmentActionLabels } from '../../../utils/assignmentPresentation'
 import type { AssignmentPrimaryAction as Action } from '../../../types/assignment.types'
 
-const icons = { start: <FormOutlined />, continue: <PlayCircleOutlined />, result: <EyeOutlined />, score: <BarChartOutlined />, none: null }
+const icons = { start: <FormOutlined />, continue: <PlayCircleOutlined />, result: <EyeOutlined />, score: <FileTextOutlined />, none: null }
 
-export function AssignmentPrimaryAction({ action, busy = false, onClick }: { action: Action; busy?: boolean; onClick?: () => void }) {
-  const enabled = action !== 'none' && !busy
-  return <button type="button" className="student-assignment-action" disabled={!enabled} title={enabled ? assignmentActionLabels[action] : 'Tính năng sẽ được triển khai ở bước tiếp theo'} onClick={onClick}>{icons[action]} {assignmentActionLabels[action]}</button>
+interface Props {
+  action: Action
+  busy?: boolean
+  disabled?: boolean
+  disabledReason?: string
+  onClick?: () => void
+}
+
+export function AssignmentPrimaryAction({ action, busy = false, disabled = false, disabledReason, onClick }: Props) {
+  const enabled = action !== 'none' && !busy && !disabled
+  const label = assignmentActionLabels[action]
+  const titleText = !enabled
+    ? (disabledReason || (busy ? 'Đang xử lý...' : 'Tính năng chưa khả dụng'))
+    : label
+
+  return (
+    <button
+      type="button"
+      className="student-assignment-action"
+      disabled={!enabled}
+      title={titleText}
+      onClick={onClick}
+    >
+      {icons[action]} {label}
+    </button>
+  )
 }

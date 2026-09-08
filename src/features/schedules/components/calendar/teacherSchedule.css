@@ -397,7 +397,7 @@
   color: #94a3b8;
 }
 
-/* Draggable Time Badge Pill on Axis (Orange Pill + Dot) */
+/* Real-Time Time Badge Pill on Axis (Orange Pill + Dot) */
 .teacher-schedule-grid__current-badge {
   position: absolute;
   right: 6px;
@@ -413,13 +413,8 @@
   border-radius: 12px;
   z-index: 30;
   box-shadow: 0 2px 8px rgba(255, 92, 0, 0.4);
-  cursor: ns-resize;
+  pointer-events: none;
   transition: transform 0.1s ease;
-}
-
-.teacher-schedule-grid__current-badge.is-dragging {
-  transform: translateY(-50%) scale(1.08);
-  box-shadow: 0 4px 14px rgba(255, 92, 0, 0.6);
 }
 
 .teacher-schedule-grid__current-badge-dot {
@@ -436,7 +431,6 @@
   grid-column: 2;
   grid-row: 2;
   position: relative;
-  cursor: pointer;
   min-height: 0;
 }
 
@@ -464,15 +458,9 @@
   height: 2px;
   background: #ff5c00;
   z-index: 25;
-  pointer-events: auto;
-  cursor: ns-resize;
+  pointer-events: none;
   transform: translateY(-50%);
   box-shadow: 0 1px 4px rgba(255, 92, 0, 0.3);
-}
-
-.teacher-schedule-grid__full-current-line.is-dragging {
-  height: 3px;
-  box-shadow: 0 2px 8px rgba(255, 92, 0, 0.6);
 }
 
 .teacher-schedule-grid__full-current-line::before {
@@ -690,6 +678,12 @@
   filter: none !important;
   box-shadow: 0 2px 8px rgba(46, 125, 50, 0.08) !important;
   padding-right: 36px;
+}
+
+/* A completed session outside the selected class remains identifiable, but muted. */
+.teacher-schedule-card.is-completed.is-muted {
+  opacity: 0.35 !important;
+  filter: grayscale(40%) !important;
 }
 
 .teacher-schedule-card.is-completed:hover {
