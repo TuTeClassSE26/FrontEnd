@@ -15,5 +15,10 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     clearMocks: true,
     restoreMocks: true,
+    server: {
+      deps: {
+        inline: ['react-markdown', 'rehype-katex', 'remark-math', 'devlop', 'unist-util-visit', 'vfile', 'unified'],
+      },
+    },
   },
 });

@@ -22,7 +22,7 @@ function formatDuration(seconds: number) {
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
   const statusLower = result.status.trim().toLowerCase()
-  const isGraded = statusLower === 'graded' || statusLower === 'completed' || statusLower === 'submitted'
+  const isGraded = statusLower === 'graded' || statusLower === 'completed'
   const allowViewScore = result.allowViewScore !== false
   const allStudentsCompleted = result.allStudentsCompleted !== false
 
@@ -55,7 +55,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         </div>
 
         {/* Title & Subtitle */}
-        <h1 className="result-main-title">{canShowResultCard ? 'Đã hoàn thành bài thi' : 'Đã nộp bài làm'}</h1>
+        <h1 className="result-main-title">{canShowResultCard ? 'Đã hoàn thành bài làm' : 'Đã nộp bài'}</h1>
         <p className="result-sub-title">{result.examTitle}</p>
 
         {messageNotice && <p className="result-pending-message">{messageNotice}</p>}
