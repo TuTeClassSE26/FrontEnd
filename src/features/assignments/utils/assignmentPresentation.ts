@@ -12,8 +12,8 @@ export const assignmentStatusPresentation: Record<StudentAssignmentStatus, { lab
 export const assignmentActionLabels: Record<AssignmentPrimaryAction, string> = {
   start: 'Làm bài',
   continue: 'Tiếp tục',
-  result: 'Xem kết quả',
-  score: 'Xem điểm',
+  result: 'Xem bài làm',
+  score: 'Xem bài làm',
   none: 'Chưa khả dụng',
 }
 
