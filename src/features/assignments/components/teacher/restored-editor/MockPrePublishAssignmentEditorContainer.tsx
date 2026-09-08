@@ -1,8 +1,8 @@
 import { message } from 'antd'
-import { useMemo, useState } from 'react'
-import { createMockPrePublishAssignmentEditor } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
-import type { AssignmentQuestionDraft } from '../../../types/assignmentQuestion.types'
-import { RestoredAssignmentEditorScreen } from './RestoredAssignmentEditorScreen'
+import { useEffect, useState } from 'react'
+import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '../../../types/assignmentQuestion.types'
+import { createMockPrePublishAssignmentReview } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
+import { MockPrePublishAssignmentEditorScreen } from './MockPrePublishAssignmentEditorScreen'
 
 interface MockPrePublishAssignmentEditorContainerProps {
   classId: string
@@ -11,28 +11,30 @@ interface MockPrePublishAssignmentEditorContainerProps {
 }
 
 export function MockPrePublishAssignmentEditorContainer({ classId, className, onBack }: MockPrePublishAssignmentEditorContainerProps) {
-  const initialData = useMemo(() => createMockPrePublishAssignmentEditor(classId, className), [classId, className])
-  const [title, setTitle] = useState(initialData.title)
-  const [questions, setQuestions] = useState(initialData.questions)
-  const [deadline, setDeadline] = useState(initialData.deadline)
-  const [durationMinutes, setDurationMinutes] = useState(initialData.durationMinutes)
-
-  const updateQuestion = (questionId: string, nextQuestion: AssignmentQuestionDraft) => {
-    setQuestions((current) => current.map((question) => question.questionId === questionId ? nextQuestion : question))
+  const [review, setReview] = useState(() => createMockPrePublishAssignmentReview(classId, className))
+  useEffect(() => { setReview((current) => ({ ...current, className: className ?? current.className })) }, [className])
+  const save = async (questionId: string, input: UpdateAssignmentQuestionInput): Promise<AssignmentQuestion> => {
+    const question: AssignmentQuestion = {
+      ...review.questions.find((item) => item.questionId === questionId)!,
+      type: input.questionType === 'MCQ' ? 'MULTIPLE_CHOICE' : 'ESSAY',
+      selectionMode: input.selectionMode,
+      content: input.content,
+      score: input.score,
+      orderIndex: input.orderIndex,
+      explanation: input.explanation,
+      options: input.options.map((option, index) => ({ ...option, optionId: option.optionId || `${questionId}-option-${index + 1}` })),
+    }
+    setReview((current) => ({ ...current, questions: current.questions.map((item) => item.questionId === questionId ? question : item) }))
+    return question
   }
-
-  return <RestoredAssignmentEditorScreen
-    mode="pre_publish_mock"
-    data={initialData}
-    title={title}
-    questions={questions}
-    deadline={deadline}
-    durationMinutes={durationMinutes}
+  return <MockPrePublishAssignmentEditorScreen
+    onSave={save}
+    onSaveScores={async (scores) => {
+      setReview((current) => ({ ...current, questions: current.questions.map((question) => ({ ...question, score: scores.find((item) => item.questionId === question.questionId)?.score ?? question.score })) }))
+    }}
+    onTitleChange={(title) => setReview((current) => ({ ...current, job: { ...current.job, examName: title } }))}
+    review={review}
     onBack={onBack}
-    onTitleChange={setTitle}
-    onQuestionChange={updateQuestion}
-    onDeadlineChange={setDeadline}
-    onDurationChange={setDurationMinutes}
-    onPublish={() => void message.info('Đây là đề nháp mock. Thao tác xuất bản không tạo dữ liệu thật.')}
+    onPublishMock={() => void message.info('Đây là đề nháp mock. Thao tác xuất bản không tạo dữ liệu thật.')}
   />
 }

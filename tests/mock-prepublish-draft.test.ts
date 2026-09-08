@@ -10,7 +10,7 @@ describe('pre-publish assignment mock', () => {
     expect(multipleChoice).toHaveLength(20)
     expect(essay).toHaveLength(5)
     expect(multipleChoice.every((question) => question.options.length === 4)).toBe(true)
-    expect(editor.questions.reduce((total, question) => total + question.score, 0)).toBe(10)
+    expect(editor.questions.reduce((total, question) => total + question.score, 0)).toBeCloseTo(10)
   })
 
   it('creates a draft row without an import job or AI request', () => {

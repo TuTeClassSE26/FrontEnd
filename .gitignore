@@ -3,6 +3,7 @@ node_modules/
 dist/
 .vite/
 coverage/
+test-results/
 
 # Environment files (keep the safe template)
 .env
