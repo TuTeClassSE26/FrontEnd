@@ -14,6 +14,7 @@ export const ROUTES = {
   teacherClassSettings: (classId: string) => `/classes/${encodeURIComponent(classId)}/settings`,
   teacherClassApprovals: (classId: string) => `/classes/${encodeURIComponent(classId)}/approval-requests`,
   teacherNotifications: '/teacher/notifications',
+  studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',

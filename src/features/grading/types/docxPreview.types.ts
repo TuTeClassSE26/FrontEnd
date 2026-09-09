@@ -1,5 +1,3 @@
-export type DocxPreviewMode = 'structured' | 'libreoffice' | 'docx-preview' | 'mammoth'
-
 export interface DocxPreviewInlineDto {
   type: 'text' | 'equation'
   text?: string | null

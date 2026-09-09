@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DocxSubmissionPreview } from '@/features/grading/components/docx-preview/DocxSubmissionPreview'
 
@@ -19,26 +19,24 @@ vi.mock('@/features/grading/hooks/useDocxPreview', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useLibreOfficeDocxPreview: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
-  useDocxPreviewSource: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
 }))
 
 describe('DocxSubmissionPreview', () => {
-  it('shows four comparison modes and structured DOCX content', () => {
+  it('shows structured OpenXML DOCX content', () => {
     render(<div style={{ position: 'relative', height: 800 }}><DocxSubmissionPreview open fileName="Answerdocx.docx" onClose={vi.fn()} /></div>)
 
-    expect(screen.getByRole('button', { name: /OpenXML/ })).toHaveClass('is-active')
-    expect(screen.getByRole('button', { name: /LibreOffice HTML/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /docx-preview/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Mammoth HTML/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Answerdocx.docx' })).toBeInTheDocument()
+    expect(screen.getByText(/OpenXML/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /LibreOffice HTML/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /docx-preview/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Mammoth HTML/ })).not.toBeInTheDocument()
     expect(screen.getByText('3 bảng · 150 dòng')).toBeInTheDocument()
     expect(screen.getByText('5 công thức')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Di chuyển/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Đường thẳng/ })).toBeInTheDocument()
     expect(screen.getByText('Bài làm DOCX hỗn hợp')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '42' })).toBeInTheDocument()
-    expect(document.querySelector('.docx-submission-preview__body')).toHaveClass('is-document')
     expect(document.querySelector('.docx-submission-preview__structured')?.textContent).not.toBe('')
-
-    fireEvent.click(screen.getByRole('button', { name: /Mammoth HTML/ }))
-    expect(screen.getByRole('button', { name: /Mammoth HTML/ })).toHaveClass('is-active')
+    expect(document.querySelector('.docx-submission-preview__stage')).toBeInTheDocument()
   })
 })

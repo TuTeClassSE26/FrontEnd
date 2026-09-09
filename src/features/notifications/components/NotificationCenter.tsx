@@ -1,69 +1,31 @@
-import { InfoCircleOutlined, SettingOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Drawer, Form, Select, Space, Switch } from 'antd'
+import { Button, Empty, Pagination, Select, Tag } from 'antd'
 import { useState } from 'react'
+import { useNotifications } from '../hooks/useNotifications'
+import { notificationGroups } from '../types/notification.types'
+import { NotificationDetail, NotificationItem } from './NotificationItems'
 
 export function NotificationCenter() {
-  const [preferencesOpen, setPreferencesOpen] = useState(false)
-
-  return (
-    <>
-      <Card className="notification-center teacher-notifications__center">
-        <div className="notification-center__toolbar teacher-notifications__toolbar">
-          <Space wrap>
-            <Select
-              disabled
-              aria-label="Lọc theo loại thông báo"
-              placeholder="Tất cả loại"
-              className="teacher-notifications__filter"
-            />
-            <Select
-              disabled
-              aria-label="Lọc theo trạng thái đọc"
-              value="all"
-              options={[{ value: 'all', label: 'Tất cả trạng thái' }]}
-              className="teacher-notifications__filter"
-            />
-          </Space>
-          <Space wrap>
-            <Button disabled>Đánh dấu tất cả đã đọc</Button>
-            <Button icon={<SettingOutlined />} onClick={() => setPreferencesOpen(true)}>
-              Tùy chọn
-            </Button>
-          </Space>
-        </div>
-        <Alert
-          type="info"
-          showIcon
-          icon={<InfoCircleOutlined />}
-          title="Backend chưa hỗ trợ thông báo"
-          description="Thông báo sẽ xuất hiện tại đây khi Backend công bố contract chính thức."
-        />
-        <div className="notification-empty notification-center__empty">
-          Không có thông báo phù hợp.
-        </div>
-      </Card>
-
-      <Drawer
-        title="Tùy chọn thông báo"
-        open={preferencesOpen}
-        onClose={() => setPreferencesOpen(false)}
-        destroyOnHidden
-      >
-        <Alert
-          type="info"
-          showIcon
-          message="Backend chưa hỗ trợ lưu tùy chọn thông báo."
-          className="notification-preferences__alert"
-        />
-        <Form layout="vertical" disabled>
-          <Form.Item label="Thông báo trong ứng dụng"><Switch checked /></Form.Item>
-          <Form.Item label="Thông báo qua email"><Switch /></Form.Item>
-          <Form.Item label="Tần suất tổng hợp">
-            <Select value="instant" options={[{ value: 'instant', label: 'Ngay lập tức' }]} />
-          </Form.Item>
-          <Button type="primary" disabled>Lưu tùy chọn</Button>
-        </Form>
-      </Drawer>
-    </>
-  )
+  const state = useNotifications()
+  const [group, setGroup] = useState('all')
+  const [status, setStatus] = useState('all')
+  const [page, setPage] = useState(1)
+  const filtered = state.items.filter(item => (group === 'all' || item.group === group) &&
+    (status === 'all' || (status === 'read' ? Boolean(item.readAt) : !item.readAt)))
+  const current = Math.min(page, Math.max(1, Math.ceil(filtered.length / 10)))
+  return <section className="notification-center">
+    <div className="notification-center__toolbar">
+      <Tag color="orange">Dữ liệu mẫu</Tag>
+      <Select aria-label="Lọc theo loại thông báo" value={group} onChange={value => { setGroup(value); setPage(1) }}
+        options={[{ value: 'all', label: 'Tất cả loại' }, ...Object.entries(notificationGroups).map(([value, label]) => ({ value, label }))]} />
+      <Select aria-label="Lọc theo trạng thái đọc" value={status} onChange={value => { setStatus(value); setPage(1) }}
+        options={[{ value: 'all', label: 'Tất cả trạng thái' }, { value: 'unread', label: 'Chưa đọc' }, { value: 'read', label: 'Đã đọc' }]} />
+      <Button disabled={!state.unread} onClick={state.readAll}>Đánh dấu tất cả đã đọc</Button>
+      <Button disabled={!state.ready} onClick={() => { state.reset(); setPage(1); setGroup('all'); setStatus('all') }}>Đặt lại dữ liệu mẫu</Button>
+    </div>
+    {filtered.slice((current - 1) * 10, current * 10).map(item => <NotificationItem key={item.id} item={item} onOpen={state.open} />)}
+    {!filtered.length && <Empty description={state.ready ? 'Không có thông báo phù hợp.' : 'Đang tải thông tin tài khoản…'} />}
+    <Pagination current={current} pageSize={10} total={filtered.length} onChange={setPage} showSizeChanger={false} hideOnSinglePage />
+    <NotificationDetail item={state.selected} onClose={state.close} />
+  </section>
 }
+

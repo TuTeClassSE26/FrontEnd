@@ -3,7 +3,8 @@ import type { AnnotationContext, SubmissionAnnotation } from '../types/submissio
 const prefix = 'tuteclass.mock.submission-annotations.v1'
 
 export function annotationStorageKey(context: AnnotationContext) {
-  return `${prefix}:${context.assignmentId}:${context.studentId}:${context.questionId}:${context.attachmentId}:${context.pageIndex}`
+  const layer = context.layerKey ?? String(context.pageIndex)
+  return `${prefix}:${context.assignmentId}:${context.studentId}:${context.questionId}:${context.attachmentId}:${layer}`
 }
 
 export function readAnnotations(context: AnnotationContext): SubmissionAnnotation[] {

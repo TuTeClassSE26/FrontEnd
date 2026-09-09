@@ -1,28 +1,14 @@
-import {
-  CheckCircleFilled,
-  DeleteOutlined,
-  DragOutlined,
-  EditOutlined,
-  ExpandOutlined,
-  HighlightOutlined,
-  LeftOutlined,
-  MessageOutlined,
-  RedoOutlined,
-  RightOutlined,
-  SaveOutlined,
-  UndoOutlined,
-  ZoomInOutlined,
-  ZoomOutOutlined,
-} from '@ant-design/icons'
+import { CheckCircleFilled, LeftOutlined, RightOutlined, SaveOutlined } from '@ant-design/icons'
 import { Button, InputNumber, Modal, message } from 'antd'
 import { useEffect, useState } from 'react'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { useAnnotationViewer } from '../../hooks/useAnnotationViewer'
 import { useSubmissionAnnotations } from '../../hooks/useSubmissionAnnotations'
-import type { AnnotationContext, AnnotationTool, SubmissionMediaDimensions, SubmissionAttachment } from '../../types/submissionAnnotation.types'
+import { HIGHLIGHT_COLORS, PEN_COLORS, type AnnotationContext, type AnnotationTool, type SubmissionMediaDimensions, type SubmissionAttachment } from '../../types/submissionAnnotation.types'
+import { isImageAnnotation } from '../../utils/annotationGeometry'
 import { AnnotationCanvas } from './AnnotationCanvas'
-import { EraserIcon } from './EraserIcon'
+import { AnnotationToolbar } from './AnnotationToolbar'
 import './submission-annotation.css'
 
 GlobalWorkerOptions.workerSrc = pdfWorker
@@ -77,6 +63,8 @@ function PdfPage({ url, page, onReady }: PdfPageProps) {
 export function SubmissionAnnotationWorkspace({ open, attachment, context, initialPageIndex = 0, score, maxScore, onSaveScore, onClose }: Props) {
   const [page, setPage] = useState(initialPageIndex)
   const [tool, setTool] = useState<AnnotationTool>('pan')
+  const [penColor, setPenColor] = useState<string>(PEN_COLORS[0])
+  const [highlightColor, setHighlightColor] = useState<string>(HIGHLIGHT_COLORS[0])
   const [draftScore, setDraftScore] = useState<number | null>(score)
   const [closeConfirm, setCloseConfirm] = useState(false)
   const [clearConfirm, setClearConfirm] = useState(false)
@@ -96,6 +84,7 @@ export function SubmissionAnnotationWorkspace({ open, attachment, context, initi
   const scoreChanged = draftScore !== score
   const dirty = store.hasChanges || scoreChanged
   const imageUrl = attachment.imageUrls?.[page]
+  const pageAnnotations = (store.pages[page] ?? []).filter(isImageAnnotation)
   const hasPageAnnotations = (pageIndex: number) => Boolean(store.pages[pageIndex]?.length)
   const selectPage = (next: number) => setPage(Math.max(0, Math.min(attachment.pageCount - 1, next)))
 
@@ -119,14 +108,6 @@ export function SubmissionAnnotationWorkspace({ open, attachment, context, initi
     else onClose()
   }
 
-  const tools = [
-    { key: 'pan' as const, icon: <DragOutlined/>, label: 'Di chuyển' },
-    { key: 'pen' as const, icon: <EditOutlined/>, label: 'Viết' },
-    { key: 'highlight' as const, icon: <HighlightOutlined/>, label: 'Highlight' },
-    { key: 'note' as const, icon: <MessageOutlined/>, label: 'Ghi chú' },
-    { key: 'eraser' as const, icon: <EraserIcon/>, label: 'Tẩy' },
-  ]
-
   return <>
     <Modal
       rootClassName="submission-annotation-root"
@@ -145,21 +126,27 @@ export function SubmissionAnnotationWorkspace({ open, attachment, context, initi
         <button type="button" onClick={requestClose}>Đóng</button>
       </header>
 
-      <div className="submission-annotation__tools">
-        {tools.map(item => <button key={item.key} type="button" className={tool === item.key ? 'is-active' : ''} onClick={() => setTool(item.key)}>{item.icon}{item.label}</button>)}
-        <span className="submission-annotation__divider"/>
-        <button type="button" disabled={!store.canUndo(page)} onClick={() => store.undo(page)}><UndoOutlined/>Hoàn tác</button>
-        <button type="button" disabled={!store.canRedo(page)} onClick={() => store.redo(page)}><RedoOutlined/>Làm lại</button>
-        <span className="submission-annotation__divider"/>
-        <button type="button" disabled={!viewer.canZoomOut} onClick={() => viewer.adjustZoom(-25)} aria-label="Thu nhỏ"><ZoomOutOutlined/></button>
-        <b>{viewer.zoomPercent}%</b>
-        <button type="button" disabled={!viewer.canZoomIn} onClick={() => viewer.adjustZoom(25)} aria-label="Phóng to"><ZoomInOutlined/></button>
-        <button type="button" className={viewer.mode === 'fit-page' ? 'is-active' : ''} onClick={() => viewer.setMode('fit-page')}><ExpandOutlined/>Vừa khung</button>
-        <button type="button" className={viewer.mode === 'fit-width' ? 'is-active' : ''} onClick={() => viewer.setMode('fit-width')}>Vừa chiều rộng</button>
-        <button type="button" className={viewer.mode === 'actual' ? 'is-active' : ''} onClick={() => viewer.setMode('actual')}>100%</button>
-        <span className="submission-annotation__tools-spacer"/>
-        <button type="button" className="submission-annotation__clear-page" disabled={!hasPageAnnotations(page)} onClick={() => setClearConfirm(true)}><DeleteOutlined/>Xóa ghi chú trang</button>
-      </div>
+      <AnnotationToolbar
+        tool={tool}
+        onToolChange={setTool}
+        penColor={penColor}
+        highlightColor={highlightColor}
+        onPenColorChange={setPenColor}
+        onHighlightColorChange={setHighlightColor}
+        canUndo={store.canUndo(page)}
+        canRedo={store.canRedo(page)}
+        onUndo={() => store.undo(page)}
+        onRedo={() => store.redo(page)}
+        zoomPercent={viewer.zoomPercent}
+        canZoomOut={viewer.canZoomOut}
+        canZoomIn={viewer.canZoomIn}
+        onZoomOut={() => viewer.adjustZoom(-25)}
+        onZoomIn={() => viewer.adjustZoom(25)}
+        viewMode={viewer.mode}
+        onViewMode={viewer.setMode}
+        canClear={hasPageAnnotations(page)}
+        onClear={() => setClearConfirm(true)}
+      />
 
       <div className="submission-annotation__body">
         <aside>{Array.from({ length: attachment.pageCount }, (_, index) => <button type="button" key={index} className={index === page ? 'is-active' : ''} onClick={() => selectPage(index)}>
@@ -171,10 +158,10 @@ export function SubmissionAnnotationWorkspace({ open, attachment, context, initi
           <div className="submission-annotation__pager"><button type="button" disabled={!page} onClick={() => selectPage(page - 1)}><LeftOutlined/></button><span>{attachment.kind === 'pdf' ? 'Trang' : 'Ảnh'} {page + 1}</span><button type="button" disabled={page === attachment.pageCount - 1} onClick={() => selectPage(page + 1)}><RightOutlined/></button></div>
           <div className="submission-annotation__stage" ref={viewer.stageRef}>
             <div className="submission-annotation__stage-content">
-              <AnnotationCanvas tool={tool} annotations={store.pages[page] ?? []} width={viewer.displayWidth} height={viewer.displayHeight} onChange={next => store.edit(page, next)}>
+              <AnnotationCanvas tool={tool} annotations={pageAnnotations} width={viewer.displayWidth} height={viewer.displayHeight} penColor={penColor} highlightColor={highlightColor} onChange={next => store.edit(page, next)}>
                 {attachment.kind === 'pdf' && attachment.pdfUrl
                   ? <PdfPage url={attachment.pdfUrl} page={page + 1} onReady={viewer.setMedia}/>
-                  : <img src={imageUrl} alt={`Bài nộp ${page + 1}`} draggable={false} onLoad={event => viewer.setMedia({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}/>} 
+                  : <img src={imageUrl} alt={`Bài nộp ${page + 1}`} draggable={false} onLoad={event => viewer.setMedia({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}/>}
               </AnnotationCanvas>
             </div>
           </div>

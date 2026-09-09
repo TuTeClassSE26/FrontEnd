@@ -1,45 +1,40 @@
-import { FileTextOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons'
-import { Modal, Spin } from 'antd'
-import DOMPurify from 'dompurify'
-import { renderAsync } from 'docx-preview'
+import { FileTextOutlined, ReloadOutlined, SaveOutlined, WarningOutlined } from '@ant-design/icons'
+import { Button, Modal, Spin, message } from 'antd'
 import katex from 'katex'
-import * as mammoth from 'mammoth'
-import { Component, type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
-import { useDocxPreviewSource, useLibreOfficeDocxPreview, useStructuredDocxPreview } from '../../hooks/useDocxPreview'
-import {
-  isIgnoredOfficeMathWarning,
-  prepareDocxForBrowserPreview,
-  prepareDocxForMammoth,
-  renderDocxDomNode,
-  wrapMammothHtml,
-  toMammothInput,
-} from '../../services/docxBrowserPreview.service'
-import type { DocxPreviewBlockDto, DocxPreviewInlineDto, DocxPreviewMode, DocxPreviewTableCellDto } from '../../types/docxPreview.types'
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useStructuredDocxPreview } from '../../hooks/useDocxPreview'
+import { DOCX_BLOCKS_LAYER, imageLayerKey, useKeyedAnnotations } from '../../hooks/useKeyedAnnotations'
+import { useDocumentZoom } from '../../hooks/useDocumentZoom'
+import type { DocxPreviewBlockDto, DocxPreviewInlineDto, DocxPreviewTableCellDto } from '../../types/docxPreview.types'
+import { HIGHLIGHT_COLORS, PEN_COLORS, type AnnotationContext, type AnnotationTool, type BlockNoteAnnotation, type ImageAnnotation } from '../../types/submissionAnnotation.types'
+import { isImageAnnotation } from '../../utils/annotationGeometry'
+import { AnnotationToolbar } from '../annotation/AnnotationToolbar'
+import { AnnotatedDocxImage } from './AnnotatedDocxImage'
 import 'katex/dist/katex.min.css'
+import '../annotation/submission-annotation.css'
 import './docx-submission-preview.css'
 
 interface Props {
   open: boolean
   fileName: string
   onClose: () => void
+  attachmentId?: string
+  context?: Omit<AnnotationContext, 'attachmentId' | 'pageIndex' | 'layerKey'>
 }
 
-const modes: Array<{ value: DocxPreviewMode; label: string; detail: string }> = [
-  { value: 'structured', label: 'OpenXML', detail: 'Backend tách cấu trúc' },
-  { value: 'libreoffice', label: 'LibreOffice HTML', detail: 'Backend chuyển đổi' },
-  { value: 'docx-preview', label: 'docx-preview', detail: 'Frontend render trực tiếp' },
-  { value: 'mammoth', label: 'Mammoth HTML', detail: 'Frontend chuyển HTML' },
-]
+const createId = () => `annotation-${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-function useHtmlUrl(html?: string) {
-  const [url, setUrl] = useState<string>()
-  useLayoutEffect(() => {
-    if (!html) { setUrl(undefined); return }
-    const next = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [html])
-  return url
+function collectImageHashes(blocks: DocxPreviewBlockDto[]) {
+  const hashes: string[] = []
+  for (const block of blocks) {
+    if (block.image?.sha256) hashes.push(block.image.sha256)
+    for (const row of block.rows ?? []) {
+      for (const cell of row.cells) {
+        if (cell.image?.sha256) hashes.push(cell.image.sha256)
+      }
+    }
+  }
+  return [...new Set(hashes)]
 }
 
 class BlockErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -65,111 +60,179 @@ function InlineContent({ inline }: { inline: DocxPreviewInlineDto }) {
   return inline.bold ? <strong>{content}</strong> : <span>{content}</span>
 }
 
-function TableCellView({ cell, header }: { cell: DocxPreviewTableCellDto; header: boolean }) {
+interface ImageLayerProps {
+  tool: AnnotationTool
+  penColor: string
+  highlightColor: string
+  annotations: ImageAnnotation[]
+  onChange: (items: ImageAnnotation[]) => void
+}
+
+function TableCellView({ cell, header, imageLayer }: { cell: DocxPreviewTableCellDto; header: boolean; imageLayer: ImageLayerProps }) {
   const Tag = header ? 'th' : 'td'
   return <Tag>
     {cell.inlines?.length ? cell.inlines.map((inline, index) => <InlineContent inline={inline} key={index} />) : cell.text}
-    {cell.image ? <img src={cell.image.dataUrl} alt={cell.image.altText ?? 'Ảnh trong ô bảng'} /> : null}
+    {cell.image ? <AnnotatedDocxImage image={cell.image} compact tool={imageLayer.tool} penColor={imageLayer.penColor} highlightColor={imageLayer.highlightColor} annotations={imageLayer.annotations} onChange={imageLayer.onChange} /> : null}
   </Tag>
 }
 
-function StructuredBlock({ block }: { block: DocxPreviewBlockDto }) {
-  if (block.type === 'paragraph') return <p>{block.inlines?.map((inline, index) => <InlineContent inline={inline} key={index} />)}</p>
-  if (block.type === 'table') return <div className="docx-submission-preview__table-scroll"><table><tbody>{block.rows?.map((row, rowIndex) => <tr key={rowIndex}>{row.cells.map((cell, cellIndex) => <TableCellView cell={cell} header={rowIndex === 0} key={cellIndex} />)}</tr>)}</tbody></table></div>
-  if (block.type === 'image' && block.image) return <figure><img src={block.image.dataUrl} alt={block.image.altText ?? 'Ảnh trong DOCX'} /><figcaption>Ảnh gốc · SHA-256 {block.image.sha256.slice(0, 12)}…</figcaption></figure>
-  if (block.type === 'equation' && block.latex) return <Equation latex={block.latex} display />
-  if (block.type === 'page_break') return <hr className="docx-submission-preview__page-break" />
-  return null
+function BlockNotes({ notes, tool, onRemove }: { notes: BlockNoteAnnotation[]; tool: AnnotationTool; onRemove: (id: string) => void }) {
+  if (!notes.length) return null
+  return <div className="docx-submission-preview__block-notes">
+    {notes.map(note => <aside key={note.id} className={tool === 'eraser' ? 'is-erasable' : undefined} onClick={event => { event.stopPropagation(); if (tool === 'eraser') onRemove(note.id) }}>{note.text}</aside>)}
+  </div>
+}
+
+function NoteableBlock({ tool, notes, onAdd, onRemove, children }: { tool: AnnotationTool; notes: BlockNoteAnnotation[]; onAdd: (text: string) => void; onRemove: (id: string) => void; children: ReactNode }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return <div className={`docx-submission-preview__block${tool === 'note' ? ' is-noteable' : ''}`} onClick={() => { if (tool === 'note' && draft === null) setDraft('') }}>
+    <BlockNotes notes={notes} tool={tool} onRemove={onRemove} />
+    {children}
+    {draft !== null && <form className="submission-annotation__note docx-submission-preview__block-form" onClick={event => event.stopPropagation()} onSubmit={event => { event.preventDefault(); if (draft.trim()) onAdd(draft.trim()); setDraft(null) }}><textarea autoFocus value={draft} onChange={event => setDraft(event.target.value)} placeholder="Nhập ghi chú cho đoạn này..." /><div className="submission-annotation__note-actions"><button type="submit">Lưu ghi chú</button><button type="button" onClick={event => { event.stopPropagation(); setDraft(null) }}>Hủy</button></div></form>}
+  </div>
 }
 
 function ErrorState({ detail, onRetry }: { detail?: string; onRetry: () => void }) {
-  return <div className="docx-submission-preview__state"><WarningOutlined /><strong>Không thể hiển thị chế độ này.</strong><p>{detail ?? 'Kiểm tra Backend Development hoặc thử lại.'}</p><button type="button" onClick={onRetry}><ReloadOutlined /> Thử lại</button></div>
+  return <div className="docx-submission-preview__state"><WarningOutlined /><strong>Không thể hiển thị bài DOCX.</strong><p>{detail ?? 'Kiểm tra Backend Development hoặc thử lại.'}</p><button type="button" onClick={onRetry}><ReloadOutlined /> Thử lại</button></div>
 }
 
-export function DocxSubmissionPreview({ open, fileName, onClose }: Props) {
-  const [mode, setMode] = useState<DocxPreviewMode>('structured')
-  const [mammothHtml, setMammothHtml] = useState<string>()
-  const [mammothWarnings, setMammothWarnings] = useState<string[]>([])
-  const [clientError, setClientError] = useState<string>()
-  const [isRendering, setIsRendering] = useState(false)
-  const [styleHost, setStyleHost] = useState<HTMLDivElement | null>(null)
-  const [documentHost, setDocumentHost] = useState<HTMLDivElement | null>(null)
+export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 'docx-preview', context }: Props) {
   const structured = useStructuredDocxPreview(open)
-  const libreOffice = useLibreOfficeDocxPreview(open && mode === 'libreoffice')
-  const source = useDocxPreviewSource(open && (mode === 'docx-preview' || mode === 'mammoth'))
-  const libreOfficeUrl = useHtmlUrl(libreOffice.data)
-  const mammothUrl = useHtmlUrl(mammothHtml)
+  const annotationContext = context ?? { assignmentId: 'demo', studentId: 'demo', questionId: 'demo' }
+  const imageHashes = useMemo(() => collectImageHashes(structured.data?.blocks ?? []), [structured.data?.blocks])
+  const layerKeys = useMemo(() => [...imageHashes.map(imageLayerKey), DOCX_BLOCKS_LAYER], [imageHashes])
+  const store = useKeyedAnnotations({ ...annotationContext, attachmentId }, layerKeys)
+  const zoom = useDocumentZoom({ open })
+  const paperRef = useRef<HTMLDivElement>(null)
+  const [tool, setTool] = useState<AnnotationTool>('pan')
+  const [penColor, setPenColor] = useState<string>(PEN_COLORS[0])
+  const [highlightColor, setHighlightColor] = useState<string>(HIGHLIGHT_COLORS[0])
+  const [closeConfirm, setCloseConfirm] = useState(false)
+  const [clearConfirm, setClearConfirm] = useState(false)
+  const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
+  const warnings = structured.data?.warnings ?? []
 
-  useLayoutEffect(() => {
-    if (!open) setMode('structured')
-  }, [open])
+  useEffect(() => {
+    if (!open) return
+    setTool('pan')
+  }, [open, attachmentId])
 
-  useLayoutEffect(() => {
-    if (mode !== 'docx-preview' || !source.data || !documentHost || !styleHost) return
-    let active = true
-    setIsRendering(true)
-    setClientError(undefined)
-    void prepareDocxForBrowserPreview(source.data)
-      .then((prepared) => renderAsync(prepared, documentHost, styleHost, {
-        className: 'docx-rendered',
-        inWrapper: true,
-        ignoreWidth: false,
-        ignoreHeight: false,
-        breakPages: true,
-        renderHeaders: true,
-        renderFooters: true,
-        renderFootnotes: true,
-        useBase64URL: true,
-        h: renderDocxDomNode,
-      }))
-      .then(() => { if (active) setIsRendering(false) })
-      .catch((error: unknown) => {
-        if (!active) return
-        setIsRendering(false)
-        setClientError(error instanceof Error ? error.message : 'docx-preview không đọc được tài liệu.')
-      })
-    return () => { active = false }
-  }, [mode, source.data, documentHost, styleHost])
+  useEffect(() => {
+    const paper = paperRef.current
+    if (!paper || !structured.data) return
+    const next = { width: Math.max(paper.scrollWidth, 1120), height: Math.max(paper.scrollHeight, 400) }
+    zoom.setPaperSize(current => current.width === next.width && current.height === next.height ? current : next)
+  }, [structured.data, zoom.setPaperSize])
 
-  useLayoutEffect(() => {
-    if (mode !== 'mammoth' || !source.data) return
-    let active = true
-    setClientError(undefined)
-    setMammothHtml(undefined)
-    void prepareDocxForMammoth(source.data)
-      .then((prepared) => mammoth.convertToHtml(toMammothInput(prepared), {
-        convertImage: mammoth.images.imgElement((image) => image.read('base64').then((data) => ({ src: `data:${image.contentType};base64,${data}` }))),
-      }))
-      .then((result) => {
-        if (!active) return
-        const safe = DOMPurify.sanitize(result.value, { FORBID_TAGS: ['script', 'object', 'embed'], FORBID_ATTR: ['onerror', 'onload'] })
-        setMammothWarnings(result.messages.map((item) => item.message).filter((message) => !isIgnoredOfficeMathWarning(message)))
-        setMammothHtml(wrapMammothHtml(safe))
-      })
-      .catch((error: unknown) => { if (active) setClientError(error instanceof Error ? error.message : 'Mammoth không đọc được tài liệu.') })
-    return () => { active = false }
-  }, [mode, source.data])
+  const blockNotes = (store.layers[DOCX_BLOCKS_LAYER] ?? []).filter((item): item is BlockNoteAnnotation => item.type === 'block_note')
+  const notesByBlock = (index: number) => blockNotes.filter(note => note.blockIndex === index)
 
-  const activeQuery = mode === 'structured' ? structured : mode === 'libreoffice' ? libreOffice : source
-  const warnings = useMemo(() => mode === 'structured' ? structured.data?.warnings ?? [] : mode === 'mammoth' ? mammothWarnings : [], [mammothWarnings, mode, structured.data?.warnings])
-  const busy = activeQuery.isLoading
-    || (mode === 'docx-preview' && !clientError && (isRendering || !source.data))
-    || (mode === 'mammoth' && Boolean(source.data) && !mammothHtml && !clientError && !source.isError)
+  const imageLayer = (sha256: string): ImageLayerProps => ({
+    tool,
+    penColor,
+    highlightColor,
+    annotations: (store.layers[imageLayerKey(sha256)] ?? []).filter(isImageAnnotation),
+    onChange: items => store.edit(imageLayerKey(sha256), items),
+  })
 
-  return <Modal open={open} onCancel={onClose} footer={null} closable={false} centered={false} width="calc(100% - 48px)" rootClassName="docx-submission-preview-modal" styles={{ wrapper: { height: '100%' }, container: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }, body: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', padding: 0, flex: 1 } }}>
-    <section className="docx-submission-preview">
-      <header><div><FileTextOutlined /><div><h2>{fileName}</h2><p>So sánh bốn cách hiển thị cùng một file DOCX hỗn hợp.</p></div></div><button type="button" onClick={onClose}>Đóng</button></header>
-      <nav aria-label="Chế độ xem DOCX">{modes.map((item) => <button type="button" key={item.value} className={mode === item.value ? 'is-active' : ''} onClick={() => setMode(item.value)}><strong>{item.label}</strong><small>{item.detail}</small></button>)}</nav>
-      {structured.data && <div className="docx-submission-preview__stats"><span>{structured.data.stats.paragraphs} đoạn</span><span>{structured.data.stats.tables} bảng · {structured.data.stats.tableDataRows} dòng</span><span>{structured.data.stats.equations} công thức</span><span>{structured.data.stats.images} ảnh</span><span>{structured.data.stats.processingMilliseconds} ms</span></div>}
-      {warnings.length > 0 && <div className="docx-submission-preview__warnings"><WarningOutlined /> {warnings.slice(0, 3).join(' · ')}</div>}
-      <div className={`docx-submission-preview__body ${mode === 'libreoffice' || mode === 'mammoth' ? 'is-iframe' : 'is-document'}`}>
-        {busy && <div className="docx-submission-preview__state"><Spin /><p>Đang xử lý DOCX…</p></div>}
-        {(activeQuery.isError || clientError) && <ErrorState detail={clientError} onRetry={() => { setClientError(undefined); void activeQuery.refetch() }} />}
-        {!busy && !activeQuery.isError && !clientError && mode === 'structured' && <div className="docx-submission-preview__scroll-region"><div className="docx-submission-preview__structured">{structured.data?.blocks.map((block, index) => <BlockErrorBoundary key={index}><StructuredBlock block={block} /></BlockErrorBoundary>)}</div></div>}
-        {!busy && !activeQuery.isError && mode === 'libreoffice' && libreOfficeUrl && <iframe title="DOCX qua LibreOffice" sandbox="allow-same-origin" src={libreOfficeUrl} />}
-        {mode === 'docx-preview' && !source.isError && <div className="docx-submission-preview__direct" hidden={busy || Boolean(clientError)}><div className="docx-submission-preview__direct-styles" ref={setStyleHost} /><div className="docx-submission-preview__direct-document" ref={setDocumentHost} /></div>}
-        {!busy && !source.isError && mode === 'mammoth' && mammothUrl && <iframe title="DOCX qua Mammoth" sandbox="allow-same-origin" src={mammothUrl} />}
-      </div>
-    </section>
-  </Modal>
+  const addBlockNote = (blockIndex: number, text: string) => {
+    store.edit(DOCX_BLOCKS_LAYER, [...blockNotes, { id: createId(), type: 'block_note', blockIndex, text, color: '#4a3910' }])
+  }
+
+  const removeBlockNote = (id: string) => {
+    store.edit(DOCX_BLOCKS_LAYER, blockNotes.filter(note => note.id !== id))
+  }
+
+  const save = (closeAfter = false) => {
+    if (!store.save()) {
+      void message.error('Không thể lưu ghi chú trên trình duyệt.')
+      return false
+    }
+    void message.success('Đã lưu ghi chú trên bài DOCX.')
+    if (closeAfter) onClose()
+    return true
+  }
+
+  const requestClose = () => {
+    if (store.hasChanges) setCloseConfirm(true)
+    else onClose()
+  }
+
+  const renderBlock = (block: DocxPreviewBlockDto, index: number) => {
+    if (block.type === 'image' && block.image) {
+      const layer = imageLayer(block.image.sha256)
+      return <AnnotatedDocxImage image={block.image} tool={layer.tool} penColor={layer.penColor} highlightColor={layer.highlightColor} annotations={layer.annotations} onChange={layer.onChange} />
+    }
+    if (block.type === 'page_break') return <hr className="docx-submission-preview__page-break" />
+    const layer = imageLayer
+    const body = block.type === 'paragraph'
+      ? <p>{block.inlines?.map((inline, inlineIndex) => <InlineContent inline={inline} key={inlineIndex} />)}</p>
+      : block.type === 'table'
+        ? <div className="docx-submission-preview__table-scroll"><table><tbody>{block.rows?.map((row, rowIndex) => <tr key={rowIndex}>{row.cells.map((cell, cellIndex) => <TableCellView cell={cell} header={rowIndex === 0} key={cellIndex} imageLayer={cell.image ? layer(cell.image.sha256) : { tool, penColor, highlightColor, annotations: [], onChange: () => undefined }} />)}</tr>)}</tbody></table></div>
+        : block.type === 'equation' && block.latex
+          ? <Equation latex={block.latex} display />
+          : null
+    if (!body) return null
+    return <NoteableBlock tool={tool} notes={notesByBlock(index)} onAdd={text => addBlockNote(index, text)} onRemove={removeBlockNote}>{body}</NoteableBlock>
+  }
+
+  return <>
+    <Modal open={open} onCancel={requestClose} footer={null} closable={false} centered={false} width="calc(100% - 48px)" rootClassName="docx-submission-preview-modal" styles={{ wrapper: { height: '100%' }, container: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }, body: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', padding: 0, flex: 1 } }}>
+      <section className="docx-submission-preview">
+        <header><div><FileTextOutlined /><div><h2>{fileName}</h2><p>Xem bài nộp DOCX qua OpenXML — vẽ trên ảnh, ghi chú trên đoạn văn / bảng / công thức.</p></div></div><div className="docx-submission-preview__header-actions"><Button type="primary" icon={<SaveOutlined />} onClick={() => save()}>Lưu</Button><button type="button" onClick={requestClose}>Đóng</button></div></header>
+        {structured.data && <div className="docx-submission-preview__stats"><span>{structured.data.stats.paragraphs} đoạn</span><span>{structured.data.stats.tables} bảng · {structured.data.stats.tableDataRows} dòng</span><span>{structured.data.stats.equations} công thức</span><span>{structured.data.stats.images} ảnh</span><span>{structured.data.stats.processingMilliseconds} ms</span></div>}
+        {warnings.length > 0 && <div className="docx-submission-preview__warnings"><WarningOutlined /> {warnings.slice(0, 3).join(' · ')}</div>}
+        <AnnotationToolbar
+          tool={tool}
+          onToolChange={setTool}
+          penColor={penColor}
+          highlightColor={highlightColor}
+          onPenColorChange={setPenColor}
+          onHighlightColorChange={setHighlightColor}
+          canUndo={store.canUndo}
+          canRedo={store.canRedo}
+          onUndo={store.undo}
+          onRedo={store.redo}
+          zoomPercent={zoom.zoomPercent}
+          canZoomOut={zoom.canZoomOut}
+          canZoomIn={zoom.canZoomIn}
+          onZoomOut={() => zoom.adjustZoom(-25)}
+          onZoomIn={() => zoom.adjustZoom(25)}
+          viewMode={zoom.mode}
+          onViewMode={zoom.setMode}
+          clearLabel="Xóa ghi chú tài liệu"
+          canClear={store.hasAny}
+          onClear={() => setClearConfirm(true)}
+        />
+        <div
+          className="docx-submission-preview__stage"
+          ref={zoom.stageRef}
+          onPointerDown={event => {
+            if (tool !== 'pan' || event.button !== 0) return
+            if ((event.target as HTMLElement).closest('.submission-annotation__canvas, .submission-annotation__note, .docx-submission-preview__block-form')) return
+            const stage = event.currentTarget
+            pan.current = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop }
+            stage.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={event => {
+            if (!pan.current) return
+            event.currentTarget.scrollLeft = pan.current.left - (event.clientX - pan.current.x)
+            event.currentTarget.scrollTop = pan.current.top - (event.clientY - pan.current.y)
+          }}
+          onPointerUp={() => { pan.current = null }}
+          onPointerCancel={() => { pan.current = null }}
+        >
+          {structured.isLoading && <div className="docx-submission-preview__state"><Spin /><p>Đang xử lý DOCX…</p></div>}
+          {structured.isError && <ErrorState onRetry={() => { void structured.refetch() }} />}
+          {!structured.isLoading && !structured.isError && <div className="docx-submission-preview__paper-slot" style={{ width: zoom.paper.width * zoom.scale, height: zoom.paper.height * zoom.scale }}>
+            <div ref={paperRef} className="docx-submission-preview__structured" style={{ transform: `scale(${zoom.scale})`, width: zoom.paper.width }}>
+              {structured.data?.blocks.map((block, index) => <BlockErrorBoundary key={index}>{renderBlock(block, index)}</BlockErrorBoundary>)}
+            </div>
+          </div>}
+        </div>
+      </section>
+    </Modal>
+    <Modal open={clearConfirm} title="Xóa toàn bộ ghi chú trên tài liệu này?" okText="Xóa ghi chú" cancelText="Hủy" okButtonProps={{ danger: true }} onOk={() => { store.clearAll(); setClearConfirm(false) }} onCancel={() => setClearConfirm(false)}>Nét vẽ trên ảnh và ghi chú theo đoạn sẽ bị xóa sau khi bạn lưu.</Modal>
+    <Modal open={closeConfirm} title="Lưu thay đổi trước khi đóng?" footer={<div className="submission-annotation__confirm-actions"><Button onClick={() => setCloseConfirm(false)}>Tiếp tục chỉnh sửa</Button><Button danger onClick={() => { store.discard(); setCloseConfirm(false); onClose() }}>Không lưu</Button><Button type="primary" onClick={() => { if (save(true)) setCloseConfirm(false) }}>Lưu và đóng</Button></div>} onCancel={() => setCloseConfirm(false)}>Bạn có muốn lưu ghi chú trước khi đóng?</Modal>
+  </>
 }

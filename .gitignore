@@ -39,3 +39,6 @@ FrontEnd-develop/
 
 # Local FE-to-BE handoff notes
 docs/fe-be-handoff/
+
+# Local DOCX fixtures (not part of the app bundle)
+materials/

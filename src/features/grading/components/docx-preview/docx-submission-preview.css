@@ -9,29 +9,19 @@
 .docx-submission-preview button { font: inherit; }
 .docx-submission-preview > header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 26px; border-bottom: 1px solid #efd2ae; }
 .docx-submission-preview > header > div { display: flex; align-items: center; gap: 14px; }
+.docx-submission-preview__header-actions { display: flex; align-items: center; gap: 8px; }
 .docx-submission-preview > header .anticon { font-size: 28px; color: #ff5a1f; }
 .docx-submission-preview h2 { margin: 0; font-size: 20px; }
 .docx-submission-preview header p { margin: 3px 0 0; color: #6f829c; }
 .docx-submission-preview header button, .docx-submission-preview__state button { padding: 9px 18px; border: 1px solid #e7c79f; border-radius: 10px; color: #0a3d73; background: #fff; cursor: pointer; }
-.docx-submission-preview > nav { display: grid; flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 12px 20px; background: #fff8ef; border-bottom: 1px solid #efd2ae; }
-.docx-submission-preview > nav button { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border: 1px solid #e8d4bb; border-radius: 10px; color: #4f6782; background: #fff; cursor: pointer; }
-.docx-submission-preview > nav button.is-active { border-color: #0b4b8c; color: #fff; background: #0b4b8c; }
-.docx-submission-preview > nav small { opacity: .8; }
 .docx-submission-preview__stats { display: flex; flex: none; flex-wrap: wrap; gap: 8px; padding: 8px 20px; border-bottom: 1px solid #e7edf3; background: #f8fbff; }
 .docx-submission-preview__stats span { padding: 4px 9px; border-radius: 999px; color: #315b82; background: #e8f2ff; font-size: 13px; }
 .docx-submission-preview__warnings { flex: none; padding: 8px 20px; color: #9a5a00; background: #fff5d9; }
 .docx-submission-preview__body { display: flex; position: relative; flex: 1 1 0; flex-direction: column; width: 100%; height: 0; min-height: 0; background: #e9eef4; }
-.docx-submission-preview__body.is-document { max-height: calc(100dvh - 260px); overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.docx-submission-preview__body.is-document::-webkit-scrollbar { width: 12px; }
-.docx-submission-preview__body.is-document::-webkit-scrollbar-thumb { background: #8aa3bb; border-radius: 99px; }
-.docx-submission-preview__body.is-iframe { overflow: hidden; }
-.docx-submission-preview__scroll-region,
-.docx-submission-preview__direct { box-sizing: border-box; width: 100%; }
-.docx-submission-preview__body.is-document .docx-submission-preview__scroll-region,
-.docx-submission-preview__body.is-document .docx-submission-preview__direct { flex: none; height: auto; min-height: min-content; overflow: visible; }
-.docx-submission-preview__body.is-iframe iframe { display: block; flex: 1 1 0; width: 100%; height: 0; min-height: 0; border: 0; background: #fff; }
-.docx-submission-preview__direct { padding: 24px; }
-.docx-submission-preview__structured { width: min(1120px, calc(100% - 40px)); min-height: 100%; margin: 0 auto; padding: 30px 36px; background: #fff; box-shadow: 0 2px 15px rgb(25 54 88 / 10%); }
+.docx-submission-preview__stage { display: flex; position: relative; flex: 1 1 0; flex-direction: column; width: 100%; height: 0; min-height: 0; overflow: auto; background: #e9eef4; overscroll-behavior: contain; cursor: default; }
+.docx-submission-preview__stage:active { cursor: grabbing; }
+.docx-submission-preview__paper-slot { position: relative; flex: none; margin: 20px auto 28px; }
+.docx-submission-preview__structured { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 1120px; min-height: 100%; padding: 30px 36px; transform-origin: top left; background: #fff; box-shadow: 0 2px 15px rgb(25 54 88 / 10%); }
 .docx-submission-preview__structured p { margin: 0 0 14px; line-height: 1.65; color: #243f5e; }
 .docx-submission-preview__equation { display: inline-block; max-width: 100%; margin: 0 5px; overflow-x: auto; vertical-align: middle; color: #062f5e; }
 .docx-submission-preview__equation .katex { font-size: 1.05em; }
@@ -43,11 +33,18 @@
 .docx-submission-preview__table-scroll img { max-width: 160px; max-height: 90px; object-fit: contain; }
 .docx-submission-preview__structured figure { margin: 24px auto 34px; text-align: center; }
 .docx-submission-preview__structured figure img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+.docx-submission-preview__image-host { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.docx-submission-preview__image-host .submission-annotation__canvas { max-width: 100%; }
+.docx-submission-preview__cell-image { margin: 8px 0; }
+.docx-submission-preview__block { position: relative; }
+.docx-submission-preview__block.is-noteable { cursor: copy; border-radius: 8px; }
+.docx-submission-preview__block.is-noteable:hover { background: #fff8ec; }
+.docx-submission-preview__block-notes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.docx-submission-preview__block-notes aside { max-width: 100%; padding: 6px 10px; border: 1px solid #d7ae26; border-radius: 8px; background: #fff4a8; color: #4a3910; font-size: 13px; line-height: 1.4; }
+.docx-submission-preview__block-notes aside.is-erasable { cursor: pointer; }
+.docx-submission-preview__block-form { position: relative; left: auto; top: auto; margin: 8px 0 12px; }
 .docx-submission-preview__structured figcaption { margin-top: 6px; color: #71839a; font-size: 12px; }
 .docx-submission-preview__page-break { margin: 30px 0; border: 0; border-top: 2px dashed #cad5e0; }
-.docx-submission-preview__direct-styles { position: absolute; width: 0; height: 0; overflow: hidden; }
-.docx-submission-preview__direct-document { display: block; min-height: min-content; }
-.docx-submission-preview__direct .docx-wrapper { padding: 20px !important; background: #e9eef4 !important; }
 .docx-submission-preview__state { display: grid; place-items: center; align-content: center; flex: 1 1 0; height: 0; min-height: 0; padding: 30px; text-align: center; color: #657b93; }
 .docx-submission-preview__state > .anticon { margin-bottom: 10px; font-size: 32px; color: #dc6b28; }
 .docx-submission-preview__state p { margin: 7px 0 14px; }
@@ -57,6 +54,5 @@
   .docx-submission-preview-modal .ant-modal-wrap { padding: 0; }
   .docx-submission-preview-modal .ant-modal { width: 100% !important; }
   .docx-submission-preview-modal .ant-modal-content { border-radius: 0; }
-  .docx-submission-preview > nav { grid-template-columns: 1fr 1fr; }
-  .docx-submission-preview__structured { width: 100%; padding: 20px 14px; }
+  .docx-submission-preview__structured { width: 1120px; padding: 20px 14px; }
 }
