@@ -14,6 +14,7 @@ export interface AssignmentGradingAnswer {
   selectedOptionLabel?: string
   text?: string
   imageUrls?: string[]
+  attachments?: import('@/features/grading').SubmissionAttachment[]
   score: number | null
   comment: string
 }

@@ -1,0 +1,26 @@
+﻿[
+    {
+        "Index":  1,
+        "RelationshipId":  "rId4",
+        "Source":  "word/media/image1.jpeg",
+        "Output":  "01-image1.jpeg",
+        "Bytes":  130515,
+        "Sha256":  "B99380779530F3CB59ADD02B7F3F187420B514B12E441E585A9A1628DA8E5E66"
+    },
+    {
+        "Index":  2,
+        "RelationshipId":  "rId5",
+        "Source":  "word/media/image2.jpeg",
+        "Output":  "02-image2.jpeg",
+        "Bytes":  46988,
+        "Sha256":  "56F71F85CE795B0458A3B086A7B167E8378962AD1F1A1F204E4B5883BA4B9F76"
+    },
+    {
+        "Index":  3,
+        "RelationshipId":  "rId6",
+        "Source":  "word/media/image3.jpeg",
+        "Output":  "03-image3.jpeg",
+        "Bytes":  14203,
+        "Sha256":  "10F40140AF91948ACA88457C84F1962B8566747E40E3DE7904A28EDF0FDC2825"
+    }
+]

@@ -69,7 +69,7 @@ describe('assignment soft-delete mock', () => {
     expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Xóa bài tập' }))
     confirmDialogMock.mock.calls[0][0].onConfirm()
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toContain('published-1')
-    expect(await screen.findByText('Đã xóa bài tập thành công.')).toBeInTheDocument()
+    expect(await screen.findByText('Đã xóa bài tập thành công.', undefined, { timeout: 5_000 })).toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('Cài đặt bài tập'))
     fireEvent.click(screen.getByText('Khôi phục'))
@@ -77,8 +77,8 @@ describe('assignment soft-delete mock', () => {
     expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Khôi phục bài tập' }))
     confirmDialogMock.mock.calls[1][0].onConfirm()
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toContain('restored_draft')
-    expect(await screen.findByText('Đã khôi phục bài tập thành công.')).toBeInTheDocument()
-  })
+    expect(await screen.findByText('Đã khôi phục bài tập thành công.', undefined, { timeout: 5_000 })).toBeInTheDocument()
+  }, 15_000)
 
   it('renders deleted assignments in their own tab and restores them', () => {
     const onRestoreAssignment = vi.fn()

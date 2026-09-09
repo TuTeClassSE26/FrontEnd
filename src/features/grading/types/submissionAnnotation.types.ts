@@ -1,4 +1,4 @@
-export type SubmissionFileKind = 'images' | 'docx_images' | 'pdf'
+export type SubmissionFileKind = 'images' | 'docx_images' | 'docx_preview' | 'pdf'
 export type AnnotationTool = 'pan' | 'pen' | 'highlight' | 'note' | 'eraser'
 export type SubmissionViewMode = 'fit-page' | 'fit-width' | 'actual' | 'custom'
 

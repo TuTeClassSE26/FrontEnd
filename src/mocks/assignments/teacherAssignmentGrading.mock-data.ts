@@ -1,6 +1,8 @@
 import type { AssignmentGradingMockData, AssignmentGradingStudent } from '@/features/assignments/types/assignmentGrading.types'
+import type { SubmissionAttachment } from '@/features/grading'
 
-const worksheetImage = (heading: string, line: string) => `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
+// Kept as a fixture generator for manual mock variations.
+const _worksheetImage = (heading: string, line: string) => `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620">
   <rect width="900" height="620" fill="#f4ead7"/><rect x="70" y="42" width="760" height="536" rx="8" fill="#fffdf7" stroke="#d8c9ad" stroke-width="3"/>
   <text x="120" y="120" font-family="Arial" font-size="30" font-weight="700" fill="#173b65">${heading}</text>
@@ -24,11 +26,14 @@ const questions = [
     options: [{ label: 'A', content: '$x = 2$' }, { label: 'B', content: '$x = \\frac{1}{2}$' }, { label: 'C', content: '$x = 2$ hoặc $x = \\frac{1}{2}$' }, { label: 'D', content: 'Vô nghiệm' }],
     correctOptionLabel: 'C',
   },
-  {
-    questionId: 'q-3', type: 'essay' as const, score: 8,
-    content: 'Khảo sát và vẽ đồ thị hàm số $y = x^3 - 3x$. Trình bày đạo hàm, cực trị và nhận xét đồ thị.',
-  },
+  { questionId: 'q-3', type: 'essay' as const, score: 3, content: 'Câu tự luận 1: Trình bày lời giải trên giấy và gửi các ảnh chụp bài làm.' },
+  { questionId: 'q-4', type: 'essay' as const, score: 3, content: 'Câu tự luận 2: Em nộp file DOCX có các ảnh chụp lời giải. Giáo viên xem từng ảnh và ghi chú trực tiếp.' },
+  { questionId: 'q-5', type: 'essay' as const, score: 2, content: 'Câu tự luận 3: Em nộp bài giải nhiều trang dưới dạng PDF.' },
 ]
+
+const phonePhotos: SubmissionAttachment = { attachmentId: 'phone-photos', kind: 'images', title: 'Ảnh bài làm từ điện thoại', description: '3 ảnh gốc, không nén lại', imageUrls: ['/assets/mock-grading/answer-1.jpg', '/assets/mock-grading/answer-2.jfif', '/assets/mock-grading/answer-3.jfif'], pageCount: 3 }
+const docxPhotos: SubmissionAttachment = { attachmentId: 'docx-mixed-preview', kind: 'docx_preview', title: 'Answerdocx_Toan_Ly_Hoa.docx', description: 'Văn bản · bảng số liệu · công thức Toán, Lý, Hóa · ảnh gốc', pageCount: 0 }
+const pdfSubmission: SubmissionAttachment = { attachmentId: 'pdf-submission', kind: 'pdf', title: 'Answerdocx.pdf', description: 'Bài làm PDF gồm 3 trang', pdfUrl: '/assets/mock-grading/answerdocx.pdf', pageCount: 3 }
 
 const names = [
   ['Nguyễn Minh Anh', 'NA', '#6c8cff'], ['Trần Bảo Lan', 'TL', '#e85d75'], ['Phạm Khánh Linh', 'PL', '#2f8f6b'], ['Lê Hoàng Nam', 'LN', '#7d5fd1'], ['Võ Thị Mai', 'VM', '#d98a2b'],
@@ -44,7 +49,7 @@ const essayTexts = [
 function studentAt(index: number): AssignmentGradingStudent {
   const [name, initials, color] = names[index]
   const status = index === 3 ? 'late' : index % 3 === 1 ? 'graded' : 'needs_grading'
-  const essayScore = status === 'graded' ? [6.5, 7, 5.5][index % 3] : null
+  const essayScore = status === 'graded' ? [2, 2.5, 2][index % 3] : null
   return {
     studentId: `student-${index + 1}`,
     name,
@@ -56,7 +61,9 @@ function studentAt(index: number): AssignmentGradingStudent {
     answers: [
       { questionId: 'q-1', selectedOptionLabel: index % 4 === 0 ? 'A' : 'B', score: index % 4 === 0 ? 0 : 1, comment: '' },
       { questionId: 'q-2', selectedOptionLabel: index % 5 === 0 ? 'B' : 'C', score: index % 5 === 0 ? 0 : 1, comment: '' },
-      { questionId: 'q-3', text: essayTexts[index % essayTexts.length], imageUrls: index % 2 === 0 ? [worksheetImage(`Bài làm của ${name}`, 'Khảo sát hàm số y = x³ − 3x')] : [], score: essayScore, comment: status === 'graded' ? 'Trình bày rõ, cần hoàn thiện đồ thị.' : '' },
+      { questionId: 'q-3', text: essayTexts[index % essayTexts.length], attachments: index === 0 ? [phonePhotos] : [], score: essayScore, comment: status === 'graded' ? 'Trình bày rõ, cần hoàn thiện đồ thị.' : '' },
+      { questionId: 'q-4', text: 'Em đã chèn ba ảnh lời giải vào file DOCX để nộp bài.', attachments: index === 0 ? [docxPhotos] : [], score: status === 'graded' ? 2.5 : null, comment: '' },
+      { questionId: 'q-5', text: 'Em gửi bài giải gồm ba trang PDF.', attachments: index === 0 ? [pdfSubmission] : [], score: status === 'graded' ? 1.5 : null, comment: '' },
     ],
   }
 }
