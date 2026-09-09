@@ -154,12 +154,18 @@ describe('assignment feature architecture', () => {
     submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments\//))
   })
 
-  it('renders AI content through the scoped Markdown and KaTeX component', () => {
+  it('renders AI content through mathpix-markdown-it', () => {
     const renderer = resolve(root, 'components/common/AssignmentRichContent.tsx')
+    const helper = resolve(root, 'components/common/mathpixMarkdown.ts')
     const player = readFileSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'), 'utf8')
     expect(existsSync(renderer)).toBe(true)
-    expect(readFileSync(renderer, 'utf8')).toContain('rehypeKatex')
-    expect(readFileSync(renderer, 'utf8')).not.toContain('dangerouslySetInnerHTML')
+    expect(existsSync(helper)).toBe(true)
+    const helperSource = readFileSync(helper, 'utf8')
+    expect(helperSource).toContain("import('mathpix-markdown-it")
+    expect(helperSource).toContain('es5/bundle.js')
+    expect(helperSource).toContain('markdownToHTML')
+    expect(helperSource).toContain('Mathpix-styles')
+    expect(readFileSync(renderer, 'utf8')).toContain('dangerouslySetInnerHTML')
     expect(player).toContain('AssignmentRichContent')
   })
 })

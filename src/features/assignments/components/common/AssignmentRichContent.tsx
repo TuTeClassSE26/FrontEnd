@@ -1,7 +1,10 @@
-import ReactMarkdown from 'react-markdown'
-import rehypeKatex from 'rehype-katex'
-import remarkMath from 'remark-math'
-import 'katex/dist/katex.min.css'
+import { useEffect, useState } from 'react'
+import {
+  containsMarkdownImage,
+  escapeAssignmentHtml,
+  loadMathpixMarkdown,
+  renderAssignmentHtml,
+} from './mathpixMarkdown'
 import './assignment-rich-content.css'
 
 interface AssignmentRichContentProps {
@@ -11,45 +14,33 @@ interface AssignmentRichContentProps {
   className?: string
 }
 
-function fileNameOf(value: string) {
-  const withoutQuery = value.split(/[?#]/, 1)[0]
-  return withoutQuery.split('/').at(-1) ?? withoutQuery
-}
-
-function isAbsoluteAsset(value: string) {
-  return /^(?:https?:|data:|blob:)/i.test(value)
-}
-
-function resolveImageSource(source: string | undefined, imageKey?: string | null, imageUrl?: string | null) {
-  if (!source) return imageUrl ?? ''
-  if (isAbsoluteAsset(source)) return source
-  if (imageUrl && (!imageKey || fileNameOf(source) === fileNameOf(imageKey))) return imageUrl
-  return source
-}
-
-function containsMarkdownImage(content: string, imageKey?: string | null) {
-  const sources = Array.from(content.matchAll(/!\[[^\]]*]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g), (match) => match[1])
-  if (!imageKey) return sources.length > 0
-  return sources.some((source) => fileNameOf(source) === fileNameOf(imageKey))
-}
-
 export function AssignmentRichContent({ content, imageKey, imageUrl, className }: AssignmentRichContentProps) {
+  const [html, setHtml] = useState(() => renderAssignmentHtml(content, imageKey, imageUrl) ?? escapeAssignmentHtml(content || ''))
   const showStandaloneImage = Boolean(imageUrl) && !containsMarkdownImage(content, imageKey)
+
+  useEffect(() => {
+    const ready = renderAssignmentHtml(content, imageKey, imageUrl)
+    if (ready !== null) {
+      setHtml(ready)
+      return
+    }
+    let cancelled = false
+    loadMathpixMarkdown()
+      .then(() => {
+        if (!cancelled) setHtml(renderAssignmentHtml(content, imageKey, imageUrl) ?? escapeAssignmentHtml(content || ''))
+      })
+      .catch((error) => {
+        console.error('Failed to load mathpix-markdown-it', error)
+        if (!cancelled) setHtml(escapeAssignmentHtml(content || ''))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [content, imageKey, imageUrl])
+
   return (
     <div className={`assignment-rich-content${className ? ` ${className}` : ''}`}>
-      <ReactMarkdown
-        remarkPlugins={[remarkMath]}
-        rehypePlugins={[[rehypeKatex, { strict: 'ignore', throwOnError: false, errorColor: '#c2410c' }]]}
-        components={{
-          a: ({ children, ...props }) => <a {...props} target="_blank" rel="noreferrer">{children}</a>,
-          img: ({ src, alt }) => {
-            const resolvedSource = resolveImageSource(src, imageKey, imageUrl)
-            return resolvedSource ? <img src={resolvedSource} alt={alt ?? 'Hình minh họa câu hỏi'} loading="lazy" /> : null
-          },
-        }}
-      >
-        {content}
-      </ReactMarkdown>
+      <div className="assignment-rich-content__mmd" dangerouslySetInnerHTML={{ __html: html }} />
       {showStandaloneImage && <img src={imageUrl!} alt="Hình minh họa câu hỏi" loading="lazy" />}
     </div>
   )
