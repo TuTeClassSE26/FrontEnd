@@ -1,20 +1,136 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useProfileDetails } from '@/features/profile'
-import { getNotifications, subscribeNotifications, updateNotifications } from '@/mocks/notifications/notifications.mock-store'
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { getAccessToken } from '@/services/auth/tokenStorage'
+import { startAppHub } from '@/shared/services/realtime/appHubConnection'
+import {
+  fetchNotification,
+  fetchNotifications,
+  fetchUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../api/notifications.api'
 import type { NotificationRole } from '../types/notification.types'
+import { notificationQueryKeys } from '../types/notification.types'
 
-export function useNotifications() {
+export function useNotifications(options?: {
+  page?: number
+  pageSize?: number
+  group?: string
+  status?: string
+}) {
   const profile = useProfileDetails()
   const role: NotificationRole = profile.data?.roleName === 'Student' ? 'Student' : 'Teacher'
-  const userId = profile.data?.userId
-  const items = useSyncExternalStore(subscribeNotifications, () => getNotifications(userId, role))
+  const userId = profile.data?.userId ?? ''
+  const page = options?.page ?? 1
+  const pageSize = options?.pageSize ?? 10
+  const group = options?.group ?? 'all'
+  const status = options?.status ?? 'all'
+  const queryClient = useQueryClient()
   const [selectedId, setSelectedId] = useState<string>()
-  return { role, items, ready: Boolean(userId), unread: items.filter(item => !item.readAt).length,
-    selected: items.find(item => item.id === selectedId),
-    open: (id: string) => { updateNotifications(userId, role, 'read', id); setSelectedId(id) },
+  const [hasNewer, setHasNewer] = useState(false)
+  const enabled = Boolean(userId)
+
+  const listQuery = useQuery({
+    queryKey: notificationQueryKeys.list(userId, page, pageSize, group, status),
+    queryFn: () => fetchNotifications({
+      page,
+      pageSize,
+      category: group,
+      readStatus: status,
+      role,
+    }),
+    enabled,
+  })
+
+  const unreadQuery = useQuery({
+    queryKey: notificationQueryKeys.unread(userId),
+    queryFn: fetchUnreadCount,
+    enabled,
+    refetchInterval: () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return false
+      return 60_000 + Math.floor(Math.random() * 8_000)
+    },
+  })
+
+  const detailQuery = useQuery({
+    queryKey: notificationQueryKeys.detail(userId, selectedId ?? ''),
+    queryFn: () => fetchNotification(selectedId!, role),
+    enabled: enabled && Boolean(selectedId),
+  })
+
+  useEffect(() => {
+    if (!listQuery.isFetchedAfterMount) return
+    if (page > 1 && listQuery.isRefetching) setHasNewer(true)
+  }, [listQuery.isRefetching, listQuery.isFetchedAfterMount, page])
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (!userId) return
+      void startAppHub()
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unread(userId) })
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [queryClient, userId])
+
+  const readMutation = useMutation({
+    mutationFn: markNotificationRead,
+    onMutate: async id => {
+      await queryClient.cancelQueries({ queryKey: notificationQueryKeys.all(userId) })
+      const previousUnread = queryClient.getQueryData<number>(notificationQueryKeys.unread(userId))
+      queryClient.setQueryData<number>(notificationQueryKeys.unread(userId), current =>
+        Math.max(0, (current ?? 1) - 1))
+      return { previousUnread, id }
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previousUnread != null) {
+        queryClient.setQueryData(notificationQueryKeys.unread(userId), context.previousUnread)
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId) })
+    },
+  })
+
+  const readAllMutation = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId) })
+    },
+  })
+
+  const errorMessage = listQuery.error
+    ? getApiErrorMessage(listQuery.error)
+    : unreadQuery.error
+      ? getApiErrorMessage(unreadQuery.error)
+      : undefined
+
+  return {
+    role,
+    items: listQuery.data?.items ?? [],
+    totalCount: listQuery.data?.totalCount ?? 0,
+    ready: enabled && !listQuery.isLoading,
+    unread: unreadQuery.data ?? 0,
+    selected: detailQuery.data,
+    errorMessage,
+    hasNewer,
+    dismissNewer: () => setHasNewer(false),
+    refresh: () => {
+      setHasNewer(false)
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId) })
+    },
+    open: (id: string) => {
+      setSelectedId(id)
+      readMutation.mutate(id)
+    },
     close: () => setSelectedId(undefined),
-    readAll: () => updateNotifications(userId, role, 'all'),
-    reset: () => { updateNotifications(userId, role, 'reset'); setSelectedId(undefined) },
+    readAll: () => readAllMutation.mutate(),
+    onBellOpen: () => {
+      void startAppHub()
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.list(userId, 1, 5, 'all', 'all') })
+      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unread(userId) })
+    },
   }
 }
-

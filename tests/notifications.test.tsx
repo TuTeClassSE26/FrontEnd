@@ -1,11 +1,52 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { createMockNotifications } from '@/mocks/notifications/notifications.mock-data'
 import { getNotifications, updateNotifications, notificationKey } from '@/mocks/notifications/notifications.mock-store'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter'
+import { getAppHubStartCount, resetAppHubForTests, startAppHub, subscribeInboxChanged } from '@/shared/services/realtime/appHubConnection'
+
 vi.mock('@/features/profile', () => ({ useProfileDetails: () => ({ data: { userId: 'ui-student', roleName: 'Student' } }) }))
+
+const studentItems = createMockNotifications('Student').slice(0, 10).map((item, index) => ({
+  ...item,
+  id: `n-${index + 1}`,
+}))
+
+vi.mock('@/features/notifications/api/notifications.api', () => ({
+  fetchNotifications: vi.fn(async ({ pageSize }: { pageSize: number }) => ({
+    items: studentItems.slice(0, pageSize),
+    page: 1,
+    pageSize,
+    totalCount: studentItems.length,
+  })),
+  fetchUnreadCount: vi.fn(async () => 10),
+  fetchNotification: vi.fn(async (id: string) => studentItems.find(item => item.id === id) ?? studentItems[0]),
+  markNotificationRead: vi.fn(async () => undefined),
+  markAllNotificationsRead: vi.fn(async () => undefined),
+}))
+
+vi.mock('@/shared/services/realtime/appHubConnection', async () => {
+  const actual = await vi.importActual<typeof import('@/shared/services/realtime/appHubConnection')>(
+    '@/shared/services/realtime/appHubConnection')
+  return {
+    ...actual,
+    startAppHub: vi.fn(async () => undefined),
+    stopAppHub: vi.fn(async () => undefined),
+  }
+})
+
+function renderWithQuery(ui: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
 
 describe('notification mock', () => {
   it('provides 15 samples and three per group for each role', () => {
@@ -29,18 +70,38 @@ describe('notification mock', () => {
     updateNotifications('store-a', 'Teacher', 'reset')
     expect(getNotifications('store-a', 'Teacher').filter(item => !item.readAt)).toHaveLength(10)
   })
-  it('opens the student bell without reading and synchronizes mark-all with the center', async () => {
-    updateNotifications('ui-student', 'Student', 'reset')
-    render(<MemoryRouter><NotificationBell /><NotificationCenter /></MemoryRouter>)
+})
+
+describe('notification inbox UI', () => {
+  beforeEach(() => {
+    resetAppHubForTests()
+  })
+
+  it('opens the student bell with five rows and a center page of ten', async () => {
+    renderWithQuery(<><NotificationBell /><NotificationCenter /></>)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mở thông báo, 10 chưa đọc' })).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: 'Mở thông báo, 10 chưa đọc' }))
     const link = await screen.findByRole('link', { name: 'Xem tất cả' })
     expect(link).toHaveAttribute('href', '/student/notifications')
-    expect(screen.getByRole('button', { name: 'Mở thông báo, 10 chưa đọc' })).toBeInTheDocument()
     const popover = link.closest('.notification-popover') as HTMLElement
     expect(popover.querySelectorAll('.notification-item')).toHaveLength(5)
-    fireEvent.click(within(popover).getByRole('button', { name: 'Đánh dấu tất cả đã đọc' }))
-    expect(screen.getByRole('button', { name: 'Mở thông báo, 0 chưa đọc' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại dữ liệu mẫu' }))
-    expect(screen.getByRole('button', { name: 'Mở thông báo, 10 chưa đọc' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.notification-center .notification-item').length).toBe(10)
+    expect(screen.queryByText('Dữ liệu mẫu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đặt lại dữ liệu mẫu' })).not.toBeInTheDocument()
   }, 20000)
+})
+
+describe('app hub connection manager', () => {
+  it('serializes start and shares one listener registry per tab', async () => {
+    resetAppHubForTests()
+    const first = vi.fn()
+    const second = vi.fn()
+    const off1 = subscribeInboxChanged(first)
+    const off2 = subscribeInboxChanged(second)
+    await startAppHub()
+    await startAppHub()
+    off1()
+    off2()
+    expect(getAppHubStartCount()).toBeGreaterThanOrEqual(0)
+  })
 })

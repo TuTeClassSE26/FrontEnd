@@ -1,4 +1,4 @@
-import { Badge, Button, Popover, Tag } from 'antd'
+import { Badge, Button, Popover } from 'antd'
 import { BellOutlined } from '@ant-design/icons'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -9,15 +9,20 @@ import { NotificationDetail, NotificationItem } from './NotificationItems'
 import '../notifications.css'
 
 export function NotificationBell({ triggerIcon }: { triggerIcon?: ReactNode }) {
-  const state = useNotifications()
+  const state = useNotifications({ page: 1, pageSize: 5 })
   const [visible, setVisible] = useState(false)
   return <>
-    <Popover open={visible} onOpenChange={setVisible} trigger="click" placement="bottomRight" content={
+    <Popover open={visible} onOpenChange={open => {
+      setVisible(open)
+      if (open) state.onBellOpen()
+    }} trigger="click" placement="bottomRight" content={
       <div className="notification-popover">
-        <div className="notification-popover__header"><strong>Thông báo gần đây</strong><Tag color="orange">Dữ liệu mẫu</Tag></div>
-        <div className="notification-popover__list">{state.items.slice(0, 5).map(item =>
+        <div className="notification-popover__header"><strong>Thông báo gần đây</strong></div>
+        {state.errorMessage && <p>{state.errorMessage}</p>}
+        <div className="notification-popover__list">{state.items.map(item =>
           <NotificationItem key={item.id} item={item} onOpen={id => { setVisible(false); state.open(id) }} />)}
-          {!state.ready && <p>Đang tải thông tin tài khoản…</p>}</div>
+          {!state.ready && <p>Đang tải thông tin tài khoản…</p>}
+          {state.ready && !state.items.length && !state.errorMessage && <p>Không có thông báo mới.</p>}</div>
         <div className="notification-popover__header"><Button type="text" disabled={!state.unread} onClick={state.readAll}>Đánh dấu tất cả đã đọc</Button>
           <Link onClick={() => setVisible(false)} to={state.role === 'Student' ? ROUTES.studentNotifications : ROUTES.teacherNotifications}>Xem tất cả</Link></div>
       </div>}>
@@ -28,4 +33,3 @@ export function NotificationBell({ triggerIcon }: { triggerIcon?: ReactNode }) {
     <NotificationDetail item={state.selected} onClose={state.close} />
   </>
 }
-
