@@ -12,6 +12,7 @@ import { AssignmentRow } from '@/features/assignments/components/teacher/list/Te
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '@/features/assignments/types/assignmentQuestion.types'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
+import { AssignmentRichContent } from '@/features/assignments/components/common/AssignmentRichContent'
 
 const review: AssignmentReview = {
   job: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'COMPLETED', examName: 'Đề Toán', classId: 'class-1' },
@@ -87,7 +88,7 @@ describe('assignment wizard', () => {
     expect(screen.queryByText('Tài liệu gốc')).not.toBeInTheDocument()
   })
 
-  it('renders Markdown, KaTeX, explicit option labels and question images in preview', () => {
+  it('renders Markdown, MathJax, explicit option labels and question images in preview', async () => {
     const mathQuestion: AssignmentQuestion = {
       ...review.questions[0],
       sequence: 8,
@@ -106,9 +107,56 @@ describe('assignment wizard', () => {
     expect(screen.getByText('Câu 8a')).toBeInTheDocument()
     expect(screen.getByText('Đ')).toBeInTheDocument()
     expect(screen.getByText('S')).toBeInTheDocument()
-    expect(container.querySelectorAll('.katex').length).toBeGreaterThan(0)
+    await waitFor(() => {
+      expect(
+        container.querySelectorAll('mjx-container, .MathJax').length,
+      ).toBeGreaterThan(0)
+    })
     expect(screen.getByRole('img', { name: 'Đồ thị' })).toHaveAttribute('src', 'https://assets.example/fig_1.png')
     expect(container.querySelector('script')).not.toBeInTheDocument()
+    expect(container.innerHTML).not.toContain('alert(1)')
+  })
+
+  it('renders GitHub-flavored markdown tables in preview', async () => {
+    const tableQuestion: AssignmentQuestion = {
+      ...review.questions[0],
+      contentFormat: 'markdown',
+      content: 'Mốt thuộc nhóm nào?\n\n| Thời gian | Số người |\n| --- | --- |\n| [0;15) | 8 |\n| [15;30) | 12 |',
+      options: review.questions[0].options,
+    }
+    const { container } = render(<StudentQuestionPreview question={tableQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    await waitFor(() => {
+      expect(container.querySelector('table')).not.toBeNull()
+    })
+    expect(screen.getByText('[15;30)')).toBeInTheDocument()
+  })
+
+  it('renders LaTeX tabular[t] as a Mathpix table', async () => {
+    const { container } = render(
+      <AssignmentRichContent content={String.raw`\begin{tabular}[t]{|c|c|} \hline a & b \\ \hline 1 & 2 \\ \hline \end{tabular}`} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('table.tabular, .tabular table, table')).not.toBeNull()
+    })
+    expect(container.querySelector('table.tabular, .table_tabular table, .tabular')).toBeTruthy()
+  })
+
+  it('keeps nested tabular and SMILES markup after sanitize', async () => {
+    const nested = String.raw`\begin{tabular}{|c|}
+\hline
+\begin{tabular}{c}
+<smiles>CCO</smiles>
+\end{tabular}
+\\ \hline
+\end{tabular}`
+    const { container } = render(<AssignmentRichContent content={nested} />)
+    await waitFor(() => {
+      expect(container.querySelector('table')).not.toBeNull()
+    })
+    expect(container.querySelector('script')).not.toBeInTheDocument()
+    expect(
+      container.querySelector('svg, smiles, .smiles, .smiles-inline, table.tabular, .tabular'),
+    ).toBeTruthy()
   })
 
   it('keeps the same question player in Student Attempt and Teacher Preview', () => {

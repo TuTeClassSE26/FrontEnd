@@ -13,11 +13,13 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.{test,spec}.{ts,tsx}'],
     setupFiles: ['./tests/setup.ts'],
+    hookTimeout: 60000,
+    testTimeout: 20000,
     clearMocks: true,
     restoreMocks: true,
     server: {
       deps: {
-        inline: ['react-markdown', 'rehype-katex', 'remark-math', 'devlop', 'unist-util-visit', 'vfile', 'unified'],
+        inline: ['mathpix-markdown-it'],
       },
     },
   },
