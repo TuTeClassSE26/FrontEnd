@@ -8,7 +8,7 @@ export function NotificationItem({ item, onOpen }: { item: AppNotification; onOp
   return <button type="button" className={'notification-item' + (!item.readAt ? ' notification-item--unread' : '')} onClick={() => onOpen(item.id)}>
     <span className="notification-item__icon"><Icon /></span>
     <span className="notification-item__text"><strong>{item.title}</strong><span>{item.summary}</span>
-      <small>{notificationGroups[item.group]} · <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('vi-VN')}</time></small></span>
+      <small><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('vi-VN')}</time></small></span>
     {!item.readAt && <span className="notification-item__dot" aria-label="Chưa đọc" />}
   </button>
 }
