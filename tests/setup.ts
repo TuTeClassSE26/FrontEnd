@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { loadMathpixMarkdown } from '@/features/assignments/components/common/mathpixMarkdown';
+
+await loadMathpixMarkdown();
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
