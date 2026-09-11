@@ -1,4 +1,5 @@
 import type { StudentExamAttemptStatus } from '@/features/assignments'
+import type { SessionStatus, SubmitReason } from './antiCheat.types'
 
 export interface StudentAttemptStartResponse {
   attemptId: string
@@ -6,8 +7,11 @@ export interface StudentAttemptStartResponse {
   examName: string
   startedAt: string
   expiresAt: string
-  durationMinutes: number
+  durationMinutes: number | null
   status: StudentExamAttemptStatus
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
 }
 
 export interface StudentChoiceResponse {
@@ -37,10 +41,13 @@ export interface StudentAttemptResponse {
   examTitle: string
   startedAt: string
   expiresAt: string
-  durationMinutes: number
+  durationMinutes: number | null
   status: StudentExamAttemptStatus
   questions: StudentQuestionResponse[]
   savedAnswers: StudentSavedAnswerResponse[]
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
 }
 
 export interface SaveStudentAnswerRequest {
@@ -64,4 +71,8 @@ export interface StudentAttemptResultResponse {
   durationSeconds: number | null
   allowViewScore?: boolean
   allStudentsCompleted?: boolean
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
 }
+

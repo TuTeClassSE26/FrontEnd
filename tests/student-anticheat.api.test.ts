@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiClient } from '@/services/api/apiClient'
+import { reportStudentViolation } from '@/features/submissions/api/studentAttempts.api'
+import { mapStudentAttempt } from '@/features/submissions/services/studentAttemptMapper'
+import type { StudentAttemptResponse } from '@/features/submissions/types/studentAttemptApi.types'
+
+vi.mock('@/services/api/apiClient', () => ({
+  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
+}))
+
+const post = vi.mocked(apiClient.post)
+
+describe('student anti-cheat API contract', () => {
+  beforeEach(() => {
+    post.mockReset()
+  })
+
+  it('posts violation reports with exact path, body, and Idempotency-Key header', async () => {
+    post.mockResolvedValueOnce({
+      data: {
+        violationCount: 1,
+        limit: 2,
+        action: 'WARNING',
+        sessionStatus: 'ACTIVE',
+        submitReason: null,
+      },
+    })
+
+    const body = {
+      type: 'TAB_SWITCH' as const,
+      incidentId: 'incident-123',
+      clientOccurredAt: '2026-09-11T10:00:00.000Z',
+    }
+    const idempotencyKey = 'key-uuid-456'
+
+    const result = await reportStudentViolation('attempt-1', body, idempotencyKey)
+
+    expect(post).toHaveBeenCalledWith('/api/student/attempts/attempt-1/violations', body, {
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
+    })
+    expect(result).toEqual({
+      violationCount: 1,
+      limit: 2,
+      action: 'WARNING',
+      sessionStatus: 'ACTIVE',
+      submitReason: null,
+    })
+  })
+
+  it('maps Anti-Cheat session fields cleanly from StudentAttemptResponse to StudentAttempt', () => {
+    const mockResponse: StudentAttemptResponse = {
+      attemptId: 'att-1',
+      examId: 'exam-1',
+      examTitle: 'Bài thi Toán',
+      startedAt: '2026-09-11T10:00:00Z',
+      expiresAt: '2026-09-11T11:00:00Z',
+      durationMinutes: 60,
+      status: 'InProgress',
+      sessionStatus: 'ACTIVE',
+      submitReason: null,
+      violationCount: 1,
+      questions: [],
+      savedAnswers: [],
+    }
+
+    const mapped = mapStudentAttempt(mockResponse, 'class-1')
+    expect(mapped.violationCount).toBe(1)
+    expect(mapped.sessionStatus).toBe('ACTIVE')
+    expect(mapped.submitReason).toBeNull()
+  })
+})

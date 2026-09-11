@@ -28,6 +28,9 @@ export function mapStudentAttempt(response: StudentAttemptResponse, classId: str
     startedAt: response.startedAt,
     expiresAt: response.expiresAt,
     status: response.status === 'InProgress' ? 'in_progress' : response.status === 'Expired' ? 'expired' : 'submitted',
+    sessionStatus: response.sessionStatus ?? (response.status === 'InProgress' ? 'ACTIVE' : 'SUBMITTED'),
+    submitReason: response.submitReason ?? null,
+    violationCount: response.violationCount ?? 0,
     answers: response.savedAnswers
       .filter((answer) => Boolean(answer.selectedOptionId) || Boolean(answer.answerText?.trim()))
       .map((answer) => ({

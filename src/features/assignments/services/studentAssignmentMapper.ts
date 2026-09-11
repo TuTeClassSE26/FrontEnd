@@ -24,6 +24,7 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
     attemptStatus: exam.attemptStatus,
     availableFrom: exam.availableFrom,
     availableUntil: exam.availableUntil,
+    hasAttempt: Boolean(exam.latestAttemptId),
     now,
   })
 

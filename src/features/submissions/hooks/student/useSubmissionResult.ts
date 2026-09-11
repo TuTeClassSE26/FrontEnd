@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { getStudentAttemptResult, studentAttemptKeys } from '../../api/studentAttempts.api'
+import { getStudentAttemptResult } from '../../api/studentAttempts.api'
+import { studentAttemptKeys } from '../submissionQueryKeys'
 
 export function useSubmissionResult(attemptId: string) {
   return useQuery({

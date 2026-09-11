@@ -8,7 +8,7 @@ const items = mapStudentAssignments(getMockAssignments(0, 'class-1'), getMockStu
 
 describe('student assignment list operations', () => {
   it('filters by student state and assignment type', () => {
-    expect(filterAssignments(items, 'not_started')).toHaveLength(4)
+    expect(filterAssignments(items, 'not_started')).toHaveLength(5)
     expect(filterAssignments(items, 'submitted').map((item) => item.status)).toEqual(['submitted', 'graded'])
     expect(filterAssignments(items, 'essay')).toHaveLength(1)
   })

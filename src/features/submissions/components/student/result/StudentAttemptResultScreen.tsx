@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   ArrowLeftOutlined,
   CheckOutlined,
@@ -21,6 +22,12 @@ function formatDuration(seconds: number) {
 }
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
   const statusLower = result.status.trim().toLowerCase()
   const isGraded = statusLower === 'graded' || statusLower === 'completed'
   const allowViewScore = result.allowViewScore !== false
@@ -36,6 +43,15 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
   } else if (!isGraded) {
     messageNotice = 'Bài làm đang chờ giáo viên chấm.'
   }
+
+  const submitReasonMap: Record<string, string> = {
+    STUDENT_SUBMIT: 'Học sinh chủ động nộp bài',
+    TIME_EXPIRED: 'Hết thời gian làm bài',
+    ANTI_CHEAT_VIOLATION: 'Tự động nộp bài do vi phạm quy chế thi',
+  }
+
+  const showSubmitReason = Boolean(result.submitReason && result.submitReason !== 'STUDENT_SUBMIT')
+  const submitReasonText = result.submitReason ? submitReasonMap[result.submitReason] ?? null : null
 
   return (
     <main className="student-result-page">
@@ -57,6 +73,14 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         {/* Title & Subtitle */}
         <h1 className="result-main-title">{canShowResultCard ? 'Đã hoàn thành bài làm' : 'Đã nộp bài'}</h1>
         <p className="result-sub-title">{result.examTitle}</p>
+
+        {showSubmitReason && submitReasonText && (
+          <p className="result-pending-message" style={{ color: '#d46b08', fontWeight: 600 }}>
+            Lý do nộp: {submitReasonText}
+            {Boolean(result.violationCount) && ` (Số vi phạm: ${result.violationCount})`}
+          </p>
+        )}
+
 
         {messageNotice && <p className="result-pending-message">{messageNotice}</p>}
 

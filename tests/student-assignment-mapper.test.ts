@@ -53,4 +53,15 @@ describe('student assignment mapper', () => {
     expect(mapStudentExam({ ...base, availableFrom: '2026-08-28T00:00:00Z', availableUntil: null }, Date.parse('2026-08-27T00:00:00Z')).status).toBe('locked')
     expect(mapStudentExam({ ...base, availableFrom: '2026-08-25T00:00:00Z', availableUntil: '2026-08-26T00:00:00Z' }, Date.parse('2026-08-27T00:00:00Z')).status).toBe('expired')
   })
+
+  it('maps an in-progress exam after deadline with attemptId to submitted status and result action', () => {
+    const base = {
+      examId: 'exam-1', classId: 'class-1', name: 'Exam', description: null,
+      className: '10A', subjectName: 'Math', questionCount: 1, durationMinutes: 15,
+      totalScore: 10, attemptStatus: 'InProgress' as const, latestAttemptId: 'attempt-1',
+    }
+    const result = mapStudentExam({ ...base, availableFrom: '2026-08-25T00:00:00Z', availableUntil: '2026-08-26T00:00:00Z' }, Date.parse('2026-08-27T00:00:00Z'))
+    expect(result.status).toBe('submitted')
+    expect(result.primaryAction).toBe('result')
+  })
 })

@@ -6,6 +6,8 @@ import { AttemptQuestionNavigator } from './AttemptQuestionNavigator'
 import { AttemptQuestionView } from './AttemptQuestionView'
 import { AttemptTimer } from './AttemptTimer'
 import { SubmitAttemptDialog } from './SubmitAttemptDialog'
+import { AntiCheatWarningDialog } from './AntiCheatWarningDialog'
+import { AttemptProtectionNotice } from './AttemptProtectionNotice'
 import { getAnsweredQuestionIds } from '../../../utils/attemptAnswers'
 
 interface Props {
@@ -17,6 +19,15 @@ interface Props {
   autosaveStatus: AutosaveStatus
   submitOpen: boolean
   submitting: boolean
+  violationCount: number
+  warningOpen: boolean
+  isFullscreen: boolean
+  fullscreenSupported: boolean
+  pendingViolationCount: number
+  readOnly?: boolean
+  onConfirmWarning: () => void
+  onEnterFullscreen: () => void
+  onRetryPendingViolations: () => void
   onGoTo: (index: number) => void
   onPrevious: () => void
   onNext: () => void
@@ -39,6 +50,14 @@ export function StudentAttemptScreen(props: Props) {
 
   return (
     <main className="student-attempt-page">
+      <AttemptProtectionNotice
+        isFullscreen={props.isFullscreen}
+        fullscreenSupported={props.fullscreenSupported}
+        pendingCount={props.pendingViolationCount}
+        onEnterFullscreen={props.onEnterFullscreen}
+        onRetryPending={props.onRetryPendingViolations}
+      />
+
       <header className="student-attempt-title">
         <div>
           <h1>{assignment.title}</h1>
@@ -51,7 +70,12 @@ export function StudentAttemptScreen(props: Props) {
 
       <div className="student-attempt-layout">
         <section className="attempt-main-panel">
-          <AttemptHeader answered={answeredIds.size} total={questions.length} autosaveStatus={autosaveStatus} />
+          <AttemptHeader
+            answered={answeredIds.size}
+            total={questions.length}
+            autosaveStatus={autosaveStatus}
+            violationCount={props.violationCount}
+          />
           <AttemptQuestionView
             question={question}
             selectedOptionId={answer?.optionId ?? undefined}
@@ -59,6 +83,7 @@ export function StudentAttemptScreen(props: Props) {
             flagged={flaggedIds.has(question.questionId)}
             isFirst={currentIndex === 0}
             isLast={currentIndex === questions.length - 1}
+            readOnly={props.readOnly}
             onAnswer={(optionId) => props.onAnswer(question.questionId, optionId)}
             onAnswerTextChange={(answerText) => props.onAnswerTextChange(question.questionId, answerText)}
             onFlag={() => props.onFlag(question.questionId)}
@@ -86,6 +111,13 @@ export function StudentAttemptScreen(props: Props) {
         onCancel={props.onCloseSubmit}
         onConfirm={props.onSubmit}
       />
+
+      <AntiCheatWarningDialog
+        open={props.warningOpen}
+        violationCount={props.violationCount}
+        onConfirm={props.onConfirmWarning}
+      />
     </main>
   )
 }
+

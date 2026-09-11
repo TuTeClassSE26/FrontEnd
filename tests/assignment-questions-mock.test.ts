@@ -4,7 +4,7 @@ import { getMockAssignmentQuestions } from '../src/mocks/assignments/assignmentQ
 describe('assignment question mock', () => {
   it('creates ordered questions without exposing correct answers', () => {
     const questions = getMockAssignmentQuestions('assignment-1')
-    expect(questions).toHaveLength(10)
+    expect(questions).toHaveLength(11)
     expect(questions[0].order).toBe(1)
     expect(questions[0].assignmentId).toBe('assignment-1')
     expect(questions[0].options).toHaveLength(4)

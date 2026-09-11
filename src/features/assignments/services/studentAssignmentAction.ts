@@ -22,6 +22,7 @@ interface ResolveStudentExamActionInput {
   attemptStatus: StudentExamAttemptStatus
   availableFrom: string
   availableUntil: string | null
+  hasAttempt?: boolean
   now?: number
 }
 
@@ -29,6 +30,14 @@ export function resolveStudentExamAction(input: ResolveStudentExamActionInput) {
   const now = input.now ?? Date.now()
   let status = statusMap[input.attemptStatus]
   if (status === 'not_started' && Date.parse(input.availableFrom) > now) status = 'locked'
-  if (status === 'not_started' && input.availableUntil && Date.parse(input.availableUntil) < now) status = 'expired'
-  return { status, primaryAction: actionMap[status] }
+  if ((status === 'not_started' || status === 'in_progress') && input.availableUntil && Date.parse(input.availableUntil) < now) {
+    status = input.hasAttempt ? 'submitted' : 'expired'
+  }
+
+  let primaryAction = actionMap[status]
+  if (status === 'expired' && input.hasAttempt) {
+    primaryAction = 'result'
+  }
+
+  return { status, primaryAction }
 }

@@ -3,61 +3,164 @@ import { saveStudentAnswer } from '../../api/studentAttempts.api'
 
 export type AutosaveStatus = 'saved' | 'saving' | 'error'
 
-interface PendingAnswer {
+export interface PendingAnswerItem {
   selectedOptionId: string | null
   answerText: string | null
-  version: number
+  revision: number
 }
 
-export function useAutosaveAnswers(attemptId: string) {
-  const [status, setStatus] = useState<AutosaveStatus>('saved')
-  const pendingRef = useRef(new Map<string, PendingAnswer>())
-  const timersRef = useRef(new Map<string, number>())
-  const versionRef = useRef(0)
+export interface UseAutosaveAnswersOptions {
+  onAcknowledge?: (questionId: string, revision: number) => void
+}
 
-  const persist = useCallback(async (questionId: string, answer: PendingAnswer) => {
-    try {
-      await saveStudentAnswer(attemptId, questionId, {
-        selectedOptionId: answer.selectedOptionId,
-        answerText: answer.answerText,
-      })
-      if (pendingRef.current.get(questionId)?.version === answer.version) pendingRef.current.delete(questionId)
-      setStatus(pendingRef.current.size ? 'saving' : 'saved')
-    } catch (error) {
-      setStatus('error')
-      throw error
-    }
+export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswersOptions) {
+  const [status, setStatus] = useState<AutosaveStatus>('saved')
+  const pendingMapRef = useRef(new Map<string, PendingAnswerItem>())
+  const inFlightMapRef = useRef(new Map<string, PendingAnswerItem>())
+  const debounceTimersRef = useRef(new Map<string, number>())
+  const stoppedRef = useRef(false)
+  const onAcknowledgeRef = useRef(options?.onAcknowledge)
+
+  useEffect(() => {
+    onAcknowledgeRef.current = options?.onAcknowledge
+  }, [options?.onAcknowledge])
+
+  // Reset when attemptId changes
+  useEffect(() => {
+    stoppedRef.current = false
+    pendingMapRef.current.clear()
+    inFlightMapRef.current.clear()
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
+    setStatus('saved')
   }, [attemptId])
 
-  const queueSave = useCallback((
-    questionId: string,
-    input: { selectedOptionId: string | null; answerText: string | null },
-  ) => {
-    const previousTimer = timersRef.current.get(questionId)
-    if (previousTimer) window.clearTimeout(previousTimer)
-    const answer = { ...input, version: ++versionRef.current }
-    pendingRef.current.set(questionId, answer)
-    setStatus('saving')
-    const timer = window.setTimeout(() => {
-      timersRef.current.delete(questionId)
-      void persist(questionId, answer).catch(() => undefined)
-    }, 500)
-    timersRef.current.set(questionId, timer)
-  }, [persist])
-
-  const flush = useCallback(async () => {
-    timersRef.current.forEach((timer) => window.clearTimeout(timer))
-    timersRef.current.clear()
-    const pending = [...pendingRef.current.entries()]
-    if (!pending.length) return
-    setStatus('saving')
-    await Promise.all(pending.map(([questionId, answer]) => persist(questionId, answer)))
-  }, [persist])
-
-  useEffect(() => () => {
-    timersRef.current.forEach((timer) => window.clearTimeout(timer))
-    timersRef.current.clear()
+  const updateStatus = useCallback(() => {
+    if (inFlightMapRef.current.size > 0 || pendingMapRef.current.size > 0) {
+      setStatus('saving')
+    } else {
+      setStatus('saved')
+    }
   }, [])
 
-  return { status, queueSave, flush }
+  const processQueueForQuestion = useCallback(
+    async (questionId: string) => {
+      if (stoppedRef.current) return
+      if (inFlightMapRef.current.has(questionId)) return
+
+      const item = pendingMapRef.current.get(questionId)
+      if (!item) {
+        updateStatus()
+        return
+      }
+
+      pendingMapRef.current.delete(questionId)
+      inFlightMapRef.current.set(questionId, item)
+      setStatus('saving')
+
+      try {
+        await saveStudentAnswer(attemptId, questionId, {
+          selectedOptionId: item.selectedOptionId,
+          answerText: item.answerText,
+        })
+        inFlightMapRef.current.delete(questionId)
+        onAcknowledgeRef.current?.(questionId, item.revision)
+        updateStatus()
+
+        // Check if a newer pending item arrived while in flight
+        if (pendingMapRef.current.has(questionId)) {
+          void processQueueForQuestion(questionId)
+        }
+      } catch {
+        inFlightMapRef.current.delete(questionId)
+        // Re-queue failed item if no newer pending item exists
+        if (!pendingMapRef.current.has(questionId)) {
+          pendingMapRef.current.set(questionId, item)
+        }
+        setStatus('error')
+      }
+    },
+    [attemptId, updateStatus],
+  )
+
+  const queueSave = useCallback(
+    (
+      questionId: string,
+      input: { selectedOptionId: string | null; answerText: string | null },
+      revision: number,
+      isEssay = false,
+    ) => {
+      if (stoppedRef.current) return
+
+      const existingTimer = debounceTimersRef.current.get(questionId)
+      if (existingTimer) {
+        window.clearTimeout(existingTimer)
+        debounceTimersRef.current.delete(questionId)
+      }
+
+      pendingMapRef.current.set(questionId, {
+        selectedOptionId: input.selectedOptionId,
+        answerText: input.answerText,
+        revision,
+      })
+      setStatus('saving')
+
+      if (isEssay) {
+        const timer = window.setTimeout(() => {
+          debounceTimersRef.current.delete(questionId)
+          void processQueueForQuestion(questionId)
+        }, 500)
+        debounceTimersRef.current.set(questionId, timer)
+      } else {
+        void processQueueForQuestion(questionId)
+      }
+    },
+    [processQueueForQuestion],
+  )
+
+  const flush = useCallback(async () => {
+    // Clear debounce timers and immediately trigger processing
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
+
+    const questionIds = Array.from(
+      new Set([...pendingMapRef.current.keys(), ...inFlightMapRef.current.keys()]),
+    )
+
+    // Trigger processing for any pending items not in flight
+    for (const qId of questionIds) {
+      if (!inFlightMapRef.current.has(qId) && pendingMapRef.current.has(qId)) {
+        void processQueueForQuestion(qId)
+      }
+    }
+
+    // Wait until all in-flight and pending queues clear or fail
+    let maxPolls = 100
+    while (
+      (inFlightMapRef.current.size > 0 || pendingMapRef.current.size > 0) &&
+      maxPolls > 0 &&
+      !stoppedRef.current
+    ) {
+      await new Promise((res) => setTimeout(res, 50))
+      maxPolls--
+    }
+  }, [processQueueForQuestion])
+
+  const stop = useCallback(() => {
+    stoppedRef.current = true
+    debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+    debounceTimersRef.current.clear()
+    pendingMapRef.current.clear()
+    inFlightMapRef.current.clear()
+  }, [])
+
+  useEffect(
+    () => () => {
+      debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
+      debounceTimersRef.current.clear()
+    },
+    [],
+  )
+
+  return { status, queueSave, flush, stop }
 }
