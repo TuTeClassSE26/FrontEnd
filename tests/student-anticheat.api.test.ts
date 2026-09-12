@@ -19,7 +19,9 @@ describe('student anti-cheat API contract', () => {
     post.mockResolvedValueOnce({
       data: {
         violationCount: 1,
-        limit: 2,
+        limit: null,
+      counted: true,
+      countedViolationId: 'v1',
         action: 'WARNING',
         sessionStatus: 'ACTIVE',
         submitReason: null,
@@ -42,11 +44,18 @@ describe('student anti-cheat API contract', () => {
     })
     expect(result).toEqual({
       violationCount: 1,
-      limit: 2,
+      limit: null,
+      counted: true,
+      countedViolationId: 'v1',
       action: 'WARNING',
       sessionStatus: 'ACTIVE',
       submitReason: null,
     })
+  })
+
+  it('propagates API errors instead of producing mock counts', async () => {
+    post.mockRejectedValueOnce(new Error('offline'))
+    await expect(reportStudentViolation('real-attempt', { type: 'TAB_SWITCH', incidentId: 'i' }, 'key')).rejects.toThrow('offline')
   })
 
   it('maps Anti-Cheat session fields cleanly from StudentAttemptResponse to StudentAttempt', () => {

@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, render as renderBase, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
@@ -496,3 +498,7 @@ describe('assignment wizard', () => {
     expect(screen.getByText(title)).toHaveAttribute('title', title)
   })
 })
+
+function render(ui: ReactElement) {
+  return renderBase(ui, { wrapper: ui.type === MemoryRouter ? undefined : MemoryRouter })
+}

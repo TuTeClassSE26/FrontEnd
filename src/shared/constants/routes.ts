@@ -71,3 +71,5 @@ export function studentAttemptResultPath(attemptId: string, classId?: string) {
   const path = `/student/attempts/${encodeURIComponent(attemptId)}/result`
   return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
 }
+
+export const teacherAntiCheatReportPath = (assignmentId: string) => `/teacher/assignments/${encodeURIComponent(assignmentId)}/anti-cheat`

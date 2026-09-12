@@ -29,3 +29,5 @@ export const StudentAttemptPage = lazy(() => import('@/features/submissions/page
 export const StudentAttemptResultPage = lazy(() => import('@/features/submissions/pages/student/StudentAttemptResultPage'))
 export const AdminUsersPage = lazy(() => import('@/features/administration/pages/AdminUsersPage'))
 
+
+export const TeacherAntiCheatReportPage = lazy(() => import('@/features/submissions/pages/teacher/TeacherAntiCheatReportPage'))

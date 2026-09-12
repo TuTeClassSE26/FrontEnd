@@ -32,13 +32,13 @@ export const AntiCheatWarningDialog: React.FC<AntiCheatWarningDialogProps> = ({
     >
       <div style={{ padding: '12px 0' }}>
         <p style={{ fontSize: '15px', lineHeight: '1.6', marginBottom: 12 }}>
-          Hệ thống phát hiện thao tác rời khỏi giao diện bài thi (chuyển tab, thoát toàn màn hình hoặc mất tập trung).
+          Hệ thống đã ghi nhận một vi phạm trong khi làm bài.
         </p>
         <p style={{ fontSize: '14px', color: '#cf1322', fontWeight: 600 }}>
           Số lần ghi nhận vi phạm: {violationCount}
         </p>
         <p style={{ fontSize: '13px', color: '#595959', marginTop: 8 }}>
-          Lưu ý: Nếu tiếp tục vi phạm, bài thi của bạn có thể bị tự động nộp bài và khóa truy cập theo quy định.
+          Lịch sử vi phạm sẽ được cung cấp cho giáo viên. Bạn có thể tiếp tục làm bài.
         </p>
       </div>
     </Modal>

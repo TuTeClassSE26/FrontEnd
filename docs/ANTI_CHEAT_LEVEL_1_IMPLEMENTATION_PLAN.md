@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử:** Chính sách tự nộp sau hai lỗi đã được thay thế ngày 2026-09-13. Dùng [ANTI_CHEAT_REPORTING_INTEGRATION.md](ANTI_CHEAT_REPORTING_INTEGRATION.md) cho implementation hiện tại; không triển khai lại rule Auto Submit trong plan cũ.
+
 # Kế hoạch triển khai Frontend Anti-Cheat Level 1
 
 **Trạng thái: kế hoạch bàn giao để triển khai, chưa phải chức năng FE đã hoàn thành.**

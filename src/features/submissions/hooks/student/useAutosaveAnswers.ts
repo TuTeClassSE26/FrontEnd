@@ -63,6 +63,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
           selectedOptionId: item.selectedOptionId,
           answerText: item.answerText,
         })
+        if (stoppedRef.current) return
         inFlightMapRef.current.delete(questionId)
         onAcknowledgeRef.current?.(questionId, item.revision)
         updateStatus()
@@ -72,6 +73,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
           void processQueueForQuestion(questionId)
         }
       } catch {
+        if (stoppedRef.current) return
         inFlightMapRef.current.delete(questionId)
         // Re-queue failed item if no newer pending item exists
         if (!pendingMapRef.current.has(questionId)) {
@@ -144,6 +146,9 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
       await new Promise((res) => setTimeout(res, 50))
       maxPolls--
     }
+    if (stoppedRef.current || inFlightMapRef.current.size > 0 || pendingMapRef.current.size > 0) {
+      throw new Error("Answers have not finished saving.")
+    }
   }, [processQueueForQuestion])
 
   const stop = useCallback(() => {
@@ -156,6 +161,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
 
   useEffect(
     () => () => {
+      stoppedRef.current = true
       debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
       debounceTimersRef.current.clear()
     },

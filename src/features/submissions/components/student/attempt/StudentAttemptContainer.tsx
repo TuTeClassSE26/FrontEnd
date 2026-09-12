@@ -61,6 +61,10 @@ export function StudentAttemptContainer() {
     },
   })
 
+  useEffect(() => {
+    if (attempt && attempt.status !== 'in_progress') autosave.stop()
+  }, [attempt?.status, autosave.stop])
+
   const handleTerminalSession = useCallback(
     (status: string, reason: string | null) => {
       autosave.stop()
@@ -108,7 +112,7 @@ export function StudentAttemptContainer() {
   })
 
   const handleExpired = useCallback(() => {
-    void submitHook.submit()
+    void submitHook.submit(true)
   }, [submitHook])
 
   const flow = useAttemptFlow(attempt, questions.length, handleExpired)
@@ -202,6 +206,7 @@ export function StudentAttemptContainer() {
       submitOpen={submitHook.submitOpen}
       submitting={submitHook.submitting}
       violationCount={antiCheat.violationCount}
+      reportError={antiCheat.reportError}
       warningOpen={Boolean(antiCheat.warningIncidentId)}
       isFullscreen={browserEvents.isFullscreen}
       fullscreenSupported={browserEvents.fullscreenSupported}

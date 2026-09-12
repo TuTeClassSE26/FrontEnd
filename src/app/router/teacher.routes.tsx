@@ -11,6 +11,7 @@ import {
   TeacherSchedulePage,
   TeacherClassSchedulePage,
   TeacherAssignmentListPage,
+  TeacherAntiCheatReportPage,
   AssignmentUploadPage,
   AssignmentWorkflowPage,
 } from '@/app/router/lazy.pages'
@@ -35,6 +36,7 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
       { path: '/teacher/schedules', element: <TeacherSchedulePage /> },
       { path: '/classes/:classId/schedules', element: <TeacherClassSchedulePage /> },
+      { path: '/teacher/assignments/:assignmentId/anti-cheat', element: <TeacherAntiCheatReportPage /> },
       { path: '/teacher/assignments', element: <TeacherAssignmentListPage /> },
       { path: '/teacher/assignments/import', element: <AssignmentUploadPage /> },
       { path: '/teacher/assignments/imports/:jobId', element: <AssignmentWorkflowPage /> },

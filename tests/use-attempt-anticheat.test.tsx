@@ -18,7 +18,9 @@ describe('useAttemptAntiCheat', () => {
   it('reports violation with unique envelope idempotencyKey and updates count', async () => {
     mockReport.mockResolvedValueOnce({
       violationCount: 1,
-      limit: 2,
+      limit: null,
+      counted: true,
+      countedViolationId: 'violation-1',
       action: 'WARNING',
       sessionStatus: 'ACTIVE',
       submitReason: null,
@@ -38,13 +40,15 @@ describe('useAttemptAntiCheat', () => {
       expect.any(String),
     )
     expect(result.current.violationCount).toBe(1)
-    expect(result.current.warningIncidentId).toBe('inc-1')
+    expect(result.current.warningIncidentId).toBe('violation-1')
   })
 
   it('triggers onTerminalSession callback when response returns AUTO_SUBMITTED', async () => {
     mockReport.mockResolvedValueOnce({
       violationCount: 2,
-      limit: 2,
+      limit: null,
+      counted: true,
+      countedViolationId: 'violation-1',
       action: 'AUTO_SUBMITTED',
       sessionStatus: 'AUTO_SUBMITTED',
       submitReason: 'ANTI_CHEAT_VIOLATION',

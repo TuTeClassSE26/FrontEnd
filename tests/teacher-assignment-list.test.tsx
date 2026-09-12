@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderBase, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
@@ -271,3 +272,7 @@ describe('TeacherAssignmentListScreen', () => {
     expect(onRetry).toHaveBeenCalledOnce()
   })
 })
+
+function render(ui: ReactElement) {
+  return renderBase(ui, { wrapper: ui.type === MemoryRouter ? undefined : MemoryRouter })
+}

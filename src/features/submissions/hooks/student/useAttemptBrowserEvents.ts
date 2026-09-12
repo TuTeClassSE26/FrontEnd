@@ -40,6 +40,7 @@ export function useAttemptBrowserEvents({
         }
         setIsFullscreen(true)
         wasFullscreenRef.current = true
+        coordinatorRef.current.resetFocusGroup()
       }
     } catch {
       // Fullscreen request rejected or unsupported
@@ -85,11 +86,13 @@ export function useAttemptBrowserEvents({
       setIsFullscreen(isCurrentlyFS)
 
       if (!isCurrentlyFS && wasFullscreenRef.current) {
+        wasFullscreenRef.current = false
         // Transition out of fullscreen
         const signal = coordinatorRef.current.registerSignal('FULLSCREEN_EXIT')
         onSignalRef.current(signal.type, signal.incidentId)
       } else if (isCurrentlyFS) {
         wasFullscreenRef.current = true
+        coordinatorRef.current.resetFocusGroup()
       }
     }
 

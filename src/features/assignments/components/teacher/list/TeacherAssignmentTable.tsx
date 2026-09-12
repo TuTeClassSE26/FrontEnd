@@ -1,6 +1,6 @@
 import { CalendarOutlined, FileTextOutlined, FormOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
-import { teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
+import { teacherAssignmentWorkflowPath, teacherAntiCheatReportPath } from '@/shared/constants/routes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
@@ -45,7 +45,7 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
     return <Link className="teacher-assignments__assignment-row is-clickable" to={draftHref}>{body}</Link>
   }
 
-  return <article className="teacher-assignments__assignment-row">{body}</article>
+  return <article className="teacher-assignments__assignment-row">{body}{assignment.isExam && <Link to={teacherAntiCheatReportPath(assignment.assignmentId)}>Báo cáo vi phạm</Link>}</article>
 }
 
 function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImportDraft; opening: boolean; onOpen?: (draft: TeacherExamImportDraft) => void }) {

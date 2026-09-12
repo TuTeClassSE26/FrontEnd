@@ -1,3 +1,4 @@
+import { Alert } from 'antd'
 import type { Assignment, AssignmentQuestion } from '@/features/assignments'
 import type { StudentAttempt } from '../../../types/attempt.types'
 import type { AutosaveStatus } from '../../../hooks/student/useAutosaveAnswers'
@@ -21,6 +22,7 @@ interface Props {
   submitting: boolean
   violationCount: number
   warningOpen: boolean
+  reportError?: string | null
   isFullscreen: boolean
   fullscreenSupported: boolean
   pendingViolationCount: number
@@ -50,6 +52,7 @@ export function StudentAttemptScreen(props: Props) {
 
   return (
     <main className="student-attempt-page">
+      {props.reportError && <Alert type="warning" showIcon title={props.reportError} />}
       <AttemptProtectionNotice
         isFullscreen={props.isFullscreen}
         fullscreenSupported={props.fullscreenSupported}

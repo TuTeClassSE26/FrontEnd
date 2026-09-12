@@ -21,11 +21,9 @@ export function AttemptHeader({
         <FileDoneOutlined /> Đang làm bài
       </strong>
       <div className="attempt-progress">
-        {violationCount > 0 && (
-          <Tag color="error" icon={<WarningOutlined />}>
+          <Tag color={violationCount > 0 ? 'error' : 'default'} icon={<WarningOutlined />}>
             Vi phạm: {violationCount}
           </Tag>
-        )}
         <AutosaveIndicator status={autosaveStatus} />
         <span>
           Đã làm {answered}/{total} câu

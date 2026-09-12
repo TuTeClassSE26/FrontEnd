@@ -37,3 +37,11 @@ describe('AttemptIncidentCoordinator', () => {
     expect(e3.incidentId).not.toBe(e2.incidentId)
   })
 })
+
+it('counts a second tab action separately after returning, even inside two seconds', () => {
+  const coordinator = new AttemptIncidentCoordinator()
+  const first = coordinator.registerSignal('TAB_SWITCH', 1000)
+  coordinator.resetFocusGroup()
+  const second = coordinator.registerSignal('TAB_SWITCH', 1500)
+  expect(first.incidentId).not.toBe(second.incidentId)
+})

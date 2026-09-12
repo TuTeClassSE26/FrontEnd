@@ -22,7 +22,9 @@ export interface ViolationReportBody {
 
 export interface ViolationResponse {
   violationCount: number
-  limit: number
+  limit: number | null
+  counted: boolean
+  countedViolationId: string | null
   action: ViolationAction
   sessionStatus: SessionStatus
   submitReason: SubmitReason | null

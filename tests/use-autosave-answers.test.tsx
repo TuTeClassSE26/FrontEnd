@@ -66,3 +66,16 @@ describe('useAutosaveAnswers', () => {
     vi.useRealTimers()
   })
 })
+
+it('does not claim flush succeeded while an answer request is still unresolved', async () => {
+  vi.useFakeTimers()
+  mockSave.mockImplementation(() => new Promise(() => {}))
+  const { result, unmount } = renderHook(() => useAutosaveAnswers('a'))
+  act(() => result.current.queueSave('q', { selectedOptionId: 'o', answerText: null }, 1))
+  const flushed = result.current.flush()
+  const assertion = expect(flushed).rejects.toThrow('Answers have not finished saving.')
+  await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+  await assertion
+  unmount()
+  vi.useRealTimers()
+})

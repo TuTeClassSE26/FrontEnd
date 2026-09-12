@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { studentAssignmentKeys } from '@/features/assignments'
 import { studentAttemptResultPath } from '@/shared/constants/routes'
-import { submitStudentAttempt } from '../../api/studentAttempts.api'
+import { submitStudentAttempt, getStudentAttempt } from '../../api/studentAttempts.api'
 import { studentAttemptKeys } from '../submissionQueryKeys'
 
 export interface UseSubmitAttemptOptions {
@@ -28,13 +28,15 @@ export function useSubmitAttempt({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  const submit = useCallback(async () => {
+  const submit = useCallback(async (timeExpired = false) => {
     if (submittingRef.current || !attemptId) return
     submittingRef.current = true
     setSubmitting(true)
 
     try {
-      await flushAnswers()
+      // At the deadline BE finalizes the latest committed answers; a rejected late save
+      // must not prevent the timeout request from reaching the server.
+      if (!timeExpired) await flushAnswers()
       const result = await submitStudentAttempt(attemptId)
       onTerminalConfirmed?.()
 
@@ -48,14 +50,21 @@ export function useSubmitAttempt({
       navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        onTerminalConfirmed?.()
-        if (typeof document !== 'undefined' && document.fullscreenElement) {
-          void document.exitFullscreen().catch(() => {})
+        let completed = false
+        try {
+          const current = await getStudentAttempt(attemptId)
+          completed = current.status !== 'InProgress'
+        } catch { /* Keep the attempt editable if completion cannot be verified. */ }
+        if (completed) {
+          onTerminalConfirmed?.()
+          if (typeof document !== 'undefined' && document.fullscreenElement) {
+            void document.exitFullscreen().catch(() => {})
+          }
+          void queryClient.invalidateQueries({ queryKey: studentAssignmentKeys.all })
+          void queryClient.invalidateQueries({ queryKey: studentAttemptKeys.detail(attemptId) })
+          navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
+          return
         }
-        void queryClient.invalidateQueries({ queryKey: studentAssignmentKeys.all })
-        void queryClient.invalidateQueries({ queryKey: studentAttemptKeys.detail(attemptId) })
-        navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
-        return
       }
       message.error(getApiErrorMessage(error, 'Không thể nộp bài. Vui lòng thử lại.'))
       submittingRef.current = false
