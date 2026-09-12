@@ -13,7 +13,7 @@ import {
 } from '@/features/classes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
-import { AssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
+import { DeletedAssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
 import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
@@ -23,6 +23,7 @@ export interface TeacherAssignmentListScreenProps {
   classes: TeacherOwnedClass[]
   selectedClassId: string | null
   assignments: TeacherAssignmentSummary[]
+  deletedAssignments?: TeacherAssignmentSummary[]
   drafts: TeacherExamImportDraft[]
   classFilter: TeacherClassFilterController
   isAssignmentsLoading: boolean
@@ -30,6 +31,7 @@ export interface TeacherAssignmentListScreenProps {
   importPath: string
   onClassChange: (classId: string) => void
   onOpenDraft: (draft: TeacherExamImportDraft) => void
+  onRestoreAssignment?: (assignmentId: string) => void
   openingDraftId: string | null
   draftOpenError: string | null
   onRetry: () => void
@@ -61,7 +63,6 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
     })
   }, [props.assignments, sortBy, statusFilter])
   const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? props.drafts : []
-  const courseAssignments = visibleAssignments.filter((item) => !item.sessionId)
   const urgent = props.assignments
     .filter((item) => item.status !== 'DRAFT' && item.deadline && new Date(item.deadline).getTime() > Date.now())
     .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
@@ -73,11 +74,11 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
       children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />,
     },
     {
-      key: 'course',
-      label: 'Bài tập môn học',
-      children: courseAssignments.length
-        ? <div className="teacher-assignments__course-list">{courseAssignments.map((item) => <AssignmentRow key={item.assignmentId} assignment={item} />)}</div>
-        : <div className="teacher-assignments__empty">Chưa có bài tập toàn môn phù hợp bộ lọc.</div>,
+      key: 'deleted',
+      label: 'Bài tập đã xóa',
+      children: props.deletedAssignments?.length
+        ? <div className="teacher-assignments__course-list">{props.deletedAssignments.map((item) => <DeletedAssignmentRow key={item.assignmentId} assignment={item} onRestore={props.onRestoreAssignment ?? (() => undefined)} />)}</div>
+        : <div className="teacher-assignments__empty">Chưa có bài tập đã xóa.</div>,
     },
   ]
 
@@ -121,7 +122,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
             ? <Skeleton active paragraph={{ rows: 8 }} />
             : !props.selectedClassId
               ? <Empty description="Chọn lớp để xem bài tập" />
-              : props.assignments.length === 0 && props.drafts.length === 0
+              : props.assignments.length === 0 && (props.deletedAssignments?.length ?? 0) === 0 && props.drafts.length === 0
                 ? <AssignmentEmptyState />
                 : <Tabs defaultActiveKey="session" items={tabItems} />}
         </section>

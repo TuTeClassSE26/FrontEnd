@@ -14,6 +14,7 @@ export const ROUTES = {
   teacherClassSettings: (classId: string) => `/classes/${encodeURIComponent(classId)}/settings`,
   teacherClassApprovals: (classId: string) => `/classes/${encodeURIComponent(classId)}/approval-requests`,
   teacherNotifications: '/teacher/notifications',
+  studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
@@ -43,6 +44,21 @@ export function teacherAssignmentImportPath(classId?: string, sessionId?: string
   if (sessionId) params.set('sessionId', sessionId)
   const query = params.toString()
   return query ? `${ROUTES.teacherAssignmentImport}?${query}` : ROUTES.teacherAssignmentImport
+}
+
+export function teacherAssignmentGradingPath(assignmentId: string, classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/${encodeURIComponent(assignmentId)}/grading`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
+export function teacherRestoredAssignmentEditorPath(assignmentId: string, classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/${encodeURIComponent(assignmentId)}/restore-editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
+export function teacherMockPrePublishAssignmentPath(classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/mock-drafts/pre-publish/editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
 }
 
 export function teacherAssignmentWorkflowPath(jobId: string, classId?: string, step?: 'editor' | 'settings') {

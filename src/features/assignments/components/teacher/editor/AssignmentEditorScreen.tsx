@@ -7,10 +7,15 @@ import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '../../..
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
 import { QuestionEditor } from './QuestionEditor'
 import { StudentQuestionPreview } from './StudentQuestionPreview'
+import { AssignmentSourceDocument } from './AssignmentSourceDocument'
+import { FormulaComposer } from './FormulaComposer'
+import { useAssignmentFullscreen } from '../../../hooks/teacher/useAssignmentFullscreen'
+import './assignment-source-editor.css'
 
 export type SaveAllAssignmentDrafts = () => Promise<boolean>
 
 interface AssignmentEditorScreenProps {
+  sourceEditing?: boolean
   review: AssignmentReview
   onDirtyChange: (dirty: boolean) => void
   onSave: (questionId: string, input: UpdateAssignmentQuestionInput) => Promise<AssignmentQuestion>
@@ -18,7 +23,8 @@ interface AssignmentEditorScreenProps {
   onRegisterSaveAll: (handler: SaveAllAssignmentDrafts | null) => void
 }
 
-export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll }: AssignmentEditorScreenProps) {
+export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll, sourceEditing = false }: AssignmentEditorScreenProps) {
+  const fullscreen = useAssignmentFullscreen()
   const firstId = review.questions[0]?.questionId ?? ''
   const [activeId, setActiveId] = useState(firstId)
   const [previewCollapsed, setPreviewCollapsed] = useState(false)
@@ -59,9 +65,9 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
 
   if (!draftFlow.drafts.length) return <div className="teacher-exam-import__review-layout"><Alert type="info" message="Không có câu hỏi để chỉnh sửa." /></div>
 
-  return (
+  const content = (
     <div className={`teacher-exam-import__review-layout${previewCollapsed ? ' is-preview-collapsed' : ''}`}>
-      <StudentQuestionPreview
+      {sourceEditing ? <AssignmentSourceDocument url={review.previewPdfUrl} collapsed={previewCollapsed} onToggle={() => setPreviewCollapsed((current) => !current)} /> : <StudentQuestionPreview
         question={activeQuestion}
         collapsed={previewCollapsed}
         isFirst={activeIndex <= 0}
@@ -69,8 +75,9 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
         onToggleCollapsed={() => setPreviewCollapsed((current) => !current)}
         onPrevious={() => moveTo(activeIndex - 1)}
         onNext={() => moveTo(activeIndex + 1)}
-      />
+      />}
       <section className="teacher-exam-import__review-workspace" aria-label="Danh sách câu hỏi chỉnh sửa">
+        {sourceEditing && <nav className="assignment-source-editor__navigator" aria-label="Điều hướng câu hỏi">{draftFlow.drafts.map((question, index) => <button type="button" key={question.questionId} aria-current={question.questionId === activeId} onClick={() => moveTo(index)}>{index + 1}</button>)}</nav>}
         {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
         <div ref={containerRef} className="teacher-exam-import__question-editor-list">
           {draftFlow.drafts.map((question) => {
@@ -86,6 +93,7 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
                 onPointerDown={() => activateQuestion(question.questionId)}
               >
                 <QuestionEditor
+                  richEditing={sourceEditing}
                   question={question}
                   dirty={record?.dirty ?? false}
                   isSaving={record?.saving ?? false}
@@ -107,4 +115,8 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
       </section>
     </div>
   )
+  return sourceEditing ? <div ref={fullscreen.ref} className={`assignment-source-editor${fullscreen.expanded ? ' is-expanded' : ''}`}>
+    <header><strong>Chỉnh sửa đề · Đối chiếu đề gốc</strong><button type="button" onClick={() => void fullscreen.toggle()}>{fullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button></header>
+    <FormulaComposer>{content}</FormulaComposer>
+  </div> : content
 }

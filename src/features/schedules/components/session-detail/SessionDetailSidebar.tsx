@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useMockAssignmentLifecycles } from '@/mocks/assignments/assignmentSoftDelete.mock-store';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
@@ -64,15 +65,19 @@ interface HomeworkPanelProps {
 }
 
 function HomeworkPanel({ assignments, createAssignmentPath, createAssignmentTooltip }: HomeworkPanelProps) {
+  // Temporary frontend-only visibility while assignment soft-delete endpoints are pending.
+  const assignmentLifecycles = useMockAssignmentLifecycles();
+  const visibleAssignments = assignments.filter((assignment) => !assignmentLifecycles.has(assignment.assignmentId));
+
   return (
     <SidebarPanel
       addLabel="Thêm bài tập"
       addPath={createAssignmentPath}
       addTooltip={createAssignmentTooltip}
     >
-      {assignments.length ? (
+      {visibleAssignments.length ? (
         <div className="sd-assignment-list">
-          {assignments.map((assignment) => (
+          {visibleAssignments.map((assignment) => (
             <article className="sd-assignment-card" key={assignment.assignmentId}>
               <span className="sd-assignment-card__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

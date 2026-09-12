@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
 import { StudentQuestionPreview } from '@/features/assignments/components/teacher/editor/StudentQuestionPreview'
@@ -492,7 +493,7 @@ describe('assignment wizard', () => {
 
   it('keeps the full assignment title available without requiring visible overflow', () => {
     const title = '15_05_2026___31c37359e170831609ac7870aed6cfaa'
-    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null, importJobId: null }} />)
+    render(<MemoryRouter><AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null, importJobId: null }} /></MemoryRouter>)
     expect(screen.getByText(title)).toHaveAttribute('title', title)
   })
 })

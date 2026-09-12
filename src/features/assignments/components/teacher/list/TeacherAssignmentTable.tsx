@@ -1,6 +1,6 @@
-import { CalendarOutlined, FileTextOutlined, FormOutlined } from '@ant-design/icons'
+import { CalendarOutlined, FileTextOutlined, FormOutlined, UndoOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
-import { teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
+import { teacherAssignmentGradingPath, teacherAssignmentWorkflowPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
@@ -22,8 +22,13 @@ function assignmentMeta(assignment: TeacherAssignmentSummary) {
 }
 
 function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary }) {
-  const draftHref = assignment.status === 'DRAFT' && assignment.importJobId
-    ? teacherAssignmentWorkflowPath(assignment.importJobId, assignment.classId, 'editor')
+  const draftHref = assignment.status === 'DRAFT'
+    ? assignment.mockLifecycle === 'restored_draft'
+      ? teacherRestoredAssignmentEditorPath(assignment.assignmentId, assignment.classId)
+      : assignment.importJobId ? teacherAssignmentWorkflowPath(assignment.importJobId, assignment.classId, 'editor') : null
+    : null
+  const gradingHref = assignment.status === 'PUBLISHED'
+    ? teacherAssignmentGradingPath(assignment.assignmentId, assignment.classId)
     : null
 
   const body = <>
@@ -45,7 +50,24 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
     return <Link className="teacher-assignments__assignment-row is-clickable" to={draftHref}>{body}</Link>
   }
 
+  if (gradingHref) {
+    return <Link className="teacher-assignments__assignment-row is-clickable" to={gradingHref}>{body}</Link>
+  }
+
   return <article className="teacher-assignments__assignment-row">{body}</article>
+}
+
+export function DeletedAssignmentRow({ assignment, onRestore }: { assignment: TeacherAssignmentSummary; onRestore: (assignmentId: string) => void }) {
+  return <article className="teacher-assignments__assignment-row is-deleted">
+    <span className={`teacher-assignments__file-type${assignment.isExam ? ' is-exam' : ''}`}>
+      {assignment.isExam ? <FormOutlined /> : <FileTextOutlined />}
+    </span>
+    <div className="teacher-assignments__assignment-copy">
+      <strong title={assignment.title}>{assignment.title}</strong>
+      <span>{assignmentMeta(assignment)}</span>
+    </div>
+    <button type="button" className="teacher-assignments__restore" onClick={() => onRestore(assignment.assignmentId)}><UndoOutlined /> Khôi phục</button>
+  </article>
 }
 
 function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImportDraft; opening: boolean; onOpen?: (draft: TeacherExamImportDraft) => void }) {
