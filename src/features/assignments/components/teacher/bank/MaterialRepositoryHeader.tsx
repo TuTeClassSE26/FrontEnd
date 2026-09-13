@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'react'
 import {
   AppstoreOutlined,
   FileTextOutlined,
@@ -15,6 +16,7 @@ interface MaterialRepositoryHeaderProps {
   onViewModeChange: (mode: ViewMode) => void
   onCreateFolderClick: () => void
   onBackToRoot?: () => void
+  parentDropProps?: HTMLAttributes<HTMLDivElement>
 }
 
 export function MaterialRepositoryHeader({
@@ -25,6 +27,7 @@ export function MaterialRepositoryHeader({
   onViewModeChange,
   onCreateFolderClick,
   onBackToRoot,
+  parentDropProps,
 }: MaterialRepositoryHeaderProps) {
   return (
     <div className="material-repo-header">
@@ -36,15 +39,17 @@ export function MaterialRepositoryHeader({
         <div className="material-repo-header__titles">
           <div className="material-repo-header__title-row">
             {currentFolder && (
-              <button
-                type="button"
-                className="material-repo-header__back-btn"
-                onClick={onBackToRoot}
-                title="Quay lại tất cả"
-                aria-label="Quay lại tất cả"
-              >
-                <LeftOutlined />
-              </button>
+              <div {...parentDropProps} style={{ display: 'inline-block' }}>
+                <button
+                  type="button"
+                  className="material-repo-header__back-btn"
+                  onClick={onBackToRoot}
+                  title="Quay lại (hoặc kéo thả vào đây để di chuyển lên thư mục trước)"
+                  aria-label="Quay lại tất cả"
+                >
+                  <LeftOutlined />
+                </button>
+              </div>
             )}
             <h1 className="material-repo-header__title">
               {currentFolder?.name ?? (folderLoading ? 'Đang tải thư mục…' : 'Kho bài tập')}

@@ -21,6 +21,7 @@ export function MaterialRepositoryContainer() {
   return <div className="materials-repository-page">
     <MaterialRepositoryHeader currentFolder={repo.currentFolder} folderLoading={!!repo.selectedFolderId && !repo.currentFolder}
       pending={repo.isPending} viewMode={repo.viewMode} onViewModeChange={repo.setViewMode}
+      parentDropProps={drag.targetProps(repo.currentFolder?.parentFolderId ?? null)}
       onCreateFolderClick={() => repo.setIsCreateFolderOpen(true)} onBackToRoot={() => repo.navigateFolder(null)} />
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}

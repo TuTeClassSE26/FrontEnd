@@ -14,8 +14,11 @@ export function useRepositoryDragDrop(move: (item: BankDragItem, destination: st
   const [dragging, setDragging] = useState<BankDragItem | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const end = () => { source.current = null; setDragging(null); setOver(null) }
-  const canDrop = (id: string | null) => !disabled && dragging !== null && dragging.parentId !== id
-    && !(dragging.kind === 'folder' && dragging.id === id)
+  const canDrop = (id: string | null) => {
+    const item = source.current ?? dragging
+    return !disabled && item !== null && item.parentId !== id
+      && !(item.kind === 'folder' && item.id === id)
+  }
   return {
     dragging,
     sourceProps: (item: BankDragItem) => ({
@@ -26,7 +29,12 @@ export function useRepositoryDragDrop(move: (item: BankDragItem, destination: st
         source.current = item
         setDragging(item)
         event.dataTransfer.effectAllowed = 'move'
-        event.dataTransfer.setData(mime, item.id)
+        try {
+          event.dataTransfer.setData('text/plain', item.id)
+          event.dataTransfer.setData(mime, item.id)
+        } catch {
+          // fallback ignore
+        }
       },
       onDragEnd: end,
     }),
@@ -45,8 +53,8 @@ export function useRepositoryDragDrop(move: (item: BankDragItem, destination: st
       onDrop: (event: DragEvent<HTMLElement>) => {
         event.preventDefault()
         event.stopPropagation()
-        const item = source.current
-        if (canDrop(id) && item && event.dataTransfer.getData(mime) === item.id) void move(item, id)
+        const item = source.current ?? dragging
+        if (canDrop(id) && item) void move(item, id)
         end()
       },
     }),
