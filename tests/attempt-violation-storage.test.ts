@@ -1,8 +1,21 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttemptViolationStorage } from '@/features/submissions/services/attemptViolationStorage'
 import type { ViolationEnvelope } from '@/features/submissions/types/antiCheat.types'
 
 describe('AttemptViolationStorage', () => {
+  it('preserves pending events when storage writes fail but reads return null', () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    try {
+      const pending = new AttemptViolationStorage()
+      pending.addEnvelope('u', 'a', {
+        version: 1, userId: 'u', attemptId: 'a', idempotencyKey: 'key',
+        body: { type: 'TAB_SWITCH', incidentId: 'incident' }, createdAt: new Date().toISOString(),
+      })
+      expect(pending.getEnvelopes('u', 'a')).toHaveLength(1)
+      pending.removeEnvelope('u', 'a', 'key')
+      expect(pending.getEnvelopes('u', 'a')).toEqual([])
+    } finally { write.mockRestore() }
+  })
   let storage: AttemptViolationStorage
 
   beforeEach(() => {

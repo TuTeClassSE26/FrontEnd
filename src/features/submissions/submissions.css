@@ -943,6 +943,26 @@
   gap: 6px;
 }
 
+.review-violation-badge--clickable {
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  font-family: inherit;
+  outline: none;
+}
+
+.review-violation-badge--clickable:hover {
+  background: #ffccc7;
+  border-color: #ff4d4f;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(255, 77, 79, 0.15);
+}
+
+.review-violation-badge--clickable:active {
+  transform: translateY(0);
+}
+
+
 /* Question Cards List */
 .review-questions-list {
   display: flex;

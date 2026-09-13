@@ -7,7 +7,7 @@
   font-family: var(--tc-font-display, Inter, sans-serif);
 }
 
-.material-bank-layout { display: block; }
+.material-bank-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; }
 .material-bank-content { min-width: 0; }
 .material-folder-tree { padding: 12px; background: #fff; border: 1px solid #eadfce; border-radius: 12px; align-self: start; overflow-wrap: anywhere; }
 .material-folder-tree ul { list-style: none; padding-left: 14px; margin: 6px 0; }
@@ -16,7 +16,7 @@
 .material-folder-tree button[aria-current] { background: #fff1df; font-weight: 700; border-radius: 6px; }
 .material-tree-row { display: flex; align-items: center; }
 .material-tree-row button:last-child { flex: 1; overflow-wrap: anywhere; }
-.material-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.material-bank-breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
 .material-drop-target { border-radius: 10px; }
 .material-drop-target.can-drop { outline: 1px dashed #779ac4; outline-offset: 2px; }
 .material-drop-target.is-over { outline: 2px solid #ff6b00; background: #fff1df; }

@@ -7,7 +7,7 @@ import type {
   AssignmentQuestionType,
 } from '../../../types/assignmentQuestion.types'
 import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
 import { lazy, Suspense } from 'react'
 

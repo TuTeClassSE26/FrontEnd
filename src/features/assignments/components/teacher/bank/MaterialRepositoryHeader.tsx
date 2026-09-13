@@ -5,7 +5,7 @@ import {
   LeftOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons'
-import type { FolderSummary, ViewMode } from '../../types/material.types'
+import type { FolderSummary, ViewMode } from '../../../types/assignmentBank.types'
 
 interface MaterialRepositoryHeaderProps {
   currentFolder: FolderSummary | null

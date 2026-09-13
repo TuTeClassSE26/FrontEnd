@@ -2,8 +2,9 @@ import { ArrowLeftOutlined, DeleteOutlined, LeftOutlined, RightOutlined, SearchO
 import { Dropdown, InputNumber, type MenuProps } from 'antd'
 import { FileImageOutlined, FilePdfOutlined, FormOutlined } from '@ant-design/icons'
 import { DocxSubmissionPreview, SubmissionAnnotationWorkspace, type SubmissionAttachment } from '@/features/grading'
+import { AttemptViolationDetailModal } from '@/features/submissions'
 import { Suspense, useEffect, useState } from 'react'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type { AssignmentGradingAnswer, AssignmentGradingMockData, AssignmentGradingStudent } from '../../../types/assignmentGrading.types'
 import './assignment-grading.css'
 
@@ -47,7 +48,8 @@ function attachmentIcon(kind: SubmissionAttachment['kind']) {
 export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
   const [openedAttachment, setOpenedAttachment] = useState<{ attachment: SubmissionAttachment; questionId: string; pageIndex: number } | null>(null)
   const [openedDocx, setOpenedDocx] = useState<{ attachment: SubmissionAttachment; questionId: string } | null>(null)
-  useEffect(() => { setOpenedAttachment(null); setOpenedDocx(null) }, [props.selectedStudent.studentId])
+  const [isViolationModalOpen, setIsViolationModalOpen] = useState(false)
+  useEffect(() => { setOpenedAttachment(null); setOpenedDocx(null); setIsViolationModalOpen(false) }, [props.selectedStudent.studentId])
   const gradedCount = props.data.students.filter((student) => student.status === 'graded').length
   const completion = props.data.students.length ? Math.round((gradedCount / props.data.students.length) * 100) : 0
   const answerByQuestionId = new Map(props.selectedStudent.answers.map((answer) => [answer.questionId, answer]))
@@ -77,7 +79,20 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       </aside>
 
       <section className="assignment-grading__work">
-        <header><span style={{ background: props.selectedStudent.color }}>{props.selectedStudent.initials}</span><div><h2>{props.selectedStudent.name}</h2><p>Nộp: {props.selectedStudent.submittedAt}{props.selectedStudent.status === 'late' && <b>Nộp muộn</b>}</p></div><nav><button type="button" disabled={!props.hasPrevious} onClick={() => props.onNavigateStudent(-1)} aria-label="Học sinh trước"><LeftOutlined /></button><button type="button" disabled={!props.hasNext} onClick={() => props.onNavigateStudent(1)} aria-label="Học sinh sau"><RightOutlined /></button></nav></header>
+        <header>
+          <span style={{ background: props.selectedStudent.color }}>{props.selectedStudent.initials}</span>
+          <div><h2>{props.selectedStudent.name}</h2><p>Nộp: {props.selectedStudent.submittedAt}{props.selectedStudent.status === 'late' && <b>Nộp muộn</b>}</p></div>
+          <button
+            type="button"
+            className="review-violation-badge review-violation-badge--clickable"
+            onClick={() => setIsViolationModalOpen(true)}
+            aria-label="Xem chi tiết vi phạm"
+            style={{ marginLeft: 16, marginTop: 0 }}
+          >
+            ⚠️ Vi phạm: {props.selectedStudent.violationCount ?? 0} lần
+          </button>
+          <nav><button type="button" disabled={!props.hasPrevious} onClick={() => props.onNavigateStudent(-1)} aria-label="Học sinh trước"><LeftOutlined /></button><button type="button" disabled={!props.hasNext} onClick={() => props.onNavigateStudent(1)} aria-label="Học sinh sau"><RightOutlined /></button></nav>
+        </header>
         <div className="assignment-grading__questions">{props.data.questions.map((question, index) => {
           const answer = answerByQuestionId.get(question.questionId)
           if (!answer) return null
@@ -94,5 +109,14 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       <aside className="assignment-grading__score-panel"><h2>Tổng điểm</h2><div className="assignment-grading__total">{totalScore(props.selectedStudent).toFixed(1)}<small>/ {props.data.totalScore} điểm</small></div><dl><div><dt>Trắc nghiệm</dt><dd>{mcScore}/2</dd></div><div><dt>Tự luận</dt><dd>{essayScore || '—'}/8</dd></div></dl><label>Nhận xét chung<textarea value={props.selectedStudent.generalComment} onChange={(event) => props.onGeneralCommentChange(event.target.value)} placeholder="Nhận xét cho học sinh..." /></label><button type="button" onClick={props.onGradeAndNext}>Chấm &amp; tiếp theo <RightOutlined /></button></aside>
     </div><SubmissionAnnotationWorkspace open={openedAttachment !== null} attachment={openedAttachment?.attachment ?? null} initialPageIndex={openedAttachment?.pageIndex} score={openedAttachment ? answerByQuestionId.get(openedAttachment.questionId)?.score ?? null : null} maxScore={openedAttachment ? props.data.questions.find(question => question.questionId === openedAttachment.questionId)?.score ?? 0 : 0} context={{ assignmentId: props.data.assignmentId, studentId: props.selectedStudent.studentId, questionId: openedAttachment?.questionId ?? '' }} onSaveScore={score => { if (openedAttachment) props.onAnswerChange(openedAttachment.questionId, { score }) }} onClose={() => setOpenedAttachment(null)} />
     {openedDocx && <Suspense fallback={null}><DocxSubmissionPreview open fileName={openedDocx.attachment.title} attachmentId={openedDocx.attachment.attachmentId} context={{ assignmentId: props.data.assignmentId, studentId: props.selectedStudent.studentId, questionId: openedDocx.questionId }} onClose={() => setOpenedDocx(null)} /></Suspense>}
+    <AttemptViolationDetailModal
+      open={isViolationModalOpen}
+      onClose={() => setIsViolationModalOpen(false)}
+      studentName={props.selectedStudent.name}
+      examTitle={props.data.title}
+      violationCount={props.selectedStudent.violationCount ?? 0}
+      attemptId={props.selectedStudent.attemptId}
+      assignmentId={props.data.assignmentId}
+    />
   </main>
 }

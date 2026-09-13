@@ -1,8 +1,8 @@
 import { FileTextFilled, MoreOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
-import type { MaterialFile, ViewMode } from '../../types/material.types'
-import { formatDate } from '../../utils/material.utils'
-import { DocumentPreviewSvg } from './DocumentPreviewSvg'
+import type { MaterialFile, ViewMode } from '../../../types/assignmentBank.types'
+import { formatDate } from '../../../utils/assignmentBank.utils'
+
 import type { HTMLAttributes } from 'react'
 
 interface MaterialFileCardProps {
@@ -48,7 +48,7 @@ export function MaterialFileCard({ file, viewMode = 'grid', onClick, onDelete, o
   return (
     <div {...dragProps} className="material-file-card" onClick={() => onClick?.(file)} role="button" tabIndex={0}>
       <div className="material-file-card__preview-frame">
-        <DocumentPreviewSvg category={file.subjectCategory} />
+        <FileTextFilled aria-hidden="true" style={{ fontSize: 64, color: '#17447a' }} />
       </div>
 
       <div className="material-file-card__footer">

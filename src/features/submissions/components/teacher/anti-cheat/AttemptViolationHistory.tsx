@@ -6,7 +6,7 @@ export function AttemptViolationHistory({ data, loading, error, page, onPage }: 
   if (error) return <Alert type="error" title={error} showIcon />
   return <Table<TeacherViolation> rowKey="id" dataSource={data?.items ?? []} loading={loading}
     locale={{ emptyText: 'Chưa ghi nhận vi phạm.' }}
-    pagination={{ current: page, pageSize: 20, total: data?.totalCount ?? 0, onChange: onPage, showSizeChanger: false } as any}
+    pagination={{ current: page, pageSize: 20, total: data?.totalCount ?? 0, onChange: onPage, showSizeChanger: false }}
     columns={[
       { title: 'Lần', dataIndex: 'number' },
       { title: 'Loại vi phạm', dataIndex: 'type', render: (value: TeacherViolation['type']) => violationLabels[value] ?? value },

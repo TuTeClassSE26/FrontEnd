@@ -5,6 +5,7 @@ const STORAGE_PREFIX = 'anticheat_envelopes_'
 
 export class AttemptViolationStorage {
   private memoryFallback = new Map<string, ViolationEnvelope[]>()
+  private failedWrites = new Set<string>()
 
   private buildKey(userId: string, attemptId: string): string {
     return `${STORAGE_PREFIX}${userId}_${attemptId}`
@@ -12,6 +13,7 @@ export class AttemptViolationStorage {
 
   public getEnvelopes(userId: string, attemptId: string): ViolationEnvelope[] {
     const key = this.buildKey(userId, attemptId)
+    if (this.failedWrites.has(key)) return [...(this.memoryFallback.get(key) ?? [])]
 
     try {
       if (typeof sessionStorage !== 'undefined') {
@@ -40,8 +42,10 @@ export class AttemptViolationStorage {
     try {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem(key, JSON.stringify(valid))
+        this.failedWrites.delete(key)
       }
     } catch {
+      this.failedWrites.add(key)
       // QuotaExceededError or sessionStorage unavailable
     }
   }
@@ -68,6 +72,7 @@ export class AttemptViolationStorage {
   public clearEnvelopes(userId: string, attemptId: string): void {
     const key = this.buildKey(userId, attemptId)
     this.memoryFallback.delete(key)
+    this.failedWrites.delete(key)
 
     try {
       if (typeof sessionStorage !== 'undefined') {
@@ -79,6 +84,12 @@ export class AttemptViolationStorage {
   }
 
   public cleanupOtherUsers(currentUserId: string): void {
+    for (const key of this.memoryFallback.keys()) {
+      if (!key.startsWith(`${STORAGE_PREFIX}${currentUserId}_`)) {
+        this.memoryFallback.delete(key)
+        this.failedWrites.delete(key)
+      }
+    }
     try {
       if (typeof sessionStorage !== 'undefined') {
         const keysToRemove: string[] = []
@@ -97,7 +108,8 @@ export class AttemptViolationStorage {
     }
   }
 
-  private isValidEnvelope(item: any, userId: string, attemptId: string): boolean {
+  private isValidEnvelope(value: unknown, userId: string, attemptId: string): value is ViolationEnvelope {
+    const item = value as Partial<ViolationEnvelope> | null
     if (!item || typeof item !== 'object') return false
     if (item.version !== CURRENT_STORAGE_VERSION) return false
     if (item.userId !== userId || item.attemptId !== attemptId) return false

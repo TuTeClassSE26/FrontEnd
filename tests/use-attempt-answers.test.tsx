@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { useAttemptAnswers } from '@/features/submissions/hooks/student/useAttemptAnswers'
 
 describe('useAttemptAnswers', () => {
+  it('ignores a GET started before the latest save acknowledgement', () => {
+    const { result } = renderHook(() => useAttemptAnswers([]))
+    const requestVersion = result.current.captureHydrationVersion()
+    act(() => {
+      const revision = result.current.setAnswer('q1', 'new-option', null)
+      result.current.acknowledge('q1', revision)
+      result.current.hydrate([{ questionId: 'q1', optionId: 'old-option', answerText: null, savedAt: '2026-09-13' }], requestVersion)
+    })
+    expect(result.current.drafts.get('q1')?.optionId).toBe('new-option')
+  })
   it('initializes with answers and revision 1', () => {
     const { result } = renderHook(() =>
       useAttemptAnswers([

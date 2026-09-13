@@ -15,6 +15,11 @@ const summary: StudentAttemptResultResponse = {
   score: 0, totalScore: 2, correctCount: 0, wrongCount: 1, unansweredCount: 1,
   totalQuestions: 2, startedAt: '2026-09-01T10:00:00Z', submittedAt: null, durationSeconds: null,
 }
+it('shows the student count without offering a teacher-only history action', () => {
+  render(<StudentAttemptResultScreen result={{ ...summary, violationCount: 3 }} onBack={() => {}} />)
+  expect(screen.getByText('⚠️ Vi phạm: 3 lần')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Xem chi tiết vi phạm' })).not.toBeInTheDocument()
+})
 const questions = [
   { questionId: 'q1', orderIndex: 1, questionType: 'SINGLE_CHOICE', content: 'Actual first question', score: 1,
     choices: [{ optionId: 'x', content: '14', orderIndex: 1 }, { optionId: 'y', content: 'Other', orderIndex: 2 }] },

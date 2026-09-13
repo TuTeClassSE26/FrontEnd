@@ -1,6 +1,6 @@
 import { CalendarOutlined, FileTextOutlined, FormOutlined, UndoOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
-import { teacherAntiCheatReportPath, teacherAssignmentGradingPath, teacherAssignmentWorkflowPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
+import { teacherAssignmentGradingPath, teacherAssignmentWorkflowPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
@@ -54,7 +54,7 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
     return <Link className="teacher-assignments__assignment-row is-clickable" to={gradingHref}>{body}</Link>
   }
 
-  return <article className="teacher-assignments__assignment-row">{body}{assignment.isExam && <><Link to={teacherAntiCheatReportPath(assignment.assignmentId)}>Báo cáo vi phạm</Link></>}</article>
+  return <article className="teacher-assignments__assignment-row">{body}</article>
 }
 
 export function DeletedAssignmentRow({ assignment, onRestore }: { assignment: TeacherAssignmentSummary; onRestore: (assignmentId: string) => void }) {

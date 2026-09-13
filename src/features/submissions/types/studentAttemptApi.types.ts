@@ -1,4 +1,4 @@
-import type { StudentExamAttemptStatus } from '@/features/assignments'
+type StudentExamAttemptStatus = 'InProgress' | 'Submitted' | 'Graded' | 'Expired'
 import type { SessionStatus, SubmitReason } from './antiCheat.types'
 
 export interface StudentAttemptStartResponse {

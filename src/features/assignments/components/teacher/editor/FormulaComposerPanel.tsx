@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MathfieldElement } from 'mathlive'
 import katex from 'katex'
 import 'katex/contrib/mhchem'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 
 const templates = [
   ['Phân số', '\\frac{#0}{#0}'], ['Căn', '\\sqrt{#0}'], ['Số mũ', '#0^{#0}'],

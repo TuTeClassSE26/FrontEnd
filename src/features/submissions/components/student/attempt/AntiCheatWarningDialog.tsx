@@ -15,6 +15,7 @@ export const AntiCheatWarningDialog: React.FC<AntiCheatWarningDialogProps> = ({
 }) => {
   return (
     <Modal
+      centered
       open={open}
       title={
         <span style={{ color: '#d46b08', fontWeight: 600 }}>

@@ -7,10 +7,13 @@ interface CreateFolderModalProps {
   onClose: () => void
   onSubmit: (folderName: string) => Promise<boolean>
   pending?: boolean
+  initialName?: string
+  title?: string
+  submitLabel?: string
 }
 
-export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: CreateFolderModalProps) {
-  const [folderName, setFolderName] = useState('')
+export function CreateFolderModal({ open, onClose, onSubmit, pending = false, initialName = '', title = 'Tạo thư mục mới', submitLabel = 'Tạo thư mục' }: CreateFolderModalProps) {
+  const [folderName, setFolderName] = useState(initialName)
   const [error, setError] = useState('')
 
   const handleOk = async () => {
@@ -20,7 +23,7 @@ export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: 
       return
     }
     if (!await onSubmit(folderName.trim())) {
-      setError('Chưa tạo được thư mục. Kiểm tra tên hoặc kết nối và thử lại.')
+      setError('Chưa lưu được thư mục. Kiểm tra tên hoặc tải lại dữ liệu rồi thử lại.')
       return
     }
     setFolderName('')
@@ -41,7 +44,7 @@ export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: 
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f172a' }}>
           <FolderAddOutlined style={{ color: '#f59e0b', fontSize: 20 }} />
-          <span>Tạo thư mục mới</span>
+          <span>{title}</span>
         </div>
       }
       onOk={handleOk}
@@ -50,7 +53,7 @@ export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: 
       cancelButtonProps={{ disabled: pending }}
       closable={!pending}
       mask={{ closable: !pending }}
-      okText="Tạo thư mục"
+      okText={submitLabel}
       cancelText="Hủy"
       okButtonProps={{ style: { background: '#073a78', borderColor: '#073a78' } }}
     >

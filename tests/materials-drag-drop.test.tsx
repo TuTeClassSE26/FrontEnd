@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { useRepositoryDragDrop } from '@/features/materials/hooks/useRepositoryDragDrop'
-import type { BankDragItem } from '@/features/materials/types/material.types'
+import { useRepositoryDragDrop } from '@/features/assignments/hooks/bank/useRepositoryDragDrop'
+import type { BankDragItem } from '@/features/assignments/types/assignmentBank.types'
 
 function transfer() {
   const data = new Map<string, string>()

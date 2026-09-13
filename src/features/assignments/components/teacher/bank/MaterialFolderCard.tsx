@@ -1,6 +1,6 @@
 import { FolderFilled, MoreOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
-import type { MaterialFolder } from '../../types/material.types'
+import type { MaterialFolder } from '../../../types/assignmentBank.types'
 import type { HTMLAttributes } from 'react'
 
 interface MaterialFolderCardProps {

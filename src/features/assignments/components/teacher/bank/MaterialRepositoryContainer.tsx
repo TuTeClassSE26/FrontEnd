@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Alert, Button, Modal, Pagination } from 'antd'
+import { Alert, Button, Input, Modal, Pagination } from 'antd'
 import { CreateFolderModal } from './CreateFolderModal'
 import { MaterialFileCard } from './MaterialFileCard'
 import { MaterialFolderCard } from './MaterialFolderCard'
 import { MaterialRepositoryHeader } from './MaterialRepositoryHeader'
 import { RepositoryFolderTree } from './RepositoryFolderTree'
-import { useMaterialsRepository } from '../../hooks/useMaterialsRepository'
-import { assignmentDragItem, folderDragItem, useRepositoryDragDrop } from '../../hooks/useRepositoryDragDrop'
-import type { BankDragItem, FolderSummary } from '../../types/material.types'
+import { useMaterialsRepository } from '../../../hooks/bank/useMaterialsRepository'
+import { assignmentDragItem, folderDragItem, useRepositoryDragDrop } from '../../../hooks/bank/useRepositoryDragDrop'
+import type { BankDragItem, FolderSummary } from '../../../types/assignmentBank.types'
 
 export function MaterialRepositoryContainer() {
   const repo = useMaterialsRepository()
@@ -25,7 +25,16 @@ export function MaterialRepositoryContainer() {
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">
+      <RepositoryFolderTree selectedId={repo.selectedFolderId} onSelect={repo.navigateFolder} drag={drag} />
       <main className="material-bank-content">
+        <nav aria-label="Đường dẫn thư mục" className="material-bank-breadcrumbs">
+          <span {...drag.targetProps(null)}><Button type="text" onClick={() => repo.navigateFolder(null)}>Tất cả bài tập</Button></span>
+          {repo.breadcrumbs.map(folder => <span key={folder.folderId} {...drag.targetProps(folder.folderId)}>
+            / <Button type="text" onClick={() => repo.navigateFolder(folder)}>{folder.name}</Button>
+          </span>)}
+        </nav>
+        <Input aria-label="Tìm bài tập trong thư mục" placeholder="Tìm bài tập trong thư mục…" value={repo.searchQuery}
+          maxLength={255} onChange={event => repo.setSearchQuery(event.target.value)} allowClear />
         {repo.folders.length > 0 && (
           <section className="material-folders-section">
             <h2 className="material-repo-section-title">Thư mục</h2>
@@ -34,6 +43,7 @@ export function MaterialRepositoryContainer() {
                 <MaterialFolderCard folder={folder} onClick={() => repo.navigateFolder(folder)}
                   dragProps={drag.sourceProps(folderDragItem(folder))}
                   onMove={() => openMove(folderDragItem(folder))}
+                  onRename={repo.isPending ? undefined : repo.setRenameTarget}
                   onDelete={repo.isPending ? undefined : repo.setDeleteTarget} />
               </div>)}
             </div>
@@ -54,8 +64,11 @@ export function MaterialRepositoryContainer() {
         </section>
       </main>
     </div>
-    <CreateFolderModal open={repo.isCreateFolderOpen} pending={repo.isPending}
-      onClose={() => repo.setIsCreateFolderOpen(false)} onSubmit={repo.createFolder} />
+    {repo.isCreateFolderOpen && <CreateFolderModal open pending={repo.isPending}
+      onClose={() => repo.setIsCreateFolderOpen(false)} onSubmit={repo.createFolder} />}
+    {repo.renameTarget && <CreateFolderModal key={repo.renameTarget.folderId} open pending={repo.isPending}
+      initialName={repo.renameTarget.name} title="Đổi tên thư mục" submitLabel="Lưu tên"
+      onClose={() => repo.setRenameTarget(null)} onSubmit={repo.renameFolder} />}
     <Modal title={`Xóa thư mục ${repo.deleteTarget?.name ?? ''}?`} open={!!repo.deleteTarget}
       onCancel={() => { if (!repo.isPending) repo.setDeleteTarget(null) }} closable={!repo.isPending}
       footer={[

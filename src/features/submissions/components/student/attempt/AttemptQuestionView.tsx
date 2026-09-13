@@ -1,4 +1,5 @@
-import { AssignmentQuestionPlayer, type AssignmentQuestion } from '@/features/assignments'
+import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
+import type { AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
 
 interface Props {
   question: AssignmentQuestion

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useMaterialFolders } from '../../hooks/useMaterialFolders'
-import { folderDragItem, type RepositoryDragDrop } from '../../hooks/useRepositoryDragDrop'
-import type { FolderSummary, MaterialFolder } from '../../types/material.types'
+import { useMaterialFolders } from '../../../hooks/bank/useMaterialFolders'
+import { folderDragItem, type RepositoryDragDrop } from '../../../hooks/bank/useRepositoryDragDrop'
+import type { FolderSummary, MaterialFolder } from '../../../types/assignmentBank.types'
 
 interface Props {
   selectedId: string | null

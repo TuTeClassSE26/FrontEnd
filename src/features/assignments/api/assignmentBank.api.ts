@@ -1,7 +1,7 @@
 ﻿import { apiClient } from '@/services/api/apiClient'
-import { materialEndpoints } from './materialEndpoints'
+import { materialEndpoints } from './assignmentBankEndpoints'
 import type { AssignmentBankPageResponse, AssignmentFolderListing, CreateFolderInput, FolderSummary,
-  MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput } from '../types/material.types'
+  MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput } from '../types/assignmentBank.types'
 
 export const materialsApi = {
   async getFolders(parentFolderId: string | null = null, signal?: AbortSignal): Promise<AssignmentFolderListing> {

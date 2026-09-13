@@ -96,26 +96,20 @@ export function useAttemptBrowserEvents({
       }
     }
 
-    const handleCopy = () => {
-      const signal = coordinatorRef.current.registerSignal('COPY_ATTEMPT')
-      onSignalRef.current(signal.type, signal.incidentId)
-    }
+    const handleCopy = (event: Event) => event.preventDefault()
 
     const handleCut = () => {
       const signal = coordinatorRef.current.registerSignal('CUT_ATTEMPT')
       onSignalRef.current(signal.type, signal.incidentId)
     }
 
-    const handlePaste = () => {
-      const signal = coordinatorRef.current.registerSignal('PASTE_ATTEMPT')
-      onSignalRef.current(signal.type, signal.incidentId)
-    }
+    const handlePaste = (event: Event) => event.preventDefault()
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return
       const isPrintScreen = e.key === 'PrintScreen' || e.code === 'PrintScreen'
       const isMacOrWinScreenshot =
-        (e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === '4' || e.key === '3' || e.key === 'S' || e.key === 's')
+        e.metaKey && e.shiftKey && (e.key === '4' || e.key === '3' || e.key.toLowerCase() === 's')
 
       if (isPrintScreen || isMacOrWinScreenshot) {
         const signal = coordinatorRef.current.registerSignal('SCREENSHOT_ATTEMPT')

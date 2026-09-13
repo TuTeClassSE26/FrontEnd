@@ -1,6 +1,6 @@
 import React from 'react'
 import { Alert, Button } from 'antd'
-import { FullscreenOutlined, LockOutlined, SyncOutlined } from '@ant-design/icons'
+import { FullscreenOutlined, LockOutlined } from '@ant-design/icons'
 
 export interface AttemptProtectionNoticeProps {
   isFullscreen: boolean
@@ -17,8 +17,13 @@ export const AttemptProtectionNotice: React.FC<AttemptProtectionNoticeProps> = (
   onEnterFullscreen,
   onRetryPending,
 }) => {
-  if (!fullscreenSupported) {
-    return (
+  return <>
+    {pendingCount > 0 && <Alert type="warning" showIcon
+      title={`Có ${pendingCount} sự kiện chưa gửi được`}
+      description="Số vi phạm hiển thị sẽ cập nhật khi máy chủ nhận được sự kiện."
+      action={<Button onClick={onRetryPending}>Gửi lại</Button>}
+      style={{ marginBottom: 16 }} />}
+    {!fullscreenSupported ? (
       <Alert
         type="warning"
         showIcon
@@ -27,11 +32,7 @@ export const AttemptProtectionNotice: React.FC<AttemptProtectionNoticeProps> = (
         description="Vui lòng sử dụng Chrome, Firefox hoặc Edge mới nhất để đảm bảo tính năng giám sát bài thi."
         style={{ marginBottom: 16 }}
       />
-    )
-  }
-
-  if (!isFullscreen) {
-    return (
+    ) : !isFullscreen ? (
       <Alert
         type="error"
         showIcon
@@ -45,25 +46,6 @@ export const AttemptProtectionNotice: React.FC<AttemptProtectionNoticeProps> = (
         }
         style={{ marginBottom: 16 }}
       />
-    )
-  }
-
-  if (pendingCount > 0) {
-    return (
-      <Alert
-        type="info"
-        showIcon
-        icon={<SyncOutlined spin />}
-        title={`Đang đồng bộ ${pendingCount} báo cáo vi phạm...`}
-        action={
-          <Button size="small" onClick={onRetryPending}>
-            Thử lại ngay
-          </Button>
-        }
-        style={{ marginBottom: 16 }}
-      />
-    )
-  }
-
-  return null
+    ) : null}
+  </>
 }

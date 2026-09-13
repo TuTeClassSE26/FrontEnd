@@ -18,6 +18,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
   const pendingMapRef = useRef(new Map<string, PendingAnswerItem>())
   const inFlightMapRef = useRef(new Map<string, PendingAnswerItem>())
   const debounceTimersRef = useRef(new Map<string, number>())
+  const generationRef = useRef(0)
   const stoppedRef = useRef(false)
   const onAcknowledgeRef = useRef(options?.onAcknowledge)
 
@@ -27,6 +28,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
 
   // Reset when attemptId changes
   useEffect(() => {
+    generationRef.current++
     stoppedRef.current = false
     pendingMapRef.current.clear()
     inFlightMapRef.current.clear()
@@ -48,6 +50,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
       if (stoppedRef.current) return
       if (inFlightMapRef.current.has(questionId)) return
 
+      const generation = generationRef.current
       const item = pendingMapRef.current.get(questionId)
       if (!item) {
         updateStatus()
@@ -63,7 +66,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
           selectedOptionId: item.selectedOptionId,
           answerText: item.answerText,
         })
-        if (stoppedRef.current) return
+        if (stoppedRef.current || generation !== generationRef.current) return
         inFlightMapRef.current.delete(questionId)
         onAcknowledgeRef.current?.(questionId, item.revision)
         updateStatus()
@@ -73,7 +76,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
           void processQueueForQuestion(questionId)
         }
       } catch {
-        if (stoppedRef.current) return
+        if (stoppedRef.current || generation !== generationRef.current) return
         inFlightMapRef.current.delete(questionId)
         // Re-queue failed item if no newer pending item exists
         if (!pendingMapRef.current.has(questionId)) {
@@ -161,6 +164,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
 
   useEffect(
     () => () => {
+      generationRef.current++
       stoppedRef.current = true
       debounceTimersRef.current.forEach((t) => window.clearTimeout(t))
       debounceTimersRef.current.clear()

@@ -3,7 +3,6 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { act, fireEvent, render as renderBase, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
 import { StudentQuestionPreview } from '@/features/assignments/components/teacher/editor/StudentQuestionPreview'
@@ -15,7 +14,7 @@ import { AssignmentRow } from '@/features/assignments/components/teacher/list/Te
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '@/features/assignments/types/assignmentQuestion.types'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
-import { AssignmentRichContent } from '@/features/assignments/components/common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 
 
 const review: AssignmentReview = {

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useProfileDetails } from '@/features/profile'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { getAccessToken } from '@/services/auth/tokenStorage'
 import { startAppHub } from '@/shared/services/realtime/appHubConnection'
 import {
   fetchNotification,

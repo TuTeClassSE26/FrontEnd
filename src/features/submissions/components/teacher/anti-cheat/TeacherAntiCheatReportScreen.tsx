@@ -17,7 +17,7 @@ export function TeacherAntiCheatReportScreen(props: Props) {
     {props.error ? <Alert showIcon type="error" title={props.error} /> : <Table<TeacherAntiCheatAttempt>
       rowKey="attemptId" loading={props.loading} dataSource={props.data?.items ?? []} scroll={{ x: 800 }}
       locale={{ emptyText: 'Chưa có học sinh bắt đầu bài thi.' }}
-      pagination={{ current: props.page, pageSize: 20, total: props.data?.totalCount ?? 0, showSizeChanger: false, onChange: props.onPage } as any}
+      pagination={{ current: props.page, pageSize: 20, total: props.data?.totalCount ?? 0, showSizeChanger: false, onChange: props.onPage }}
       columns={[
         { title: 'Học sinh', dataIndex: 'studentName' },
         { title: 'Tổng lỗi', dataIndex: 'violationCount' },

@@ -126,6 +126,7 @@ export function useAttemptAntiCheat({ attemptId, userId, initialViolationCount =
   }, [attemptId, userId, retryPendingEnvelopes])
 
   const reportViolation = useCallback(async (type: ViolationType, incidentId: string) => {
+    if (type === 'COPY_ATTEMPT' || type === 'PASTE_ATTEMPT') return
     if (terminal.current || !attemptId || !userId) return
     const envelope: ViolationEnvelope = {
       version: 1, userId, attemptId, idempotencyKey: crypto.randomUUID(),

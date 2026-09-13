@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import axios from 'axios'
 import { message } from 'antd'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { studentAssignmentKeys } from '@/features/assignments'
+
 import { studentAttemptResultPath } from '@/shared/constants/routes'
 import { submitStudentAttempt, getStudentAttempt } from '../../api/studentAttempts.api'
 import { studentAttemptKeys } from '../submissionQueryKeys'
@@ -27,6 +27,7 @@ export function useSubmitAttempt({
   const submittingRef = useRef(false)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { mutateAsync: submitAttempt } = useMutation({ mutationFn: submitStudentAttempt })
 
   const submit = useCallback(async (timeExpired = false) => {
     if (submittingRef.current || !attemptId) return
@@ -37,11 +38,11 @@ export function useSubmitAttempt({
       // At the deadline BE finalizes the latest committed answers; a rejected late save
       // must not prevent the timeout request from reaching the server.
       if (!timeExpired) await flushAnswers()
-      const result = await submitStudentAttempt(attemptId)
+      const result = await submitAttempt(attemptId)
       onTerminalConfirmed?.()
 
       queryClient.setQueryData(studentAttemptKeys.result(attemptId), result)
-      void queryClient.invalidateQueries({ queryKey: studentAssignmentKeys.all })
+      void queryClient.invalidateQueries({ predicate: (query) => query.meta?.refreshOnAttemptSubmit === true })
       void queryClient.invalidateQueries({ queryKey: studentAttemptKeys.detail(attemptId) })
 
       if (typeof document !== 'undefined' && document.fullscreenElement) {
@@ -60,7 +61,7 @@ export function useSubmitAttempt({
           if (typeof document !== 'undefined' && document.fullscreenElement) {
             void document.exitFullscreen().catch(() => {})
           }
-          void queryClient.invalidateQueries({ queryKey: studentAssignmentKeys.all })
+          void queryClient.invalidateQueries({ predicate: (query) => query.meta?.refreshOnAttemptSubmit === true })
           void queryClient.invalidateQueries({ queryKey: studentAttemptKeys.detail(attemptId) })
           navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
           return
@@ -70,7 +71,7 @@ export function useSubmitAttempt({
       submittingRef.current = false
       setSubmitting(false)
     }
-  }, [attemptId, classId, flushAnswers, navigate, onTerminalConfirmed, queryClient])
+  }, [attemptId, classId, flushAnswers, navigate, onTerminalConfirmed, queryClient, submitAttempt])
 
   return {
     submitting,

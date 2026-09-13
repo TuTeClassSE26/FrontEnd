@@ -11,6 +11,15 @@ const response = (count: number, id: string, counted = true): ViolationResponse 
   violationCount: count, limit: null, action: 'WARNING', sessionStatus: 'ACTIVE', submitReason: null, counted, countedViolationId: id,
 })
 describe('report-only anti-cheat', () => {
+  it('never sends clipboard copy/paste reports', async () => {
+    const { result } = renderHook(() => useAttemptAntiCheat({ attemptId: 'a', userId: 'u' }))
+    await act(async () => {
+      await result.current.reportViolation('COPY_ATTEMPT', 'copy')
+      await result.current.reportViolation('PASTE_ATTEMPT', 'paste')
+    })
+    expect(report).not.toHaveBeenCalled()
+    expect(result.current.violationCount).toBe(0)
+  })
   beforeEach(() => { report.mockReset(); sessionStorage.clear() })
   afterEach(() => vi.useRealTimers())
   it('queues three independent warnings without finalizing, ignores duplicate and replay', async () => {

@@ -174,7 +174,7 @@ export function SubmissionAnnotationWorkspace({ open, attachment, context, initi
       </footer>
     </Modal>
 
-    <Modal open={clearConfirm} title="Xóa ghi chú trên trang này?" okText="Xóa ghi chú" cancelText="Hủy" okButtonProps={{ danger: true }} onOk={() => { store.edit(page, []); setClearConfirm(false) }} onCancel={() => setClearConfirm(false)}>Toàn bộ nét viết, highlight và ghi chú trên trang hiện tại sẽ bị xóa sau khi bạn lưu.</Modal>
-    <Modal open={closeConfirm} title="Lưu thay đổi trước khi đóng?" footer={<div className="submission-annotation__confirm-actions"><Button onClick={() => setCloseConfirm(false)}>Tiếp tục chỉnh sửa</Button><Button danger onClick={() => { store.discard(); setDraftScore(score); setCloseConfirm(false); onClose() }}>Không lưu</Button><Button type="primary" onClick={() => { if (save(true)) setCloseConfirm(false) }}>Lưu và đóng</Button></div>} onCancel={() => setCloseConfirm(false)}>Bạn có muốn lưu ghi chú và điểm trước khi đóng?</Modal>
+    <Modal centered open={clearConfirm} title="Xóa ghi chú trên trang này?" okText="Xóa ghi chú" cancelText="Hủy" okButtonProps={{ danger: true }} onOk={() => { store.edit(page, []); setClearConfirm(false) }} onCancel={() => setClearConfirm(false)}>Toàn bộ nét viết, highlight và ghi chú trên trang hiện tại sẽ bị xóa sau khi bạn lưu.</Modal>
+    <Modal centered open={closeConfirm} title="Lưu thay đổi trước khi đóng?" footer={<div className="submission-annotation__confirm-actions"><Button onClick={() => setCloseConfirm(false)}>Tiếp tục chỉnh sửa</Button><Button danger onClick={() => { store.discard(); setDraftScore(score); setCloseConfirm(false); onClose() }}>Không lưu</Button><Button type="primary" onClick={() => { if (save(true)) setCloseConfirm(false) }}>Lưu và đóng</Button></div>} onCancel={() => setCloseConfirm(false)}>Bạn có muốn lưu ghi chú và điểm trước khi đóng?</Modal>
   </>
 }

@@ -10,6 +10,17 @@ vi.mock('@/features/submissions/api/studentAttempts.api', () => ({
 const mockSave = vi.mocked(saveStudentAnswer)
 
 describe('useAutosaveAnswers', () => {
+  it('ignores completion from the previous attempt after switching attempts', async () => {
+    let resolveOld!: (value: { message: string }) => void
+    mockSave.mockImplementationOnce(() => new Promise(resolve => { resolveOld = resolve }))
+    const ack = vi.fn()
+    const { result, rerender } = renderHook(({ id }) => useAutosaveAnswers(id, { onAcknowledge: ack }), { initialProps: { id: 'old' } })
+    act(() => result.current.queueSave('q1', { selectedOptionId: 'A', answerText: null }, 1))
+    rerender({ id: 'new' })
+    await act(async () => resolveOld({ message: 'saved' }))
+    expect(ack).not.toHaveBeenCalled()
+    expect(result.current.status).toBe('saved')
+  })
   beforeEach(() => {
     mockSave.mockReset()
   })

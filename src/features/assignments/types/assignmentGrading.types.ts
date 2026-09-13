@@ -21,6 +21,7 @@ export interface AssignmentGradingAnswer {
 
 export interface AssignmentGradingStudent {
   studentId: string
+  attemptId?: string
   name: string
   initials: string
   color: string
@@ -28,6 +29,7 @@ export interface AssignmentGradingStudent {
   status: AssignmentGradingStudentStatus
   generalComment: string
   answers: AssignmentGradingAnswer[]
+  violationCount?: number
 }
 
 export interface AssignmentGradingMockData {

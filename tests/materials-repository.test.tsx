@@ -3,15 +3,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { materialsApi } from '@/features/materials/api/materials.api'
-import { useMaterialsRepository } from '@/features/materials/hooks/useMaterialsRepository'
-import { materialsQueryKeys } from '@/features/materials/hooks/materialQueryKeys'
-import { MaterialRepositoryContainer } from '@/features/materials/components/repository/MaterialRepositoryContainer'
-import { CreateFolderModal } from '@/features/materials/components/repository/CreateFolderModal'
-import type { AssignmentFolderListing, MaterialFolder } from '@/features/materials/types/material.types'
+import { materialsApi } from '@/features/assignments/api/assignmentBank.api'
+import { useMaterialsRepository } from '@/features/assignments/hooks/bank/useMaterialsRepository'
+import { materialsQueryKeys } from '@/features/assignments/hooks/bank/materialQueryKeys'
+import { MaterialRepositoryContainer } from '@/features/assignments/components/teacher/bank/MaterialRepositoryContainer'
+import { CreateFolderModal } from '@/features/assignments/components/teacher/bank/CreateFolderModal'
+import type { AssignmentFolderListing, MaterialFolder } from '@/features/assignments/types/assignmentBank.types'
 
-vi.mock('@/features/materials/api/materials.api', () => ({ materialsApi: {
-  getFolders: vi.fn(), getBankMaterials: vi.fn(), createFolder: vi.fn(), moveFolder: vi.fn(), moveMaterial: vi.fn(), deleteFolder: vi.fn(),
+vi.mock('@/features/assignments/api/assignmentBank.api', () => ({ materialsApi: {
+  getFolders: vi.fn(), getBankMaterials: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), moveFolder: vi.fn(), moveMaterial: vi.fn(), deleteFolder: vi.fn(),
 } }))
 const folder = (id: string, parent: string | null = null): MaterialFolder => ({ folderId: id, parentFolderId: parent,
   name: id, concurrencyToken: `version-${id}`, assignmentCount: 0, subtreeAssignmentCount: 0, descendantFolderCount: 0 })
@@ -32,6 +32,39 @@ beforeEach(() => {
 })
 
 describe('repository navigation and cache', () => {
+  it('connects the rename menu to the API with the current version', async () => {
+    vi.mocked(materialsApi.renameFolder).mockResolvedValue({ ...a, name: 'Renamed', concurrencyToken: 'new-version' })
+    const { Wrapper } = setup()
+    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
+    await screen.findByRole('heading', { name: 'A' })
+    fireEvent.click(screen.getByRole('button', { name: 'Thao tác thư mục' }))
+    fireEvent.click(await screen.findByText('Đổi tên'))
+    fireEvent.change(await screen.findByLabelText(/Tên thư mục/), { target: { value: 'Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu tên' }))
+    await waitFor(() => expect(materialsApi.renameFolder).toHaveBeenCalledWith({ folderId: 'A', name: 'Renamed', expectedVersion: 'version-A' }, expect.anything()))
+  })
+
+  it('sends a search within the selected folder', async () => {
+    const { Wrapper } = setup('/teacher/materials?folderId=A')
+    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bài tập trong thư mục' }), { target: { value: 'Algebra' } })
+    await waitFor(() => expect(materialsApi.getBankMaterials).toHaveBeenCalledWith('A', 'Algebra', 1, 20, expect.any(AbortSignal)))
+  })
+
+  it('allows dragging a child folder back to Root through the tree', async () => {
+    vi.mocked(materialsApi.moveFolder).mockResolvedValue({ ...x, parentFolderId: null })
+    const { Wrapper } = setup('/teacher/materials?folderId=A')
+    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
+    const source = (await screen.findByRole('heading', { name: 'X' })).closest('[draggable]')!
+    const tree = screen.getByRole('navigation', { name: 'Cây thư mục' })
+    const target = within(tree).getByRole('button', { name: 'Tất cả bài tập' }).closest('.material-drop-target')!
+    const data = new Map<string, string>()
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: (key: string, value: string) => data.set(key, value), getData: (key: string) => data.get(key) ?? '' }
+    fireEvent.dragStart(source, { dataTransfer })
+    fireEvent.dragOver(target, { dataTransfer })
+    fireEvent.drop(target, { dataTransfer })
+    await waitFor(() => expect(materialsApi.moveFolder).toHaveBeenCalledWith({ folderId: 'X', parentFolderId: null, expectedVersion: 'version-X' }, expect.anything()))
+  })
   it('reads current folder from breadcrumbs and restores the title after reload', async () => {
     const { Wrapper } = setup('/teacher/materials?folderId=A')
     render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
@@ -78,7 +111,7 @@ describe('repository navigation and cache', () => {
     await act(async () => {
       expect(await result.current.moveItem({ kind: 'folder', id: 'A', parentId: null, name: 'A', version: 'version-A' }, 'B')).toBe(false)
     })
-    expect(materialsApi.moveFolder).toHaveBeenCalledExactlyOnceWith({ folderId: 'A', parentFolderId: 'B', expectedVersion: 'version-A' })
+    expect(materialsApi.moveFolder).toHaveBeenCalledExactlyOnceWith({ folderId: 'A', parentFolderId: 'B', expectedVersion: 'version-A' }, expect.anything())
     expect(result.current.folders).toEqual([a])
     expect(result.current.error).toContain('Dữ liệu đã thay đổi')
   })
@@ -88,7 +121,7 @@ describe('repository navigation and cache', () => {
     render(<CreateFolderModal open onSubmit={submit} onClose={close} />)
     fireEvent.change(screen.getByLabelText(/Tên thư mục/), { target: { value: 'New' } })
     fireEvent.click(screen.getByRole('button', { name: 'Tạo thư mục' }))
-    await screen.findByText(/Chưa tạo được thư mục/)
+    await screen.findByText(/Chưa lưu được thư mục/)
     expect(close).not.toHaveBeenCalled()
     expect(screen.getByLabelText(/Tên thư mục/)).toHaveValue('New')
     submit.mockResolvedValue(true)
@@ -120,6 +153,6 @@ describe('repository navigation and cache', () => {
     fireEvent.dragStart(source, { dataTransfer })
     fireEvent.dragOver(target, { dataTransfer })
     fireEvent.drop(target, { dataTransfer })
-    await waitFor(() => expect(materialsApi.moveMaterial).toHaveBeenCalledExactlyOnceWith({ assignmentId: 'file-1', folderId: 'A', expectedVersion: 'real-version' }))
+    await waitFor(() => expect(materialsApi.moveMaterial).toHaveBeenCalledExactlyOnceWith({ assignmentId: 'file-1', folderId: 'A', expectedVersion: 'real-version' }, expect.anything()))
   })
 })

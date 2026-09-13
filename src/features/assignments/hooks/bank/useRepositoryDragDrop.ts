@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import type { BankDragItem, FolderSummary, MaterialFile } from '../types/material.types'
+import type { BankDragItem, FolderSummary, MaterialFile } from '../../types/assignmentBank.types'
 
 const mime = 'application/x-tuteclass-bank'
 export const folderDragItem = (folder: FolderSummary): BankDragItem => ({

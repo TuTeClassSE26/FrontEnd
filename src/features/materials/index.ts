@@ -1,5 +1,0 @@
-export * from './types/material.types'
-export * from './api/materials.api'
-export * from './hooks/useMaterialsRepository'
-export * from './utils/material.utils'
-export { default as TeacherMaterialRepositoryPage } from './pages/TeacherMaterialRepositoryPage'

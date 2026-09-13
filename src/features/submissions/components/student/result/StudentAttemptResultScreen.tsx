@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, FileTextOutlined } from '@ant-design/icons'
-import { AssignmentRichContent } from '@/features/assignments'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type { StudentAttemptResultResponse } from '../../../types/studentAttemptApi.types'
 
 interface Props {
@@ -22,6 +22,7 @@ function formatSubmittedTime(rawDate?: string | null) {
 }
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
+
   useEffect(() => {
     if (typeof document !== 'undefined' && document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {})
@@ -29,14 +30,14 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
   }, [])
 
   const isGraded = ['graded', 'completed'].includes((result.status || '').trim().toLowerCase())
-  const showScores = isGraded && result.allowViewScore === true && result.allStudentsCompleted === true
-  const notice = result.allStudentsCompleted !== true
+  const showScores = isGraded && result.allowViewScore !== false && result.allStudentsCompleted !== false && result.score != null
+  const notice = result.allStudentsCompleted === false
     ? 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh trong lớp hoàn thành bài thi.'
     : result.allowViewScore === false
       ? 'Bài làm đã được ghi nhận. Điểm số hiện đang tạm ẩn theo thiết lập của giáo viên.'
       : !isGraded ? 'Bài làm đang chờ giáo viên chấm.' : null
 
-  const questions = [...(result.allStudentsCompleted === true ? result.questions ?? [] : [])].sort((a, b) => a.orderIndex - b.orderIndex)
+  const questions = [...(result.allStudentsCompleted !== false ? result.questions ?? [] : [])].sort((a, b) => a.orderIndex - b.orderIndex)
 
   return (
     <main className="student-attempt-review-screen">
@@ -63,11 +64,12 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
               <span>Đã nộp</span>
             </div>
             <span className="review-submitted-at">Nộp lúc: {formatSubmittedTime(result.submittedAt)}</span>
-            <div className="review-violation-badge">
+            <span className="review-violation-badge">
               ⚠️ Vi phạm: {result.violationCount ?? 0} lần
-            </div>
+            </span>
           </div>
         </div>
+
 
         {result.submitReason === 'TIME_EXPIRED' && <p className="review-notice-reason">Hết thời gian làm bài</p>}
         {result.submitReason === 'ANTI_CHEAT_VIOLATION' && <p className="review-notice-reason">Tự động nộp bài do vi phạm quy chế thi</p>}

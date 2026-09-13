@@ -1,6 +1,5 @@
 export type ViewMode = 'grid' | 'list'
 
-export type SortOption = 'name_asc' | 'name_desc' | 'date_desc' | 'date_asc' | 'size_desc'
 
 export interface FolderSummary {
   folderId: string
@@ -25,9 +24,6 @@ export interface MaterialFile {
   lessonId: string | null
   createdAt: string
   concurrencyToken: string
-  fileSize?: string
-  fileType?: string
-  subjectCategory?: 'math' | 'english' | 'literature' | 'physics' | 'circuits' | 'chemistry' | 'math_advanced' | 'economics' | 'biology' | 'history' | 'database' | 'computer_science'
 }
 
 export interface AssignmentFolderListing {
@@ -84,10 +80,3 @@ export interface MoveMaterialInput {
   expectedVersion: string
 }
 
-export interface UploadMaterialInput {
-  title: string
-  folderId?: string | null
-  file?: File | null
-  fileType?: string
-  subjectCategory?: MaterialFile['subjectCategory']
-}

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/services/api/apiClient'
-import { materialsApi } from '@/features/materials/api/materials.api'
+import { materialsApi } from '@/features/assignments/api/assignmentBank.api'
 
 vi.mock('@/services/api/apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }))
 beforeEach(() => vi.resetAllMocks())

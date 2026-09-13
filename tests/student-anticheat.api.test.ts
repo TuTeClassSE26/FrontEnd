@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/services/api/apiClient'
-import { reportStudentViolation } from '@/features/submissions/api/studentAttempts.api'
+import { getStudentAttemptResult, reportStudentViolation } from '@/features/submissions/api/studentAttempts.api'
 import { mapStudentAttempt } from '@/features/submissions/services/studentAttemptMapper'
 import type { StudentAttemptResponse } from '@/features/submissions/types/studentAttemptApi.types'
 
@@ -11,6 +11,12 @@ vi.mock('@/services/api/apiClient', () => ({
 const post = vi.mocked(apiClient.post)
 
 describe('student anti-cheat API contract', () => {
+  it('uses the server total even when browser storage contains a larger number', async () => {
+    sessionStorage.setItem('tuteclass:violations-count:attempt', '999')
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { violationCount: 2 } })
+    expect((await getStudentAttemptResult('attempt')).violationCount).toBe(2)
+    sessionStorage.removeItem('tuteclass:violations-count:attempt')
+  })
   beforeEach(() => {
     post.mockReset()
   })

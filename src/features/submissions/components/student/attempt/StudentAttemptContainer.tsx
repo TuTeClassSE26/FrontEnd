@@ -1,12 +1,11 @@
+import type { SessionStatus, SubmitReason } from '../../../types/antiCheat.types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, Spin } from 'antd'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { studentAssignmentPath, studentAttemptResultPath } from '@/shared/constants/routes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { getCurrentUserId } from '@/shared/auth/authClaims'
-import { getStudentAttempt } from '../../../api/studentAttempts.api'
-import { studentAttemptKeys } from '../../../hooks/submissionQueryKeys'
+import { useStudentAttempt } from '../../../hooks/student/useStudentAttempt'
 import { mapAttemptAssignment, mapAttemptQuestions, mapStudentAttempt } from '../../../services/studentAttemptMapper'
 import { useAttemptFlow } from '../../../hooks/student/useAttemptFlow'
 import { useAttemptAnswers } from '../../../hooks/student/useAttemptAnswers'
@@ -25,13 +24,8 @@ export function StudentAttemptContainer() {
   const navigate = useNavigate()
   const userId = getCurrentUserId()
 
-  const query = useQuery({
-    queryKey: studentAttemptKeys.detail(attemptId),
-    queryFn: () => getStudentAttempt(attemptId),
-    enabled: Boolean(attemptId),
-    retry: false,
-    refetchOnWindowFocus: true,
-  })
+  const answersHook = useAttemptAnswers([])
+  const query = useStudentAttempt(attemptId, answersHook.captureHydrationVersion)
 
   const questions = useMemo(() => (query.data ? mapAttemptQuestions(query.data) : []), [query.data])
   const assignment = useMemo(() => (query.data ? mapAttemptAssignment(query.data, classId) : null), [classId, query.data])
@@ -39,7 +33,7 @@ export function StudentAttemptContainer() {
   const initialAttempt = useMemo(() => (query.data ? mapStudentAttempt(query.data, classId) : null), [classId, query.data])
 
   const [attempt, setAttempt] = useState<StudentAttempt | null>(initialAttempt)
-  const answersHook = useAttemptAnswers(initialAttempt?.answers ?? [])
+
 
   useEffect(() => {
     if (initialAttempt) {
@@ -51,7 +45,7 @@ export function StudentAttemptContainer() {
           flaggedQuestionIds: prev.flaggedQuestionIds,
         }
       })
-      answersHook.hydrate(initialAttempt.answers)
+      answersHook.hydrate(initialAttempt.answers, query.data?.hydrationVersion ?? 0)
     }
   }, [initialAttempt])
 
@@ -66,12 +60,12 @@ export function StudentAttemptContainer() {
   }, [attempt?.status, autosave.stop])
 
   const handleTerminalSession = useCallback(
-    (status: string, reason: string | null) => {
+    (status: SessionStatus, reason: SubmitReason | null) => {
       autosave.stop()
       if (typeof document !== 'undefined' && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {})
       }
-      setAttempt((prev) => (prev ? { ...prev, sessionStatus: status as any, submitReason: reason as any } : prev))
+      setAttempt((prev) => (prev ? { ...prev, sessionStatus: status, submitReason: reason } : prev))
       navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
     },
     [attemptId, autosave, classId, navigate],

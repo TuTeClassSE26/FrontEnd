@@ -1,4 +1,4 @@
-import type { Assignment, AssignmentQuestion } from '@/features/assignments'
+import type { AttemptAssignment as Assignment, AttemptQuestion as AssignmentQuestion } from '../types/attemptView.types'
 import type { StudentAttempt } from '../types/attempt.types'
 import type { StudentAttemptResponse } from '../types/studentAttemptApi.types'
 

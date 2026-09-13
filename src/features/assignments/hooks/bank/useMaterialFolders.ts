@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { materialsApi } from '../api/materials.api'
+import { materialsApi } from '../../api/assignmentBank.api'
 import { materialsQueryKeys } from './materialQueryKeys'
 
 export function useMaterialFolders(parentId: string | null, enabled = true) {

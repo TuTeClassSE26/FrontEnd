@@ -24,6 +24,10 @@ export function useAttemptAnswers(initialAnswers: AttemptAnswer[] = []) {
     return map
   })
 
+  const hydrationClock = useRef(0)
+  const changedAt = useRef(new Map<string, number>())
+  const captureHydrationVersion = useCallback(() => hydrationClock.current, [])
+
   const draftsRef = useRef(drafts)
   draftsRef.current = drafts
 
@@ -38,10 +42,11 @@ export function useAttemptAnswers(initialAnswers: AttemptAnswer[] = []) {
   )
 
   const hydrate = useCallback(
-    (answers: AttemptAnswer[]) => {
+    (answers: AttemptAnswer[], requestVersion = hydrationClock.current) => {
       updateDrafts((current) => {
         const updated = new Map(current)
         for (const ans of answers) {
+          if ((changedAt.current.get(ans.questionId) ?? 0) > requestVersion) continue
           const existing = updated.get(ans.questionId)
           if (!existing || existing.revision <= existing.acknowledgedRevision) {
             updated.set(ans.questionId, {
@@ -61,6 +66,7 @@ export function useAttemptAnswers(initialAnswers: AttemptAnswer[] = []) {
 
   const setAnswer = useCallback(
     (questionId: string, optionId: string | null, answerText: string | null): number => {
+      changedAt.current.set(questionId, ++hydrationClock.current)
       const existing = draftsRef.current.get(questionId)
       const nextRevision = (existing?.revision ?? 0) + 1
       updateDrafts((current) => {
@@ -81,6 +87,7 @@ export function useAttemptAnswers(initialAnswers: AttemptAnswer[] = []) {
 
   const acknowledge = useCallback(
     (questionId: string, revision: number) => {
+      changedAt.current.set(questionId, ++hydrationClock.current)
       updateDrafts((current) => {
         const existing = current.get(questionId)
         if (!existing || existing.acknowledgedRevision >= revision) return current
@@ -119,6 +126,7 @@ export function useAttemptAnswers(initialAnswers: AttemptAnswer[] = []) {
     setAnswer,
     acknowledge,
     hydrate,
+    captureHydrationVersion,
     reset,
     getAnswersList,
   }

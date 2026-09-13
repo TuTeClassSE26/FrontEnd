@@ -1,5 +1,4 @@
-import { Alert } from 'antd'
-import type { Assignment, AssignmentQuestion } from '@/features/assignments'
+import type { AttemptAssignment as Assignment, AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
 import type { StudentAttempt } from '../../../types/attempt.types'
 import type { AutosaveStatus } from '../../../hooks/student/useAutosaveAnswers'
 import { AttemptHeader } from './AttemptHeader'
@@ -52,7 +51,6 @@ export function StudentAttemptScreen(props: Props) {
 
   return (
     <main className="student-attempt-page">
-      {props.reportError && <Alert type="warning" showIcon title={props.reportError} />}
       <AttemptProtectionNotice
         isFullscreen={props.isFullscreen}
         fullscreenSupported={props.fullscreenSupported}

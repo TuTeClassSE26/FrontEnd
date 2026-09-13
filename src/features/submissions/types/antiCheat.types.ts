@@ -12,7 +12,7 @@ export type SessionStatus = 'ACTIVE' | 'SUBMITTED' | 'AUTO_SUBMITTED'
 
 export type SubmitReason = 'STUDENT_SUBMIT' | 'TIME_EXPIRED' | 'ANTI_CHEAT_VIOLATION'
 
-export type ViolationAction = 'WARNING' | 'SUBMITTED' | 'AUTO_SUBMITTED'
+export type ViolationAction = 'WARNING' | 'SUBMITTED' | 'AUTO_SUBMITTED' | 'IGNORED'
 
 export interface ViolationReportBody {
   type: ViolationType
