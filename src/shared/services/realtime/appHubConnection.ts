@@ -1,0 +1,122 @@
+import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr'
+import { env } from '@/config/env.config'
+import { getAccessToken } from '@/services/auth/tokenStorage'
+
+type InboxListener = (eventId: string) => void
+
+const reconnectDelays = [
+  () => 0 + Math.random() * 2000,
+  () => 2000 + Math.random() * 3000,
+  () => 10000 + Math.random() * 5000,
+  () => 30000 + Math.random() * 30000,
+]
+
+let connection: HubConnection | null = null
+let startChain: Promise<void> = Promise.resolve()
+let listeners = new Set<InboxListener>()
+let reconnectAttempt = 0
+let stoppedForAuth = false
+let connectionStarts = 0
+
+function nextDelay() {
+  const index = Math.min(reconnectAttempt, reconnectDelays.length - 1)
+  reconnectAttempt += 1
+  return reconnectDelays[index]()
+}
+
+function shouldPause() {
+  return document.visibilityState === 'hidden' || !navigator.onLine
+}
+
+async function createConnection() {
+  const hub = new HubConnectionBuilder()
+    .withUrl(`${env.signalRUrl}/hubs/app`, {
+      accessTokenFactory: () => getAccessToken() ?? '',
+    })
+    .configureLogging(LogLevel.Warning)
+    .withServerTimeout(30_000)
+    .build()
+
+  hub.on('NotificationsChanged', (payload: { eventId?: string }) => {
+    const eventId = payload?.eventId ?? ''
+    listeners.forEach(listener => listener(eventId))
+  })
+
+  hub.onclose(async error => {
+    if (stoppedForAuth || !getAccessToken()) return
+    if (error && /401|403|Unauthorized/i.test(String(error))) {
+      stoppedForAuth = true
+      return
+    }
+    await scheduleReconnect()
+  })
+
+  return hub
+}
+
+async function scheduleReconnect() {
+  if (stoppedForAuth || !getAccessToken()) return
+  if (shouldPause()) return
+  const delay = nextDelay()
+  await new Promise(resolve => setTimeout(resolve, delay))
+  if (stoppedForAuth || shouldPause() || !getAccessToken()) return
+  await startAppHub()
+}
+
+export function subscribeInboxChanged(listener: InboxListener) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getAppHubStartCount() {
+  return connectionStarts
+}
+
+export function resetAppHubForTests() {
+  connection = null
+  startChain = Promise.resolve()
+  listeners = new Set()
+  reconnectAttempt = 0
+  stoppedForAuth = false
+  connectionStarts = 0
+}
+
+export function startAppHub() {
+  startChain = startChain.then(async () => {
+    if (!getAccessToken()) return
+    stoppedForAuth = false
+    if (connection?.state === HubConnectionState.Connected) return
+    if (!connection) connection = await createConnection()
+    if (connection.state === HubConnectionState.Disconnected) {
+      connectionStarts += 1
+      reconnectAttempt = 0
+      await connection.start()
+    }
+  }).catch(async error => {
+    if (stoppedForAuth) return
+    if (/401|403|Unauthorized/i.test(String(error))) {
+      stoppedForAuth = true
+      return
+    }
+    await scheduleReconnect()
+  })
+  return startChain
+}
+
+export function stopAppHub() {
+  startChain = startChain.then(async () => {
+    stoppedForAuth = true
+    if (connection) {
+      const current = connection
+      connection = null
+      await current.stop()
+    }
+  }).catch(() => undefined)
+  return startChain
+}
+
+export function getAppHubConnection() {
+  return connection
+}

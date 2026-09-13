@@ -9,8 +9,12 @@ import type {
 import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
 import { AssignmentRichContent } from '../../common/AssignmentRichContent'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { lazy, Suspense } from 'react'
+
+const AssignmentRichTextEditor = lazy(() => import('./AssignmentRichTextEditor').then((module) => ({ default: module.AssignmentRichTextEditor })))
 
 interface QuestionEditorProps {
+  richEditing?: boolean
   question: AssignmentQuestionDraft
   dirty: boolean
   isSaving: boolean
@@ -33,7 +37,7 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   orderIndex: index + 1,
 })
 
-export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave }: QuestionEditorProps) {
+export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave, richEditing = false }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const valid = isAssignmentQuestionValid(question)
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
@@ -94,10 +98,15 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         <EditorSaveIndicator dirty={dirty} saving={isSaving} />
       </header>
 
-      <label>
+      {richEditing ? <div>
+        Nội dung câu hỏi
+        <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}>
+          <AssignmentRichTextEditor label={`Nội dung câu ${question.orderIndex}`} value={question.content} onChange={(content) => change({ content })} />
+        </Suspense>
+      </div> : <label>
         Nội dung câu hỏi
         <Input.TextArea value={question.content} rows={2} placeholder="Nhập nội dung câu hỏi" onChange={(event) => change({ content: event.target.value })} />
-      </label>
+      </label>}
 
       {question.imageUrl && (
         <div className="teacher-exam-import__existing-image">
@@ -123,7 +132,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
                   ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
                   : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
                 <span>{option.label ?? String.fromCharCode(65 + index)}</span>
-                <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />
+                {richEditing ? <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}><AssignmentRichTextEditor label={`Phương án ${option.label} câu ${question.orderIndex}`} value={option.content} onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))} /></Suspense> : <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />}
                 {option.isCorrect ? <CheckOutlined /> : <span />}
                 <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
               </div>
@@ -135,7 +144,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         </>
       ) : null}
 
-      {isMultipleChoice && (
+      {isMultipleChoice && !richEditing && (
         <label>
           Lời giải
           <Input.TextArea
