@@ -556,6 +556,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         </div>
       )}
       <Modal
+        centered
         title={
           activityDialog?.kind === "todo"
             ? activityDialog.todo

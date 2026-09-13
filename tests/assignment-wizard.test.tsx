@@ -1,4 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, render as renderBase, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
@@ -12,7 +15,8 @@ import { AssignmentRow } from '@/features/assignments/components/teacher/list/Te
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '@/features/assignments/types/assignmentQuestion.types'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
-import { AssignmentRichContent } from '@/features/assignments/components/common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+
 
 const review: AssignmentReview = {
   job: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'COMPLETED', examName: 'Đề Toán', classId: 'class-1' },
@@ -594,7 +598,12 @@ describe('assignment wizard', () => {
 
   it('keeps the full assignment title available without requiring visible overflow', () => {
     const title = '15_05_2026___31c37359e170831609ac7870aed6cfaa'
-    render(<AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null, importJobId: null }} />)
+    render(<MemoryRouter><AssignmentRow assignment={{ assignmentId: 'assignment-long', classId: 'class-1', sessionId: null, lessonId: null, title, assignmentType: 'Exam', isExam: true, deadline: null, durationMinutes: 45, status: 'PUBLISHED', submittedCount: 0, totalStudentCount: 20, needsGradingCount: 0, session: null, importJobId: null }} /></MemoryRouter>)
     expect(screen.getByText(title)).toHaveAttribute('title', title)
   })
 })
+
+function render(ui: ReactElement) {
+  const content = ui.type === MemoryRouter ? ui : <MemoryRouter>{ui}</MemoryRouter>
+  return renderBase(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{content}</QueryClientProvider>)
+}

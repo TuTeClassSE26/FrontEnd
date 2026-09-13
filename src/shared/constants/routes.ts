@@ -14,9 +14,11 @@ export const ROUTES = {
   teacherClassSettings: (classId: string) => `/classes/${encodeURIComponent(classId)}/settings`,
   teacherClassApprovals: (classId: string) => `/classes/${encodeURIComponent(classId)}/approval-requests`,
   teacherNotifications: '/teacher/notifications',
+  studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
+  teacherMaterials: '/teacher/materials',
   teacherAssignmentImport: '/teacher/assignments/import',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
@@ -45,6 +47,21 @@ export function teacherAssignmentImportPath(classId?: string, sessionId?: string
   return query ? `${ROUTES.teacherAssignmentImport}?${query}` : ROUTES.teacherAssignmentImport
 }
 
+export function teacherAssignmentGradingPath(assignmentId: string, classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/${encodeURIComponent(assignmentId)}/grading`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
+export function teacherRestoredAssignmentEditorPath(assignmentId: string, classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/${encodeURIComponent(assignmentId)}/restore-editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
+export function teacherMockPrePublishAssignmentPath(classId?: string) {
+  const path = `${ROUTES.teacherAssignments}/mock-drafts/pre-publish/editor`
+  return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
+}
+
 export function teacherAssignmentWorkflowPath(jobId: string, classId?: string, step?: 'editor' | 'settings') {
   const path = `${ROUTES.teacherAssignments}/imports/${encodeURIComponent(jobId)}`
   const params = new URLSearchParams()
@@ -71,3 +88,5 @@ export function studentAttemptResultPath(attemptId: string, classId?: string) {
   const path = `/student/attempts/${encodeURIComponent(attemptId)}/result`
   return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
 }
+
+export const teacherAntiCheatReportPath = (assignmentId: string) => `/teacher/assignments/${encodeURIComponent(assignmentId)}/anti-cheat`

@@ -27,21 +27,21 @@ const contents = [
   ['Điểm nào thuộc đồ thị y = x + 2?', ['(0; 2)', '(0; 0)', '(1; 1)', '(2; 1)']],
   ['Tung độ gốc của y = 5x − 4 là:', ['5', '−5', '4', '−4']],
   ['Hai đường thẳng y = 2x + 1 và y = 2x − 3:', ['Song song', 'Vuông góc', 'Trùng nhau', 'Cắt nhau tại trục Oy']],
-  ['Nghiệm của phương trình 3x − 6 = 0 là:', ['x = 1', 'x = 2', 'x = 3', 'x = −2']],
-  ['Với y = −x + 5, khi y = 0 thì x bằng:', ['−5', '0', '1', '5']],
 ] as const
 
 export function getMockAssignmentQuestions(assignmentId: string): AssignmentQuestion[] {
-  const count = assignmentId.includes('50') ? 50 : assignmentId.includes('30') || assignmentId === 'math-midterm' ? 30 : 10
   const questions: AssignmentQuestion[] = []
 
-  for (let i = 1; i <= count; i++) {
+  // 10 Trắc nghiệm (MCQ)
+  for (let i = 1; i <= 10; i++) {
     const templateIndex = (i - 1) % contents.length
     const [baseContent, baseAnswers] = contents[templateIndex]
     questions.push({
       questionId: `${assignmentId}-q${i}`,
       assignmentId,
       order: i,
+      orderIndex: i,
+      type: 'MULTIPLE_CHOICE',
       content: baseContent,
       options: baseAnswers.map((answer, optionIndex) => ({
         optionId: `${assignmentId}-q${i}-${optionIndex}`,
@@ -50,6 +50,17 @@ export function getMockAssignmentQuestions(assignmentId: string): AssignmentQues
       })),
     })
   }
+
+  // 1 Tự luận (ESSAY) - Câu 11
+  questions.push({
+    questionId: `${assignmentId}-q11`,
+    assignmentId,
+    order: 11,
+    orderIndex: 11,
+    type: 'ESSAY',
+    content: 'Câu 11 (Tự luận): Trình bày các bước chứng minh hai mặt phẳng vuông góc trong hình học không gian. Cho ví dụ minh họa chi tiết.',
+    options: [],
+  })
 
   return questions
 }

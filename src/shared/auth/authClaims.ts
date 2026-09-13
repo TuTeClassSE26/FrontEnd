@@ -42,7 +42,21 @@ export function getCurrentPermissions(): string[] {
   return claims ? toArray(claims.permissions ?? claims.permission) : []
 }
 
+const NAME_IDENTIFIER_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'
+
+export function getCurrentUserId(): string {
+  const claims = decodeClaims()
+  if (!claims) return 'anon-student'
+  const userId =
+    (claims.sub as string) ??
+    (claims[NAME_IDENTIFIER_CLAIM] as string) ??
+    (claims.nameid as string) ??
+    (claims.userId as string)
+  return userId ?? 'anon-student'
+}
+
 export function hasValidAccessToken(): boolean {
   const claims = decodeClaims()
   return Boolean(claims && (!claims.exp || claims.exp * 1000 > Date.now()))
 }
+

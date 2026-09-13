@@ -1,6 +1,7 @@
+import { studentAssignmentKeys } from '../studentAssignmentQueryKeys'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { getStudentExams, studentAssignmentKeys } from '../../api/studentAssignments.api'
+import { getStudentExams } from '../../api/studentAssignments.api'
 import { mapStudentExamList } from '../../services/studentAssignmentMapper'
 import { filterAssignments, paginateAssignments, searchAssignments, sortAssignments } from '../../utils/assignmentFilters'
 import type { AssignmentViewTab, StudentAssignmentFilter, StudentAssignmentSort } from '../../types/assignment.types'
@@ -16,6 +17,7 @@ export function useStudentAssignmentList(selectedClassId: string | null) {
 
   const query = useQuery({
     queryKey: studentAssignmentKeys.list(selectedClassId),
+    meta: { refreshOnAttemptSubmit: true },
     queryFn: () => getStudentExams(selectedClassId ?? undefined),
     enabled: Boolean(selectedClassId),
   })

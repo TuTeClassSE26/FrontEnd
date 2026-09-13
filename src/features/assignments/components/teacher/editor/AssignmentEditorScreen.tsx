@@ -1,20 +1,26 @@
 import { CheckOutlined, EditOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Alert, Button, Splitter, message } from 'antd'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useActiveQuestionByScroll } from '../../../hooks/teacher/useActiveQuestionByScroll'
+import { useAssignmentFullscreen } from '../../../hooks/teacher/useAssignmentFullscreen'
 import { useAssignmentQuestionDrafts } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import { assignmentScoreBounds, ASSIGNMENT_MAX_SCORED_QUESTIONS } from '../../../utils/assignmentScoreDistribution'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '../../../types/assignmentQuestion.types'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
+import { AssignmentSourceDocument } from './AssignmentSourceDocument'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { FormulaComposer } from './FormulaComposer'
 import { OriginalExamPreview } from './OriginalExamPreview'
 import { QuestionEditor } from './QuestionEditor'
 import { ReviewQuestionPicker, ReviewQuestionStatus } from './ReviewQuestionPicker'
 import { StudentQuestionPreview } from './StudentQuestionPreview'
+import './assignment-source-editor.css'
 
 export type SaveAllAssignmentDrafts = () => Promise<boolean>
 type WorkspaceMode = 'preview' | 'edit'
 
 interface AssignmentEditorScreenProps {
+  sourceEditing?: boolean
   review: AssignmentReview
   onDirtyChange: (dirty: boolean) => void
   onSave: (questionId: string, input: UpdateAssignmentQuestionInput) => Promise<AssignmentQuestion>
@@ -22,7 +28,8 @@ interface AssignmentEditorScreenProps {
   onRegisterSaveAll: (handler: SaveAllAssignmentDrafts | null) => void
 }
 
-export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll }: AssignmentEditorScreenProps) {
+export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll, sourceEditing = false }: AssignmentEditorScreenProps) {
+  const fullscreen = useAssignmentFullscreen()
   const firstId = review.questions[0]?.questionId ?? ''
   const [activeId, setActiveId] = useState(firstId)
   const [sourceCollapsed, setSourceCollapsed] = useState(false)
@@ -39,6 +46,11 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
     dirty: records.some((record) => record.dirty),
     error: activeRecord?.error ?? records.find((record) => record.error)?.error ?? null,
   }
+  const { containerRef, registerQuestion, activateQuestion } = useActiveQuestionByScroll({
+    questionIds,
+    activeId: activeQuestion?.questionId ?? '',
+    onActiveChange: setActiveId,
+  })
 
   useEffect(() => {
     if (!questionIds.length) setActiveId('')
@@ -50,12 +62,15 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
     if (result.success) return true
     const firstFailed = result.failedIds[0]
     if (firstFailed) {
-      setActiveId(firstFailed)
-      setWorkspaceMode('edit')
+      if (sourceEditing) activateQuestion(firstFailed, true)
+      else {
+        setActiveId(firstFailed)
+        setWorkspaceMode('edit')
+      }
     }
     void message.error(`Không thể lưu ${result.failedIds.length} câu hỏi. Vui lòng kiểm tra lại.`)
     return false
-  }, [draftFlow])
+  }, [activateQuestion, draftFlow, sourceEditing])
 
   useEffect(() => {
     onRegisterSaveAll(saveAllForTransition)
@@ -69,10 +84,66 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
 
   const moveTo = (index: number) => {
     const question = draftFlow.drafts[index]
-    if (question) selectQuestion(question.questionId)
+    if (!question) return
+    if (sourceEditing) activateQuestion(question.questionId, true)
+    else selectQuestion(question.questionId)
   }
 
   if (!draftFlow.drafts.length) return <div className="teacher-exam-import__review-layout"><Alert type="info" message="Không có câu hỏi để chỉnh sửa." /></div>
+
+  if (sourceEditing) {
+    const content = (
+      <div className={`teacher-exam-import__review-layout${sourceCollapsed ? ' is-preview-collapsed' : ''}`}>
+        <AssignmentSourceDocument url={review.previewPdfUrl} collapsed={sourceCollapsed} onToggle={() => setSourceCollapsed((current) => !current)} />
+        <section className="teacher-exam-import__review-workspace" aria-label="Danh sách câu hỏi chỉnh sửa">
+          <nav className="assignment-source-editor__navigator" aria-label="Điều hướng câu hỏi">
+            {draftFlow.drafts.map((question, index) => (
+              <button type="button" key={question.questionId} aria-current={question.questionId === activeId} onClick={() => moveTo(index)}>{index + 1}</button>
+            ))}
+          </nav>
+          {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
+          <div ref={containerRef} className="teacher-exam-import__question-editor-list">
+            {draftFlow.drafts.map((question) => {
+              const record = draftFlow.records[question.questionId]
+              const active = question.questionId === activeQuestion?.questionId
+              return (
+                <article
+                  key={question.questionId}
+                  ref={registerQuestion(question.questionId)}
+                  data-question-id={question.questionId}
+                  className={`teacher-exam-import__question-card${active ? ' is-active' : ''}`}
+                  onFocusCapture={() => activateQuestion(question.questionId)}
+                  onPointerDown={() => activateQuestion(question.questionId)}
+                >
+                  <QuestionEditor
+                    richEditing
+                    question={question}
+                    dirty={record?.dirty ?? false}
+                    isSaving={record?.saving ?? false}
+                    errorMessage={record?.error ?? null}
+                    onChange={(draft) => draftFlow.updateDraft(question.questionId, draft)}
+                    onScoreChange={(score) => draftFlow.updateScore(question.questionId, score)}
+                    scoreMin={scoreBounds?.min}
+                    scoreMax={scoreBounds?.max}
+                    scoreDisabled={!scoreBounds}
+                  />
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      </div>
+    )
+    return (
+      <div ref={fullscreen.ref} className={`assignment-source-editor${fullscreen.expanded ? ' is-expanded' : ''}`}>
+        <header>
+          <strong>Chỉnh sửa đề · Đối chiếu đề gốc</strong>
+          <button type="button" onClick={() => void fullscreen.toggle()}>{fullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button>
+        </header>
+        <FormulaComposer>{content}</FormulaComposer>
+      </div>
+    )
+  }
 
   const sourcePane = (
     <OriginalExamPreview

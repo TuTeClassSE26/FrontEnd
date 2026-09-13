@@ -16,7 +16,7 @@ describe('assignment feature architecture', () => {
   it('keeps thin assignment route pages and the public facade', () => {
     const pages = filesUnder(resolve(root, 'pages')).filter((file) => file.endsWith('.tsx'))
     expect(pages.map((file) => file.split(/[\\/]/).at(-1)).sort()).toEqual([
-      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'StudentAssignmentListPage.tsx', 'TeacherAssignmentListPage.tsx',
+      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'StudentAssignmentListPage.tsx', 'TeacherAssignmentBankPage.tsx', 'TeacherAssignmentGradingPage.tsx', 'TeacherAssignmentListPage.tsx', 'TeacherMockPrePublishAssignmentPage.tsx', 'TeacherRestoredAssignmentEditorPage.tsx',
     ])
     expect(readFileSync(resolve(root, 'index.ts'), 'utf8')).toContain("export { AssignmentJobTracker }")
   })
@@ -173,22 +173,22 @@ describe('assignment feature architecture', () => {
     expect(violations).toEqual([])
   })
 
-  it('shares the question player through the assignments public facade', () => {
+  it('uses shared question rendering without a submissions-to-assignments dependency', () => {
     const facade = readFileSync(resolve(root, 'index.ts'), 'utf8')
     const submissionFiles = filesUnder(resolve(projectRoot, 'src/features/submissions'))
       .filter((file) => /\.[jt]sx?$/.test(file))
       .map((file) => readFileSync(file, 'utf8'))
     expect(facade).toContain('AssignmentQuestionPlayer')
-    expect(existsSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'))).toBe(true)
-    expect(readFileSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'), 'utf8')).toContain('showNavigation')
+    expect(existsSync(resolve(projectRoot, 'src/shared/components/question-content/AssignmentQuestionPlayer.tsx'))).toBe(true)
+    expect(readFileSync(resolve(projectRoot, 'src/shared/components/question-content/AssignmentQuestionPlayer.tsx'), 'utf8')).toContain('showNavigation')
     expect(readFileSync(resolve(projectRoot, 'src/features/submissions/components/student/attempt/AttemptQuestionView.tsx'), 'utf8')).not.toContain('isCorrect')
-    submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments\//))
+    submissionFiles.forEach((source) => expect(source).not.toMatch(/@\/features\/assignments/))
   })
 
   it('renders AI content through mathpix-markdown-it', () => {
-    const renderer = resolve(root, 'components/common/AssignmentRichContent.tsx')
-    const helper = resolve(root, 'components/common/mathpixMarkdown.ts')
-    const player = readFileSync(resolve(root, 'components/common/AssignmentQuestionPlayer.tsx'), 'utf8')
+    const renderer = resolve(projectRoot, 'src/shared/components/question-content/AssignmentRichContent.tsx')
+    const helper = resolve(projectRoot, 'src/shared/components/question-content/mathpixMarkdown.ts')
+    const player = readFileSync(resolve(projectRoot, 'src/shared/components/question-content/AssignmentQuestionPlayer.tsx'), 'utf8')
     expect(existsSync(renderer)).toBe(true)
     expect(existsSync(helper)).toBe(true)
     const helperSource = readFileSync(helper, 'utf8')

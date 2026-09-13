@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderBase, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
@@ -7,6 +9,7 @@ import type { TeacherAssignmentSummary } from '@/features/assignments/types/assi
 import type { TeacherExamImportDraft } from '@/features/assignments/types/assignmentImport.types'
 import { excludeMirroredAssignmentDrafts } from '@/features/assignments/utils/assignmentDraftVisibility'
 import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
+
 
 const classes: TeacherOwnedClass[] = [
   { classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active', tone: 'blue' },
@@ -119,14 +122,14 @@ describe('TeacherAssignmentTable', () => {
       assignment({ assignmentId: 'a-old', sessionId: 'session-old', title: 'Bài cũ', session: session('session-old', '2026-08-01T01:00:00Z') }),
       assignment({ assignmentId: 'a-new', sessionId: 'session-new', title: 'Bài mới', session: session('session-new', '2026-08-25T01:00:00Z') }),
     ]
-    render(<TeacherAssignmentTable assignments={assignments} />)
+    render(<MemoryRouter><TeacherAssignmentTable assignments={assignments} /></MemoryRouter>)
     const sections = Array.from(document.querySelectorAll('.teacher-assignments__session'))
     expect(sections[0]).toHaveTextContent('Bài mới')
     expect(sections[1]).toHaveTextContent('Bài cũ')
   })
 
   it('uses lesson title when session has lesson', () => {
-    render(<TeacherAssignmentTable assignments={[assignment()]} />)
+    render(<MemoryRouter><TeacherAssignmentTable assignments={[assignment()]} /></MemoryRouter>)
     expect(screen.getByText('Phương trình bậc hai')).toBeInTheDocument()
     expect(screen.getByText('Buổi 03')).toBeInTheDocument()
   })
@@ -134,16 +137,16 @@ describe('TeacherAssignmentTable', () => {
   it('uses formatted date when session has no lesson', () => {
     const startDateTime = '2026-08-15T01:00:00Z'
     const formattedDate = new Intl.DateTimeFormat('vi-VN').format(new Date(startDateTime))
-    render(<TeacherAssignmentTable assignments={[
+    render(<MemoryRouter><TeacherAssignmentTable assignments={[
       assignment({ sessionId: 'session-date', session: session('session-date', startDateTime) }),
-    ]} />)
+    ]} /></MemoryRouter>)
     expect(screen.getByText(`Buổi học ngày ${formattedDate}`)).toBeInTheDocument()
   })
 
   it('shows fallback when sessionId exists but session is null', () => {
-    render(<TeacherAssignmentTable assignments={[
+    render(<MemoryRouter><TeacherAssignmentTable assignments={[
       assignment({ sessionId: 'session-missing', session: null, title: 'Bài thiếu lịch' }),
-    ]} />)
+    ]} /></MemoryRouter>)
     expect(screen.getByText('Buổi học — Chưa có thông tin lịch')).toBeInTheDocument()
     expect(screen.queryByText('Chưa có thông tin lịch', { selector: 'small' })).not.toBeInTheDocument()
   })
@@ -168,7 +171,7 @@ describe('TeacherAssignmentTable', () => {
     )
   })
 
-  it('does not link published rows or drafts without importJobId', () => {
+  it('links published rows to grading and leaves drafts without importJobId static', () => {
     render(
       <MemoryRouter>
         <TeacherAssignmentTable assignments={[
@@ -187,7 +190,10 @@ describe('TeacherAssignmentTable', () => {
         ]} />
       </MemoryRouter>,
     )
-    expect(screen.queryByRole('link', { name: /Đề đã giao/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Đề đã giao/i })).toHaveAttribute(
+      'href',
+      '/teacher/assignments/published-1/grading?classId=class-1',
+    )
     expect(screen.queryByRole('link', { name: /Nháp không job/i })).not.toBeInTheDocument()
     expect(screen.getByText('Đề đã giao')).toBeInTheDocument()
     expect(screen.getByText('Nháp không job')).toBeInTheDocument()
@@ -223,7 +229,7 @@ describe('TeacherAssignmentListScreen', () => {
       assignment({ assignmentId: 'published-1', status: 'PUBLISHED', title: 'Đã giao 1', sessionId: null, session: null }),
     ]
     const draftOnly = assignments.filter((item) => item.status === 'DRAFT')
-    render(<TeacherAssignmentTable assignments={draftOnly} />)
+    render(<MemoryRouter><TeacherAssignmentTable assignments={draftOnly} /></MemoryRouter>)
 
     expect(screen.getByText('Bản nháp 1')).toBeInTheDocument()
     expect(screen.queryByText('Đã giao 1')).not.toBeInTheDocument()
@@ -271,3 +277,8 @@ describe('TeacherAssignmentListScreen', () => {
     expect(onRetry).toHaveBeenCalledOnce()
   })
 })
+
+function render(ui: ReactElement) {
+  const content = ui.type === MemoryRouter ? ui : <MemoryRouter>{ui}</MemoryRouter>
+  return renderBase(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{content}</QueryClientProvider>)
+}

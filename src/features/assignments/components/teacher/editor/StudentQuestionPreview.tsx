@@ -1,6 +1,6 @@
 import { Input, Radio } from 'antd'
-import { AssignmentQuestionPlayer } from '../../common/AssignmentQuestionPlayer'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type {
   AssignmentQuestion,
   AssignmentQuestionDraft,

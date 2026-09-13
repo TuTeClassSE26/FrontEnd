@@ -1,30 +1,35 @@
 import { Badge, Button, Popover } from 'antd'
+import { BellOutlined } from '@ant-design/icons'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '@/shared/constants/routes'
-import '@/features/notifications/notifications.css'
+import { useNotifications } from '../hooks/useNotifications'
+import { NotificationDetail, NotificationItem } from './NotificationItems'
+import '../notifications.css'
 
 export function NotificationBell({ triggerIcon }: { triggerIcon?: ReactNode }) {
-  const content = (
-    <div className="notification-popover">
-      <div className="notification-popover__header">
-        <strong>Thông báo gần đây</strong>
-        <Link to={ROUTES.teacherNotifications}>Xem tất cả</Link>
-      </div>
-      <div className="notification-empty">
-        <span>Chưa có dữ liệu</span>
-        <small>Backend chưa hỗ trợ thông báo.</small>
-      </div>
-    </div>
-  )
-
-  return (
-    <Popover content={content} trigger="click" placement="bottomRight">
-      <Button type="text" className="notification-bell" aria-label="Mở thông báo">
-        <Badge count={0} size="small">
-          {triggerIcon}
-        </Badge>
+  const state = useNotifications({ page: 1, pageSize: 5 })
+  const [visible, setVisible] = useState(false)
+  return <>
+    <Popover open={visible} onOpenChange={open => {
+      setVisible(open)
+      if (open) state.onBellOpen()
+    }} trigger="click" placement="bottomRight" content={
+      <div className="notification-popover">
+        <div className="notification-popover__header"><strong>Thông báo gần đây</strong></div>
+        {state.errorMessage && <p>{state.errorMessage}</p>}
+        <div className="notification-popover__list">{state.items.map(item =>
+          <NotificationItem key={item.id} item={item} onOpen={id => { setVisible(false); state.open(id) }} />)}
+          {!state.ready && <p>Đang tải thông tin tài khoản…</p>}
+          {state.ready && !state.items.length && !state.errorMessage && <p>Không có thông báo mới.</p>}</div>
+        <div className="notification-popover__header"><Button type="text" disabled={!state.unread} onClick={state.readAll}>Đánh dấu tất cả đã đọc</Button>
+          <Link onClick={() => setVisible(false)} to={state.role === 'Student' ? ROUTES.studentNotifications : ROUTES.teacherNotifications}>Xem tất cả</Link></div>
+      </div>}>
+      <Button type="text" className="notification-bell" aria-label={'Mở thông báo, ' + state.unread + ' chưa đọc'}>
+        <Badge count={state.unread} size="small">{triggerIcon ?? <BellOutlined />}</Badge>
       </Button>
     </Popover>
-  )
+    <NotificationDetail item={state.selected} onClose={state.close} />
+  </>
 }

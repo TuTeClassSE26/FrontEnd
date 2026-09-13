@@ -8,6 +8,7 @@ npm-debug.log*
 .git/
 .github/
 coverage/
+materials/
 .eslintcache
 .idea/
 .vscode/

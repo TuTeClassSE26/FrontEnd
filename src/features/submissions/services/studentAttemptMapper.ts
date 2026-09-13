@@ -1,4 +1,4 @@
-import type { Assignment, AssignmentQuestion } from '@/features/assignments'
+import type { AttemptAssignment as Assignment, AttemptQuestion as AssignmentQuestion } from '../types/attemptView.types'
 import type { StudentAttempt } from '../types/attempt.types'
 import type { StudentAttemptResponse } from '../types/studentAttemptApi.types'
 
@@ -28,6 +28,9 @@ export function mapStudentAttempt(response: StudentAttemptResponse, classId: str
     startedAt: response.startedAt,
     expiresAt: response.expiresAt,
     status: response.status === 'InProgress' ? 'in_progress' : response.status === 'Expired' ? 'expired' : 'submitted',
+    sessionStatus: response.sessionStatus ?? (response.status === 'InProgress' ? 'ACTIVE' : 'SUBMITTED'),
+    submitReason: response.submitReason ?? null,
+    violationCount: response.violationCount ?? 0,
     answers: response.savedAnswers
       .filter((answer) => Boolean(answer.selectedOptionId) || Boolean(answer.answerText?.trim()))
       .map((answer) => ({

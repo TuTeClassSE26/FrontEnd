@@ -69,6 +69,7 @@ export interface TeacherAssignmentSummary {
   needsGradingCount: number
   session: AssignmentSessionSummary | null
   importJobId: string | null
+  mockLifecycle?: 'restored_draft'
 }
 
 export type AssignmentType = 'session' | 'multiple_choice' | 'essay'
@@ -88,7 +89,7 @@ export interface Assignment {
   sessionNumber?: number
   topic: string
   deadline: string
-  durationMinutes: number
+  durationMinutes: number | null
   questionCount: number
   totalScore: number
   createdAt: string

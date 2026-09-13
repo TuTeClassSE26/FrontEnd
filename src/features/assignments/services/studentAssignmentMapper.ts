@@ -24,8 +24,15 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
     attemptStatus: exam.attemptStatus,
     availableFrom: exam.availableFrom,
     availableUntil: exam.availableUntil,
+    hasAttempt: Boolean(exam.latestAttemptId),
     now,
   })
+
+  const rawScore = exam.score ?? exam.earnedScore ?? exam.studentScore ?? exam.finalScore ?? exam.latestAttemptScore ?? null
+  const parsedScore = rawScore != null && !isNaN(Number(rawScore)) ? Number(rawScore) : undefined
+
+  const allowViewScore = exam.allowViewScore ?? exam.canViewScore ?? exam.isScorePublished
+  const allStudentsCompleted = exam.allStudentsCompleted ?? exam.allCompleted ?? exam.isCompletedAll
 
   return {
     assignmentId: exam.examId,
@@ -33,18 +40,21 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
     title: exam.name,
     description: exam.description ?? undefined,
     type: 'multiple_choice',
-    topic: exam.subjectName || exam.className,
+    sessionNumber: exam.sessionNumber ?? exam.lessonNumber ?? undefined,
+    topic: exam.sessionTitle || exam.subjectName || exam.className,
     deadline: exam.availableUntil ?? exam.availableFrom,
     durationMinutes: exam.durationMinutes ?? 45,
     questionCount: exam.questionCount,
     totalScore: exam.totalScore ?? 0,
+    maxScore: exam.totalScore ?? 10,
     createdAt: exam.availableFrom,
     publicationStatus: 'published',
     status,
     attemptId: exam.latestAttemptId ?? undefined,
+    score: parsedScore,
     primaryAction,
-    allowViewScore: exam.allowViewScore,
-    allStudentsCompleted: exam.allStudentsCompleted,
+    allowViewScore,
+    allStudentsCompleted,
   }
 }
 

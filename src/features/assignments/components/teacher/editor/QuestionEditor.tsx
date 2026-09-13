@@ -1,16 +1,22 @@
 import { CheckOutlined, DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type {
   AssignmentQuestionDraft,
   AssignmentQuestionDraftOption,
   AssignmentQuestionSelectionMode,
   AssignmentQuestionType,
 } from '../../../types/assignmentQuestion.types'
-import { AssignmentRichContent } from '../../common/AssignmentRichContent'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { EditorSaveIndicator } from './EditorSaveIndicator'
+
+const AssignmentRichTextEditor = lazy(() => import('./AssignmentRichTextEditor').then((module) => ({ default: module.AssignmentRichTextEditor })))
 
 interface QuestionEditorProps {
+  richEditing?: boolean
   question: AssignmentQuestionDraft
+  dirty?: boolean
+  isSaving?: boolean
   errorMessage: string | null
   onChange: (question: AssignmentQuestionDraft) => void
   onScoreChange?: (score: number) => void
@@ -29,7 +35,18 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   orderIndex: index + 1,
 })
 
-export function QuestionEditor({ question, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false }: QuestionEditorProps) {
+export function QuestionEditor({
+  question,
+  dirty = false,
+  isSaving = false,
+  errorMessage,
+  onChange,
+  onScoreChange,
+  scoreMin = 0.1,
+  scoreMax = 10,
+  scoreDisabled = false,
+  richEditing = false,
+}: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const [aiPrompt, setAiPrompt] = useState('')
   useEffect(() => { setAiPrompt('') }, [question.questionId])
@@ -75,6 +92,24 @@ export function QuestionEditor({ question, errorMessage, onChange, onScoreChange
     ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
     : { ...option, isCorrect: option.clientKey === clientKey }))
 
+  const optionInput = (option: AssignmentQuestionDraftOption, index: number) => richEditing
+    ? (
+      <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}>
+        <AssignmentRichTextEditor
+          label={`Phương án ${option.label} câu ${question.orderIndex}`}
+          value={option.content}
+          onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))}
+        />
+      </Suspense>
+    )
+    : (
+      <Input
+        aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`}
+        value={option.content}
+        onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))}
+      />
+    )
+
   return (
     <div className="teacher-exam-import__editor">
       <header className="teacher-exam-import__question-card-header">
@@ -89,18 +124,28 @@ export function QuestionEditor({ question, errorMessage, onChange, onScoreChange
             if (typeof score === 'number') (onScoreChange ?? ((value) => change({ score: value })))(score)
           }} />
         </label>
+        {richEditing ? <EditorSaveIndicator dirty={dirty} saving={isSaving} /> : null}
       </header>
 
-      <label>
-        Nội dung câu hỏi
-        <Input.TextArea
-          value={question.content}
-          autoSize={{ minRows: 3 }}
-          placeholder="Nhập nội dung câu hỏi"
-          onChange={(event) => change({ content: event.target.value })}
-        />
-      </label>
-      {question.content.trim() ? (
+      {richEditing ? (
+        <div>
+          Nội dung câu hỏi
+          <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}>
+            <AssignmentRichTextEditor label={`Nội dung câu ${question.orderIndex}`} value={question.content} onChange={(content) => change({ content })} />
+          </Suspense>
+        </div>
+      ) : (
+        <label>
+          Nội dung câu hỏi
+          <Input.TextArea
+            value={question.content}
+            autoSize={{ minRows: 3 }}
+            placeholder="Nhập nội dung câu hỏi"
+            onChange={(event) => change({ content: event.target.value })}
+          />
+        </label>
+      )}
+      {!richEditing && question.content.trim() ? (
         <div className="teacher-exam-import__editor-live" aria-label="Xem trước nội dung câu hỏi">
           <AssignmentRichContent content={question.content} />
         </div>
@@ -131,11 +176,11 @@ export function QuestionEditor({ question, errorMessage, onChange, onScoreChange
                     ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
                     : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
                   <span>{option.label ?? String.fromCharCode(65 + index)}</span>
-                  <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />
+                  {optionInput(option, index)}
                   {option.isCorrect ? <CheckOutlined /> : <span />}
                   <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
                 </div>
-                {option.content.trim() ? (
+                {!richEditing && option.content.trim() ? (
                   <div className="teacher-exam-import__editor-live" aria-label={`Xem trước phương án ${option.label || String.fromCharCode(65 + index)}`}>
                     <AssignmentRichContent content={option.content} />
                   </div>
@@ -169,20 +214,22 @@ export function QuestionEditor({ question, errorMessage, onChange, onScoreChange
         </div>
       ) : null}
 
-      <section className="teacher-exam-import__ai-prompt" aria-label="Sửa câu hỏi bằng AI">
-        <strong>Sửa bằng AI</strong>
-        <p>Mô tả cách bạn muốn chỉnh câu này. AI sẽ cập nhật đề, phương án hoặc đáp án mẫu.</p>
-        <div className="teacher-exam-import__ai-prompt-row">
-          <Input.TextArea
-            aria-label="Prompt sửa câu hỏi"
-            value={aiPrompt}
-            autoSize={{ minRows: 2 }}
-            placeholder="Ví dụ: rút gọn đề, sửa công thức LaTeX, đổi thành câu tự luận…"
-            onChange={(event) => setAiPrompt(event.target.value)}
-          />
-          <Button type="primary" icon={<SendOutlined />} aria-label="Gửi cho AI" disabled={!aiPrompt.trim()} />
-        </div>
-      </section>
+      {!richEditing && (
+        <section className="teacher-exam-import__ai-prompt" aria-label="Sửa câu hỏi bằng AI">
+          <strong>Sửa bằng AI</strong>
+          <p>Mô tả cách bạn muốn chỉnh câu này. AI sẽ cập nhật đề, phương án hoặc đáp án mẫu.</p>
+          <div className="teacher-exam-import__ai-prompt-row">
+            <Input.TextArea
+              aria-label="Prompt sửa câu hỏi"
+              value={aiPrompt}
+              autoSize={{ minRows: 2 }}
+              placeholder="Ví dụ: rút gọn đề, sửa công thức LaTeX, đổi thành câu tự luận…"
+              onChange={(event) => setAiPrompt(event.target.value)}
+            />
+            <Button type="primary" icon={<SendOutlined />} aria-label="Gửi cho AI" disabled={!aiPrompt.trim()} />
+          </div>
+        </section>
+      )}
 
       {errorMessage && <Alert type="error" showIcon title={errorMessage} />}
     </div>

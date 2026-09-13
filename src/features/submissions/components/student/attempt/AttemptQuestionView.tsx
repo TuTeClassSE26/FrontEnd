@@ -1,4 +1,5 @@
-import { AssignmentQuestionPlayer, type AssignmentQuestion } from '@/features/assignments'
+import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
+import type { AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
 
 interface Props {
   question: AssignmentQuestion
@@ -7,6 +8,8 @@ interface Props {
   flagged: boolean
   isFirst: boolean
   isLast: boolean
+  readOnly?: boolean
+  disabled?: boolean
   onAnswer: (optionId: string) => void
   onAnswerTextChange: (answerText: string) => void
   onFlag: () => void
@@ -21,15 +24,19 @@ export function AttemptQuestionView({
   flagged,
   isFirst,
   isLast,
+  readOnly,
+  disabled,
   onAnswer,
   onAnswerTextChange,
   onFlag,
   onPrevious,
   onNext,
 }: Props) {
+  const isLocked = Boolean(readOnly || disabled)
   const questionNumber = question.order ?? question.orderIndex ?? 1
   return (
     <AssignmentQuestionPlayer
+      mode={isLocked ? 'readonly' : 'interactive'}
       questionNumber={questionNumber}
       questionType={question.type}
       selectionMode={question.selectionMode}

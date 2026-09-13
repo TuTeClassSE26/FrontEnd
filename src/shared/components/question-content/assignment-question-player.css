@@ -1,5 +1,5 @@
 .assignment-question-player { container-type: inline-size; min-width: 0; padding: 20px 22px; }
-.assignment-question-player__card { max-height: calc(100vh - 240px); padding: 22px 24px; overflow-y: auto; border: 1px solid #edd9c2; border-radius: 14px; background: #fff; }
+.assignment-question-player__card { padding: 22px 24px; border: 1px solid #edd9c2; border-radius: 14px; background: #fff; }
 .assignment-question-player__card::-webkit-scrollbar { width: 5px; }
 .assignment-question-player__card::-webkit-scrollbar-track { background: transparent; }
 .assignment-question-player__card::-webkit-scrollbar-thumb { border-radius: 6px; background: #d4e0f0; }

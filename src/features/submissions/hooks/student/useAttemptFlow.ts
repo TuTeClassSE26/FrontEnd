@@ -8,7 +8,9 @@ export function useAttemptFlow(attempt: StudentAttempt | null, questionCount: nu
   const expiredNotifiedRef = useRef(false)
 
   useEffect(() => {
-    if (!attempt) return
+    if (!attempt || attempt.status !== 'in_progress' || attempt.sessionStatus === 'SUBMITTED' || attempt.sessionStatus === 'AUTO_SUBMITTED') {
+      return
+    }
     const update = () => {
       const remaining = getRemainingSeconds(attempt.expiresAt)
       setRemainingSeconds(remaining)

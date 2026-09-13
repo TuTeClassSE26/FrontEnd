@@ -36,4 +36,24 @@ describe('student assignment action resolver', () => {
       now,
     })).toEqual({ status: 'expired', primaryAction: 'none' })
   })
+
+  it('maps an in-progress exam after deadline with an attempt to submitted and result action', () => {
+    expect(resolveStudentExamAction({
+      attemptStatus: 'InProgress',
+      availableFrom: '2026-08-27T06:00:00Z',
+      availableUntil: '2026-08-27T07:00:00Z',
+      hasAttempt: true,
+      now,
+    })).toEqual({ status: 'submitted', primaryAction: 'result' })
+  })
+
+  it('allows viewing attempt results when attempt status is expired but an attempt exists', () => {
+    expect(resolveStudentExamAction({
+      attemptStatus: 'Expired',
+      availableFrom: '2026-08-27T06:00:00Z',
+      availableUntil: '2026-08-27T07:00:00Z',
+      hasAttempt: true,
+      now,
+    })).toEqual({ status: 'expired', primaryAction: 'result' })
+  })
 })

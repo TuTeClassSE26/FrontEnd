@@ -1,0 +1,28 @@
+/** Student attempt presentation data, independent of the assignment editor. */
+export interface AttemptQuestion {
+  questionId: string
+  assignmentId?: string
+  type?: 'MULTIPLE_CHOICE' | 'ESSAY'
+  selectionMode?: 'SINGLE' | 'MULTIPLE'
+  content: string
+  imageUrl?: string | null
+  imageKey?: string | null
+  score?: number
+  orderIndex?: number
+  order?: number
+  options: Array<{ optionId: string; content: string; label?: string }>
+}
+
+export interface AttemptAssignment {
+  assignmentId: string
+  classId: string
+  title: string
+  type: 'multiple_choice'
+  topic: string
+  deadline: string
+  durationMinutes: number | null
+  questionCount: number
+  totalScore: number
+  createdAt: string
+  publicationStatus: 'published'
+}

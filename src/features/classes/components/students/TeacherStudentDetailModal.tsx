@@ -23,6 +23,7 @@ export function TeacherStudentDetailModal({
   return (
     <Modal
       open
+      centered
       title={null}
       footer={null}
       width={900}
