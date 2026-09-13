@@ -1,4 +1,5 @@
-import type { StudentExamAttemptStatus } from '@/features/assignments'
+type StudentExamAttemptStatus = 'InProgress' | 'Submitted' | 'Graded' | 'Expired'
+import type { SessionStatus, SubmitReason } from './antiCheat.types'
 
 export interface StudentAttemptStartResponse {
   attemptId: string
@@ -6,8 +7,11 @@ export interface StudentAttemptStartResponse {
   examName: string
   startedAt: string
   expiresAt: string
-  durationMinutes: number
+  durationMinutes: number | null
   status: StudentExamAttemptStatus
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
 }
 
 export interface StudentChoiceResponse {
@@ -37,10 +41,13 @@ export interface StudentAttemptResponse {
   examTitle: string
   startedAt: string
   expiresAt: string
-  durationMinutes: number
+  durationMinutes: number | null
   status: StudentExamAttemptStatus
   questions: StudentQuestionResponse[]
   savedAnswers: StudentSavedAnswerResponse[]
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
 }
 
 export interface SaveStudentAnswerRequest {
@@ -48,10 +55,28 @@ export interface SaveStudentAnswerRequest {
   answerText?: string | null
 }
 
+export interface StudentQuestionResultItem {
+  questionId: string
+  orderIndex: number
+  questionType: string
+  content: string
+  score: number
+  earnedScore?: number | null
+  choices: StudentChoiceResponse[]
+  selectedOptionIds?: string[]
+  selectedOptionId?: string | null
+  answerText?: string | null
+  answerImageUrl?: string | null
+  correctOptionIds?: string[] | null
+  isCorrect?: boolean | null
+}
+
 export interface StudentAttemptResultResponse {
   attemptId: string
   examId: string
   examTitle: string
+  subjectName?: string
+  categoryName?: string
   status: string
   score: number | null
   totalScore: number | null
@@ -64,4 +89,11 @@ export interface StudentAttemptResultResponse {
   durationSeconds: number | null
   allowViewScore?: boolean
   allStudentsCompleted?: boolean
+  violationCount?: number
+  sessionStatus?: SessionStatus
+  submitReason?: SubmitReason | null
+  questions?: StudentQuestionResultItem[]
+  savedAnswers?: StudentSavedAnswerResponse[]
 }
+
+

@@ -51,7 +51,7 @@ export function StudyPlanPanel({ controller }: { controller: TodoController }) {
           </li>
         ))}
       </ul>
-      <Modal open={isFormOpen} onCancel={() => setFormOpen(false)} title={editing ? 'Sửa kế hoạch' : 'Thêm kế hoạch'} okText="Lưu" cancelText="Hủy" confirmLoading={controller.isMutating} okButtonProps={{ disabled: !title.trim() }} onOk={() => void submit()}>
+      <Modal centered open={isFormOpen} onCancel={() => setFormOpen(false)} title={editing ? 'Sửa kế hoạch' : 'Thêm kế hoạch'} okText="Lưu" cancelText="Hủy" confirmLoading={controller.isMutating} okButtonProps={{ disabled: !title.trim() }} onOk={() => void submit()}>
         <div className="student-todo-form"><label>Nội dung<Input value={title} onChange={(event) => setTitle(event.target.value)} /></label><label>Hạn hoàn thành<Input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} /></label></div>
       </Modal>
     </article>

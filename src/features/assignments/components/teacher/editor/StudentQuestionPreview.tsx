@@ -1,6 +1,6 @@
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
-import { AssignmentQuestionPlayer } from '../../common/AssignmentQuestionPlayer'
+import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import type { AssignmentQuestion } from '../../../types/assignmentQuestion.types'
 import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
 

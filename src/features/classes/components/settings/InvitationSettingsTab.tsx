@@ -307,6 +307,7 @@ export function InvitationSettingsTab({ flow }: InvitationSettingsTabProps) {
 
       {/* Modal Chỉnh Sửa Mã Mời */}
       <Modal
+        centered
         title="Chỉnh sửa mã mời"
         open={flow.isEditModalOpen}
         onOk={flow.handleUpdateInvitation}

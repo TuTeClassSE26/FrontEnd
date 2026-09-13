@@ -12,6 +12,7 @@ interface ConfirmAssignmentPublishDialogProps {
 
 export function ConfirmAssignmentPublishDialog(props: ConfirmAssignmentPublishDialogProps) {
   return <Modal
+    centered
     title="Xác nhận và xuất bản"
     open={props.open}
     okText={props.requiresVerification ? 'Xác nhận và xuất bản' : 'Thử xuất bản lại'}

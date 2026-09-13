@@ -14,8 +14,10 @@ import {
   TeacherAssignmentGradingPage,
   TeacherRestoredAssignmentEditorPage,
   TeacherMockPrePublishAssignmentPage,
+  TeacherAntiCheatReportPage,
   AssignmentUploadPage,
   AssignmentWorkflowPage,
+  TeacherMaterialRepositoryPage,
 } from '@/app/router/lazy.pages'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
@@ -38,10 +40,12 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
       { path: '/teacher/schedules', element: <TeacherSchedulePage /> },
       { path: '/classes/:classId/schedules', element: <TeacherClassSchedulePage /> },
+      { path: '/teacher/assignments/:assignmentId/anti-cheat', element: <TeacherAntiCheatReportPage /> },
       { path: '/teacher/assignments', element: <TeacherAssignmentListPage /> },
       { path: '/teacher/assignments/:assignmentId/grading', element: <TeacherAssignmentGradingPage /> },
       { path: '/teacher/assignments/:assignmentId/restore-editor', element: <TeacherRestoredAssignmentEditorPage /> },
       { path: '/teacher/assignments/mock-drafts/pre-publish/editor', element: <TeacherMockPrePublishAssignmentPage /> },
+      { path: '/teacher/materials', element: <TeacherMaterialRepositoryPage /> },
       { path: '/teacher/assignments/import', element: <AssignmentUploadPage /> },
       { path: '/teacher/assignments/imports/:jobId', element: <AssignmentWorkflowPage /> },
       { path: '/teacher/profile', element: <ProfilePage /> },

@@ -89,7 +89,7 @@ export interface Assignment {
   sessionNumber?: number
   topic: string
   deadline: string
-  durationMinutes: number
+  durationMinutes: number | null
   questionCount: number
   totalScore: number
   createdAt: string

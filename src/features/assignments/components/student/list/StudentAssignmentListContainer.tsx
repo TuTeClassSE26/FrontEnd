@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import axios from 'axios'
 import { useStudentClassSelection } from '@/features/enrollments'
-import { startStudentAttempt } from '@/features/submissions/api/studentAttempts.api'
+import { startStudentAttempt } from '@/features/submissions'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { studentAttemptPath, studentAttemptResultPath } from '@/shared/constants/routes'
 import { useStudentAssignmentList } from '../../../hooks/student/useStudentAssignmentList'
@@ -48,6 +48,9 @@ export function StudentAssignmentListContainer() {
         startingExamsRef.current.add(assignment.assignmentId)
         setBusyAssignmentId(assignment.assignmentId)
         try {
+          if (typeof document !== 'undefined' && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            void document.documentElement.requestFullscreen().catch(() => {})
+          }
           const attemptId = assignment.primaryAction === 'continue' && assignment.attemptId
             ? assignment.attemptId
             : (await startMutation.mutateAsync(assignment.assignmentId)).attemptId

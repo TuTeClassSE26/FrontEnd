@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { loadMathpixMarkdown } from '@/features/assignments/components/common/mathpixMarkdown';
+import { loadMathpixMarkdown } from '@/shared/components/question-content/mathpixMarkdown';
 
 await loadMathpixMarkdown();
 

@@ -148,18 +148,18 @@ export function TeacherAssignmentTable({ assignments, drafts = [], openingDraftI
         ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(session.startDateTime))
         : null
       return <section className="teacher-assignments__session" key={sessionId}>
-      <header>
-        <span className={`teacher-assignments__session-badge${session ? ` is-${session.status.toLowerCase()}` : ''}`}>
-          {lessonNumber ? `Buổi ${String(lessonNumber).padStart(2, '0')}` : 'Buổi học'}
-        </span>
-        <div><strong>{sessionTitle}</strong>{sessionTime && <small><CalendarOutlined /> {sessionTime}</small>}</div>
-        <span>{sessionAssignments.length + sessionDrafts.length} bài tập</span>
-      </header>
-      <div>
-        {sessionDrafts.map((draft) => <ExamImportDraftRow draft={draft} opening={openingDraftId === draft.jobId} onOpen={onOpenDraft} key={draft.jobId} />)}
-        {sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}
-      </div>
-    </section>
+        <header>
+          <span className={`teacher-assignments__session-badge${session ? ` is-${session.status.toLowerCase()}` : ''}`}>
+            {lessonNumber ? `Buổi ${String(lessonNumber).padStart(2, '0')}` : 'Buổi học'}
+          </span>
+          <div><strong>{sessionTitle}</strong>{sessionTime && <small><CalendarOutlined /> {sessionTime}</small>}</div>
+          <span>{sessionAssignments.length + sessionDrafts.length} bài tập</span>
+        </header>
+        <div>
+          {sessionDrafts.map((draft) => <ExamImportDraftRow draft={draft} opening={openingDraftId === draft.jobId} onOpen={onOpenDraft} key={draft.jobId} />)}
+          {sessionAssignments.map((assignment) => <AssignmentRow assignment={assignment} key={assignment.assignmentId} />)}
+        </div>
+      </section>
     })}
   </div>
 }

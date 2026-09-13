@@ -18,6 +18,7 @@ export const ROUTES = {
   teacherTuition: '/teacher/tuition',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
+  teacherMaterials: '/teacher/materials',
   teacherAssignmentImport: '/teacher/assignments/import',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
@@ -87,3 +88,5 @@ export function studentAttemptResultPath(attemptId: string, classId?: string) {
   const path = `/student/attempts/${encodeURIComponent(attemptId)}/result`
   return classId ? `${path}?classId=${encodeURIComponent(classId)}` : path
 }
+
+export const teacherAntiCheatReportPath = (assignmentId: string) => `/teacher/assignments/${encodeURIComponent(assignmentId)}/anti-cheat`
