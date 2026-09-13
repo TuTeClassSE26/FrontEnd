@@ -53,14 +53,14 @@ function multipleChoiceQuestion(index: number): AssignmentQuestionDraft {
   return {
     questionId, type: 'MULTIPLE_CHOICE', selectionMode: 'SINGLE', orderIndex: index + 1, score: index < 10 ? 0.2 : 0.3,
     content: multipleChoicePrompts[index], explanation: 'Lời giải mẫu để kiểm tra giao diện chỉnh sửa.',
-    options: questionOptions, preservedMcqOptions: questionOptions, preservedMcqExplanation: 'Lời giải mẫu để kiểm tra giao diện chỉnh sửa.',
+    options: questionOptions, preservedMcqOptions: questionOptions, preservedMcqExplanation: 'Lời giải mẫu để kiểm tra giao diện chỉnh sửa.', preservedEssayExplanation: '',
   }
 }
 
 function essayQuestion(index: number): AssignmentQuestionDraft {
   return {
     questionId: `mock-essay-${index + 1}`, type: 'ESSAY', selectionMode: 'SINGLE', orderIndex: index + 21, score: 1,
-    content: essayPrompts[index], explanation: '', options: [], preservedMcqOptions: [], preservedMcqExplanation: '',
+    content: essayPrompts[index], explanation: '', options: [], preservedMcqOptions: [], preservedMcqExplanation: '', preservedEssayExplanation: '',
   }
 }
 
