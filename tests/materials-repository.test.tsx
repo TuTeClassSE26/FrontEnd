@@ -44,27 +44,6 @@ describe('repository navigation and cache', () => {
     await waitFor(() => expect(materialsApi.renameFolder).toHaveBeenCalledWith({ folderId: 'A', name: 'Renamed', expectedVersion: 'version-A' }, expect.anything()))
   })
 
-  it('sends a search within the selected folder', async () => {
-    const { Wrapper } = setup('/teacher/materials?folderId=A')
-    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
-    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bài tập trong thư mục' }), { target: { value: 'Algebra' } })
-    await waitFor(() => expect(materialsApi.getBankMaterials).toHaveBeenCalledWith('A', 'Algebra', 1, 20, expect.any(AbortSignal)))
-  })
-
-  it('allows dragging a child folder back to Root through the tree', async () => {
-    vi.mocked(materialsApi.moveFolder).mockResolvedValue({ ...x, parentFolderId: null })
-    const { Wrapper } = setup('/teacher/materials?folderId=A')
-    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
-    const source = (await screen.findByRole('heading', { name: 'X' })).closest('[draggable]')!
-    const tree = screen.getByRole('navigation', { name: 'Cây thư mục' })
-    const target = within(tree).getByRole('button', { name: 'Tất cả bài tập' }).closest('.material-drop-target')!
-    const data = new Map<string, string>()
-    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: (key: string, value: string) => data.set(key, value), getData: (key: string) => data.get(key) ?? '' }
-    fireEvent.dragStart(source, { dataTransfer })
-    fireEvent.dragOver(target, { dataTransfer })
-    fireEvent.drop(target, { dataTransfer })
-    await waitFor(() => expect(materialsApi.moveFolder).toHaveBeenCalledWith({ folderId: 'X', parentFolderId: null, expectedVersion: 'version-X' }, expect.anything()))
-  })
   it('reads current folder from breadcrumbs and restores the title after reload', async () => {
     const { Wrapper } = setup('/teacher/materials?folderId=A')
     render(<MaterialRepositoryContainer />, { wrapper: Wrapper })

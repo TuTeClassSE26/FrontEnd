@@ -25,16 +25,7 @@ export function MaterialRepositoryContainer() {
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">
-      <RepositoryFolderTree selectedId={repo.selectedFolderId} onSelect={repo.navigateFolder} drag={drag} />
       <main className="material-bank-content">
-        <nav aria-label="Đường dẫn thư mục" className="material-bank-breadcrumbs">
-          <span {...drag.targetProps(null)}><Button type="text" onClick={() => repo.navigateFolder(null)}>Tất cả bài tập</Button></span>
-          {repo.breadcrumbs.map(folder => <span key={folder.folderId} {...drag.targetProps(folder.folderId)}>
-            / <Button type="text" onClick={() => repo.navigateFolder(folder)}>{folder.name}</Button>
-          </span>)}
-        </nav>
-        <Input aria-label="Tìm bài tập trong thư mục" placeholder="Tìm bài tập trong thư mục…" value={repo.searchQuery}
-          maxLength={255} onChange={event => repo.setSearchQuery(event.target.value)} allowClear />
         {repo.folders.length > 0 && (
           <section className="material-folders-section">
             <h2 className="material-repo-section-title">Thư mục</h2>
