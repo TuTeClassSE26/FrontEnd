@@ -113,6 +113,7 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
     imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : null,
     imageKey: typeof raw.imageKey === 'string' ? raw.imageKey : null,
     sourceBlockIds: Array.isArray(raw.sourceBlockIds) ? raw.sourceBlockIds.filter((id): id is string => typeof id === 'string') : [],
+    pageNumber: Number.isInteger(raw.pageNumber) && Number(raw.pageNumber) > 0 ? Number(raw.pageNumber) : null,
     score: Number(raw.score), orderIndex: Number(raw.orderIndex),
     options,
     explanation: raw.explanation ?? null, reviewIssues: raw.reviewIssues,

@@ -1,26 +1,22 @@
-import { CheckOutlined, DeleteOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
+import { CheckOutlined, DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
+import { useEffect, useState } from 'react'
 import type {
   AssignmentQuestionDraft,
   AssignmentQuestionDraftOption,
   AssignmentQuestionSelectionMode,
   AssignmentQuestionType,
 } from '../../../types/assignmentQuestion.types'
-import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
 import { AssignmentRichContent } from '../../common/AssignmentRichContent'
-import { EditorSaveIndicator } from './EditorSaveIndicator'
 
 interface QuestionEditorProps {
   question: AssignmentQuestionDraft
-  dirty: boolean
-  isSaving: boolean
   errorMessage: string | null
   onChange: (question: AssignmentQuestionDraft) => void
   onScoreChange?: (score: number) => void
   scoreMin?: number
   scoreMax?: number
   scoreDisabled?: boolean
-  onSave: () => Promise<unknown>
 }
 
 let draftOptionSequence = 0
@@ -33,9 +29,10 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   orderIndex: index + 1,
 })
 
-export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave }: QuestionEditorProps) {
+export function QuestionEditor({ question, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
-  const valid = isAssignmentQuestionValid(question)
+  const [aiPrompt, setAiPrompt] = useState('')
+  useEffect(() => { setAiPrompt('') }, [question.questionId])
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
 
   const changeType = (type: AssignmentQuestionType) => {
@@ -46,7 +43,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         preservedMcqOptions: question.options,
         preservedMcqExplanation: question.explanation ?? '',
         options: [],
-        explanation: '',
+        explanation: question.preservedEssayExplanation,
       })
       return
     }
@@ -57,6 +54,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
       type,
       options,
       explanation: question.preservedMcqExplanation,
+      preservedEssayExplanation: question.explanation ?? '',
       selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
     })
   }
@@ -91,13 +89,22 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
             if (typeof score === 'number') (onScoreChange ?? ((value) => change({ score: value })))(score)
           }} />
         </label>
-        <EditorSaveIndicator dirty={dirty} saving={isSaving} />
       </header>
 
       <label>
         Nội dung câu hỏi
-        <Input.TextArea value={question.content} rows={2} placeholder="Nhập nội dung câu hỏi" onChange={(event) => change({ content: event.target.value })} />
+        <Input.TextArea
+          value={question.content}
+          autoSize={{ minRows: 3 }}
+          placeholder="Nhập nội dung câu hỏi"
+          onChange={(event) => change({ content: event.target.value })}
+        />
       </label>
+      {question.content.trim() ? (
+        <div className="teacher-exam-import__editor-live" aria-label="Xem trước nội dung câu hỏi">
+          <AssignmentRichContent content={question.content} />
+        </div>
+      ) : null}
 
       {question.imageUrl && (
         <div className="teacher-exam-import__existing-image">
@@ -118,14 +125,21 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
           <div className="teacher-exam-import__options">
             <strong>Lựa chọn và đáp án đúng</strong>
             {question.options.map((option, index) => (
-              <div key={option.clientKey} className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
-                {question.selectionMode === 'MULTIPLE'
-                  ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
-                  : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
-                <span>{option.label ?? String.fromCharCode(65 + index)}</span>
-                <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />
-                {option.isCorrect ? <CheckOutlined /> : <span />}
-                <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+              <div key={option.clientKey} className={`teacher-exam-import__option-block${option.isCorrect ? ' is-correct' : ''}`}>
+                <div className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
+                  {question.selectionMode === 'MULTIPLE'
+                    ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
+                    : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
+                  <span>{option.label ?? String.fromCharCode(65 + index)}</span>
+                  <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />
+                  {option.isCorrect ? <CheckOutlined /> : <span />}
+                  <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+                </div>
+                {option.content.trim() ? (
+                  <div className="teacher-exam-import__editor-live" aria-label={`Xem trước phương án ${option.label || String.fromCharCode(65 + index)}`}>
+                    <AssignmentRichContent content={option.content} />
+                  </div>
+                ) : null}
               </div>
             ))}
             <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createOption(question.questionId, question.options.length)])}>
@@ -135,28 +149,42 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         </>
       ) : null}
 
-      {isMultipleChoice && (
-        <label>
-          Lời giải
-          <Input.TextArea
-            aria-label="Lời giải"
-            value={question.explanation ?? ''}
-            rows={2}
-            placeholder="Nhập lời giải hoặc giải thích đáp án..."
-            onChange={(event) => change({ explanation: event.target.value, preservedMcqExplanation: event.target.value })}
-          />
-        </label>
-      )}
+      <label>
+        {isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
+        <Input.TextArea
+          aria-label={isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
+          value={question.explanation ?? ''}
+          autoSize={{ minRows: 2 }}
+          placeholder={isMultipleChoice
+            ? 'Nhập lời giải hoặc giải thích đáp án...'
+            : 'Không bắt buộc. Nhập đáp án hoặc cách giải mẫu...'}
+          onChange={(event) => change(isMultipleChoice
+            ? { explanation: event.target.value, preservedMcqExplanation: event.target.value }
+            : { explanation: event.target.value, preservedEssayExplanation: event.target.value })}
+        />
+      </label>
+      {question.explanation.trim() ? (
+        <div className="teacher-exam-import__editor-live" aria-label={isMultipleChoice ? 'Xem trước lời giải' : 'Xem trước đáp án mẫu'}>
+          <AssignmentRichContent content={question.explanation} />
+        </div>
+      ) : null}
 
-      {!valid && <Alert type="warning" showIcon title={isMultipleChoice
-        ? question.selectionMode === 'MULTIPLE'
-          ? 'Điền đủ nội dung và chọn ít nhất hai đáp án đúng.'
-          : 'Điền đủ nội dung và chọn đúng một đáp án.'
-        : 'Câu tự luận cần có nội dung và điểm lớn hơn 0.'} />}
+      <section className="teacher-exam-import__ai-prompt" aria-label="Sửa câu hỏi bằng AI">
+        <strong>Sửa bằng AI</strong>
+        <p>Mô tả cách bạn muốn chỉnh câu này. AI sẽ cập nhật đề, phương án hoặc đáp án mẫu.</p>
+        <div className="teacher-exam-import__ai-prompt-row">
+          <Input.TextArea
+            aria-label="Prompt sửa câu hỏi"
+            value={aiPrompt}
+            autoSize={{ minRows: 2 }}
+            placeholder="Ví dụ: rút gọn đề, sửa công thức LaTeX, đổi thành câu tự luận…"
+            onChange={(event) => setAiPrompt(event.target.value)}
+          />
+          <Button type="primary" icon={<SendOutlined />} aria-label="Gửi cho AI" disabled={!aiPrompt.trim()} />
+        </div>
+      </section>
+
       {errorMessage && <Alert type="error" showIcon title={errorMessage} />}
-      <Button type="primary" icon={<SaveOutlined />} loading={isSaving} disabled={!dirty || !valid} onClick={() => void onSave()}>
-        Lưu câu {question.orderIndex}
-      </Button>
     </div>
   )
 }

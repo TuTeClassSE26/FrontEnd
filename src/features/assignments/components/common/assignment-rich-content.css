@@ -20,7 +20,9 @@
   border-collapse: collapse;
   margin: 10px 0;
   font-size: 0.95em;
+  table-layout: auto;
 }
+.assignment-rich-content svg { max-width: 100%; height: auto; }
 .assignment-rich-content .table_tabular { max-width: 100%; overflow-x: auto; }
 .assignment-rich-content th,
 .assignment-rich-content td,
