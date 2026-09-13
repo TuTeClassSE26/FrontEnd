@@ -115,7 +115,7 @@ describe('student essay flow', () => {
 
   it('shows only the pending-grading confirmation for a submitted essay attempt', () => {
     const { container } = render(<StudentAttemptResultScreen
-      result={{
+      result={{ allStudentsCompleted: true, allowViewScore: true,
         attemptId: 'attempt-1',
         examId: 'exam-1',
         examTitle: 'Đề tự luận',
@@ -133,7 +133,7 @@ describe('student essay flow', () => {
       onBack={vi.fn()}
     />)
 
-    expect(screen.getByText('Đã nộp bài')).toBeInTheDocument()
+    expect(screen.getByText('Đã nộp')).toBeInTheDocument()
     expect(screen.getByText('Bài làm đang chờ giáo viên chấm.')).toBeInTheDocument()
     expect(container.querySelector('.result-stats-grid')).not.toBeInTheDocument()
     expect(screen.queryByText('Điểm')).not.toBeInTheDocument()
@@ -141,7 +141,7 @@ describe('student essay flow', () => {
 
   it('keeps the score summary for an automatically graded MCQ attempt', () => {
     const { container } = render(<StudentAttemptResultScreen
-      result={{
+      result={{ allStudentsCompleted: true, allowViewScore: true,
         attemptId: 'attempt-2',
         examId: 'exam-2',
         examTitle: 'Đề trắc nghiệm',

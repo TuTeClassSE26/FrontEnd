@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { fireEvent, render as renderBase, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,6 +9,7 @@ import type { TeacherAssignmentSummary } from '@/features/assignments/types/assi
 import type { TeacherExamImportDraft } from '@/features/assignments/types/assignmentImport.types'
 import { excludeMirroredAssignmentDrafts } from '@/features/assignments/utils/assignmentDraftVisibility'
 import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
+
 
 const classes: TeacherOwnedClass[] = [
   { classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active', tone: 'blue' },
@@ -274,5 +276,6 @@ describe('TeacherAssignmentListScreen', () => {
 })
 
 function render(ui: ReactElement) {
-  return renderBase(ui, { wrapper: ui.type === MemoryRouter ? undefined : MemoryRouter })
+  const content = ui.type === MemoryRouter ? ui : <MemoryRouter>{ui}</MemoryRouter>
+  return renderBase(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{content}</QueryClientProvider>)
 }

@@ -7,6 +7,8 @@ export function useSubmissionResult(attemptId: string) {
     queryKey: studentAttemptKeys.result(attemptId),
     queryFn: () => getStudentAttemptResult(attemptId),
     enabled: Boolean(attemptId),
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   })
 }

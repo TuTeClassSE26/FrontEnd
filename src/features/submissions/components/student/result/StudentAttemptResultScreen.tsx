@@ -1,13 +1,6 @@
 import { useEffect } from 'react'
-import {
-  ArrowLeftOutlined,
-  CheckOutlined,
-  ClockCircleOutlined,
-  CloseOutlined,
-  MinusOutlined,
-  StarOutlined,
-  TrophyOutlined,
-} from '@ant-design/icons'
+import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, FileTextOutlined } from '@ant-design/icons'
+import { AssignmentRichContent } from '@/features/assignments'
 import type { StudentAttemptResultResponse } from '../../../types/studentAttemptApi.types'
 
 interface Props {
@@ -15,10 +8,17 @@ interface Props {
   onBack: () => void
 }
 
-function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60)
-  const remSecs = seconds % 60
-  return `${minutes} phút ${remSecs} giây`
+function formatSubmittedTime(rawDate?: string | null) {
+  if (!rawDate) return '—'
+  try {
+    const d = new Date(rawDate)
+    if (isNaN(d.getTime())) return rawDate
+    const timeStr = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    const dateStr = d.toLocaleDateString('vi-VN')
+    return `${timeStr} - ${dateStr}`
+  } catch {
+    return rawDate
+  }
 }
 
 export function StudentAttemptResultScreen({ result, onBack }: Props) {
@@ -28,138 +28,188 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
     }
   }, [])
 
-  const statusLower = result.status.trim().toLowerCase()
-  const isGraded = statusLower === 'graded' || statusLower === 'completed'
-  const allowViewScore = result.allowViewScore !== false
-  const allStudentsCompleted = result.allStudentsCompleted !== false
+  const isGraded = ['graded', 'completed'].includes((result.status || '').trim().toLowerCase())
+  const showScores = isGraded && result.allowViewScore === true && result.allStudentsCompleted === true
+  const notice = result.allStudentsCompleted !== true
+    ? 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh trong lớp hoàn thành bài thi.'
+    : result.allowViewScore === false
+      ? 'Bài làm đã được ghi nhận. Điểm số hiện đang tạm ẩn theo thiết lập của giáo viên.'
+      : !isGraded ? 'Bài làm đang chờ giáo viên chấm.' : null
 
-  const canShowResultCard = isGraded && allowViewScore && allStudentsCompleted
-
-  let messageNotice: string | null = null
-  if (!allStudentsCompleted) {
-    messageNotice = 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh trong lớp hoàn thành bài thi.'
-  } else if (!allowViewScore) {
-    messageNotice = 'Bài làm đã được ghi nhận. Điểm số hiện đang tạm ẩn theo thiết lập của giáo viên.'
-  } else if (!isGraded) {
-    messageNotice = 'Bài làm đang chờ giáo viên chấm.'
-  }
-
-  const submitReasonMap: Record<string, string> = {
-    STUDENT_SUBMIT: 'Học sinh chủ động nộp bài',
-    TIME_EXPIRED: 'Hết thời gian làm bài',
-    ANTI_CHEAT_VIOLATION: 'Tự động nộp bài do vi phạm quy chế thi',
-  }
-
-  const showSubmitReason = Boolean(result.submitReason && result.submitReason !== 'STUDENT_SUBMIT')
-  const submitReasonText = result.submitReason ? submitReasonMap[result.submitReason] ?? null : null
+  const questions = [...(result.allStudentsCompleted === true ? result.questions ?? [] : [])].sort((a, b) => a.orderIndex - b.orderIndex)
 
   return (
-    <main className="student-result-page">
-      <div className="student-result-bg-circle top-left" />
-      <div className="student-result-bg-circle bottom-right" />
+    <main className="student-attempt-review-screen">
+      <div className="review-main-wrapper">
+        <button type="button" className="review-back-btn" onClick={onBack}>
+          <ArrowLeftOutlined /><span>Quay lại</span>
+        </button>
 
-      <div className="student-result-container">
-        {/* Top Green Check Badge & Sparkles */}
-        <div className="result-icon-wrapper">
-          <span className="sparkle sparkle-1">✦</span>
-          <span className="sparkle sparkle-2">✦</span>
-          <span className="sparkle sparkle-3">●</span>
-          <span className="sparkle sparkle-4">✦</span>
-          <div className="result-check-badge">
-            <CheckOutlined />
+        <div className="review-header-card">
+          <div className="review-header-left">
+            <div className="review-doc-icon"><FileTextOutlined style={{ color: '#FA541C', fontSize: 24 }} /></div>
+            <div className="review-header-info">
+              <div className="review-title-row">
+                <h1 className="review-main-title">Xem lại bài làm – {result.examTitle}</h1>
+                {result.subjectName && <span className="review-subject-tag">{result.subjectName}</span>}
+              </div>
+              {result.categoryName && <p className="review-subtitle">{result.categoryName}</p>}
+            </div>
+          </div>
+
+          <div className="review-header-right">
+            <div className="review-status-pill">
+              <CheckCircleFilled style={{ color: '#52C41A', fontSize: 16 }} />
+              <span>Đã nộp</span>
+            </div>
+            <span className="review-submitted-at">Nộp lúc: {formatSubmittedTime(result.submittedAt)}</span>
+            <div className="review-violation-badge">
+              ⚠️ Vi phạm: {result.violationCount ?? 0} lần
+            </div>
           </div>
         </div>
 
-        {/* Title & Subtitle */}
-        <h1 className="result-main-title">{canShowResultCard ? 'Đã hoàn thành bài làm' : 'Đã nộp bài'}</h1>
-        <p className="result-sub-title">{result.examTitle}</p>
-
-        {showSubmitReason && submitReasonText && (
-          <p className="result-pending-message" style={{ color: '#d46b08', fontWeight: 600 }}>
-            Lý do nộp: {submitReasonText}
-            {Boolean(result.violationCount) && ` (Số vi phạm: ${result.violationCount})`}
-          </p>
-        )}
-
-
-        {messageNotice && <p className="result-pending-message">{messageNotice}</p>}
-
-        {/* Back to List Pill Button */}
-        <button
-          type="button"
-          className="result-back-btn"
-          onClick={onBack}
-        >
-          <ArrowLeftOutlined />
-          <span>Về danh sách bài thi</span>
-        </button>
-
-        {/* Result Detail Card */}
-        {canShowResultCard && <div className="result-card">
-          <div className="result-card-header">
-            <div className="result-trophy-badge">
-              <TrophyOutlined />
-            </div>
-            <h2>Kết quả</h2>
-          </div>
-
-          <div className="result-card-divider" />
-
-          <div className="result-stats-grid">
-            {/* Stat 1: Score */}
-            <div className="result-stat-card stat-score">
-              <div className="stat-icon-wrapper score-icon">
-                <StarOutlined />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Điểm</span>
-                <strong className="stat-value text-navy">
-                  {result.score ?? '—'} / {result.totalScore ?? '—'}
-                </strong>
-              </div>
-            </div>
-
-            {/* Stat 2: Correct Count */}
-            <div className="result-stat-card stat-correct">
-              <div className="stat-icon-wrapper correct-icon">
-                <CheckOutlined />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Câu đúng</span>
-                <strong className="stat-value text-green">{result.correctCount ?? '—'}</strong>
-              </div>
-            </div>
-
-            {/* Stat 3: Wrong Count */}
-            <div className="result-stat-card stat-wrong">
-              <div className="stat-icon-wrapper wrong-icon">
-                <CloseOutlined />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Câu sai</span>
-                <strong className="stat-value text-red">{result.wrongCount ?? '—'}</strong>
-              </div>
-            </div>
-
-            {/* Stat 4: Unanswered Count */}
-            <div className="result-stat-card stat-unanswered">
-              <div className="stat-icon-wrapper unanswered-icon">
-                <MinusOutlined />
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">Chưa trả lời</span>
-                <strong className="stat-value text-amber">{result.unansweredCount ?? '—'}</strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="result-footer-time">
-            <ClockCircleOutlined />
-            <span>
-              Thời gian làm bài: <strong>{result.durationSeconds == null ? '—' : formatDuration(result.durationSeconds)}</strong>
-            </span>
-          </div>
+        {result.submitReason === 'TIME_EXPIRED' && <p className="review-notice-reason">Hết thời gian làm bài</p>}
+        {result.submitReason === 'ANTI_CHEAT_VIOLATION' && <p className="review-notice-reason">Tự động nộp bài do vi phạm quy chế thi</p>}
+        {notice && <p className="review-notice-reason" role="status">{notice}</p>}
+        {showScores && <div className="result-stats-grid review-score-summary">
+          <div>Điểm: <strong>{result.score ?? '—'} / {result.totalScore ?? '—'}</strong></div>
+          <div>Đúng: {result.correctCount ?? '—'}</div>
+          <div>Sai: {result.wrongCount ?? '—'}</div>
+          <div>Chưa trả lời: {result.unansweredCount ?? '—'}</div>
         </div>}
+
+
+
+        <div className="review-questions-list">
+          {questions.length === 0 && <p>Chưa có dữ liệu câu hỏi để xem lại.</p>}
+          {questions.map((q, index) => {
+            const isEssay = (q.questionType || '').toUpperCase() === 'ESSAY'
+            const isSingleChoice = (q.questionType || '').toUpperCase() === 'SINGLE_CHOICE'
+            const selected = new Set(q.selectedOptionIds ?? (q.selectedOptionId ? [q.selectedOptionId] : []))
+            const correctSet = new Set(showScores ? q.correctOptionIds ?? [] : [])
+
+            const computedEarnedScore = q.earnedScore ?? (
+              q.isCorrect === true ? q.score :
+              q.isCorrect === false ? 0 :
+              (correctSet.size > 0 && Array.from(selected).every(id => correctSet.has(id)) && selected.size === correctSet.size) ? q.score : 0
+            )
+
+            return (
+              <div className="review-question-card" key={q.questionId || `q-${index}`}>
+                <div className="question-card-header">
+                  <h2 className="question-number">Câu {index + 1}</h2>
+                  {showScores && (
+                    <span className="question-score">{computedEarnedScore}/{q.score} điểm</span>
+                  )}
+                </div>
+
+                <AssignmentRichContent className="question-content" content={q.content} />
+
+                {isEssay ? (
+                  <div className="essay-answer-wrapper">
+                    <span className="essay-answer-label">Bài làm của bạn</span>
+                    <div className="review-essay-content">
+                      {q.answerText && <p className="review-essay-text">{q.answerText}</p>}
+                      {q.answerImageUrl && (
+                        <img className="review-answer-image" src={q.answerImageUrl} alt="Bài làm tự luận đã nộp" />
+                      )}
+                      {!q.answerText && !q.answerImageUrl && <p>Chưa trả lời</p>}
+                    </div>
+                  </div>
+                ) : (
+                  <div className={isSingleChoice ? 'options-grid-horizontal' : 'options-list-stacked'}>
+                    {[...q.choices].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)).map((choice) => {
+                      const isSelected = selected.has(choice.optionId)
+                      const isKnownCorrect = (choice as { isCorrect?: boolean }).isCorrect === true || correctSet.has(choice.optionId)
+
+                      let rowStateClass = ''
+                      if (showScores && (correctSet.size > 0 || (choice as { isCorrect?: boolean }).isCorrect != null || q.isCorrect != null)) {
+                        if (isSelected) {
+                          rowStateClass = isKnownCorrect ? 'choice-selected-green' : 'choice-selected-red'
+                        } else if (isKnownCorrect) {
+                          rowStateClass = 'choice-correct-unselected'
+                        }
+                      } else if (isSelected) {
+                        rowStateClass = 'choice-selected-neutral'
+                      }
+
+                      return (
+                        <div
+                          key={choice.optionId}
+                          className={`choice-option-row ${rowStateClass}`.trim()}
+                        >
+                          <input
+                            type={isSingleChoice ? 'radio' : 'checkbox'}
+                            checked={isSelected}
+                            readOnly
+                            aria-label={choice.content}
+                            className="sr-only choice-hidden-input"
+                          />
+                          {isSingleChoice ? (
+                            rowStateClass === 'choice-selected-red' ? (
+                              <span className="review-radio-icon is-wrong">
+                                <span className="review-radio-inner-dot" />
+                              </span>
+                            ) : rowStateClass === 'choice-selected-green' ? (
+                              <span className="review-radio-icon is-correct">
+                                <span className="review-radio-inner-dot" />
+                              </span>
+                            ) : rowStateClass === 'choice-correct-unselected' ? (
+                              <span className="review-radio-icon is-correct-unselected">
+                                <span className="review-radio-inner-dot dot-green" />
+                              </span>
+                            ) : rowStateClass === 'choice-selected-neutral' ? (
+                              <span className="review-radio-icon is-checked">
+                                <span className="review-radio-inner-dot" />
+                              </span>
+                            ) : (
+                              <span className="review-radio-icon is-empty" />
+                            )
+                          ) : (
+                            rowStateClass === 'choice-selected-red' ? (
+                              <span className="review-checkbox-icon is-wrong">
+                                <CheckOutlined style={{ color: '#FFFFFF', fontSize: 11 }} />
+                              </span>
+                            ) : rowStateClass === 'choice-selected-green' ? (
+                              <span className="review-checkbox-icon is-correct">
+                                <CheckOutlined style={{ color: '#FFFFFF', fontSize: 11 }} />
+                              </span>
+                            ) : rowStateClass === 'choice-correct-unselected' ? (
+                              <span className="review-checkbox-icon is-correct-unselected">
+                                <CheckOutlined style={{ color: '#52C41A', fontSize: 11 }} />
+                              </span>
+                            ) : rowStateClass === 'choice-selected-neutral' ? (
+                              <span className="review-checkbox-icon is-checked">
+                                <CheckOutlined style={{ color: '#FFFFFF', fontSize: 11 }} />
+                              </span>
+                            ) : (
+                              <span className="review-checkbox-icon is-empty" />
+                            )
+                          )}
+                          <AssignmentRichContent className="choice-text" content={choice.content} />
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {showScores && correctSet.size > 0 && (
+                  <div className="review-correct-answer-box">
+                    <div className="correct-answer-title">Đáp án đúng:</div>
+                    <div className="correct-answer-content">
+                      {[...q.choices]
+                        .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+                        .filter(c => correctSet.has(c.optionId))
+                        .map(c => (
+                          <AssignmentRichContent key={c.optionId} content={c.content} />
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </div>
     </main>
   )

@@ -45,7 +45,7 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
     return <Link className="teacher-assignments__assignment-row is-clickable" to={draftHref}>{body}</Link>
   }
 
-  return <article className="teacher-assignments__assignment-row">{body}{assignment.isExam && <Link to={teacherAntiCheatReportPath(assignment.assignmentId)}>Báo cáo vi phạm</Link>}</article>
+  return <article className="teacher-assignments__assignment-row">{body}{assignment.isExam && <><Link to={teacherAntiCheatReportPath(assignment.assignmentId)}>Báo cáo vi phạm</Link></>}</article>
 }
 
 function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImportDraft; opening: boolean; onOpen?: (draft: TeacherExamImportDraft) => void }) {

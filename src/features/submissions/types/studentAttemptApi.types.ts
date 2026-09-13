@@ -55,10 +55,28 @@ export interface SaveStudentAnswerRequest {
   answerText?: string | null
 }
 
+export interface StudentQuestionResultItem {
+  questionId: string
+  orderIndex: number
+  questionType: string
+  content: string
+  score: number
+  earnedScore?: number | null
+  choices: StudentChoiceResponse[]
+  selectedOptionIds?: string[]
+  selectedOptionId?: string | null
+  answerText?: string | null
+  answerImageUrl?: string | null
+  correctOptionIds?: string[] | null
+  isCorrect?: boolean | null
+}
+
 export interface StudentAttemptResultResponse {
   attemptId: string
   examId: string
   examTitle: string
+  subjectName?: string
+  categoryName?: string
   status: string
   score: number | null
   totalScore: number | null
@@ -74,5 +92,8 @@ export interface StudentAttemptResultResponse {
   violationCount?: number
   sessionStatus?: SessionStatus
   submitReason?: SubmitReason | null
+  questions?: StudentQuestionResultItem[]
+  savedAnswers?: StudentSavedAnswerResponse[]
 }
+
 

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { act, fireEvent, render as renderBase, screen, waitFor } from '@testing-library/react'
@@ -14,6 +15,7 @@ import { AttemptQuestionView } from '@/features/submissions/components/student/a
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '@/features/assignments/types/assignmentQuestion.types'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
 import { AssignmentRichContent } from '@/features/assignments/components/common/AssignmentRichContent'
+
 
 const review: AssignmentReview = {
   job: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'COMPLETED', examName: 'Đề Toán', classId: 'class-1' },
@@ -500,5 +502,6 @@ describe('assignment wizard', () => {
 })
 
 function render(ui: ReactElement) {
-  return renderBase(ui, { wrapper: ui.type === MemoryRouter ? undefined : MemoryRouter })
+  const content = ui.type === MemoryRouter ? ui : <MemoryRouter>{ui}</MemoryRouter>
+  return renderBase(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{content}</QueryClientProvider>)
 }

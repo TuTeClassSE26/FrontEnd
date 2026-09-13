@@ -54,6 +54,6 @@ describe('Anti-Cheat UI Components', () => {
     render(<StudentAttemptResultScreen result={mockResult} onBack={vi.fn()} />)
 
     expect(screen.getByText(/Tự động nộp bài do vi phạm quy chế thi/i)).toBeInTheDocument()
-    expect(screen.getByText(/Số vi phạm: 2/i)).toBeInTheDocument()
+    expect(screen.getByText(/Vi phạm: 2 lần/i)).toBeInTheDocument()
   })
 })

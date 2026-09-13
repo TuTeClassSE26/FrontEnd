@@ -36,7 +36,7 @@ export function TeacherLayout() {
           <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
-          <TeacherTopbarItem label="Báo cáo" icon={<WorkspaceIcon name="chart" />} />
+          <TeacherTopbarItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.teacherMaterials} />
         </nav>
         <label className="teacher-workspace__search">
           <WorkspaceIcon name="search" />

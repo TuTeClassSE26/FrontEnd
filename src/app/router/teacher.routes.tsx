@@ -14,6 +14,7 @@ import {
   TeacherAntiCheatReportPage,
   AssignmentUploadPage,
   AssignmentWorkflowPage,
+  TeacherMaterialRepositoryPage,
 } from '@/app/router/lazy.pages'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
@@ -38,6 +39,7 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/classes/:classId/schedules', element: <TeacherClassSchedulePage /> },
       { path: '/teacher/assignments/:assignmentId/anti-cheat', element: <TeacherAntiCheatReportPage /> },
       { path: '/teacher/assignments', element: <TeacherAssignmentListPage /> },
+      { path: '/teacher/materials', element: <TeacherMaterialRepositoryPage /> },
       { path: '/teacher/assignments/import', element: <AssignmentUploadPage /> },
       { path: '/teacher/assignments/imports/:jobId', element: <AssignmentWorkflowPage /> },
       { path: '/teacher/profile', element: <ProfilePage /> },

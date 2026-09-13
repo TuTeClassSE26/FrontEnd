@@ -1,5 +1,6 @@
 export { AssignmentJobTracker } from './components/teacher/processing/AssignmentJobTracker'
 export { AssignmentQuestionPlayer } from './components/common/AssignmentQuestionPlayer'
+export { AssignmentRichContent } from './components/common/AssignmentRichContent'
 export type { AssignmentQuestionPlayerOption } from './components/common/AssignmentQuestionPlayer'
 export { studentAssignmentKeys } from './api/studentAssignments.api'
 export type { Assignment } from './types/assignment.types'

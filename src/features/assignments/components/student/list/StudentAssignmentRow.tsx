@@ -6,10 +6,10 @@ import { AssignmentPrimaryAction } from './AssignmentPrimaryAction'
 
 export function StudentAssignmentRow({ assignment, busy = false, onOpenAttempt }: { assignment: StudentAssignmentListItem; busy?: boolean; onOpenAttempt: (assignment: StudentAssignmentListItem) => void }) {
   const type = assignmentTypePresentation[assignment.type]
-  const allowViewScore = assignment.allowViewScore !== false
-  const allStudentsCompleted = assignment.allStudentsCompleted !== false
+  const allowViewScore = assignment.allowViewScore === true
+  const allStudentsCompleted = assignment.allStudentsCompleted === true
 
-  const isScoreVisible = allowViewScore && allStudentsCompleted && (assignment.status === 'graded' || assignment.status === 'submitted')
+  const isScoreVisible = allowViewScore && allStudentsCompleted && assignment.status === 'graded'
   const scoreDisplay = isScoreVisible && typeof assignment.score === 'number'
     ? `${assignment.score}${assignment.maxScore ? `/${assignment.maxScore}` : ''}`
     : '—'
