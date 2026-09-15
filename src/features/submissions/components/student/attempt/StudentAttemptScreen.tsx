@@ -25,6 +25,7 @@ interface Props {
   isFullscreen: boolean
   fullscreenSupported: boolean
   pendingViolationCount: number
+  sendingViolationCount?: number
   readOnly?: boolean
   onConfirmWarning: () => void
   onEnterFullscreen: () => void
@@ -55,6 +56,8 @@ export function StudentAttemptScreen(props: Props) {
         isFullscreen={props.isFullscreen}
         fullscreenSupported={props.fullscreenSupported}
         pendingCount={props.pendingViolationCount}
+        sendingCount={props.sendingViolationCount}
+        reportError={props.reportError}
         onEnterFullscreen={props.onEnterFullscreen}
         onRetryPending={props.onRetryPendingViolations}
       />
@@ -116,6 +119,7 @@ export function StudentAttemptScreen(props: Props) {
       <AntiCheatWarningDialog
         open={props.warningOpen}
         violationCount={props.violationCount}
+        pendingCount={props.pendingViolationCount}
         onConfirm={props.onConfirmWarning}
       />
     </main>

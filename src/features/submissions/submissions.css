@@ -812,8 +812,8 @@
 .student-attempt-review-screen {
   min-height: calc(100vh - 62px);
   padding: 24px 32px 60px;
-  background-color: #faf8f5;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 75% 0%, #fff 0, transparent 32%), var(--tc-color-paper, #fffaf1);
+  font-family: var(--tc-font-display, Inter, sans-serif);
   color: #0f172a;
 }
 
@@ -826,31 +826,38 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-  background: transparent;
-  border: none;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #eadac6;
+  background: #ffffff;
+  color: #0b2f66;
+  font-size: 13.5px;
+  font-weight: 650;
   cursor: pointer;
-  padding: 6px 0;
-  margin-bottom: 16px;
-  transition: color 0.2s ease;
+  box-shadow: 0 2px 6px rgba(11, 47, 102, 0.04);
+  transition: all 0.2s ease;
+  margin-bottom: 20px;
 }
 
 .review-back-btn:hover {
-  color: #fa541c;
+  border-color: var(--tc-color-accent, #ff5c00);
+  color: var(--tc-color-accent, #ff5c00);
+  background: #fff8ed;
+  transform: translateX(-2px);
+  box-shadow: 0 4px 12px rgba(255, 92, 0, 0.12);
 }
 
 /* Top Header Card */
 .review-header-card {
-  background: transparent;
+  background: #ffffff;
+  border: 1px solid #eddcc8;
   border-radius: 16px;
-  padding: 0;
-  box-shadow: none;
+  padding: 20px 24px;
+  box-shadow: 0 4px 16px rgba(11, 47, 102, 0.04);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .review-header-left {
@@ -860,9 +867,9 @@
 }
 
 .review-doc-icon {
-  width: 52px;
-  height: 52px;
-  background: #fff2e8;
+  width: 48px;
+  height: 48px;
+  background: #fff0dc;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -885,23 +892,24 @@
 
 .review-main-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 22px;
+  font-weight: 750;
+  color: #0b2f66;
 }
 
 .review-subject-tag {
-  background: #e6f4ff;
-  color: #1890ff;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 2px 12px;
-  border-radius: 12px;
+  background: #fff0dc;
+  color: var(--tc-color-accent, #ff5c00);
+  border: 1px solid #ffd8b3;
+  font-size: 12.5px;
+  font-weight: 650;
+  padding: 2px 10px;
+  border-radius: 999px;
 }
 
 .review-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: #64748b;
 }
 
@@ -909,14 +917,15 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 6px;
 }
 
 .review-status-pill {
-  background: #e6f7ed;
-  color: #27b466;
+  background: #e5f8f1;
+  color: #0ca97b;
+  border: 1px solid #b7ebd9;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 4px 14px;
   border-radius: 20px;
   display: inline-flex;
@@ -925,19 +934,19 @@
 }
 
 .review-submitted-at {
-  font-size: 13px;
-  color: #8c8c8c;
+  font-size: 12.5px;
+  color: #64748b;
 }
 
 .review-violation-badge {
   background: #fff1f0;
   border: 1px solid #ffa39e;
   color: #cf1322;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 4px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 12px;
   border-radius: 20px;
-  margin-top: 4px;
+  margin-top: 2px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

@@ -205,10 +205,10 @@ export function StudentAttemptContainer() {
       isFullscreen={browserEvents.isFullscreen}
       fullscreenSupported={browserEvents.fullscreenSupported}
       pendingViolationCount={antiCheat.pendingCount}
+      sendingViolationCount={antiCheat.sendingCount}
       readOnly={submitHook.submitting || antiCheat.isTerminalSession}
       onConfirmWarning={() => {
         antiCheat.clearWarning()
-        void browserEvents.enterFullscreen()
       }}
       onEnterFullscreen={() => void browserEvents.enterFullscreen()}
       onRetryPendingViolations={() => void antiCheat.retryPendingEnvelopes()}
