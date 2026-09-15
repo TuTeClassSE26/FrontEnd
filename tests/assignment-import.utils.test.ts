@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { isAssignmentQuestionValid, validateAssignmentFile } from '@/features/assignments/utils/assignmentValidation'
+import { isAssignmentQuestionValid, getAssignmentQuestionCompleteness, validateAssignmentFile } from '@/features/assignments/utils/assignmentValidation'
 import { mapAssignmentImportJobResponse, mapAssignmentQuestionResponse, mapAssignmentReviewResponse } from '@/features/assignments/services/assignmentReviewMapper'
 import type { ExamImportReviewQuestionResponseDto } from '@/features/assignments/types/assignmentReview.types'
 import { hasRichAssignmentContent } from '@/features/assignments/utils/assignmentQuestionPresentation'
+import { withPdfPage, assignmentPdfSourceUrl } from '@/features/assignments/utils/assignmentPdfPreview'
 import { bboxToPercentStyle, isNormalizedBbox } from '@/features/assignments/utils/bbox.utils'
 
 function createBackendMcqQuestions(count = 23): ExamImportReviewQuestionResponseDto[] {
@@ -40,6 +41,17 @@ describe('assignment validation and Backend mapping', () => {
     expect(isAssignmentQuestionValid({ ...base, selectionMode: 'MULTIPLE', options: base.options.map((option) => ({ ...option, isCorrect: true })) })).toBe(true)
     expect(isAssignmentQuestionValid({ ...base, selectionMode: 'MULTIPLE' })).toBe(false)
     expect(isAssignmentQuestionValid({ ...base, type: 'ESSAY', options: [] })).toBe(true)
+    expect(getAssignmentQuestionCompleteness({ ...base, type: 'ESSAY', options: [] })).toEqual({
+      ready: false,
+      label: 'Chưa có đáp án',
+      issues: ['Chưa có đáp án / cách giải mẫu'],
+    })
+    expect(getAssignmentQuestionCompleteness({ ...base, type: 'ESSAY', options: [], explanation: 'Cách giải' }).ready).toBe(true)
+    expect(getAssignmentQuestionCompleteness({
+      ...base,
+      options: base.options.map((option) => ({ ...option, isCorrect: false })),
+    })).toEqual({ ready: false, label: 'Chưa chọn đáp án', issues: ['Chưa chọn đáp án đúng'] })
+    expect(getAssignmentQuestionCompleteness({ ...base, content: '' }).label).toBe('Chưa hoàn chỉnh')
   })
 
   it('maps Backend question and nested job errors', () => {
@@ -77,6 +89,7 @@ describe('assignment validation and Backend mapping', () => {
       imageKey: 'fig_1.png',
       imageUrl: 'https://assets.example/fig_1.png',
       sourceBlockIds: ['block-1'],
+      pageNumber: 4,
       score: 1,
       explanation: null,
       choices: [
@@ -89,7 +102,7 @@ describe('assignment validation and Backend mapping', () => {
 
     expect(question).toMatchObject({
       label: 'Câu 12a', sequence: 12, contentFormat: 'markdown', imageKey: 'fig_1.png', selectionMode: 'MULTIPLE',
-      imageUrl: 'https://assets.example/fig_1.png', sourceBlockIds: ['block-1'],
+      imageUrl: 'https://assets.example/fig_1.png', sourceBlockIds: ['block-1'], pageNumber: 4,
     })
     expect(question.options).toEqual([
       expect.objectContaining({ label: 'A', content: '$x = 1$' }),
@@ -109,6 +122,7 @@ describe('assignment validation and Backend mapping', () => {
           { optionId: 'b', label: 'B', content: 'B', isCorrect: false, orderIndex: 2 },
         ],
         sourceBlockIds: ['block-1'],
+        pageNumber: 2,
         reviewIssues: [{ code: 'invalidLatex', message: 'Công thức lỗi', severity: 'critical', field: 'block:1', pageNumber: 2, blockId: 'block-1', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 } }],
       }],
       reviewIssues: [{ code: 'lowConfidence', message: 'Độ tin cậy thấp', severity: 'low', field: null }],
@@ -117,6 +131,7 @@ describe('assignment validation and Backend mapping', () => {
     expect(response.reviewIssues.map((issue) => issue.severity)).toEqual(['INFO', 'ERROR'])
     expect(response.durationMinutes).toBe(60)
     expect(response.blocks).toHaveLength(1)
+    expect(response.questions[0].pageNumber).toBe(2)
     expect(response.reviewIssues[1]).toMatchObject({ pageNumber: 2, blockId: 'block-1', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 } })
     expect(isAssignmentQuestionValid(response.questions[0])).toBe(false)
   })
@@ -139,5 +154,13 @@ describe('assignment validation and Backend mapping', () => {
     expect(questions.every((question) => question.questionType === 'MCQ')).toBe(true)
     expect(questions.every((question) => question.choices.filter((choice) => choice.isCorrect).length === 1)).toBe(true)
     expect(questions.every((question) => mapAssignmentQuestionResponse(question).type === 'MULTIPLE_CHOICE')).toBe(true)
+  })
+
+  it('appends a PDF page fragment without breaking query signatures', () => {
+    expect(withPdfPage('https://cdn.example/preview.pdf?sig=1', 4)).toBe('https://cdn.example/preview.pdf?sig=1#page=4')
+    expect(withPdfPage('https://cdn.example/preview.pdf#page=1', 3)).toBe('https://cdn.example/preview.pdf#page=3')
+    expect(withPdfPage('https://cdn.example/preview.pdf', null)).toBe('https://cdn.example/preview.pdf')
+    expect(withPdfPage('https://cdn.example/preview.pdf?sig=1', 4, 'page-width')).toBe('https://cdn.example/preview.pdf?sig=1#page=4&zoom=page-width')
+    expect(assignmentPdfSourceUrl('https://cdn.example/preview.pdf?sig=1#page=4')).toBe('https://cdn.example/preview.pdf?sig=1')
   })
 })
