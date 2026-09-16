@@ -3,6 +3,16 @@ import { env } from '@/config/env.config'
 import { getAccessToken } from '@/services/auth/tokenStorage'
 
 type InboxListener = (eventId: string) => void
+export type ChatChangedPayload = {
+  schemaVersion?: number
+  eventId?: string
+  conversationId?: string
+  latestSequence?: number | null
+  changeType?: string
+  messageId?: string | null
+}
+type ChatListener = (payload: ChatChangedPayload) => void
+type ChatReadListener = (eventId: string) => void
 
 const reconnectDelays = [
   () => 0 + Math.random() * 2000,
@@ -14,6 +24,8 @@ const reconnectDelays = [
 let connection: HubConnection | null = null
 let startChain: Promise<void> = Promise.resolve()
 let listeners = new Set<InboxListener>()
+let chatListeners = new Set<ChatListener>()
+let chatReadListeners = new Set<ChatReadListener>()
 let reconnectAttempt = 0
 let stoppedForAuth = false
 let connectionStarts = 0
@@ -40,6 +52,15 @@ async function createConnection() {
   hub.on('NotificationsChanged', (payload: { eventId?: string }) => {
     const eventId = payload?.eventId ?? ''
     listeners.forEach(listener => listener(eventId))
+  })
+
+  hub.on('ChatChanged', (payload: ChatChangedPayload) => {
+    chatListeners.forEach(listener => listener(payload ?? {}))
+  })
+
+  hub.on('ChatReadChanged', (payload: { eventId?: string }) => {
+    const eventId = payload?.eventId ?? ''
+    chatReadListeners.forEach(listener => listener(eventId))
   })
 
   hub.onclose(async error => {
@@ -70,6 +91,20 @@ export function subscribeInboxChanged(listener: InboxListener) {
   }
 }
 
+export function subscribeChatChanged(listener: ChatListener) {
+  chatListeners.add(listener)
+  return () => {
+    chatListeners.delete(listener)
+  }
+}
+
+export function subscribeChatReadChanged(listener: ChatReadListener) {
+  chatReadListeners.add(listener)
+  return () => {
+    chatReadListeners.delete(listener)
+  }
+}
+
 export function getAppHubStartCount() {
   return connectionStarts
 }
@@ -78,6 +113,8 @@ export function resetAppHubForTests() {
   connection = null
   startChain = Promise.resolve()
   listeners = new Set()
+  chatListeners = new Set()
+  chatReadListeners = new Set()
   reconnectAttempt = 0
   stoppedForAuth = false
   connectionStarts = 0

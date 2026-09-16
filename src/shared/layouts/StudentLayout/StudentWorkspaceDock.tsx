@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { ROUTES, studentAssignmentPath } from '@/shared/constants/routes'
+import { ROUTES, studentAssignmentPath, studentChatPath } from '@/shared/constants/routes'
 import { WorkspaceDock, type WorkspaceDockItem } from '@/shared/layouts/WorkspaceDock/WorkspaceDock'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 
@@ -14,7 +14,7 @@ export function StudentWorkspaceDock() {
     { label: 'Lịch học', icon: <WorkspaceIcon name="calendar" />, tone: 'green', to: schedulesPath },
     { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'rose', to: assignmentsPath },
     { label: 'Tài liệu', icon: <WorkspaceIcon name="book" />, tone: 'violet' },
-    { label: 'Trao đổi', icon: <WorkspaceIcon name="message" />, tone: 'amber' },
+    { label: 'Trao đổi', icon: <WorkspaceIcon name="message" />, tone: 'amber', to: studentChatPath(classId ?? undefined) },
   ]
   return <WorkspaceDock ariaLabel="Điều hướng nhanh học sinh" items={items} storageKey="studentDockCollapsed" compact />
 }

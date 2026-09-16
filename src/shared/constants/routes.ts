@@ -18,12 +18,14 @@ export const ROUTES = {
   teacherTuition: '/teacher/tuition',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
+  teacherChat: '/teacher/chat',
   teacherMaterials: '/teacher/materials',
   teacherAssignmentImport: '/teacher/assignments/import',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
   studentSchedules: '/student/schedules',
   studentAssignments: '/student/assignments',
+  studentChat: '/student/chat',
   studentAttempt: '/student/assignments/:assignmentId/attempts/:attemptId',
   studentAttemptResult: '/student/attempts/:attemptId/result',
   adminUsers: '/admin/users',
@@ -37,6 +39,14 @@ export function teacherOverviewPath(classId?: string) {
 
 export function teacherAssignmentsPath(classId?: string) {
   return classId ? `${ROUTES.teacherAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherAssignments
+}
+
+export function teacherChatPath(classId?: string) {
+  return classId ? `${ROUTES.teacherChat}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherChat
+}
+
+export function studentChatPath(classId?: string) {
+  return classId ? `${ROUTES.studentChat}?classId=${encodeURIComponent(classId)}` : ROUTES.studentChat
 }
 
 export function teacherAssignmentImportPath(classId?: string, sessionId?: string) {

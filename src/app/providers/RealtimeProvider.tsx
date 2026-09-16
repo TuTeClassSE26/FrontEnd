@@ -2,14 +2,22 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type PropsWithChildren, useEffect, useRef } from 'react'
 import { useProfileDetails } from '@/features/profile'
 import { notificationQueryKeys } from '@/features/notifications/types/notification.types'
+import { applyChatChanged, catchUpChatCaches, invalidateChatConversationLists } from '@/features/chat/services/chatRealtimeSync'
 import { getAccessToken } from '@/services/auth/tokenStorage'
-import { startAppHub, stopAppHub, subscribeInboxChanged } from '@/shared/services/realtime/appHubConnection'
+import {
+  startAppHub,
+  stopAppHub,
+  subscribeChatChanged,
+  subscribeChatReadChanged,
+  subscribeInboxChanged,
+} from '@/shared/services/realtime/appHubConnection'
 
 export function RealtimeProvider({ children }: PropsWithChildren) {
   const profile = useProfileDetails()
   const userId = profile.data?.userId
   const queryClient = useQueryClient()
-  const debounceRef = useRef<number | undefined>(undefined)
+  const inboxDebounceRef = useRef<number | undefined>(undefined)
+  const readDebounceRef = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     if (!userId || !getAccessToken()) {
@@ -17,25 +25,42 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
       return
     }
     void startAppHub()
-    const unsubscribe = subscribeInboxChanged(() => {
-      window.clearTimeout(debounceRef.current)
-      debounceRef.current = window.setTimeout(() => {
+    const unsubscribeInbox = subscribeInboxChanged(() => {
+      window.clearTimeout(inboxDebounceRef.current)
+      inboxDebounceRef.current = window.setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId), refetchType: 'active' })
         void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unread(userId) })
       }, 750)
     })
+    const unsubscribeChat = subscribeChatChanged(payload => {
+      applyChatChanged(queryClient, userId, payload)
+    })
+    const unsubscribeRead = subscribeChatReadChanged(() => {
+      window.clearTimeout(readDebounceRef.current)
+      readDebounceRef.current = window.setTimeout(() => {
+        invalidateChatConversationLists(queryClient, userId)
+      }, 750)
+    })
     return () => {
-      unsubscribe()
-      window.clearTimeout(debounceRef.current)
+      unsubscribeInbox()
+      unsubscribeChat()
+      unsubscribeRead()
+      window.clearTimeout(inboxDebounceRef.current)
+      window.clearTimeout(readDebounceRef.current)
     }
   }, [userId, queryClient])
 
   useEffect(() => {
+    const catchUp = () => {
+      if (!userId || !getAccessToken()) return
+      void startAppHub()
+      catchUpChatCaches(queryClient, userId)
+    }
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && getAccessToken()) void startAppHub()
+      if (document.visibilityState === 'visible') catchUp()
     }
     const onOnline = () => {
-      if (getAccessToken()) void startAppHub()
+      catchUp()
     }
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', onOnline)
@@ -43,7 +68,7 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
     }
-  }, [])
+  }, [userId, queryClient])
 
   useEffect(() => () => {
     void stopAppHub()

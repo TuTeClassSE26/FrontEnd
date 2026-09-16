@@ -36,7 +36,7 @@ export function StudentLayout() {
           <UserDropdown profile={profile.data} profilePath={ROUTES.studentProfile} />
         </div>
       </header>
-      <div className="student-workspace__main"><Outlet /></div>
+      <div className={`student-workspace__main${location.pathname === ROUTES.studentChat ? ' student-workspace__main--chat' : ''}`}><Outlet /></div>
       <StudentWorkspaceDock />
     </div>
   )
