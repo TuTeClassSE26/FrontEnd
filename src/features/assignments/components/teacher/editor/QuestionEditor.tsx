@@ -9,6 +9,7 @@ import type {
 } from '../../../types/assignmentQuestion.types'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { RubricEditor } from '@/features/grading/components/rubric/RubricEditor'
 
 const AssignmentRichTextEditor = lazy(() => import('./AssignmentRichTextEditor').then((module) => ({ default: module.AssignmentRichTextEditor })))
 
@@ -23,6 +24,14 @@ interface QuestionEditorProps {
   scoreMin?: number
   scoreMax?: number
   scoreDisabled?: boolean
+  sessionInfo?: {
+    className?: string
+    gradeLevel?: string
+    subject?: string
+    chapterTitle?: string
+    lessonTitle?: string
+    learningObjectives?: string
+  } | null
 }
 
 let draftOptionSequence = 0
@@ -46,6 +55,7 @@ export function QuestionEditor({
   scoreMax = 10,
   scoreDisabled = false,
   richEditing = false,
+  sessionInfo = null,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const [aiPrompt, setAiPrompt] = useState('')
@@ -213,6 +223,20 @@ export function QuestionEditor({
           <AssignmentRichContent content={question.explanation} />
         </div>
       ) : null}
+
+      {!isMultipleChoice && (
+        <RubricEditor
+          questionId={question.questionId}
+          questionContent={question.content}
+          maxScore={question.score}
+          sessionInfo={sessionInfo}
+          onRubricChange={(rubric) => {
+            if (onScoreChange && rubric.totalScore > 0) {
+              onScoreChange(rubric.totalScore)
+            }
+          }}
+        />
+      )}
 
       {!richEditing && (
         <section className="teacher-exam-import__ai-prompt" aria-label="Sửa câu hỏi bằng AI">

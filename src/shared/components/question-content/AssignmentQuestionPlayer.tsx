@@ -1,6 +1,7 @@
 import { BookOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 import { AssignmentRichContent } from './AssignmentRichContent'
+import { StudentEssayAnswerBox } from './StudentEssayAnswerBox'
 import './assignment-question-player.css'
 
 export interface AssignmentQuestionPlayerOption {
@@ -72,13 +73,10 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
 
         {props.questionType === 'ESSAY' ? (
           (mode === 'interactive' || (readOnly && (props.answerText ?? '').trim())) ? (
-            <textarea
-              className="assignment-question-player__essay-answer"
-              aria-label="Câu trả lời tự luận"
-              placeholder="Nhập câu trả lời của bạn..."
+            <StudentEssayAnswerBox
               value={props.answerText ?? ''}
-              disabled={readOnly}
-              onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
+              readOnly={readOnly}
+              onChange={(val) => props.onAnswerTextChange?.(val)}
             />
           ) : null
         ) : props.unsupportedMessage ? (

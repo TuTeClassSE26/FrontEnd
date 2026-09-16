@@ -1,0 +1,136 @@
+.rubric-editor-container {
+  margin-top: 16px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.rubric-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rubric-editor-header h4 {
+  margin: 0 0 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.rubric-session-tag {
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+.btn-ai-suggest {
+  background: #f0fdf4 !important;
+  color: #166534 !important;
+  border-color: #86efac !important;
+  font-weight: 500;
+}
+
+.btn-ai-suggest:hover {
+  background: #dcfce7 !important;
+  border-color: #4ade80 !important;
+}
+
+.btn-lock-rubric {
+  background: #0284c7 !important;
+  border-color: #0284c7 !important;
+  font-weight: 500;
+}
+
+.rubric-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rubric-step-card {
+  display: flex;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px;
+  transition: all 0.2s ease;
+}
+
+.rubric-step-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.rubric-step-badge {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  height: fit-content;
+  white-space: nowrap;
+}
+
+.rubric-step-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rubric-step-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.rubric-step-desc {
+  flex: 1;
+}
+
+.rubric-step-desc label,
+.rubric-step-score label,
+.rubric-step-extra label {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.rubric-step-extra {
+  margin-top: 4px;
+}
+
+.rubric-editor-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rubric-score-summary {
+  font-size: 13px;
+  color: #475569;
+}
+
+.rubric-score-summary strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.score-mismatch-warning {
+  margin-left: 10px;
+  color: #d97706;
+  font-weight: 500;
+  font-size: 12px;
+}
