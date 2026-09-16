@@ -13,6 +13,8 @@ import {
   redistributeAssignmentScores,
 } from '../../utils/assignmentScoreDistribution'
 
+export const ASSIGNMENT_QUESTION_AUTOSAVE_MS = 700
+
 interface DraftRecord {
   draft: AssignmentQuestionDraft
   baseline: string
@@ -37,7 +39,7 @@ const optionWithClientKey = (option: AssignmentQuestion['options'][number]): Ass
 export function assignmentQuestionToDraft(question: AssignmentQuestion): AssignmentQuestionDraft {
   const type = question.type ?? 'MULTIPLE_CHOICE'
   const options = question.options.map(optionWithClientKey)
-  const explanation = type === 'ESSAY' ? '' : question.explanation ?? ''
+  const explanation = question.explanation ?? ''
   return {
     ...question,
     type,
@@ -48,6 +50,7 @@ export function assignmentQuestionToDraft(question: AssignmentQuestion): Assignm
     explanation,
     preservedMcqOptions: type === 'MULTIPLE_CHOICE' ? options : [],
     preservedMcqExplanation: type === 'MULTIPLE_CHOICE' ? explanation : '',
+    preservedEssayExplanation: type === 'ESSAY' ? explanation : '',
   }
 }
 
@@ -67,7 +70,7 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
         orderIndex: index + 1,
       }))
       : [],
-    explanation: draft.type === 'ESSAY' ? null : draft.explanation.trim() || null,
+    explanation: draft.explanation.trim() || null,
   }
 }
 
@@ -96,9 +99,23 @@ const recordsFromQuestions = (questions: AssignmentQuestion[]): Record<string, D
   }))
 }
 
+const mergeSavedDraft = (saved: AssignmentQuestion, current: AssignmentQuestionDraft): AssignmentQuestionDraft => {
+  const fresh = assignmentQuestionToDraft(saved)
+  return {
+    ...fresh,
+    explanation: fresh.explanation || current.explanation,
+    preservedMcqOptions: current.preservedMcqOptions,
+    preservedMcqExplanation: current.preservedMcqExplanation,
+    preservedEssayExplanation: current.preservedEssayExplanation || current.explanation,
+  }
+}
+
 export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, onSaveScores }: UseAssignmentQuestionDraftsOptions) {
   const [records, setRecords] = useState<Record<string, DraftRecord>>(() => recordsFromQuestions(questions))
   const recordsRef = useRef(records)
+  const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
+  const inflightRef = useRef<Map<string, Promise<boolean>>>(new Map())
+  const saveOneRef = useRef<(questionId: string, skipScoreSave?: boolean) => Promise<boolean>>(async () => true)
   useEffect(() => { recordsRef.current = records }, [records])
 
   useEffect(() => {
@@ -107,8 +124,19 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
       const existing = current[question.questionId]
       const incoming = incomingRecords[question.questionId]
       if (!existing) return [question.questionId, incoming]
-      if (existing.dirty || existing.saving || existing.baseline === incoming.baseline) return [question.questionId, existing]
-      return [question.questionId, incoming]
+      if (existing.dirty || existing.saving) return [question.questionId, existing]
+      const draft = {
+        ...incoming.draft,
+        explanation: incoming.draft.explanation || existing.draft.explanation,
+        preservedMcqOptions: existing.draft.preservedMcqOptions.length >= 2
+          ? existing.draft.preservedMcqOptions
+          : incoming.draft.preservedMcqOptions,
+        preservedMcqExplanation: incoming.draft.preservedMcqExplanation || existing.draft.preservedMcqExplanation,
+        preservedEssayExplanation: incoming.draft.preservedEssayExplanation || existing.draft.preservedEssayExplanation,
+      }
+      const baseline = serializeDraft(draft)
+      if (baseline === existing.baseline) return [question.questionId, existing]
+      return [question.questionId, { draft, baseline, dirty: false, saving: false, error: null }]
     })))
   }, [questions])
 
@@ -116,13 +144,44 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
   const hasDirty = useMemo(() => Object.values(records).some((record) => record.dirty), [records])
   useEffect(() => onDirtyChange(hasDirty), [hasDirty, onDirtyChange])
 
+  const clearTimer = useCallback((questionId: string) => {
+    const timer = timersRef.current[questionId]
+    if (!timer) return
+    clearTimeout(timer)
+    delete timersRef.current[questionId]
+  }, [])
+
+  const clearAllTimers = useCallback(() => {
+    Object.keys(timersRef.current).forEach(clearTimer)
+  }, [clearTimer])
+
+  useEffect(() => () => {
+    Object.values(timersRef.current).forEach(clearTimeout)
+    timersRef.current = {}
+  }, [])
+
+  const queueAutosave = useCallback((questionId: string, draft: AssignmentQuestionDraft, baseline: string) => {
+    const dirty = serializeDraft(draft) !== baseline
+    if (!dirty || !isAssignmentQuestionValid(draft)) {
+      clearTimer(questionId)
+      return
+    }
+    clearTimer(questionId)
+    timersRef.current[questionId] = setTimeout(() => {
+      delete timersRef.current[questionId]
+      void saveOneRef.current(questionId)
+    }, ASSIGNMENT_QUESTION_AUTOSAVE_MS)
+  }, [clearTimer])
+
   const updateDraft = useCallback((questionId: string, draft: AssignmentQuestionDraft) => {
     setRecords((current) => {
       const record = current[questionId]
       if (!record) return current
-      return { ...current, [questionId]: { ...record, draft, dirty: serializeDraft(draft) !== record.baseline, error: null } }
+      const next = { ...record, draft, dirty: serializeDraft(draft) !== record.baseline, error: null }
+      queueAutosave(questionId, draft, record.baseline)
+      return { ...current, [questionId]: next }
     })
-  }, [])
+  }, [queueAutosave])
 
   const updateScore = useCallback((questionId: string, score: number) => {
     setRecords((current) => {
@@ -136,12 +195,15 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
         return record ? { ...current, [questionId]: { ...record, error: 'Không thể phân bổ điểm cho số câu hỏi hiện tại.' } } : current
       }
       const scores = new Map(redistributed.map((item) => [item.questionId, item.score]))
-      return Object.fromEntries(Object.entries(current).map(([id, record]) => {
+      const next = Object.fromEntries(Object.entries(current).map(([id, record]) => {
         const draft = { ...record.draft, score: scores.get(id) ?? record.draft.score }
         return [id, { ...record, draft, dirty: serializeDraft(draft) !== record.baseline, error: null }]
       }))
+      const trigger = next[questionId]
+      if (trigger) queueAutosave(questionId, trigger.draft, trigger.baseline)
+      return next
     })
-  }, [])
+  }, [queueAutosave])
 
   const saveScores = useCallback(async (triggerQuestionId?: string) => {
     const current = recordsRef.current
@@ -168,37 +230,75 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
     }
   }, [onSaveScores])
 
-  const saveOne = useCallback(async (questionId: string, skipScoreSave = false) => {
-    let record = recordsRef.current[questionId]
-    if (!record || !record.dirty || record.saving) return true
-    const input = assignmentDraftToUpdateInput(record.draft)
-    if (!isAssignmentQuestionValid(input)) {
-      setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], error: 'Câu hỏi chưa hợp lệ nên chưa thể lưu.' } }))
-      return false
+  const saveOne = useCallback(async (questionId: string, skipScoreSave = false): Promise<boolean> => {
+    const pending = inflightRef.current.get(questionId)
+    if (pending) {
+      const ok = await pending
+      const latest = recordsRef.current[questionId]
+      if (!latest?.dirty) return ok
     }
-    if (!skipScoreSave && !(await saveScores(questionId))) return false
-    record = recordsRef.current[questionId]
-    if (!record || !record.dirty || record.saving) return true
-    const updatedInput = assignmentDraftToUpdateInput(record.draft)
-    setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: true, error: null } }))
+
+    const run = (async () => {
+      let record = recordsRef.current[questionId]
+      if (!record || !record.dirty) return true
+      const input = assignmentDraftToUpdateInput(record.draft)
+      if (!isAssignmentQuestionValid(input)) {
+        setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], error: 'Câu hỏi chưa hợp lệ nên chưa thể lưu.' } }))
+        return false
+      }
+      if (!skipScoreSave && !(await saveScores(questionId))) return false
+      record = recordsRef.current[questionId]
+      if (!record || !record.dirty) return true
+      const updatedInput = assignmentDraftToUpdateInput(record.draft)
+      const savedSerial = JSON.stringify(updatedInput)
+      setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: true, error: null } }))
+      try {
+        const saved = await onSave(questionId, updatedInput)
+        const currentRecord = recordsRef.current[questionId]
+        const merged = mergeSavedDraft(saved, currentRecord.draft)
+        const localSerial = serializeDraft(currentRecord.draft)
+        const changedDuringSave = localSerial !== savedSerial
+        const nextRecord: DraftRecord = changedDuringSave
+          ? {
+            ...currentRecord,
+            baseline: serializeDraft(merged),
+            dirty: serializeDraft(currentRecord.draft) !== serializeDraft(merged),
+            saving: false,
+            error: null,
+          }
+          : { draft: merged, baseline: serializeDraft(merged), dirty: false, saving: false, error: null }
+        recordsRef.current = { ...recordsRef.current, [questionId]: nextRecord }
+        setRecords(recordsRef.current)
+        return true
+      } catch (error) {
+        setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: false, error: getApiErrorMessage(error, 'Không thể lưu thay đổi câu hỏi.') } }))
+        return false
+      }
+    })()
+
+    inflightRef.current.set(questionId, run)
+    let ok = false
+    let resave = false
     try {
-      const saved = await onSave(questionId, updatedInput)
-      setRecords((current) => {
-        const currentRecord = current[questionId]
-        const fresh = assignmentQuestionToDraft(saved)
-        const merged = saved.type === 'ESSAY'
-          ? { ...fresh, preservedMcqOptions: currentRecord.draft.preservedMcqOptions, preservedMcqExplanation: currentRecord.draft.preservedMcqExplanation }
-          : fresh
-        return { ...current, [questionId]: { draft: merged, baseline: serializeDraft(merged), dirty: false, saving: false, error: null } }
-      })
-      return true
-    } catch (error) {
-      setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: false, error: getApiErrorMessage(error, 'Không thể lưu thay đổi câu hỏi.') } }))
-      return false
+      ok = await run
+      const latest = recordsRef.current[questionId]
+      resave = Boolean(latest?.dirty && isAssignmentQuestionValid(latest.draft))
+    } finally {
+      if (inflightRef.current.get(questionId) === run) inflightRef.current.delete(questionId)
     }
+    if (resave) return saveOneRef.current(questionId, skipScoreSave)
+    return ok
   }, [onSave, saveScores])
 
+  saveOneRef.current = saveOne
+
+  const flushQuestion = useCallback(async (questionId: string) => {
+    clearTimer(questionId)
+    return saveOne(questionId)
+  }, [clearTimer, saveOne])
+
   const saveAll = useCallback(async () => {
+    clearAllTimers()
     const scoreDirtyIds = Object.entries(recordsRef.current).flatMap(([id, record]) => {
       const baseline = JSON.parse(record.baseline) as UpdateAssignmentQuestionInput
       return baseline.score !== record.draft.score ? [id] : []
@@ -216,7 +316,7 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
     }
     await Promise.all(Array.from({ length: Math.min(4, ids.length) }, worker))
     return { success: failedIds.length === 0, failedIds }
-  }, [saveOne, saveScores])
+  }, [clearAllTimers, saveOne, saveScores])
 
-  return { drafts, records, updateDraft, updateScore, saveOne, saveAll, hasDirty }
+  return { drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty }
 }

@@ -5,6 +5,7 @@ import { act, fireEvent, render as renderBase, screen, waitFor } from '@testing-
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAssignmentWorkflowStep } from '@/features/assignments/components/teacher/AssignmentWorkflowContainer'
+import { OriginalExamPreview } from '@/features/assignments/components/teacher/editor/OriginalExamPreview'
 import { StudentQuestionPreview } from '@/features/assignments/components/teacher/editor/StudentQuestionPreview'
 import { QuestionEditor } from '@/features/assignments/components/teacher/editor/QuestionEditor'
 import { AssignmentEditorScreen, type SaveAllAssignmentDrafts } from '@/features/assignments/components/teacher/editor/AssignmentEditorScreen'
@@ -23,15 +24,15 @@ const review: AssignmentReview = {
   questions: [{ questionId: 'q-1', type: 'MULTIPLE_CHOICE', content: 'Kết quả là?', score: 2, orderIndex: 1, explanation: null, reviewIssues: [], options: [{ optionId: 'a', content: 'Một', isCorrect: true, orderIndex: 1 }, { optionId: 'b', content: 'Hai', isCorrect: false, orderIndex: 2 }] }],
 }
 
-function QuestionEditorHarness({ question, onSave }: { question: AssignmentQuestion; onSave: ReturnType<typeof vi.fn> }) {
+function QuestionEditorHarness({ question, onSave }: { question: AssignmentQuestion; onSave?: ReturnType<typeof vi.fn> }) {
   const [draft, setDraft] = useState(() => assignmentQuestionToDraft(question))
   return <QuestionEditor
     question={draft}
-    dirty
-    isSaving={false}
     errorMessage={null}
-    onChange={setDraft}
-    onSave={() => onSave(assignmentDraftToUpdateInput(draft))}
+    onChange={(next) => {
+      setDraft(next)
+      onSave?.(assignmentDraftToUpdateInput(next))
+    }}
   />
 }
 
@@ -45,31 +46,31 @@ describe('assignment wizard', () => {
     expect(resolveAssignmentWorkflowStep('VERIFIED', 'editor')).toBe('settings')
   })
 
-  it('collapses the student preview and keeps a clear restore action', () => {
+  it('collapses the original exam pane and keeps a clear restore action', () => {
     const onToggleCollapsed = vi.fn()
-    render(<StudentQuestionPreview question={review.questions[0]} collapsed onToggleCollapsed={onToggleCollapsed} />)
-    expect(screen.queryByText('Góc nhìn học sinh')).not.toBeInTheDocument()
-    expect(screen.queryByText('Kết quả là?')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Hiện vùng xem trước' }))
+    render(<OriginalExamPreview fileName="de.pdf" previewUrl="https://cdn.example/preview.pdf" collapsed onToggleCollapsed={onToggleCollapsed} />)
+    expect(screen.queryByText('Đề gốc')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Đề gốc')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hiện đề gốc' }))
     expect(onToggleCollapsed).toHaveBeenCalledOnce()
   })
 
-  it('moves the question score from the preview heading into the question card', () => {
-    const { container } = render(<StudentQuestionPreview question={review.questions[0]} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    const meta = container.querySelector('.teacher-exam-import__preview-heading')
-    expect(meta).toHaveTextContent('Góc nhìn học sinh')
-    expect(meta).not.toHaveTextContent('Câu 1')
+  it('keeps the question score on the question card', () => {
+    const { container } = render(<StudentQuestionPreview question={review.questions[0]} />)
+    expect(screen.queryByText('Góc nhìn học sinh')).not.toBeInTheDocument()
     expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('2 điểm')
   })
 
-  it('renders the Teacher student preview as read-only without revealing review data', () => {
+  it('highlights the marked-correct MCQ option and shows a teacher-only essay sample answer', () => {
     const singleQuestion: AssignmentQuestion = review.questions[0]
-    const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} />)
     expect(screen.queryByRole('button', { name: /B\s*Hai/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Hai').closest('.assignment-question-player__answer')).toHaveClass('is-readonly')
+    expect(screen.getByText('Hai').closest('.assignment-question-player__answer')).not.toHaveClass('is-readonly')
     expect(screen.queryByRole('button', { name: /Đánh dấu/ })).not.toBeInTheDocument()
-    expect(container.querySelector('.is-correct')).not.toBeInTheDocument()
+    expect(screen.getByText('Một').closest('.assignment-question-player__answer')).toHaveClass('is-correct')
+    expect(screen.getByText('Hai').closest('.assignment-question-player__answer')).not.toHaveClass('is-correct')
     expect(screen.queryByText(/Độ tin cậy/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Đáp án mẫu')).not.toBeInTheDocument()
 
     const essayQuestion: AssignmentQuestion = {
       ...singleQuestion,
@@ -80,14 +81,65 @@ describe('assignment wizard', () => {
       explanation: 'Đáp án chỉ dành cho giáo viên',
       reviewIssues: [],
     }
-    rerender(<StudentQuestionPreview question={essayQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    expect(screen.getByRole('textbox', { name: 'Câu trả lời tự luận' })).toBeDisabled()
-    expect(screen.queryByText('Đáp án chỉ dành cho giáo viên')).not.toBeInTheDocument()
+    rerender(<StudentQuestionPreview question={essayQuestion} />)
+    expect(screen.queryByRole('textbox', { name: 'Câu trả lời tự luận' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Đáp án mẫu')).toHaveTextContent('Đáp án chỉ dành cho giáo viên')
+    expect(screen.queryByText('Nhập đáp án / cách giải mẫu tại đây')).not.toBeInTheDocument()
+
+    rerender(<StudentQuestionPreview question={{ ...essayQuestion, explanation: null }} />)
+    expect(screen.queryByRole('textbox', { name: 'Câu trả lời tự luận' })).not.toBeInTheDocument()
+    expect(screen.getByText('Nhập đáp án / cách giải mẫu tại đây')).toBeInTheDocument()
+  })
+
+  it('marks the correct MCQ options on the preview card without opening the editor', () => {
+    const onChange = vi.fn()
+    const { container } = render(<StudentQuestionPreview question={review.questions[0]} onChange={onChange} />)
+    expect(screen.queryByText('Kiểu đáp án')).not.toBeInTheDocument()
+    expect(container.querySelector('.assignment-question-player__meta-end')).toHaveTextContent('Một đáp án')
+    expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('2 điểm')
+    fireEvent.click(screen.getByRole('button', { name: 'Đáp án đúng B' }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+      selectionMode: 'SINGLE',
+      options: expect.arrayContaining([
+        expect.objectContaining({ optionId: 'a', isCorrect: false }),
+        expect.objectContaining({ optionId: 'b', isCorrect: true }),
+      ]),
+    }))
+  })
+
+  it('autosaves preview answer-key changes after a short debounce', async () => {
+    const onSave = vi.fn(async (_questionId: string, input: UpdateAssignmentQuestionInput) => ({
+      ...review.questions[0],
+      selectionMode: input.selectionMode,
+      options: input.options.map((option, index) => ({
+        optionId: option.optionId ?? `opt-${index}`,
+        content: option.content,
+        isCorrect: option.isCorrect,
+        orderIndex: option.orderIndex,
+      })),
+      explanation: input.explanation,
+    }))
+    render(<AssignmentEditorScreen
+      review={review}
+      onDirtyChange={vi.fn()}
+      onSave={onSave}
+      onRegisterSaveAll={vi.fn()}
+    />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đáp án đúng B' }))
+    expect(onSave).not.toHaveBeenCalled()
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), { timeout: 2000 })
+    expect(onSave).toHaveBeenCalledWith('q-1', expect.objectContaining({
+      selectionMode: 'SINGLE',
+      options: expect.arrayContaining([
+        expect.objectContaining({ optionId: 'a', isCorrect: false }),
+        expect.objectContaining({ optionId: 'b', isCorrect: true }),
+      ]),
+    }))
   })
 
   it('does not render the retired source-document tab', () => {
-    render(<StudentQuestionPreview question={review.questions[0]} collapsed={false} onToggleCollapsed={vi.fn()} />)
-    expect(screen.getByText('Góc nhìn học sinh')).toBeInTheDocument()
+    render(<StudentQuestionPreview question={review.questions[0]} />)
+    expect(screen.queryByText('Góc nhìn học sinh')).not.toBeInTheDocument()
     expect(screen.queryByText('Tài liệu gốc')).not.toBeInTheDocument()
   })
 
@@ -105,7 +157,7 @@ describe('assignment wizard', () => {
         { optionId: 'b', label: 'S', content: '$x = 2$', isCorrect: false, orderIndex: 2 },
       ],
     }
-    const { container } = render(<StudentQuestionPreview question={mathQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    const { container } = render(<StudentQuestionPreview question={mathQuestion} />)
 
     expect(screen.getByText('Câu 8a')).toBeInTheDocument()
     expect(screen.getByText('Đ')).toBeInTheDocument()
@@ -127,7 +179,7 @@ describe('assignment wizard', () => {
       content: 'Mốt thuộc nhóm nào?\n\n| Thời gian | Số người |\n| --- | --- |\n| [0;15) | 8 |\n| [15;30) | 12 |',
       options: review.questions[0].options,
     }
-    const { container } = render(<StudentQuestionPreview question={tableQuestion} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    const { container } = render(<StudentQuestionPreview question={tableQuestion} />)
     await waitFor(() => {
       expect(container.querySelector('table')).not.toBeNull()
     })
@@ -180,28 +232,27 @@ describe('assignment wizard', () => {
     )
     expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
     expect(container.querySelector('.assignment-question-player__score')).not.toBeInTheDocument()
+    expect(container.querySelector('.is-correct')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /B\s*Hai/ })).toBeInTheDocument()
-    rerender(<StudentQuestionPreview question={question} collapsed={false} onToggleCollapsed={vi.fn()} />)
+    rerender(<StudentQuestionPreview question={question} />)
     expect(container.querySelector('.assignment-question-player')).toBeInTheDocument()
     expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('2 điểm')
   })
 
-  it('routes preview navigation through the supplied editor callbacks', () => {
-    const onPrevious = vi.fn()
-    const onNext = vi.fn()
-    render(<StudentQuestionPreview
-      question={review.questions[0]}
-      collapsed={false}
-      isFirst={false}
-      isLast={false}
-      onToggleCollapsed={vi.fn()}
-      onPrevious={onPrevious}
-      onNext={onNext}
+  it('routes preview navigation through the editor header', () => {
+    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, sequence: 2, content: 'Second question' }
+    const { container } = render(<AssignmentEditorScreen
+      review={{ ...review, questions: [review.questions[0], second] }}
+      onDirtyChange={vi.fn()}
+      onSave={vi.fn()}
+      onRegisterSaveAll={vi.fn()}
     />)
-    fireEvent.click(screen.getByRole('button', { name: /Câu trước/ }))
+    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
+    expect(container.querySelector('.assignment-question-player__navigation')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Câu tiếp theo/ }))
-    expect(onPrevious).toHaveBeenCalledOnce()
-    expect(onNext).toHaveBeenCalledOnce()
+    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2')
+    fireEvent.click(screen.getByRole('button', { name: /Câu trước/ }))
+    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
   })
 
   it('shows editable publication settings and keeps assignment metadata read-only', () => {
@@ -276,7 +327,6 @@ describe('assignment wizard', () => {
     const answerRadios = container.querySelectorAll('.teacher-exam-import__option-row input[type="radio"]')
     expect(answerRadios).toHaveLength(3)
     fireEvent.click(answerRadios[1])
-    fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       options: expect.arrayContaining([
@@ -304,7 +354,6 @@ describe('assignment wizard', () => {
     expect(checkboxes).toHaveLength(3)
     expect(checkboxes[0]).toBeChecked()
     fireEvent.click(checkboxes[1])
-    fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       questionType: 'MCQ', selectionMode: 'MULTIPLE',
       options: expect.arrayContaining([
@@ -324,9 +373,25 @@ describe('assignment wizard', () => {
     const { container } = render(<QuestionEditorHarness question={question} onSave={onSave} />)
 
     expect(container.querySelectorAll('.teacher-exam-import__option-row')).toHaveLength(0)
-    expect(screen.queryByLabelText('Đáp án mẫu / gợi ý chấm')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ questionType: 'ESSAY', options: [], explanation: null }))
+    expect(screen.getByLabelText('Đáp án mẫu / gợi ý chấm')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Lưu câu/ })).not.toBeInTheDocument()
+  })
+
+  it('saves an optional essay sample answer', () => {
+    const question: AssignmentQuestion = {
+      ...review.questions[0],
+      type: 'ESSAY',
+      options: [],
+    }
+    const onSave = vi.fn().mockResolvedValue(undefined)
+    render(<QuestionEditorHarness question={question} onSave={onSave} />)
+
+    fireEvent.change(screen.getByLabelText('Đáp án mẫu / gợi ý chấm'), { target: { value: 'Cách giải mẫu $x=1$' } })
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      questionType: 'ESSAY',
+      options: [],
+      explanation: 'Cách giải mẫu $x=1$',
+    }))
   })
 
   it('clears MCQ-only explanation when switching to ESSAY', () => {
@@ -337,7 +402,6 @@ describe('assignment wizard', () => {
     />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Tự luận' }))
-    fireEvent.click(screen.getByRole('button', { name: /Lưu câu 1/ }))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       questionType: 'ESSAY',
@@ -368,9 +432,32 @@ describe('assignment wizard', () => {
     expect(add).toBeDisabled()
   }, 15_000)
 
-  it('renders every question as an editor card and updates the student preview from the active draft', () => {
-    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
-    const multiReview = { ...review, questions: [review.questions[0], second] }
+  it('shows the original exam iframe and keeps the student preview until edit', () => {
+    const { container } = render(<AssignmentEditorScreen
+      review={{
+        ...review,
+        previewPdfUrl: 'https://cdn.example/preview.pdf?sig=1',
+        questions: [{ ...review.questions[0], pageNumber: 4 }],
+      }}
+      onDirtyChange={vi.fn()}
+      onSave={vi.fn()}
+      onRegisterSaveAll={vi.fn()}
+    />)
+
+    expect(screen.getByTitle('Đề gốc')).toHaveAttribute('src', 'https://cdn.example/preview.pdf?sig=1#page=4')
+    expect(container.querySelector('.ant-splitter')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-exam-import__question-select')).toBeInTheDocument()
+    expect(screen.queryByText('Góc nhìn học sinh')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-assignment-workflow__save-indicator')).toBeInTheDocument()
+    expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
+    expect(screen.queryByText('Điền đủ nội dung và chọn đúng một đáp án.')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nội dung câu hỏi')).not.toBeInTheDocument()
+    expect(container.querySelectorAll('.teacher-exam-import__question-card')).toHaveLength(0)
+  })
+
+  it('opens one question editor from the student preview and live-updates after save view', () => {
+    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, sequence: 2, content: 'Câu hỏi thứ hai' }
+    const multiReview = { ...review, questions: [review.questions[0], second], previewPdfUrl: 'https://cdn.example/preview.pdf' }
     const { container } = render(<AssignmentEditorScreen
       review={multiReview}
       onDirtyChange={vi.fn()}
@@ -378,15 +465,79 @@ describe('assignment wizard', () => {
       onRegisterSaveAll={vi.fn()}
     />)
 
-    expect(document.querySelectorAll('.teacher-exam-import__question-card')).toHaveLength(2)
-    const editors = screen.getAllByLabelText('Nội dung câu hỏi')
-    expect(editors[0]).toHaveAttribute('rows', '2')
-    fireEvent.focus(editors[1])
-    fireEvent.change(editors[1], { target: { value: 'Nội dung xem trước trực tiếp' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(document.querySelectorAll('.teacher-exam-import__question-card')).toHaveLength(1)
+    expect(screen.getByLabelText('Prompt sửa câu hỏi')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi cho AI' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Prompt sửa câu hỏi'), { target: { value: 'Rút gọn đề' } })
+    expect(screen.getByRole('button', { name: 'Gửi cho AI' })).toBeEnabled()
+    const editor = screen.getByLabelText('Nội dung câu hỏi')
+    fireEvent.change(editor, { target: { value: 'Nội dung xem trước trực tiếp $x^2$' } })
+    expect(screen.getByLabelText('Xem trước nội dung câu hỏi')).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
     expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp')
-    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2')
-    expect(container.querySelector('.assignment-question-player__score')).toHaveTextContent('5 điểm')
+    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
+  })
+
+  it('opens a compact question picker with completeness instead of a native dropdown', async () => {
+    const incomplete = {
+      ...review.questions[0],
+      questionId: 'q-2',
+      orderIndex: 2,
+      sequence: 2,
+      content: 'Câu hỏi thứ hai',
+      options: [
+        { optionId: 'c', content: 'Ba', isCorrect: false, orderIndex: 1 },
+        { optionId: 'd', content: 'Bốn', isCorrect: false, orderIndex: 2 },
+      ],
+    }
+    render(<AssignmentEditorScreen
+      review={{ ...review, questions: [review.questions[0], incomplete], previewPdfUrl: 'https://cdn.example/preview.pdf' }}
+      onDirtyChange={vi.fn()}
+      onSave={vi.fn()}
+      onRegisterSaveAll={vi.fn()}
+    />)
+
+    expect(screen.queryByRole('combobox', { name: 'Chọn câu hỏi' })).not.toBeInTheDocument()
+    expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn câu hỏi' }))
+    expect(await screen.findByText('1/2 câu đã có đáp án')).toBeInTheDocument()
+    fireEvent.click(screen.getByTitle('Câu 2'))
+    expect(screen.queryByText('Danh sách câu hỏi')).not.toBeInTheDocument()
+    expect(screen.getByText('Chưa chọn đáp án')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chọn câu hỏi' })).toHaveTextContent('Câu 2')
+    expect(screen.getByRole('button', { name: 'Câu trước' })).toBeEnabled()
+    expect(screen.queryByText('Điền đủ nội dung và chọn đúng một đáp án.')).not.toBeInTheDocument()
+  })
+
+  it('keeps an essay sample answer in preview after save even if the API omits explanation', async () => {
+    const essayQuestion: AssignmentQuestion = {
+      ...review.questions[0],
+      type: 'ESSAY',
+      options: [],
+      explanation: null,
+    }
+    function Harness() {
+      const [questions, setQuestions] = useState([essayQuestion])
+      return <AssignmentEditorScreen
+        review={{ ...review, questions }}
+        onDirtyChange={vi.fn()}
+        onSave={async (_questionId, input) => {
+          const saved = { ...essayQuestion, content: input.content, explanation: null }
+          setQuestions([saved])
+          return saved
+        }}
+        onRegisterSaveAll={vi.fn()}
+      />
+    }
+    render(<Harness />)
+
+    expect(screen.getByText('Chưa có đáp án')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' }), { target: { value: 'Cách giải mẫu' } })
+    await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
+    expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' })).toHaveDisplayValue('Cách giải mẫu')
   })
 
   it('normalizes legacy scores locally and persists one score batch before transition', async () => {
@@ -402,7 +553,6 @@ describe('assignment wizard', () => {
       onRegisterSaveAll={(handler) => { saveAll = handler }}
     />)
 
-    expect(screen.getAllByRole('spinbutton', { name: /Điểm câu/ }).map((input) => input.getAttribute('value'))).toEqual(['5.0', '5.0'])
     await waitFor(() => expect(onDirtyChange).toHaveBeenCalledWith(true))
     await waitFor(() => expect(saveAll).not.toBeNull())
     await act(async () => { expect(await saveAll!()).toBe(true) })
@@ -413,56 +563,6 @@ describe('assignment wizard', () => {
       { questionId: 'q-2', score: 5 },
     ])
   })
-
-  it('updates the preview after the active card fully leaves the editor scroll area', async () => {
-    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
-    const { container } = render(<AssignmentEditorScreen
-      review={{ ...review, questions: [review.questions[0], second] }}
-      onDirtyChange={vi.fn()}
-      onSave={vi.fn()}
-      onRegisterSaveAll={vi.fn()}
-    />)
-    const list = container.querySelector('.teacher-exam-import__question-editor-list') as HTMLDivElement
-    const cards = Array.from(container.querySelectorAll('.teacher-exam-import__question-card')) as HTMLElement[]
-    Object.defineProperties(list, {
-      clientHeight: { configurable: true, value: 300 },
-      scrollHeight: { configurable: true, value: 900 },
-      scrollTop: { configurable: true, writable: true, value: 100 },
-    })
-    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 300 } as DOMRect)
-    const firstRect = vi.spyOn(cards[0], 'getBoundingClientRect')
-    firstRect.mockReturnValue({ top: -200, bottom: 10 } as DOMRect)
-    vi.spyOn(cards[1], 'getBoundingClientRect').mockReturnValue({ top: 10, bottom: 500 } as DOMRect)
-
-    fireEvent.scroll(list)
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
-
-    firstRect.mockReturnValue({ top: -300, bottom: -1 } as DOMRect)
-    fireEvent.scroll(list)
-    await waitFor(() => expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 2'))
-  })
-
-  it('scrolls explicit question navigation to the start of the target card', () => {
-    const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Second question' }
-    const scrollIntoView = vi.fn()
-    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
-
-    try {
-      render(<AssignmentEditorScreen
-        review={{ ...review, questions: [review.questions[0], second] }}
-        onDirtyChange={vi.fn()}
-        onSave={vi.fn()}
-        onRegisterSaveAll={vi.fn()}
-      />)
-
-      fireEvent.click(screen.getByRole('button', { name: /Câu tiếp theo/i }))
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
-    } finally {
-      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: originalScrollIntoView })
-    }
-  }, 15_000)
 
   it('saves all dirty question drafts before allowing the workflow to continue', async () => {
     const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, content: 'Câu hỏi thứ hai' }
@@ -483,9 +583,11 @@ describe('assignment wizard', () => {
       onRegisterSaveAll={(handler) => { saveAll = handler }}
     />)
 
-    const editors = screen.getAllByLabelText('Nội dung câu hỏi')
-    fireEvent.change(editors[0], { target: { value: 'Câu một đã sửa' } })
-    fireEvent.change(editors[1], { target: { value: 'Câu hai đã sửa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    fireEvent.change(screen.getByLabelText('Nội dung câu hỏi'), { target: { value: 'Câu một đã sửa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn câu hỏi' }))
+    fireEvent.click(await screen.findByTitle('Câu 2'))
+    fireEvent.change(screen.getByLabelText('Nội dung câu hỏi'), { target: { value: 'Câu hai đã sửa' } })
     await waitFor(() => expect(saveAll).not.toBeNull())
     let success = false
     await act(async () => { success = await saveAll!() })

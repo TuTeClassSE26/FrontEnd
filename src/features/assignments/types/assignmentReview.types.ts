@@ -85,6 +85,7 @@ export interface ExamImportReviewQuestionResponseDto {
   answer?: string | null
   answers?: string[]
   sourceBlockIds?: string[]
+  pageNumber?: number | null
   score: number
   explanation: string | null
   choices: Array<{ optionId: string; label?: string; content: string; isCorrect?: boolean; orderIndex: number }>

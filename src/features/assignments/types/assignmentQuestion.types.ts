@@ -22,6 +22,7 @@ export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type'
   explanation: string
   preservedMcqOptions: AssignmentQuestionDraftOption[]
   preservedMcqExplanation: string
+  preservedEssayExplanation: string
 }
 
 export interface AssignmentQuestion {
@@ -36,6 +37,7 @@ export interface AssignmentQuestion {
   imageUrl?: string | null
   imageKey?: string | null
   sourceBlockIds?: string[]
+  pageNumber?: number | null
   score?: number
   orderIndex?: number
   order?: number

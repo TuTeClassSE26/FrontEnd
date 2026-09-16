@@ -32,7 +32,7 @@ export function createMockRestoredAssignmentEditor(assignmentId: string): MockRe
           { optionId: '', clientKey: 'restored-q-1-c', label: 'C', content: '$(1; +\\infty)$', isCorrect: false, orderIndex: 3 },
           { optionId: '', clientKey: 'restored-q-1-d', label: 'D', content: '$[0; +\\infty)$', isCorrect: false, orderIndex: 4 },
         ],
-        preservedMcqOptions: [], preservedMcqExplanation: 'Điều kiện $x - 1 \\geq 0$.',
+        preservedMcqOptions: [], preservedMcqExplanation: 'Điều kiện $x - 1 \\geq 0$.', preservedEssayExplanation: '',
       },
       {
         questionId: 'restored-q-2', type: 'MULTIPLE_CHOICE', selectionMode: 'SINGLE', orderIndex: 2, score: 1,
@@ -43,11 +43,11 @@ export function createMockRestoredAssignmentEditor(assignmentId: string): MockRe
           { optionId: '', clientKey: 'restored-q-2-c', label: 'C', content: '$x = 2$ hoặc $x = \\frac{1}{2}$', isCorrect: true, orderIndex: 3 },
           { optionId: '', clientKey: 'restored-q-2-d', label: 'D', content: 'Vô nghiệm', isCorrect: false, orderIndex: 4 },
         ],
-        preservedMcqOptions: [], preservedMcqExplanation: '',
+        preservedMcqOptions: [], preservedMcqExplanation: '', preservedEssayExplanation: '',
       },
       {
         questionId: 'restored-q-3', type: 'ESSAY', selectionMode: 'SINGLE', orderIndex: 3, score: 8,
-        content: 'Khảo sát và vẽ đồ thị hàm số $y = x^3 - 3x$. Trình bày đạo hàm, cực trị và nhận xét đồ thị.', explanation: '', options: [], preservedMcqOptions: [], preservedMcqExplanation: '',
+        content: 'Khảo sát và vẽ đồ thị hàm số $y = x^3 - 3x$. Trình bày đạo hàm, cực trị và nhận xét đồ thị.', explanation: '', options: [], preservedMcqOptions: [], preservedMcqExplanation: '', preservedEssayExplanation: '',
       },
     ],
   }
