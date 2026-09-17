@@ -12,8 +12,25 @@ export interface ChatConversationDto {
   lastMessageAt: string | null
   peerUserId: string | null
   peerDisplayName: string | null
+  peerAvatarUrl: string | null
   peerStudentId: string | null
   memberCount: number | null
+}
+
+export interface ChatUnreadClassDto {
+  classId: string
+  className: string
+  unreadCount: number
+}
+
+export interface ChatUnreadSummaryDto {
+  totalUnread: number
+  classes: ChatUnreadClassDto[]
+}
+
+export interface ChatUserPreferencesDto {
+  soundEnabled: boolean
+  doNotDisturb: boolean
 }
 
 export interface ChatAttachmentDto {

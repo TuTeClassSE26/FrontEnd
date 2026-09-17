@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { message } from 'antd'
 import { fetchChatAttachmentContent } from '../../api/chat.api'
+import {
+  releaseChatAttachmentObjectUrl,
+  retainChatAttachmentObjectUrl,
+} from '../../services/chatAttachmentBlobCache'
 import { chatAvatarColor, chatInitials } from '../../utils/chat.utils'
 import {
   ChatChevronDownIcon,
@@ -43,7 +47,7 @@ export function ChatImageViewer({
 }: ChatImageViewerProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const urlsRef = useRef(new Map<string, string>())
-  const createdUrlsRef = useRef<string[]>([])
+  const retainedIdsRef = useRef(new Set<string>())
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [downloading, setDownloading] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(isDesktop)
@@ -110,11 +114,10 @@ export function ChatImageViewer({
         return
       }
       try {
-        const blob = await fetchChatAttachmentContent(id)
+        const objectUrl = await retainChatAttachmentObjectUrl(id)
+        retainedIdsRef.current.add(id)
         if (cancelled) return
-        const objectUrl = URL.createObjectURL(blob)
         cache.set(id, objectUrl)
-        createdUrlsRef.current.push(objectUrl)
         setUrls(currentUrls => ({ ...currentUrls, [id]: objectUrl }))
       } catch {
         return
@@ -132,8 +135,8 @@ export function ChatImageViewer({
   }, [current, images, sidebarOpen])
 
   useEffect(() => () => {
-    createdUrlsRef.current.forEach(url => URL.revokeObjectURL(url))
-    createdUrlsRef.current = []
+    retainedIdsRef.current.forEach(id => releaseChatAttachmentObjectUrl(id))
+    retainedIdsRef.current.clear()
     urlsRef.current.clear()
   }, [])
 

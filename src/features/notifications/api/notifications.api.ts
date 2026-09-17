@@ -1,15 +1,20 @@
 import { apiClient } from '@/services/api/apiClient'
 import type { AppNotification, NotificationGroup, NotificationRole } from '../types/notification.types'
+import { isNotificationGroup } from '../types/notification.types'
 
 interface NotificationDto {
   notificationId: string
-  category: NotificationGroup
+  category: string
   title: string
   summary: string
   content: string
   relatedName: string | null
   createdAt: string
   readAt: string | null
+  relatedEntityType?: string | null
+  relatedEntityId?: string | null
+  classId?: string | null
+  conversationId?: string | null
 }
 
 interface NotificationListDto {
@@ -27,16 +32,21 @@ export interface NotificationListResult {
 }
 
 function mapItem(dto: NotificationDto, role: NotificationRole): AppNotification {
+  const group: NotificationGroup = isNotificationGroup(dto.category) ? dto.category : 'membership'
   return {
     id: dto.notificationId,
     role,
-    group: dto.category,
+    group,
     title: dto.title,
     summary: dto.summary,
     content: dto.content,
     relatedName: dto.relatedName ?? '',
     createdAt: dto.createdAt,
     readAt: dto.readAt,
+    relatedEntityType: dto.relatedEntityType ?? null,
+    relatedEntityId: dto.relatedEntityId ?? null,
+    classId: dto.classId ?? null,
+    conversationId: dto.conversationId ?? null,
   }
 }
 

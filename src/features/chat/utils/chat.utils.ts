@@ -1,5 +1,5 @@
 import type { ChatContentPartDto } from '../types/chat.api'
-import type { ChatConversation, ChatPendingMention, ChatViewer } from '../types/chat.types'
+import type { ChatConversation, ChatPendingMention, ChatViewer, ChatMentionCandidate } from '../types/chat.types'
 
 const AVATAR_COLORS = ['#5b7cfa', '#e85d75', '#2f8f6b', '#f59e0b', '#8b5cf6', '#06b6d4']
 
@@ -94,11 +94,38 @@ export function buildChatContentParts(text: string, mentions: ChatPendingMention
     const index = remaining.indexOf(token)
     if (index < 0) continue
     if (index > 0) parts.push({ type: 'text', text: remaining.slice(0, index) })
-    parts.push({ type: 'mention', userId: mention.userId })
+    parts.push(mention.mentionAll ? { type: 'mentionAll' } : { type: 'mention', userId: mention.userId })
     remaining = remaining.slice(index + token.length)
   }
   if (remaining) parts.push({ type: 'text', text: remaining })
   return parts
+}
+
+export const CHAT_MENTION_ALL_CANDIDATE: ChatMentionCandidate = {
+  userId: '__all__',
+  displayName: 'Tất cả',
+  role: 'everyone',
+  mentionAll: true,
+}
+
+export function shouldShowMentionAll(query: string) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  return 'tất cả'.includes(needle) || 'tat ca'.includes(needle) || 'all'.startsWith(needle)
+}
+
+export function mergeMentionCandidates(
+  items: ChatMentionCandidate[],
+  mentionAllEnabled: boolean,
+  query: string,
+) {
+  if (!mentionAllEnabled || !shouldShowMentionAll(query)) return items
+  if (items.some(item => item.mentionAll)) return items
+  return [CHAT_MENTION_ALL_CANDIDATE, ...items]
+}
+
+export function shouldClearOlderLoading(requestConversationId: string, activeConversationId: string | null) {
+  return requestConversationId === activeConversationId
 }
 
 export const CHAT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '😡'] as const

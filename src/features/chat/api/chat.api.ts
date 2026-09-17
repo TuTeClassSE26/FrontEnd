@@ -1,3 +1,4 @@
+import { env } from '@/config/env.config'
 import { apiClient } from '@/services/api/apiClient'
 import type {
   ChatAttachmentDto,
@@ -10,14 +11,55 @@ import type {
   ChatPinnedMessageDto,
   ChatPinnedMessageListDto,
   ChatReadStateDto,
+  ChatUnreadSummaryDto,
+  ChatUserPreferencesDto,
   SendChatMessageRequest,
   UpdateChatReadStateRequest,
 } from '../types/chat.api'
+import { rememberConversations } from '../services/chatConversationIndex'
+
+let unreadSummaryGeneration = 0
+
+function absoluteApiUrl(value: string) {
+  if (/^(?:https?:|data:|blob:)/i.test(value)) return value
+  return `${env.apiUrl}/${value.replace(/^\//, '')}`
+}
+
+function withAbsolutePeerAvatar(item: ChatConversationDto): ChatConversationDto {
+  const raw = item.peerAvatarUrl?.trim()
+  return {
+    ...item,
+    peerAvatarUrl: raw ? absoluteApiUrl(raw) : null,
+  }
+}
 
 export async function fetchClassConversations(classId: string): Promise<ChatConversationDto[]> {
   const response = await apiClient.get<ChatConversationDto[]>(
     `/api/communications/classes/${classId}/conversations`,
   )
+  const items = response.data.map(withAbsolutePeerAvatar)
+  rememberConversations(items)
+  return items
+}
+
+export async function fetchChatUnreadSummary(): Promise<ChatUnreadSummaryDto> {
+  const generation = ++unreadSummaryGeneration
+  const response = await apiClient.get<ChatUnreadSummaryDto>('/api/communications/unread-summary')
+  if (generation !== unreadSummaryGeneration) {
+    return Promise.reject(new DOMException('Stale unread summary', 'AbortError'))
+  }
+  return response.data
+}
+
+export async function fetchChatPreferences(): Promise<ChatUserPreferencesDto> {
+  const response = await apiClient.get<ChatUserPreferencesDto>('/api/communications/preferences')
+  return response.data
+}
+
+export async function updateChatPreferences(
+  body: ChatUserPreferencesDto,
+): Promise<ChatUserPreferencesDto> {
+  const response = await apiClient.put<ChatUserPreferencesDto>('/api/communications/preferences', body)
   return response.data
 }
 

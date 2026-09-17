@@ -37,6 +37,15 @@ export function ChatChevronDownIcon() {
   return <Icon><path d="m6 9 6 6 6-6" /></Icon>
 }
 
+export function ChatJumpLatestIcon() {
+  return (
+    <Icon>
+      <path d="m6 6 6 6 6-6" />
+      <path d="m6 12 6 6 6-6" />
+    </Icon>
+  )
+}
+
 export function ChatSidebarIcon() {
   return (
     <Icon>
@@ -119,6 +128,35 @@ export function ChatPlayIcon() {
 
 export function ChatPauseIcon() {
   return <Icon><rect x="6" y="5" width="4" height="14" fill="currentColor" stroke="none" /><rect x="14" y="5" width="4" height="14" fill="currentColor" stroke="none" /></Icon>
+}
+
+export function ChatBellIcon() {
+  return (
+    <Icon>
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10 21a2 2 0 0 0 4 0" />
+    </Icon>
+  )
+}
+
+export function ChatBellOffIcon() {
+  return (
+    <Icon>
+      <path d="M6 8a6 6 0 0 1 10.7-3.7" />
+      <path d="M18 8c0 7 3 9 3 9H7" />
+      <path d="M10 21a2 2 0 0 0 4 0" />
+      <path d="m3 3 18 18" />
+    </Icon>
+  )
+}
+
+export function ChatDndIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12h8" />
+    </Icon>
+  )
 }
 
 export function ChatEditIcon() {

@@ -2,13 +2,15 @@ import type { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent } from
 import { useEffect, useRef, useState } from 'react'
 import { fetchChatMentionCandidates } from '../../api/chat.api'
 import type { ChatMentionCandidate, ChatMessage, ChatPendingAttachment, ChatPendingMention } from '../../types/chat.types'
-import { CHAT_COMPOSER_EMOJIS, MAX_VOICE_SECONDS } from '../../utils/chat.utils'
+import { CHAT_COMPOSER_EMOJIS, MAX_VOICE_SECONDS, mergeMentionCandidates } from '../../utils/chat.utils'
+import { setChatAlertBusy } from '../../services/chatAlertBusy'
 import { ChatAttachIcon, ChatEmojiIcon, ChatMicIcon, ChatReplyIcon, ChatSendIcon } from './ChatIcons'
 
 const CHAT_FILE_ACCEPT = '.jpg,.jpeg,.jfif,.png,.webp,.pdf,.docx,.xlsx,.pptx,.txt,.zip,.rar,image/jpeg,image/pjpeg,image/jfif,image/png,image/webp'
 
 interface ChatComposerProps {
   conversationId: string | null
+  mentionAllEnabled?: boolean
   value: string
   onChange: (value: string) => void
   onSend: () => void
@@ -26,6 +28,7 @@ interface ChatComposerProps {
 
 export function ChatComposer({
   conversationId,
+  mentionAllEnabled = false,
   value,
   onChange,
   onSend,
@@ -58,12 +61,14 @@ export function ChatComposer({
   useEffect(() => {
     return () => {
       stopRecordingTracks()
+      setChatAlertBusy('recording', false)
     }
   }, [])
 
   useEffect(() => {
     stopRecordingTracks()
     setRecording(false)
+    setChatAlertBusy('recording', false)
     setRecordSeconds(0)
     setRecordError(null)
   }, [conversationId])
@@ -88,13 +93,13 @@ export function ChatComposer({
     const handle = window.setTimeout(() => {
       void fetchChatMentionCandidates(conversationId, mentionQuery)
         .then(result => {
-          setCandidates(result.items)
+          setCandidates(mergeMentionCandidates(result.items, mentionAllEnabled, mentionQuery))
           setMentionIndex(0)
         })
-        .catch(() => setCandidates([]))
+        .catch(() => setCandidates(mentionAllEnabled ? mergeMentionCandidates([], true, mentionQuery) : []))
     }, 200)
     return () => window.clearTimeout(handle)
-  }, [mentionOpen, mentionQuery, conversationId])
+  }, [mentionOpen, mentionQuery, conversationId, mentionAllEnabled])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -130,8 +135,14 @@ export function ChatComposer({
     const tokenStart = match.index + match[1].length
     const next = `${value.slice(0, tokenStart)}@${candidate.displayName} ${value.slice(caret)}`
     onChange(next)
-    if (!pendingMentions.some(item => item.userId === candidate.userId)) {
-      onMentionsChange([...pendingMentions, { userId: candidate.userId, displayName: candidate.displayName }])
+    const nextMention: ChatPendingMention = candidate.mentionAll
+      ? { userId: candidate.userId, displayName: candidate.displayName, mentionAll: true }
+      : { userId: candidate.userId, displayName: candidate.displayName }
+    const already = candidate.mentionAll
+      ? pendingMentions.some(item => item.mentionAll)
+      : pendingMentions.some(item => item.userId === candidate.userId)
+    if (!already) {
+      onMentionsChange([...pendingMentions, nextMention])
     }
     setMentionOpen(false)
     window.setTimeout(() => inputRef.current?.focus(), 0)
@@ -190,12 +201,14 @@ export function ChatComposer({
       recorderRef.current = recorder
       recorder.start()
       setRecording(true)
+      setChatAlertBusy('recording', true)
       setRecordSeconds(0)
       tickRef.current = window.setInterval(() => {
         setRecordSeconds(current => {
           if (current + 1 >= MAX_VOICE_SECONDS) {
             stopRecordingTracks()
             setRecording(false)
+            setChatAlertBusy('recording', false)
             return MAX_VOICE_SECONDS
           }
           return current + 1
@@ -213,12 +226,14 @@ export function ChatComposer({
     chunksRef.current = []
     stopRecordingTracks()
     setRecording(false)
+    setChatAlertBusy('recording', false)
     setRecordSeconds(0)
   }
 
   const stopAndAttach = () => {
     stopRecordingTracks()
     setRecording(false)
+    setChatAlertBusy('recording', false)
   }
 
   const pendingImages = pendingAttachments.filter(item => Boolean(item.previewUrl) && item.mediaKind !== 'Audio')
@@ -350,14 +365,14 @@ export function ChatComposer({
             {mentionOpen && candidates.length > 0 ? (
               <ul className="chat-mention-menu">
                 {candidates.map((item, index) => (
-                  <li key={item.userId}>
+                  <li key={item.mentionAll ? 'mention-all' : item.userId}>
                     <button
                       type="button"
                       className={index === mentionIndex ? 'is-active' : undefined}
                       onClick={() => insertMention(item)}
                     >
                       <b>{item.displayName}</b>
-                      <small>{item.role === 'Teacher' ? 'Giáo viên' : 'Học sinh'}</small>
+                      <small>{item.mentionAll || item.role === 'everyone' ? 'Cả lớp' : item.role === 'Teacher' ? 'Giáo viên' : 'Học sinh'}</small>
                     </button>
                   </li>
                 ))}

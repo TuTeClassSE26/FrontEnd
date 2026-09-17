@@ -1,11 +1,24 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { message as antdMessage } from 'antd'
 import type { ChatConversation, ChatMessage, ChatPendingAttachment, ChatPendingMention, ChatPinnedMessage, ChatViewer } from '../../types/chat.types'
-import { chatAvatarColor, chatInitials } from '../../utils/chat.utils'
+import { ChatPersonAvatar } from '../ChatPersonAvatar'
 import { ChatComposer } from './ChatComposer'
 import { ChatImageViewer, type ChatGalleryImage } from './ChatImageViewer'
-import { ChatBackIcon, ChatMoreIcon } from './ChatIcons'
+import { ChatBackIcon, ChatDndIcon, ChatJumpLatestIcon } from './ChatIcons'
 import { ChatPinBar } from './ChatPinBar'
 import { MessageBubble } from './MessageBubble'
+
+const JUMP_TO_LATEST_AFTER = 10
+const DND_LABEL = 'Không làm phiền: tắt thông báo góc màn hình trên mọi cuộc trò chuyện. Số đỏ trên danh sách vẫn hiện.'
+
+function countMessagesBelow(body: HTMLElement) {
+  const fold = body.getBoundingClientRect().bottom
+  let count = 0
+  body.querySelectorAll('[data-message-id]').forEach(node => {
+    if (node.getBoundingClientRect().top >= fold - 8) count += 1
+  })
+  return count
+}
 
 function collectGalleryImages(conversation: ChatConversation): ChatGalleryImage[] {
   const items: ChatGalleryImage[] = []
@@ -27,9 +40,16 @@ function collectGalleryImages(conversation: ChatConversation): ChatGalleryImage[
   return items
 }
 
-function scrollThreadToLatest(body: HTMLDivElement, sentinel: HTMLDivElement | null) {
+function scrollThreadToLatest(body: HTMLDivElement) {
   body.scrollTop = body.scrollHeight
-  sentinel?.scrollIntoView({ block: 'end', inline: 'nearest' })
+}
+
+function isThreadAtBottom(body: HTMLDivElement) {
+  return body.scrollHeight - body.scrollTop - body.clientHeight < 4
+}
+
+function shouldShowJumpToLatest(body: HTMLElement, nearBottom: boolean) {
+  return !nearBottom && countMessagesBelow(body) >= JUMP_TO_LATEST_AFTER
 }
 
 interface ChatThreadProps {
@@ -46,7 +66,6 @@ interface ChatThreadProps {
   pendingAttachments: ChatPendingAttachment[]
   onPickFiles: (files: File[]) => void
   onRemovePending: (localId: string) => void
-  conversationId: string | null
   pendingMentions: ChatPendingMention[]
   onMentionsChange: (mentions: ChatPendingMention[]) => void
   replyTarget: ChatMessage | null
@@ -59,6 +78,7 @@ interface ChatThreadProps {
   onToggleReaction: (messageId: string, emojiCode: string, mine: boolean) => void
   onJumpQuote: (messageId: string) => void
   pins: ChatPinnedMessage[]
+  pinsLoading?: boolean
   pinsExpanded: boolean
   onTogglePinsExpanded: () => void
   onPin: (messageId: string) => void
@@ -67,6 +87,10 @@ interface ChatThreadProps {
   hasMoreOlder?: boolean
   isLoadingOlder?: boolean
   onLoadOlder?: () => void
+  onNearBottomChange?: (nearBottom: boolean) => void
+  doNotDisturb?: boolean
+  onToggleDoNotDisturb?: () => void
+  messagesReady?: boolean
 }
 
 export function ChatThread({
@@ -83,7 +107,6 @@ export function ChatThread({
   pendingAttachments,
   onPickFiles,
   onRemovePending,
-  conversationId,
   pendingMentions,
   onMentionsChange,
   replyTarget,
@@ -96,6 +119,7 @@ export function ChatThread({
   onToggleReaction,
   onJumpQuote,
   pins,
+  pinsLoading = false,
   pinsExpanded,
   onTogglePinsExpanded,
   onPin,
@@ -104,19 +128,27 @@ export function ChatThread({
   hasMoreOlder = false,
   isLoadingOlder = false,
   onLoadOlder,
+  onNearBottomChange,
+  doNotDisturb = false,
+  onToggleDoNotDisturb,
+  messagesReady = true,
 }: ChatThreadProps) {
   const bodyRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const pinnedToBottomRef = useRef(true)
+  const suppressLoadOlderRef = useRef(false)
   const prevLastKeyRef = useRef('')
   const prevCountRef = useRef(0)
   const prevConversationIdRef = useRef<string | null>(null)
   const pendingRestoreRef = useRef<{ height: number; top: number } | null>(null)
+  const reportedNearBottomRef = useRef(true)
   const lastMessage = conversation?.messages.at(-1)?.items.at(-1)
   const messageCount = conversation?.messages.reduce((count, group) => count + group.items.length, 0) ?? 0
   const lastMessageKey = `${conversation?.id ?? ''}:${lastMessage?.id ?? ''}:${lastMessage?.sequence ?? ''}`
   const [activeAttachmentId, setActiveAttachmentId] = useState<string | null>(null)
-  const [hasNewBelow, setHasNewBelow] = useState(false)
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false)
+  const [unseenCount, setUnseenCount] = useState(0)
   const galleryImages = useMemo(
     () => (conversation ? collectGalleryImages(conversation) : []),
     [conversation],
@@ -125,8 +157,11 @@ export function ChatThread({
   useEffect(() => {
     setActiveAttachmentId(null)
     pinnedToBottomRef.current = true
-    setHasNewBelow(false)
+    setShowJumpToLatest(false)
+    setUnseenCount(0)
     pendingRestoreRef.current = null
+    reportedNearBottomRef.current = true
+    suppressLoadOlderRef.current = true
   }, [conversation?.id])
 
   useEffect(() => {
@@ -137,21 +172,20 @@ export function ChatThread({
 
   useLayoutEffect(() => {
     const body = bodyRef.current
-    const sentinel = sentinelRef.current
     if (!body || highlightMessageId) return
 
     const conversationChanged = prevConversationIdRef.current !== (conversation?.id ?? null)
+    const lastChanged = prevLastKeyRef.current !== lastMessageKey
+    const previousCount = prevCountRef.current
+    const countIncreased = messageCount > previousCount
+    const prepended = !conversationChanged && Boolean(prevLastKeyRef.current) && !lastChanged && countIncreased
+
     if (conversationChanged) {
       prevConversationIdRef.current = conversation?.id ?? null
-      prevLastKeyRef.current = lastMessageKey
-      prevCountRef.current = messageCount
       pinnedToBottomRef.current = true
       pendingRestoreRef.current = null
+      suppressLoadOlderRef.current = true
     }
-
-    const lastChanged = prevLastKeyRef.current !== lastMessageKey
-    const countIncreased = messageCount > prevCountRef.current
-    const prepended = !conversationChanged && Boolean(prevLastKeyRef.current) && !lastChanged && countIncreased
     prevLastKeyRef.current = lastMessageKey
     prevCountRef.current = messageCount
 
@@ -164,41 +198,38 @@ export function ChatThread({
       return
     }
 
+    if (conversationChanged) pinnedToBottomRef.current = true
+    if (lastChanged && lastMessage?.senderUserId && lastMessage.senderUserId === currentUserId) {
+      pinnedToBottomRef.current = true
+    }
+    if (!messagesReady && !lastChanged && !conversationChanged) return
+
     if (!pinnedToBottomRef.current) {
-      if (lastChanged) setHasNewBelow(true)
+      if (lastChanged) {
+        setUnseenCount(current => current + Math.max(1, messageCount - previousCount))
+      }
+      setShowJumpToLatest(shouldShowJumpToLatest(body, false))
       return
     }
 
-    let frame = 0
     const scrollNow = () => {
       if (body.clientHeight === 0) return false
-      scrollThreadToLatest(body, sentinel)
-      return true
-    }
-    const scrollAfterLayout = () => {
-      if (!scrollNow()) return false
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        scrollNow()
-      })
+      scrollThreadToLatest(body)
+      suppressLoadOlderRef.current = false
       return true
     }
 
-    if (scrollAfterLayout()) {
-      return () => cancelAnimationFrame(frame)
-    }
+    scrollNow()
 
+    const content = contentRef.current
     const observer = new ResizeObserver(() => {
-      if (scrollAfterLayout()) observer.disconnect()
+      if (!pinnedToBottomRef.current) return
+      if (!scrollNow()) return
+      if (!isThreadAtBottom(body)) scrollThreadToLatest(body)
     })
-    observer.observe(body)
-    const panel = body.parentElement
-    if (panel) observer.observe(panel)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
-  }, [conversation?.id, lastMessageKey, messageCount, showBack, canSend, highlightMessageId])
+    observer.observe(content ?? body)
+    return () => observer.disconnect()
+  }, [conversation?.id, lastMessageKey, messageCount, showBack, canSend, highlightMessageId, messagesReady, lastMessage?.senderUserId, currentUserId])
 
   useLayoutEffect(() => {
     if (isLoadingOlder) return
@@ -207,12 +238,35 @@ export function ChatThread({
     }
   }, [isLoadingOlder, messageCount])
 
+  const jumpToLatest = () => {
+    pinnedToBottomRef.current = true
+    suppressLoadOlderRef.current = false
+    setShowJumpToLatest(false)
+    setUnseenCount(0)
+    if (!reportedNearBottomRef.current) {
+      reportedNearBottomRef.current = true
+      onNearBottomChange?.(true)
+    }
+    const body = bodyRef.current
+    if (body) scrollThreadToLatest(body)
+  }
+
   const onBodyScroll = () => {
     const body = bodyRef.current
     if (!body) return
     const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 96
     pinnedToBottomRef.current = nearBottom
-    if (nearBottom) setHasNewBelow(false)
+    if (nearBottom) {
+      setShowJumpToLatest(false)
+      setUnseenCount(0)
+    } else {
+      setShowJumpToLatest(shouldShowJumpToLatest(body, false))
+    }
+    if (reportedNearBottomRef.current !== nearBottom) {
+      reportedNearBottomRef.current = nearBottom
+      onNearBottomChange?.(nearBottom)
+    }
+    if (suppressLoadOlderRef.current || !messagesReady || messageCount === 0) return
     if (body.scrollTop < 80 && hasMoreOlder && !isLoadingOlder && onLoadOlder) {
       pendingRestoreRef.current = { height: body.scrollHeight, top: body.scrollTop }
       onLoadOlder()
@@ -237,29 +291,52 @@ export function ChatThread({
         <button type="button" className="chat-chat-back" onClick={onBack} aria-label="Quay lại danh sách">
           <ChatBackIcon />
         </button>
-        <span className="chat-chat-head-avatar" style={{ background: chatAvatarColor(conversation.id) }}>
-          {chatInitials(conversation.name)}
-        </span>
+        <ChatPersonAvatar
+          className="chat-chat-head-avatar"
+          name={conversation.name}
+          seed={conversation.id}
+          src={conversation.kind === 'direct' ? conversation.peerAvatarUrl : null}
+        />
         <div className="chat-chat-head-info">
           <b>{conversation.name}</b>
           {memberMeta ? <div className="chat-chat-head-meta">{memberMeta}</div> : null}
         </div>
         <div className="chat-chat-actions">
-          <button type="button" className="chat-icon-btn" title="Thêm" aria-label="Thêm">
-            <ChatMoreIcon />
-          </button>
+          {onToggleDoNotDisturb ? (
+            <button
+              type="button"
+              className={`chat-icon-btn${doNotDisturb ? ' is-on' : ''}`}
+              title={DND_LABEL}
+              aria-label={DND_LABEL}
+              aria-pressed={doNotDisturb}
+              onClick={() => {
+                onToggleDoNotDisturb()
+                void antdMessage.info(
+                  doNotDisturb
+                    ? 'Đã tắt không làm phiền'
+                    : 'Đã bật không làm phiền — không hiện thông báo góc màn hình',
+                )
+              }}
+            >
+              <ChatDndIcon />
+            </button>
+          ) : null}
         </div>
       </header>
       <ChatPinBar
         pins={pins}
+        loading={pinsLoading}
         expanded={pinsExpanded}
         onToggleExpanded={onTogglePinsExpanded}
         onJump={onJumpQuote}
         onUnpin={onUnpinPin}
       />
       <div className="chat-chat-body" ref={bodyRef} onScroll={onBodyScroll}>
+        <div ref={contentRef}>
         {isLoadingOlder ? <p className="chat-load-older">Đang tải…</p> : null}
-        {conversation.messages.length === 0 ? <p className="chat-empty">Chưa có tin nhắn.</p> : conversation.messages.map(group => (
+        {conversation.messages.length === 0
+          ? (messagesReady ? <p className="chat-empty">Chưa có tin nhắn.</p> : null)
+          : conversation.messages.map(group => (
           <div key={group.date}>
             <div className="chat-date-divider">{group.date}</div>
             {group.items.map(item => (
@@ -283,37 +360,39 @@ export function ChatThread({
           </div>
         ))}
         <div ref={sentinelRef} aria-hidden="true" />
+        </div>
       </div>
-      {hasNewBelow ? (
-        <button
-          type="button"
-          className="chat-new-messages"
-          onClick={() => {
-            pinnedToBottomRef.current = true
-            setHasNewBelow(false)
-            const body = bodyRef.current
-            if (body) scrollThreadToLatest(body, sentinelRef.current)
-          }}
-        >
-          Có tin nhắn mới
-        </button>
-      ) : null}
-      <ChatComposer
-        conversationId={conversationId}
-        value={draft}
-        onChange={onDraftChange}
-        onSend={onSend}
-        onPickFiles={onPickFiles}
-        onRemovePending={onRemovePending}
-        pendingAttachments={pendingAttachments}
-        pendingMentions={pendingMentions}
-        onMentionsChange={onMentionsChange}
-        replyTarget={replyTarget}
-        onClearReply={onClearReply}
-        onInsertEmoji={onInsertEmoji}
-        disabled={!canSend}
-        sending={isSending}
-      />
+      <div className="chat-compose-dock">
+        {showJumpToLatest ? (
+          <button
+            type="button"
+            className="chat-jump-latest"
+            title="Xuống tin nhắn mới nhất"
+            aria-label={unseenCount > 0 ? `Xuống tin nhắn mới nhất, ${unseenCount} tin mới` : 'Xuống tin nhắn mới nhất'}
+            onClick={jumpToLatest}
+          >
+            <ChatJumpLatestIcon />
+            {unseenCount > 0 ? <span className="chat-jump-latest-badge">{unseenCount > 99 ? '99+' : unseenCount}</span> : null}
+          </button>
+        ) : null}
+        <ChatComposer
+          conversationId={conversation.id}
+          mentionAllEnabled={conversation.kind === 'class'}
+          value={draft}
+          onChange={onDraftChange}
+          onSend={onSend}
+          onPickFiles={onPickFiles}
+          onRemovePending={onRemovePending}
+          pendingAttachments={pendingAttachments}
+          pendingMentions={pendingMentions}
+          onMentionsChange={onMentionsChange}
+          replyTarget={replyTarget}
+          onClearReply={onClearReply}
+          onInsertEmoji={onInsertEmoji}
+          disabled={!canSend}
+          sending={isSending}
+        />
+      </div>
       {activeAttachmentId ? (
         <ChatImageViewer
           title={conversation.name}

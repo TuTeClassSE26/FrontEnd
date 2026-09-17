@@ -49,6 +49,23 @@ export function studentChatPath(classId?: string) {
   return classId ? `${ROUTES.studentChat}?classId=${encodeURIComponent(classId)}` : ROUTES.studentChat
 }
 
+export function chatConversationPath(
+  roleName: string,
+  classId: string,
+  conversationId: string,
+  messageId?: string | null,
+) {
+  const base = roleName === 'Teacher' ? teacherChatPath(classId) : studentChatPath(classId)
+  const joiner = base.includes('?') ? '&' : '?'
+  const path = `${base}${joiner}conversationId=${encodeURIComponent(conversationId)}`
+  if (!messageId) return path
+  return `${path}&messageId=${encodeURIComponent(messageId)}`
+}
+
+export function isStudentAttemptPath(pathname: string) {
+  return /^\/student\/assignments\/[^/]+\/attempts\/[^/]+$/.test(pathname)
+}
+
 export function teacherAssignmentImportPath(classId?: string, sessionId?: string) {
   const params = new URLSearchParams()
   if (classId) params.set('classId', classId)

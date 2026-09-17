@@ -32,6 +32,9 @@ export function mapConversationDto(dto: ChatConversationDto, viewer: ChatViewer)
     canSend: dto.canSend,
     lastSequence: dto.lastSequence,
     lastMessageAt: dto.lastMessageAt,
+    classId: dto.classId,
+    peerUserId: dto.peerUserId ?? undefined,
+    peerAvatarUrl: dto.peerAvatarUrl || undefined,
     messages: [],
   }
 }
@@ -327,4 +330,34 @@ export function collectLoadedLibrary(conversation: ChatConversation): {
     }
   }
   return { images, files, links }
+}
+
+export function resolveLibraryPreviewGroup<T>(input: {
+  queryItems?: T[]
+  hasMore?: boolean
+  isPending: boolean
+  isError: boolean
+  fallback: T[]
+  limit: number
+}): { items: T[]; showAll: boolean; settled: boolean } {
+  const fallbackItems = input.fallback.slice(0, input.limit)
+  if (!input.isPending && input.queryItems) {
+    return {
+      items: input.queryItems,
+      showAll: input.queryItems.length > 0 || input.hasMore === true,
+      settled: true,
+    }
+  }
+  if (input.isPending) {
+    return {
+      items: fallbackItems,
+      showAll: fallbackItems.length > 0,
+      settled: false,
+    }
+  }
+  return {
+    items: fallbackItems,
+    showAll: fallbackItems.length > 0,
+    settled: Boolean(input.isError) || !input.isPending,
+  }
 }

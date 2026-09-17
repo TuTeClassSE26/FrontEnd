@@ -6,8 +6,9 @@ import {
   mergeMessageDtos,
   mergeMessagesByClientId,
   messageDirection,
+  resolveLibraryPreviewGroup,
 } from '@/features/chat/services/chatMapper'
-import { filterConversations, findRoomByClassName, pickLatestConversation, sortConversations } from '@/features/chat/utils/chat.utils'
+import { filterConversations, findRoomByClassName, pickLatestConversation, shouldClearOlderLoading, sortConversations, buildChatContentParts, mergeMentionCandidates } from '@/features/chat/utils/chat.utils'
 import type { ChatConversation } from '@/features/chat/types/chat.types'
 import type { ChatConversationDto, ChatMessageDto } from '@/features/chat/types/chat.api'
 import {
@@ -94,6 +95,21 @@ describe('chat conversations', () => {
     ])?.id).toBe('class')
     expect(pickLatestConversation([])).toBeNull()
   })
+
+  it('builds mentionAll parts and prepends the class-wide candidate', () => {
+    expect(buildChatContentParts('@Tất cả họp nhé', [{ userId: '__all__', displayName: 'Tất cả', mentionAll: true }])).toEqual([
+      { type: 'mentionAll' },
+      { type: 'text', text: ' họp nhé' },
+    ])
+    const merged = mergeMentionCandidates(
+      [{ userId: 'u1', displayName: 'Minh', role: 'Student' }],
+      true,
+      '',
+    )
+    expect(merged[0]?.mentionAll).toBe(true)
+    expect(merged[0]?.displayName).toBe('Tất cả')
+    expect(mergeMentionCandidates([{ userId: 'u1', displayName: 'Minh', role: 'Student' }], false, '').map(item => item.userId)).toEqual(['u1'])
+  })
 })
 
 describe('chat DTO mapper', () => {
@@ -111,6 +127,7 @@ describe('chat DTO mapper', () => {
     lastMessageAt: '2026-09-15T03:00:00.000Z',
     peerUserId: null,
     peerDisplayName: null,
+    peerAvatarUrl: null,
     peerStudentId: null,
     memberCount: 4,
   }
@@ -129,12 +146,15 @@ describe('chat DTO mapper', () => {
       conversationId: '33333333-3333-3333-3333-333333333333',
       kind: 'Direct',
       peerDisplayName: 'Lan Nguyễn',
+      peerAvatarUrl: '/uploads/avatars/lan.png',
       peerStudentId: '44444444-4444-4444-4444-444444444444',
       memberCount: null,
     }, 'teacher')
     expect(direct.kind).toBe('direct')
     expect(direct.name).toBe('Lan Nguyễn')
     expect(direct.studentId).toBe('44444444-4444-4444-4444-444444444444')
+    expect(direct.peerAvatarUrl).toBe('/uploads/avatars/lan.png')
+    expect(classRoom.peerAvatarUrl).toBeUndefined()
 
     const studentDirect = mapConversationDto({
       ...classDto,
@@ -266,5 +286,105 @@ describe('chat links', () => {
     })
     expect(linkDisplayMeta('https://ok.example')).toEqual({ title: 'ok.example', host: 'ok.example' })
     expect(formatLinkShortDate('2026-08-27T10:00:00.000Z')).toMatch(/^\d{2}\/\d{2}$/)
+  })
+})
+
+describe('chat in-app alerts', () => {
+  it('formats dock badge and applies important/dnd rules', async () => {
+    const {
+      formatUnreadBadge,
+      isImportantEligible,
+      shouldToastForConversation,
+    } = await import('@/features/chat/services/chatAlertPolicy')
+    expect(formatUnreadBadge(0)).toBeUndefined()
+    expect(formatUnreadBadge(12)).toBe('12')
+    expect(formatUnreadBadge(120)).toBe('99+')
+
+    const teacherMessage = {
+      messageId: 'm1',
+      conversationId: 'c1',
+      sequence: 2,
+      senderUserId: 'teacher',
+      senderDisplayName: 'Cô',
+      senderRole: 'Teacher',
+      clientMessageId: 'x',
+      text: 'xin chào',
+      kind: 'User',
+      sentAt: '2026-09-16T00:00:00.000Z',
+    }
+    const studentMessage = { ...teacherMessage, senderUserId: 'peer', senderRole: 'Student' }
+    expect(isImportantEligible('Class', [studentMessage], 'me', new Map())).toBe(false)
+    expect(isImportantEligible('Class', [teacherMessage], 'me', new Map())).toBe(true)
+    expect(isImportantEligible('Direct', [studentMessage], 'me', new Map())).toBe(true)
+    expect(isImportantEligible('Class', [{
+      ...studentMessage,
+      contentParts: [{ type: 'mentionAll' }],
+    }], 'me', new Map())).toBe(true)
+
+    const context = {
+      visible: true,
+      focused: true,
+      doNotDisturb: false,
+      recording: false,
+      audioPlaying: false,
+      pathname: '/teacher/chat',
+      activeConversationId: 'c1',
+      nearBottom: true,
+    }
+    expect(shouldToastForConversation('c1', context)).toBe(false)
+    expect(shouldToastForConversation('c2', context)).toBe(true)
+    expect(shouldToastForConversation('c2', { ...context, doNotDisturb: true })).toBe(false)
+    expect(shouldToastForConversation('c2', { ...context, pathname: '/student/assignments/a/attempts/b' })).toBe(false)
+  })
+})
+
+describe('chat library preview groups', () => {
+  it('keeps a loaded group visible while another query is still pending', () => {
+    const images = resolveLibraryPreviewGroup({
+      queryItems: [{ id: 'img' }],
+      hasMore: false,
+      isPending: false,
+      isError: false,
+      fallback: [{ id: 'fallback-img' }],
+      limit: 8,
+    })
+    const links = resolveLibraryPreviewGroup({
+      queryItems: undefined,
+      isPending: true,
+      isError: false,
+      fallback: [{ id: 'fallback-link' }],
+      limit: 3,
+    })
+    expect(images.items).toEqual([{ id: 'img' }])
+    expect(images.settled).toBe(true)
+    expect(links.items).toEqual([{ id: 'fallback-link' }])
+    expect(links.settled).toBe(false)
+  })
+
+  it('uses same-conversation fallback while preview is pending and does not treat error as a shared empty library', () => {
+    const pending = resolveLibraryPreviewGroup({
+      isPending: true,
+      isError: false,
+      fallback: [{ id: 'from-messages' }, { id: 'extra' }],
+      limit: 1,
+    })
+    const failed = resolveLibraryPreviewGroup({
+      isPending: false,
+      isError: true,
+      fallback: [{ id: 'from-messages' }],
+      limit: 8,
+    })
+    expect(pending.items).toEqual([{ id: 'from-messages' }])
+    expect(pending.settled).toBe(false)
+    expect(failed.items).toEqual([{ id: 'from-messages' }])
+    expect(failed.settled).toBe(true)
+  })
+})
+
+describe('chat load older guards', () => {
+  it('does not clear loading state for a different conversation', () => {
+    expect(shouldClearOlderLoading('room-a', 'room-a')).toBe(true)
+    expect(shouldClearOlderLoading('room-a', 'room-b')).toBe(false)
+    expect(shouldClearOlderLoading('room-a', null)).toBe(false)
   })
 })

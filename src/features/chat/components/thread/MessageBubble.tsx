@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { message as antdMessage, Modal } from 'antd'
-import { fetchChatAttachmentContent } from '../../api/chat.api'
+import { useChatAttachmentObjectUrl } from '../../hooks/useChatAttachmentObjectUrl'
 import type { ChatImage, ChatMessage, ChatViewer } from '../../types/chat.types'
 import { CHAT_REACTION_EMOJIS, isOutgoingMessage } from '../../utils/chat.utils'
 import { ChatLinkedText } from './ChatLinkedText'
@@ -368,27 +368,7 @@ function ChatInlineImage({
   image: ChatImage
   onOpen?: (attachmentId: string) => void
 }) {
-  const [src, setSrc] = useState(image.previewUrl)
-
-  useEffect(() => {
-    if (image.previewUrl) {
-      setSrc(image.previewUrl)
-      return
-    }
-    let objectUrl: string | undefined
-    let cancelled = false
-    void fetchChatAttachmentContent(image.attachmentId)
-      .then(blob => {
-        if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
-        setSrc(objectUrl)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [image.attachmentId, image.previewUrl])
+  const src = useChatAttachmentObjectUrl(image.attachmentId, image.previewUrl)
 
   if (!src) {
     return <div className="chat-image-loading">{image.name}</div>

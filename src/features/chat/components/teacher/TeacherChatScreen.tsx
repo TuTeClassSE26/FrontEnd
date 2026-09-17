@@ -36,7 +36,7 @@ export function TeacherChatScreen({ flow }: TeacherChatScreenProps) {
           />
           <ConversationList
             conversations={thread.filteredConversations}
-            activeId={thread.activeConversation?.id ?? null}
+            activeId={thread.conversationId}
             search={thread.search}
             unreadOnly={thread.unreadOnly}
             emptyMessage={emptyMessage}
@@ -59,7 +59,6 @@ export function TeacherChatScreen({ flow }: TeacherChatScreenProps) {
           pendingAttachments={thread.pendingAttachments}
           onPickFiles={thread.attachFiles}
           onRemovePending={thread.removePendingAttachment}
-          conversationId={thread.conversationId}
           pendingMentions={thread.pendingMentions}
           onMentionsChange={thread.setPendingMentions}
           replyTarget={thread.replyTarget}
@@ -77,9 +76,14 @@ export function TeacherChatScreen({ flow }: TeacherChatScreenProps) {
           onPin={thread.pinMessage}
           onUnpinPin={thread.unpinPin}
           onUnpinMessage={thread.unpinMessage}
+          pinsLoading={thread.pinsLoading}
           hasMoreOlder={thread.hasMoreOlder}
           isLoadingOlder={thread.isLoadingOlder}
           onLoadOlder={thread.loadOlderMessages}
+          onNearBottomChange={thread.setNearBottom}
+          doNotDisturb={thread.doNotDisturb}
+          onToggleDoNotDisturb={thread.toggleDoNotDisturb}
+          messagesReady={thread.messagesReady}
         />
         <ChatStudentInfo
           conversation={thread.activeConversation}

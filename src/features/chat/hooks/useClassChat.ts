@@ -7,19 +7,23 @@ import {
   clearChatReaction,
   fetchChatMessages,
   fetchChatMessagesAround,
+  fetchChatPins,
+  fetchChatPreferences,
   fetchClassConversations,
   hideChatMessageForMe,
   pinChatMessage,
-  fetchChatPins,
   recallChatMessage,
   sendChatMessage,
   setChatReaction,
   unpinChatMessage,
+  updateChatPreferences,
   updateChatReadState,
   uploadChatAttachment,
 } from '../api/chat.api'
 import { formatChatFileSize, groupMessages, mapConversationDto, mapMessageDto, mergeMessageDtos } from '../services/chatMapper'
-import type { ChatAttachmentDto, ChatContentPartDto, ChatMessageDto, ChatMessageListDto } from '../types/chat.api'
+import { invalidateChatMediaLibrary } from '../services/chatRealtimeSync'
+import { setChatViewNearBottom, setChatViewState } from '../services/chatViewState'
+import type { ChatAttachmentDto, ChatContentPartDto, ChatMessageDto, ChatMessageListDto, ChatReplyPreviewDto } from '../types/chat.api'
 import type {
   ChatInfoTab,
   ChatMessage,
@@ -28,12 +32,13 @@ import type {
   ChatThreadController,
   ChatViewer,
 } from '../types/chat.types'
-import { buildChatContentParts, filterConversations, pickLatestConversation, sortConversations } from '../utils/chat.utils'
+import { buildChatContentParts, filterConversations, pickLatestConversation, shouldClearOlderLoading, sortConversations } from '../utils/chat.utils'
 import { chatQueryKeys } from './chatQueryKeys'
 
 const MAX_CHAT_FILES = 5
 const MAX_CHAT_TOTAL_BYTES = 40 * 1024 * 1024
 const PIN_LIMIT_MESSAGE = 'Chỉ được ghim tối đa 3 tin nhắn. Hãy bỏ ghim một tin trước.'
+const MOBILE_CHAT_QUERY = '(max-width: 760px)'
 
 interface UseClassChatOptions {
   classId: string | null
@@ -45,6 +50,10 @@ interface UseClassChatOptions {
   extraLoading?: boolean
   extraError?: string | null
   onRetry?: () => void
+  requestedConversationId?: string | null
+  requestedMessageId?: string | null
+  onConversationChange?: (conversationId: string | null, replace?: boolean) => void
+  onRequestedMessageConsumed?: () => void
 }
 
 interface ConversationDraft {
@@ -63,11 +72,15 @@ export function useClassChat({
   extraLoading = false,
   extraError = null,
   onRetry,
+  requestedConversationId = null,
+  requestedMessageId = null,
+  onConversationChange,
+  onRequestedMessageConsumed,
 }: UseClassChatOptions) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [unreadOnly, setUnreadOnly] = useState(false)
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(requestedConversationId)
   const [isMobileThreadOpen, setMobileThreadOpen] = useState(false)
   const [infoTab, setInfoTab] = useState<ChatInfoTab>('overview')
   const [draft, setDraft] = useState('')
@@ -81,12 +94,22 @@ export function useClassChat({
   const pendingAttachmentsRef = useRef(pendingAttachments)
   const draftsRef = useRef<Record<string, ConversationDraft>>({})
   const loadingOlderRef = useRef(false)
+  const loadingOlderConversationRef = useRef<string | null>(null)
   const [isLoadingOlder, setIsLoadingOlder] = useState(false)
+  const nearBottomRef = useRef(true)
+  const missingConversationRef = useRef<string | null>(null)
+  const jumpedMessageRef = useRef<string | null>(null)
+  const appliedRequestedConversationRef = useRef<string | null>(null)
+  const mobileClosedByUserRef = useRef(false)
+  const optimisticOutgoingRef = useRef<ChatMessageDto[]>([])
+  const [optimisticTick, setOptimisticTick] = useState(0)
   pendingAttachmentsRef.current = pendingAttachments
 
   useEffect(() => {
     setActiveId(null)
     setMobileThreadOpen(false)
+    mobileClosedByUserRef.current = false
+    appliedRequestedConversationRef.current = null
     setSearch('')
     setUnreadOnly(false)
     setDraft('')
@@ -95,12 +118,19 @@ export function useClassChat({
     setInfoTab('overview')
     setSendError(null)
     draftsRef.current = {}
+    optimisticOutgoingRef.current = []
   }, [classId])
 
   const conversationsQuery = useQuery({
     queryKey: chatQueryKeys.conversations(userId ?? '', classId ?? ''),
     queryFn: () => fetchClassConversations(classId!),
     enabled: Boolean(userId && classId),
+  })
+
+  const preferencesQuery = useQuery({
+    queryKey: chatQueryKeys.preferences(userId ?? ''),
+    queryFn: fetchChatPreferences,
+    enabled: Boolean(userId),
   })
 
   const conversations = useMemo(
@@ -118,6 +148,54 @@ export function useClassChat({
   const lastSequence = activeConversation?.lastSequence ?? 0
 
   useEffect(() => {
+    if (!conversationsQuery.isSuccess) return
+    if (!requestedConversationId) {
+      missingConversationRef.current = null
+      appliedRequestedConversationRef.current = null
+      return
+    }
+    const found = conversations.some(item => item.id === requestedConversationId)
+    if (found) {
+      missingConversationRef.current = null
+      const isNewRequest = appliedRequestedConversationRef.current !== requestedConversationId
+      appliedRequestedConversationRef.current = requestedConversationId
+      if (isNewRequest) {
+        // Router navigation is a transition; local selection can render before
+        // the URL catches up. Do not reapply an already handled (old) URL.
+        setActiveId(requestedConversationId)
+        mobileClosedByUserRef.current = false
+        setMobileThreadOpen(true)
+      }
+      return
+    }
+    if (missingConversationRef.current === requestedConversationId) return
+    missingConversationRef.current = requestedConversationId
+    void message.warning('Cuộc trò chuyện không còn khả dụng')
+    onConversationChange?.(null, true)
+  }, [conversations, conversationsQuery.isSuccess, onConversationChange, requestedConversationId])
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_CHAT_QUERY)
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return
+      mobileClosedByUserRef.current = true
+      setMobileThreadOpen(false)
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    jumpedMessageRef.current = null
+  }, [requestedMessageId])
+
+  useEffect(() => {
+    nearBottomRef.current = true
+    setChatViewState(resolvedActiveId, true)
+    return () => setChatViewState(null)
+  }, [resolvedActiveId])
+
+  useEffect(() => {
     setPendingAttachments(current => {
       current.forEach(item => {
         if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
@@ -129,6 +207,8 @@ export function useClassChat({
     setPinsExpanded(false)
     setIsLoadingOlder(false)
     loadingOlderRef.current = false
+    loadingOlderConversationRef.current = null
+    optimisticOutgoingRef.current = []
   }, [resolvedActiveId])
 
   const messagesQuery = useQuery({
@@ -144,16 +224,25 @@ export function useClassChat({
   })
 
   const messageGroups = useMemo(() => {
-    const items = mergeMessageDtos(messagesQuery.data?.items ?? []).map(item => mapMessageDto(item))
-    return groupMessages(items)
-  }, [messagesQuery.data, userId])
+    const items = mergeMessageDtos([
+      ...(messagesQuery.data?.items ?? []),
+      ...optimisticOutgoingRef.current,
+    ]).filter(item => !resolvedActiveId || item.conversationId === resolvedActiveId)
+    return groupMessages(items.map(item => mapMessageDto(item)))
+  }, [messagesQuery.data, resolvedActiveId, userId, optimisticTick])
 
-  const threadConversation = activeConversation
+  const liveConversation = activeConversation
     ? { ...activeConversation, messages: messageGroups }
     : null
+  const displayedPins = pinsQuery.data?.items ?? []
+  const pinsLoading = Boolean(resolvedActiveId && userId && pinsQuery.isPending)
+  const messagesReady = !resolvedActiveId
+    || !userId
+    || messagesQuery.isSuccess
+    || messagesQuery.isError
 
   useEffect(() => {
-    if (!userId || !resolvedActiveId || lastSequence <= 0) return
+    if (!userId || !resolvedActiveId || lastSequence <= 0 || !nearBottomRef.current) return
     void updateChatReadState(resolvedActiveId, { lastReadSequence: lastSequence })
       .then(() => {
         queryClient.setQueryData(chatQueryKeys.conversations(userId, classId ?? ''), current => {
@@ -162,13 +251,15 @@ export function useClassChat({
             item.conversationId === resolvedActiveId ? { ...item, unreadCount: 0 } : item,
           )
         })
+        void queryClient.invalidateQueries({ queryKey: chatQueryKeys.unreadSummary(userId) })
       })
       .catch(() => undefined)
   }, [userId, resolvedActiveId, lastSequence, classId, queryClient])
 
   const loadOlderMessages = () => {
     if (!userId || !resolvedActiveId || loadingOlderRef.current) return
-    const key = chatQueryKeys.messages(userId, resolvedActiveId)
+    const conversationId = resolvedActiveId
+    const key = chatQueryKeys.messages(userId, conversationId)
     const current = queryClient.getQueryData<ChatMessageListDto>(key)
     if (!current?.hasMore) return
     let oldestSequence: number | null = null
@@ -179,8 +270,9 @@ export function useClassChat({
     }
     if (oldestSequence == null || oldestSequence <= 0) return
     loadingOlderRef.current = true
+    loadingOlderConversationRef.current = conversationId
     setIsLoadingOlder(true)
-    void fetchChatMessages(resolvedActiveId, { beforeSequence: oldestSequence, limit: 50 })
+    void fetchChatMessages(conversationId, { beforeSequence: oldestSequence, limit: 50 })
       .then(page => {
         queryClient.setQueryData<ChatMessageListDto>(key, previous => ({
           items: mergeMessageDtos([...(page.items ?? []), ...(previous?.items ?? [])]),
@@ -190,7 +282,9 @@ export function useClassChat({
       })
       .catch(() => undefined)
       .finally(() => {
+        if (!shouldClearOlderLoading(conversationId, loadingOlderConversationRef.current)) return
         loadingOlderRef.current = false
+        loadingOlderConversationRef.current = null
         setIsLoadingOlder(false)
       })
   }
@@ -231,6 +325,7 @@ export function useClassChat({
       attachmentIds: string[]
       contentParts: ChatContentPartDto[]
       replyToMessageId?: string | null
+      replyPreview?: ChatReplyPreviewDto | null
     }) => {
       if (!userId || !resolvedActiveId) throw new Error('Chưa chọn hội thoại.')
       const clientMessageId = pendingClientId.current
@@ -248,45 +343,46 @@ export function useClassChat({
       const clientMessageId = crypto.randomUUID()
       pendingClientId.current = clientMessageId
       const key = chatQueryKeys.messages(userId, resolvedActiveId)
-      await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<ChatMessageListDto>(key)
       const pending = pendingAttachmentsRef.current.filter(item => item.status === 'ready' && item.attachmentId)
+      const optimistic: ChatMessageDto = {
+        messageId: clientMessageId,
+        conversationId: resolvedActiveId,
+        sequence: nextOutgoingSequence(previous?.items ?? [], lastSequence),
+        senderUserId: userId,
+        senderDisplayName: senderName,
+        senderRole: viewer === 'teacher' ? 'Teacher' : 'Student',
+        clientMessageId,
+        text: payload.text,
+        kind: 'User',
+        sentAt: new Date().toISOString(),
+        attachments: pending.map(toOptimisticAttachmentDto),
+        contentParts: payload.contentParts,
+        replyPreview: payload.replyPreview ?? null,
+        capabilities: { canReply: true, canReact: true, canRecall: true, canDeleteForMe: true, canPin: true, canUnpin: false },
+        reactions: [],
+        isPinned: false,
+      }
+      optimisticOutgoingRef.current = [
+        ...optimisticOutgoingRef.current.filter(item => item.clientMessageId !== clientMessageId),
+        optimistic,
+      ]
+      setOptimisticTick(value => value + 1)
       queryClient.setQueryData<ChatMessageListDto>(key, current => ({
-        items: mergeMessageDtos([
-          ...(current?.items ?? previous?.items ?? []),
-          {
-            messageId: clientMessageId,
-            conversationId: resolvedActiveId,
-            sequence: Number.MAX_SAFE_INTEGER,
-            senderUserId: userId,
-            senderDisplayName: senderName,
-            senderRole: viewer === 'teacher' ? 'Teacher' : 'Student',
-            clientMessageId,
-            text: payload.text,
-            kind: 'User',
-            sentAt: new Date().toISOString(),
-            attachments: pending.map(toOptimisticAttachmentDto),
-            contentParts: payload.contentParts,
-            replyPreview: replyTarget
-              ? {
-                  status: 'Available',
-                  messageId: replyTarget.id,
-                  senderDisplayName: replyTarget.senderName,
-                  snippet: replyTarget.text || null,
-                  mediaLabel: replyTarget.audio?.length ? 'Ghi âm' : replyTarget.images?.length ? 'Ảnh' : replyTarget.files?.length ? 'File' : null,
-                }
-              : null,
-            capabilities: { canReply: true, canReact: true, canRecall: true, canDeleteForMe: true, canPin: true, canUnpin: false },
-            reactions: [],
-            isPinned: false,
-          },
-        ]),
+        items: mergeMessageDtos([...(current?.items ?? previous?.items ?? []), optimistic]),
         hasMore: current?.hasMore ?? previous?.hasMore ?? false,
         nextBeforeSequence: current?.nextBeforeSequence ?? previous?.nextBeforeSequence ?? null,
       }))
-      return { previous }
+      void queryClient.cancelQueries({ queryKey: key })
+      return { previous, clientMessageId }
     },
     onError: (error, _payload, context) => {
+      if (context?.clientMessageId) {
+        optimisticOutgoingRef.current = optimisticOutgoingRef.current.filter(
+          item => item.clientMessageId !== context.clientMessageId,
+        )
+        setOptimisticTick(value => value + 1)
+      }
       if (userId && resolvedActiveId && context?.previous) {
         queryClient.setQueryData(chatQueryKeys.messages(userId, resolvedActiveId), context.previous)
       }
@@ -294,6 +390,10 @@ export function useClassChat({
       setSendError(getApiErrorMessage(error, 'Không gửi được tin nhắn.'))
     },
     onSuccess: saved => {
+      optimisticOutgoingRef.current = optimisticOutgoingRef.current.filter(
+        item => item.clientMessageId !== saved.clientMessageId,
+      )
+      setOptimisticTick(value => value + 1)
       setDraft('')
       setReplyTarget(null)
       setPendingMentions([])
@@ -316,6 +416,7 @@ export function useClassChat({
         nextBeforeSequence: current?.nextBeforeSequence ?? null,
       }))
       void queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations(userId, classId ?? '') })
+      invalidateChatMediaLibrary(queryClient, resolvedActiveId)
     },
   })
 
@@ -334,6 +435,32 @@ export function useClassChat({
     }
   }
 
+  const jumpToMessage = (messageId: string) => {
+    if (!userId || !resolvedActiveId) return
+    const cached = messagesQuery.data?.items.some(item => item.messageId === messageId)
+    if (cached) {
+      setHighlightMessageId(messageId)
+      window.setTimeout(() => setHighlightMessageId(null), 1600)
+      return
+    }
+    void fetchChatMessagesAround(resolvedActiveId, messageId)
+      .then(page => {
+        patchMessages(resolvedActiveId, items => mergeMessageDtos([...items, ...page.items]))
+        setHighlightMessageId(messageId)
+        window.setTimeout(() => setHighlightMessageId(null), 1600)
+      })
+      .catch(() => undefined)
+  }
+
+  useEffect(() => {
+    if (!requestedMessageId || !requestedConversationId || !resolvedActiveId) return
+    if (resolvedActiveId !== requestedConversationId) return
+    if (jumpedMessageRef.current === requestedMessageId) return
+    jumpedMessageRef.current = requestedMessageId
+    jumpToMessage(requestedMessageId)
+    onRequestedMessageConsumed?.()
+  }, [requestedMessageId, requestedConversationId, resolvedActiveId, messagesQuery.isSuccess])
+
   const thread: ChatThreadController = {
     viewer,
     search,
@@ -343,14 +470,15 @@ export function useClassChat({
     className: className || 'Chọn lớp',
     conversations,
     filteredConversations,
-    activeConversation: threadConversation,
+    activeConversation: liveConversation,
     isMobileThreadOpen,
     infoTab,
-    isLoading: extraLoading || conversationsQuery.isLoading || messagesQuery.isLoading,
+    isLoading: extraLoading || conversationsQuery.isLoading,
     errorMessage: extraError ?? listError ?? sendError,
     canSend: Boolean(activeConversation?.canSend),
     isSending: sendMutation.isPending,
     currentUserId: userId ?? '',
+    messagesReady,
     setSearch,
     toggleUnreadOnly: () => setUnreadOnly(current => !current),
     setDraft,
@@ -361,32 +489,48 @@ export function useClassChat({
       setReplyTarget(stored?.reply ?? null)
       setPendingMentions(stored?.mentions ?? [])
       setActiveId(id)
+      mobileClosedByUserRef.current = false
       setMobileThreadOpen(true)
-      setInfoTab('overview')
+      const next = conversations.find(item => item.id === id)
+      if (next && next.kind !== activeConversation?.kind) setInfoTab('overview')
       setSendError(null)
+      nearBottomRef.current = true
+      setChatViewNearBottom(true)
+      onConversationChange?.(id, true)
     },
-    closeThread: () => setMobileThreadOpen(false),
+    closeThread: () => {
+      mobileClosedByUserRef.current = true
+      setMobileThreadOpen(false)
+    },
     setInfoTab,
     sendDraft: () => {
       const text = draft.trim()
       const ready = pendingAttachments.filter(item => item.status === 'ready' && item.attachmentId)
       if (sendMutation.isPending || isUploading || !activeConversation?.canSend) return
       if (!text && ready.length === 0) return
-      const replyToMessageId = replyTarget?.id
+      const sendingReply = replyTarget
       sendMutation.mutate({
         text,
         attachmentIds: ready.map(item => item.attachmentId!),
         contentParts: buildChatContentParts(text, pendingMentions),
-        replyToMessageId,
+        replyToMessageId: sendingReply?.id,
+        replyPreview: sendingReply
+          ? {
+              status: 'Available',
+              messageId: sendingReply.id,
+              senderDisplayName: sendingReply.senderName,
+              snippet: sendingReply.text || null,
+              mediaLabel: sendingReply.audio?.length ? 'Ghi âm' : sendingReply.images?.length ? 'Ảnh' : sendingReply.files?.length ? 'File' : null,
+            }
+          : null,
       })
+      setDraft('')
       setReplyTarget(null)
+      setPendingMentions([])
+      nearBottomRef.current = true
+      setChatViewNearBottom(true)
       if (resolvedActiveId) {
-        const stored = draftsRef.current[resolvedActiveId]
-        draftsRef.current[resolvedActiveId] = {
-          text: stored?.text ?? draft,
-          reply: null,
-          mentions: stored?.mentions ?? pendingMentions,
-        }
+        draftsRef.current[resolvedActiveId] = { text: '', reply: null, mentions: [] }
       }
     },
     pendingAttachments,
@@ -469,22 +613,7 @@ export function useClassChat({
     loadOlderMessages,
     hasMoreOlder: messagesQuery.data?.hasMore === true,
     isLoadingOlder,
-    jumpToMessage: messageId => {
-      if (!userId || !resolvedActiveId) return
-      const cached = messagesQuery.data?.items.some(item => item.messageId === messageId)
-      if (cached) {
-        setHighlightMessageId(messageId)
-        window.setTimeout(() => setHighlightMessageId(null), 1600)
-        return
-      }
-      void fetchChatMessagesAround(resolvedActiveId, messageId)
-        .then(page => {
-          patchMessages(resolvedActiveId, items => mergeMessageDtos([...items, ...page.items]))
-          setHighlightMessageId(messageId)
-          window.setTimeout(() => setHighlightMessageId(null), 1600)
-        })
-        .catch(() => undefined)
-    },
+    jumpToMessage,
     recallMessage: messageId => {
       if (!resolvedActiveId) return
       const previous = userId
@@ -496,7 +625,10 @@ export function useClassChat({
           : item,
       ))
       void recallChatMessage(resolvedActiveId, messageId)
-        .then(() => refreshPins())
+        .then(() => {
+          refreshPins()
+          invalidateChatMediaLibrary(queryClient, resolvedActiveId)
+        })
         .catch(error => {
           if (userId && previous) {
             queryClient.setQueryData(chatQueryKeys.messages(userId, resolvedActiveId), previous)
@@ -584,10 +716,44 @@ export function useClassChat({
           void message.error(getApiErrorMessage(error, 'Không bỏ ghim được tin nhắn.'))
         })
     },
-    pins: pinsQuery.data?.items ?? [],
+    pins: displayedPins,
+    pinsLoading,
     pinsExpanded,
     togglePinsExpanded: () => setPinsExpanded(current => !current),
     recordingError: null,
+    doNotDisturb: Boolean(preferencesQuery.data?.doNotDisturb),
+    toggleDoNotDisturb: () => {
+      if (!userId) return
+      const next = {
+        soundEnabled: false,
+        doNotDisturb: !preferencesQuery.data?.doNotDisturb,
+      }
+      void updateChatPreferences(next)
+        .then(saved => {
+          queryClient.setQueryData(chatQueryKeys.preferences(userId), saved)
+        })
+        .catch(error => {
+          void message.error(getApiErrorMessage(error, 'Không cập nhật được chế độ không làm phiền.'))
+        })
+    },
+    setNearBottom: value => {
+      const wasNearBottom = nearBottomRef.current
+      nearBottomRef.current = value
+      setChatViewNearBottom(value)
+      if (!value || wasNearBottom) return
+      if (!userId || !resolvedActiveId || lastSequence <= 0) return
+      void updateChatReadState(resolvedActiveId, { lastReadSequence: lastSequence })
+        .then(() => {
+          queryClient.setQueryData(chatQueryKeys.conversations(userId, classId ?? ''), current => {
+            if (!Array.isArray(current)) return current
+            return current.map(item =>
+              item.conversationId === resolvedActiveId ? { ...item, unreadCount: 0 } : item,
+            )
+          })
+          void queryClient.invalidateQueries({ queryKey: chatQueryKeys.unreadSummary(userId) })
+        })
+        .catch(() => undefined)
+    },
     retry: () => {
       void conversationsQuery.refetch()
       void messagesQuery.refetch()
@@ -597,6 +763,14 @@ export function useClassChat({
   }
 
   return { thread }
+}
+
+function nextOutgoingSequence(items: ChatMessageDto[], lastSequence: number) {
+  const loaded = items.reduce((max, item) => {
+    if (item.clientMessageId && item.messageId === item.clientMessageId) return max
+    return Math.max(max, item.sequence ?? 0)
+  }, 0)
+  return Math.max(loaded, lastSequence, 0) + 1
 }
 
 function toOptimisticAttachmentDto(item: ChatPendingAttachment): ChatAttachmentDto {

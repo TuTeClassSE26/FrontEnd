@@ -1,6 +1,6 @@
 import type { ChatConversation, ChatInfoTab, ChatViewer } from '../../types/chat.types'
-import { chatAvatarColor, chatInitials } from '../../utils/chat.utils'
 import { ChatActivityGlyph, ChatAlertIcon, ChatWarnIcon } from '../thread/ChatIcons'
+import { ChatPersonAvatar } from '../ChatPersonAvatar'
 import { ChatMediaLibrary } from './ChatMediaLibrary'
 
 interface ChatStudentInfoProps {
@@ -15,52 +15,36 @@ interface ChatStudentInfoProps {
 export function ChatStudentInfo({ conversation, className, tab, onTabChange, viewer }: ChatStudentInfoProps) {
   if (!conversation) return <aside className="chat-info-panel" />
 
-  if (conversation.kind === 'class') {
-    return (
-      <aside className="chat-info-panel">
-        <div className="chat-info-head">
-          <h3>Tổng quan lớp</h3>
-        </div>
-        <div className="chat-info-profile">
-          <div className="chat-info-avatar-wrap">
-            <span className="chat-info-avatar" style={{ background: chatAvatarColor(conversation.id) }}>
-              {chatInitials(className)}
-            </span>
-          </div>
-          <b>{className}</b>
-          <div className="chat-info-id">{conversation.memberCount ?? 0} học sinh</div>
-        </div>
-        <div className="chat-info-body">
-          <ChatMediaLibrary conversation={conversation} />
-        </div>
-      </aside>
-    )
-  }
+  const isClass = conversation.kind === 'class'
+  const title = isClass ? 'Tổng quan lớp' : viewer === 'student' ? 'Giáo viên' : 'Học sinh'
+  const displayName = isClass ? className : conversation.name
 
   return (
     <aside className="chat-info-panel">
       <div className="chat-info-head">
-        <h3>{viewer === 'student' ? 'Giáo viên' : 'Học sinh'}</h3>
+        <h3>{title}</h3>
       </div>
       <div className="chat-info-profile">
         <div className="chat-info-avatar-wrap">
-          <span className="chat-info-avatar" style={{ background: chatAvatarColor(conversation.id) }}>
-            {chatInitials(conversation.name)}
-          </span>
+          <ChatPersonAvatar
+            className="chat-info-avatar"
+            name={displayName}
+            seed={conversation.id}
+            src={isClass ? null : conversation.peerAvatarUrl}
+          />
         </div>
-        <b>{conversation.name}</b>
+        <b>{displayName}</b>
+        {isClass ? <div className="chat-info-id">{conversation.memberCount ?? 0} học sinh</div> : null}
       </div>
-      <div className="chat-info-tabs">
-        <button type="button" className={`chat-info-tab${tab === 'overview' ? ' active' : ''}`} onClick={() => onTabChange('overview')}>Tổng quan</button>
-        <button type="button" className={`chat-info-tab${tab === 'docs' ? ' active' : ''}`} onClick={() => onTabChange('docs')}>Tài liệu</button>
-        <button type="button" className={`chat-info-tab${tab === 'notes' ? ' active' : ''}`} onClick={() => onTabChange('notes')}>Ghi chú</button>
-      </div>
+      {isClass ? null : (
+        <div className="chat-info-tabs">
+          <button type="button" className={`chat-info-tab${tab === 'overview' ? ' active' : ''}`} onClick={() => onTabChange('overview')}>Tổng quan</button>
+          <button type="button" className={`chat-info-tab${tab === 'docs' ? ' active' : ''}`} onClick={() => onTabChange('docs')}>Tài liệu</button>
+          <button type="button" className={`chat-info-tab${tab === 'notes' ? ' active' : ''}`} onClick={() => onTabChange('notes')}>Ghi chú</button>
+        </div>
+      )}
       <div className="chat-info-body">
-        {tab === 'docs' ? <ChatMediaLibrary conversation={conversation} /> : null}
-        {tab === 'notes' ? (
-          conversation.note ? <div className="chat-note-box">{conversation.note}</div> : <p className="chat-empty">Chưa có ghi chú.</p>
-        ) : null}
-        {tab === 'overview' ? (
+        {!isClass && tab === 'overview' ? (
           <>
             {conversation.stats ? (
               <div className="chat-stat-grid">
@@ -106,6 +90,12 @@ export function ChatStudentInfo({ conversation, className, tab, onTabChange, vie
             ) : null}
           </>
         ) : null}
+        {!isClass && tab === 'notes' ? (
+          conversation.note ? <div className="chat-note-box">{conversation.note}</div> : <p className="chat-empty">Chưa có ghi chú.</p>
+        ) : null}
+        <div hidden={!isClass && tab !== 'docs'}>
+          <ChatMediaLibrary conversation={conversation} active={isClass || tab === 'docs'} />
+        </div>
       </div>
     </aside>
   )

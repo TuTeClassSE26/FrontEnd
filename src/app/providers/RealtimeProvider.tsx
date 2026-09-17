@@ -3,6 +3,8 @@ import { type PropsWithChildren, useEffect, useRef } from 'react'
 import { useProfileDetails } from '@/features/profile'
 import { notificationQueryKeys } from '@/features/notifications/types/notification.types'
 import { applyChatChanged, catchUpChatCaches, invalidateChatConversationLists } from '@/features/chat/services/chatRealtimeSync'
+import { markChatCatchUp } from '@/features/chat/services/chatAlertDispatcher'
+import { forgetConversations } from '@/features/chat/services/chatConversationIndex'
 import { getAccessToken } from '@/services/auth/tokenStorage'
 import {
   startAppHub,
@@ -22,6 +24,7 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!userId || !getAccessToken()) {
       void stopAppHub()
+      forgetConversations()
       return
     }
     void startAppHub()
@@ -54,6 +57,7 @@ export function RealtimeProvider({ children }: PropsWithChildren) {
     const catchUp = () => {
       if (!userId || !getAccessToken()) return
       void startAppHub()
+      markChatCatchUp()
       catchUpChatCaches(queryClient, userId)
     }
     const onVisible = () => {

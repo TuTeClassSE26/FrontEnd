@@ -5,10 +5,21 @@ import { useClassChat } from './useClassChat'
 
 interface UseTeacherChatOptions {
   requestedClassId: string | null
+  requestedConversationId?: string | null
+  requestedMessageId?: string | null
   onClassChange: (classId: string, replace?: boolean) => void
+  onConversationChange?: (conversationId: string | null, replace?: boolean) => void
+  onRequestedMessageConsumed?: () => void
 }
 
-export function useTeacherChat({ requestedClassId, onClassChange }: UseTeacherChatOptions) {
+export function useTeacherChat({
+  requestedClassId,
+  requestedConversationId,
+  requestedMessageId,
+  onClassChange,
+  onConversationChange,
+  onRequestedMessageConsumed,
+}: UseTeacherChatOptions) {
   const profile = useProfileDetails()
   const classesQuery = useTeacherClasses()
   const classFilter = useTeacherClassFilter()
@@ -32,6 +43,10 @@ export function useTeacherChat({ requestedClassId, onClassChange }: UseTeacherCh
     extraLoading: classesQuery.isLoading || profile.isLoading,
     extraError: classesQuery.error instanceof Error ? classesQuery.error.message : null,
     onRetry: () => { void classesQuery.refetch() },
+    requestedConversationId,
+    requestedMessageId,
+    onConversationChange,
+    onRequestedMessageConsumed,
   })
 
   return {

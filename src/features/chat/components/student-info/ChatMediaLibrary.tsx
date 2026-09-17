@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { message } from 'antd'
 import { fetchChatAttachmentContent, fetchChatAttachments, fetchChatLinks } from '../../api/chat.api'
 import { chatQueryKeys } from '../../hooks/chatQueryKeys'
+import { useChatAttachmentObjectUrl } from '../../hooks/useChatAttachmentObjectUrl'
 import {
   collectLoadedLibrary,
   formatMediaDayLabel,
   mapAttachmentListItem,
   mapChatLinkListItem,
   mediaDayKey,
+  resolveLibraryPreviewGroup,
 } from '../../services/chatMapper'
 import type { ChatConversation, ChatFile, ChatLibraryItem, ChatLibraryLink } from '../../types/chat.types'
 import { formatChatClock } from '../../utils/chat.utils'
@@ -25,9 +27,10 @@ type LibraryTab = 'images' | 'files' | 'links'
 
 interface ChatMediaLibraryProps {
   conversation: ChatConversation
+  active?: boolean
 }
 
-export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
+export function ChatMediaLibrary({ conversation, active = true }: ChatMediaLibraryProps) {
   const [browsing, setBrowsing] = useState(false)
   const [tab, setTab] = useState<LibraryTab>('images')
   const [sender, setSender] = useState('')
@@ -48,14 +51,82 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
     setActiveId(null)
   }, [conversation.id])
 
-  const loaded = useMemo(() => collectLoadedLibrary(conversation), [conversation])
-  const previewImages = loaded.images.slice(0, PREVIEW_IMAGES)
-  const previewFiles = loaded.files.slice(0, PREVIEW_FILES)
-  const previewLinks = loaded.links.slice(0, PREVIEW_LINKS)
+  const imagePreviewQuery = useQuery({
+    queryKey: chatQueryKeys.attachmentsPreview(conversation.id, 'Image'),
+    queryFn: async () => {
+      const result = await fetchChatAttachments(conversation.id, {
+        mediaKind: 'Image',
+        limit: PREVIEW_IMAGES,
+      })
+      return {
+        items: result.items.map(mapAttachmentListItem),
+        hasMore: result.hasMore,
+      }
+    },
+    enabled: Boolean(conversation.id) && active,
+  })
+  const filePreviewQuery = useQuery({
+    queryKey: chatQueryKeys.attachmentsPreview(conversation.id, 'File'),
+    queryFn: async () => {
+      const result = await fetchChatAttachments(conversation.id, {
+        mediaKind: 'File',
+        limit: PREVIEW_FILES,
+      })
+      return {
+        items: result.items.map(mapAttachmentListItem),
+        hasMore: result.hasMore,
+      }
+    },
+    enabled: Boolean(conversation.id) && active,
+  })
+  const linkPreviewQuery = useQuery({
+    queryKey: chatQueryKeys.linksPreview(conversation.id),
+    queryFn: async () => {
+      const result = await fetchChatLinks(conversation.id, { limit: PREVIEW_LINKS })
+      return {
+        items: result.items.map(mapChatLinkListItem),
+        hasMore: result.hasMore,
+      }
+    },
+    enabled: Boolean(conversation.id) && active,
+  })
+
+  const loadedLibrary = useMemo(() => collectLoadedLibrary(conversation), [conversation])
+  const imagePreview = resolveLibraryPreviewGroup({
+    queryItems: imagePreviewQuery.data?.items,
+    hasMore: imagePreviewQuery.data?.hasMore,
+    isPending: imagePreviewQuery.isPending,
+    isError: imagePreviewQuery.isError,
+    fallback: loadedLibrary.images,
+    limit: PREVIEW_IMAGES,
+  })
+  const filePreview = resolveLibraryPreviewGroup({
+    queryItems: filePreviewQuery.data?.items,
+    hasMore: filePreviewQuery.data?.hasMore,
+    isPending: filePreviewQuery.isPending,
+    isError: filePreviewQuery.isError,
+    fallback: loadedLibrary.files,
+    limit: PREVIEW_FILES,
+  })
+  const linkPreview = resolveLibraryPreviewGroup({
+    queryItems: linkPreviewQuery.data?.items,
+    hasMore: linkPreviewQuery.data?.hasMore,
+    isPending: linkPreviewQuery.isPending,
+    isError: linkPreviewQuery.isError,
+    fallback: loadedLibrary.links,
+    limit: PREVIEW_LINKS,
+  })
+  const previewImages = imagePreview.items
+  const previewFiles = filePreview.items
+  const previewLinks = linkPreview.items
+  const showAllImages = imagePreview.showAll
+  const showAllFiles = filePreview.showAll
+  const showAllLinks = linkPreview.showAll
+  const previewSettled = imagePreview.settled && filePreview.settled && linkPreview.settled
 
   const imageQuery = useInfiniteQuery({
     queryKey: chatQueryKeys.attachments(conversation.id, 'Image'),
-    enabled: browsing,
+    enabled: browsing && active,
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam }) => {
       const result = await fetchChatAttachments(conversation.id, {
@@ -73,7 +144,7 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
 
   const fileQueryPages = useInfiniteQuery({
     queryKey: chatQueryKeys.attachments(conversation.id, 'File'),
-    enabled: browsing,
+    enabled: browsing && active,
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam }) => {
       const result = await fetchChatAttachments(conversation.id, {
@@ -91,7 +162,7 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
 
   const linkQueryPages = useInfiniteQuery({
     queryKey: chatQueryKeys.links(conversation.id),
-    enabled: browsing,
+    enabled: browsing && active,
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam }) => {
       const result = await fetchChatLinks(conversation.id, { beforeSequence: pageParam })
@@ -117,9 +188,9 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
     [linkQueryPages.data],
   )
 
-  const sourceImages = browsing ? allImages : loaded.images
-  const sourceFiles = browsing ? allFiles : loaded.files
-  const sourceLinks = browsing ? allLinks : loaded.links
+  const sourceImages = allImages
+  const sourceFiles = allFiles
+  const sourceLinks = allLinks
 
   const filteredImages = useMemo(
     () => sourceImages.filter(item => matchSenderDay(item, sender, day)),
@@ -168,7 +239,7 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
 
   const viewerImages = browsing
     ? allImages.map(toGallery)
-    : loaded.images.map(toGallery)
+    : previewImages.map(toGallery)
 
   const openAll = (nextTab: LibraryTab) => {
     setTab(nextTab)
@@ -324,7 +395,9 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
               </button>
             ))}
           </div>
-          <button type="button" className="chat-media-all-btn" onClick={() => openAll('images')}>Xem tất cả</button>
+          {showAllImages ? (
+            <button type="button" className="chat-media-all-btn" onClick={() => openAll('images')}>Xem tất cả</button>
+          ) : null}
         </section>
       ) : null}
       {previewFiles.length > 0 ? (
@@ -333,7 +406,9 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
           {previewFiles.map(item => (
             <LibraryFileRow key={item.attachmentId} item={item} />
           ))}
-          <button type="button" className="chat-media-all-btn" onClick={() => openAll('files')}>Xem tất cả</button>
+          {showAllFiles ? (
+            <button type="button" className="chat-media-all-btn" onClick={() => openAll('files')}>Xem tất cả</button>
+          ) : null}
         </section>
       ) : null}
       {previewLinks.length > 0 ? (
@@ -342,12 +417,14 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
           {previewLinks.map(item => (
             <LibraryLinkRow key={item.messageLinkId} item={item} />
           ))}
-          <button type="button" className="chat-media-all-btn" onClick={() => openAll('links')}>Xem tất cả</button>
+          {showAllLinks ? (
+            <button type="button" className="chat-media-all-btn" onClick={() => openAll('links')}>Xem tất cả</button>
+          ) : null}
         </section>
       ) : null}
-      {previewImages.length === 0 && previewFiles.length === 0 && previewLinks.length === 0 ? (
+      {previewSettled && previewImages.length === 0 && previewFiles.length === 0 && previewLinks.length === 0 ? (
         <>
-          <p className="chat-empty">Chưa có ảnh, file hoặc link trong các tin đã tải.</p>
+          <p className="chat-empty">Chưa có ảnh, file hoặc link.</p>
           <button type="button" className="chat-media-all-btn" onClick={() => openAll('images')}>Xem tất cả</button>
         </>
       ) : null}
@@ -365,22 +442,7 @@ export function ChatMediaLibrary({ conversation }: ChatMediaLibraryProps) {
 }
 
 function LibraryThumb({ attachmentId, name }: { attachmentId: string; name: string }) {
-  const [src, setSrc] = useState<string>()
-  useEffect(() => {
-    let objectUrl: string | undefined
-    let cancelled = false
-    void fetchChatAttachmentContent(attachmentId)
-      .then(blob => {
-        if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
-        setSrc(objectUrl)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [attachmentId])
+  const src = useChatAttachmentObjectUrl(attachmentId)
   if (!src) return <span className="chat-media-thumb-fallback">{name}</span>
   return <img src={src} alt="" />
 }

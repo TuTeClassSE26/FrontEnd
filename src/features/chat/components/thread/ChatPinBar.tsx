@@ -5,14 +5,18 @@ import { ChatChevronDownIcon, ChatChevronUpIcon, ChatPinIcon } from './ChatIcons
 
 interface ChatPinBarProps {
   pins: ChatPinnedMessage[]
+  loading?: boolean
   expanded: boolean
   onToggleExpanded: () => void
   onJump: (messageId: string) => void
   onUnpin: (pinId: string) => void
 }
 
-export function ChatPinBar({ pins, expanded, onToggleExpanded, onJump, onUnpin }: ChatPinBarProps) {
-  if (pins.length === 0) return null
+export function ChatPinBar({ pins, loading = false, expanded, onToggleExpanded, onJump, onUnpin }: ChatPinBarProps) {
+  if (pins.length === 0) {
+    if (loading) return <div className="chat-pin-bar chat-pin-bar--placeholder" aria-hidden="true" />
+    return null
+  }
   const latest = pins[0]
   if (!latest) return null
   const extraCount = Math.max(0, pins.length - 1)

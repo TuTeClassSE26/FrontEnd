@@ -3,6 +3,7 @@ import { fetchChatMessages, fetchChatMessagesAround } from '../api/chat.api'
 import { mergeMessageDtos } from './chatMapper'
 import type { ChatMessageListDto } from '../types/chat.api'
 import { chatQueryKeys } from '../hooks/chatQueryKeys'
+import { markChatCatchUp } from './chatAlertDispatcher'
 import type { ChatChangedPayload } from '@/shared/services/realtime/appHubConnection'
 
 const DEBOUNCE_MS = 400
@@ -26,6 +27,15 @@ function refetchPins(queryClient: QueryClient, userId: string, conversationId: s
   })
 }
 
+export function invalidateChatMediaLibrary(queryClient: QueryClient, conversationId: string) {
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.attachmentsPreview(conversationId, 'Image') })
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.attachmentsPreview(conversationId, 'File') })
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.linksPreview(conversationId) })
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.attachments(conversationId, 'Image') })
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.attachments(conversationId, 'File') })
+  void queryClient.invalidateQueries({ queryKey: chatQueryKeys.links(conversationId) })
+}
+
 export function applyChatChanged(
   queryClient: QueryClient,
   userId: string,
@@ -34,6 +44,7 @@ export function applyChatChanged(
   const conversationId = payload.conversationId
   if (!conversationId) {
     void queryClient.invalidateQueries({ queryKey: chatQueryKeys.all(userId), refetchType: 'active' })
+    invalidateChatUnreadSummary(queryClient, userId)
     return
   }
 
@@ -69,6 +80,8 @@ export function applyChatChanged(
 }
 
 export function catchUpChatCaches(queryClient: QueryClient, userId: string) {
+  markChatCatchUp()
+  invalidateChatUnreadSummary(queryClient, userId)
   void queryClient.invalidateQueries({
     queryKey: [...chatQueryKeys.all(userId), 'conversations'],
     refetchType: 'active',
@@ -90,9 +103,16 @@ export function catchUpChatCaches(queryClient: QueryClient, userId: string) {
 }
 
 export function invalidateChatConversationLists(queryClient: QueryClient, userId: string) {
+  invalidateChatUnreadSummary(queryClient, userId)
   void queryClient.invalidateQueries({
     queryKey: [...chatQueryKeys.all(userId), 'conversations'],
     refetchType: 'active',
+  })
+}
+
+export function invalidateChatUnreadSummary(queryClient: QueryClient, userId: string) {
+  void queryClient.invalidateQueries({
+    queryKey: chatQueryKeys.unreadSummary(userId),
   })
 }
 
@@ -103,6 +123,10 @@ async function flushConversation(
   pending: PendingSync,
 ) {
   const cached = queryClient.getQueryData<ChatMessageListDto>(chatQueryKeys.messages(userId, conversationId))
+
+  if (pending.created || pending.refreshIds.size > 0) {
+    invalidateChatMediaLibrary(queryClient, conversationId)
+  }
 
   if (pending.accessChanged) {
     void queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(userId, conversationId), refetchType: 'active' })
@@ -176,5 +200,9 @@ async function mergeAfterSequence(
 
 function maxLoadedSequence(data: ChatMessageListDto | undefined) {
   if (!data?.items.length) return 0
-  return data.items.reduce((max, item) => Math.max(max, item.sequence ?? 0), 0)
+  return data.items.reduce((max, item) => {
+    const optimistic = Boolean(item.clientMessageId) && item.messageId === item.clientMessageId
+    if (optimistic) return max
+    return Math.max(max, item.sequence ?? 0)
+  }, 0)
 }

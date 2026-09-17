@@ -1,5 +1,5 @@
 import type { ChatConversation } from '../../types/chat.types'
-import { chatAvatarColor, chatInitials } from '../../utils/chat.utils'
+import { ChatPersonAvatar } from '../ChatPersonAvatar'
 
 interface ConversationItemProps {
   conversation: ChatConversation
@@ -14,9 +14,12 @@ export function ConversationItem({ conversation, active, onSelect }: Conversatio
       className={`chat-conv-item${active ? ' active' : ''}`}
       onClick={() => onSelect(conversation.id)}
     >
-      <span className="chat-conv-avatar" style={{ background: chatAvatarColor(conversation.id) }}>
-        {chatInitials(conversation.name)}
-      </span>
+      <ChatPersonAvatar
+        className="chat-conv-avatar"
+        name={conversation.name}
+        seed={conversation.id}
+        src={conversation.kind === 'direct' ? conversation.peerAvatarUrl : null}
+      />
       <span className="chat-conv-top">
         <span className="chat-conv-name">{conversation.name}</span>
       </span>

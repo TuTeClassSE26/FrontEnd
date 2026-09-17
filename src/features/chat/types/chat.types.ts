@@ -53,11 +53,13 @@ export interface ChatMentionCandidate {
   userId: string
   displayName: string
   role: string
+  mentionAll?: boolean
 }
 
 export interface ChatPendingMention {
   userId: string
   displayName: string
+  mentionAll?: boolean
 }
 
 export interface ChatLibraryItem {
@@ -153,6 +155,9 @@ export interface ChatConversation {
   canSend?: boolean
   lastSequence?: number
   lastMessageAt?: string | null
+  classId?: string
+  peerUserId?: string
+  peerAvatarUrl?: string | null
   messages: ChatMessageGroup[]
 }
 
@@ -219,6 +224,7 @@ export interface ChatThreadController {
   setPendingMentions: (mentions: ChatPendingMention[]) => void
   conversationId: string | null
   highlightMessageId: string | null
+  messagesReady: boolean
   jumpToMessage: (messageId: string) => void
   loadOlderMessages: () => void
   hasMoreOlder: boolean
@@ -230,8 +236,12 @@ export interface ChatThreadController {
   unpinPin: (pinId: string) => void
   unpinMessage: (messageId: string) => void
   pins: ChatPinnedMessage[]
+  pinsLoading: boolean
   pinsExpanded: boolean
   togglePinsExpanded: () => void
   recordingError: string | null
+  doNotDisturb: boolean
+  toggleDoNotDisturb: () => void
+  setNearBottom: (value: boolean) => void
   retry: () => void
 }

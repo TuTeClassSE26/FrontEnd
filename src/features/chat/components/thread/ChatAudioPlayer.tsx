@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { fetchChatAttachmentContent } from '../../api/chat.api'
 import type { ChatAudio } from '../../types/chat.types'
+import { useChatAttachmentObjectUrl } from '../../hooks/useChatAttachmentObjectUrl'
+import { setChatAlertBusy } from '../../services/chatAlertBusy'
 import { ChatPauseIcon, ChatPlayIcon } from './ChatIcons'
 
 interface ChatAudioPlayerProps {
@@ -10,30 +11,14 @@ interface ChatAudioPlayerProps {
 
 export function ChatAudioPlayer({ audio }: ChatAudioPlayerProps) {
   const elRef = useRef<HTMLAudioElement>(null)
-  const objectUrlRef = useRef<string | undefined>(undefined)
-  const [src, setSrc] = useState(audio.previewUrl)
+  const src = useChatAttachmentObjectUrl(audio.attachmentId, audio.previewUrl)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState((audio.durationMs ?? 0) / 1000)
 
-  useEffect(() => {
-    if (audio.previewUrl) {
-      setSrc(audio.previewUrl)
-      return
-    }
-    let cancelled = false
-    void fetchChatAttachmentContent(audio.attachmentId)
-      .then(blob => {
-        if (cancelled) return
-        objectUrlRef.current = URL.createObjectURL(blob)
-        setSrc(objectUrlRef.current)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
-    }
-  }, [audio.attachmentId, audio.previewUrl])
+  useEffect(() => () => {
+    setChatAlertBusy('audio', false)
+  }, [])
 
   useEffect(() => {
     setDuration((audio.durationMs ?? 0) / 1000)
@@ -74,10 +59,17 @@ export function ChatAudioPlayer({ audio }: ChatAudioPlayerProps) {
         onLoadedMetadata={onLoaded}
         onDurationChange={onLoaded}
         onTimeUpdate={() => setCurrent(elRef.current?.currentTime ?? 0)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPlay={() => {
+          setPlaying(true)
+          setChatAlertBusy('audio', true)
+        }}
+        onPause={() => {
+          setPlaying(false)
+          setChatAlertBusy('audio', false)
+        }}
         onEnded={() => {
           setPlaying(false)
+          setChatAlertBusy('audio', false)
           setCurrent(0)
         }}
       />
