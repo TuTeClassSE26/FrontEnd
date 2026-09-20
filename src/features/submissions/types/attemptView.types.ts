@@ -7,6 +7,8 @@ export interface AttemptQuestion {
   content: string
   imageUrl?: string | null
   imageKey?: string | null
+  figureUrls?: Record<string, string> | null
+  figurePreviewUrls?: Record<string, string> | null
   score?: number
   orderIndex?: number
   order?: number

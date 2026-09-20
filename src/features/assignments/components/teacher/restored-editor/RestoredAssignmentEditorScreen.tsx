@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { MockAssignmentEditorData } from '@/mocks/assignments/restoredAssignmentEditor.mock-data'
 import type { AssignmentQuestionDraft } from '../../../types/assignmentQuestion.types'
 import { QuestionEditor } from '../editor/QuestionEditor'
+import { AssignmentEditorMediaProvider } from '../editor/assignmentEditorMedia'
 import '../assignment-workflow.css'
 import './restored-assignment-editor.css'
 
@@ -42,12 +43,14 @@ export function RestoredAssignmentEditorScreen(props: RestoredAssignmentEditorSc
       <header><div><span>CHỈNH SỬA ĐỀ</span><h2>Hoàn thiện nội dung bài tập</h2><p>Các thay đổi trong màn hình này chỉ là dữ liệu mock của phiên hiện tại.</p></div><Button type="primary" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={() => setStep(1)}>Tiếp: Thiết lập bài tập</Button></header>
       <label className="restored-assignment-editor__title-field">Tên bài tập<Input value={props.title} onChange={(event) => props.onTitleChange(event.target.value)} /></label>
       <div className="restored-assignment-editor__question-list">
+        <AssignmentEditorMediaProvider>
         {props.questions.map((question) => <QuestionEditor
           key={question.questionId}
           question={question}
           errorMessage={null}
           onChange={(nextQuestion) => props.onQuestionChange(question.questionId, nextQuestion)}
         />)}
+        </AssignmentEditorMediaProvider>
       </div>
     </section> : <section className="teacher-assignment-workflow__settings-step restored-assignment-editor__settings">
       <header><span>THIẾT LẬP & XUẤT BẢN</span><h2>{settingsTitle}</h2><p>{settingsDescription}</p></header>

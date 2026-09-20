@@ -19,7 +19,7 @@ const HTML_SANITIZE = {
   ],
   allowedAttributes: {
     '*': ['class', 'id', 'style', 'title', 'dir', 'lang'],
-    a: ['href', 'name', 'target', 'rel'],
+    a: ['href', 'name', 'target', 'rel', 'data-assignment-file'],
     img: ['src', 'alt', 'width', 'height'],
     table: ['width', 'border', 'cellpadding', 'cellspacing'],
     td: ['colspan', 'rowspan', 'align', 'valign', 'width'],
@@ -37,7 +37,7 @@ const HTML_SANITIZE = {
     tspan: SVG_ATTRS,
     'mjx-container': ['jax', 'class', 'style'],
   },
-  allowedSchemes: ['http', 'https', 'data'],
+  allowedSchemes: ['http', 'https', 'data', 'blob'],
 }
 
 type MathpixMarkdownModelApi = {
@@ -158,15 +158,62 @@ export function fileNameOf(value: string) {
   return withoutQuery.split('/').at(-1) ?? withoutQuery
 }
 
+export function isDocumentAttachment(source: string | undefined) {
+  return /\.(pdf|docx)$/i.test(fileNameOf(source ?? ''))
+}
+
 function isAbsoluteAsset(value: string) {
   return /^(?:https?:|data:|blob:)/i.test(value)
 }
 
-export function resolveImageSource(source: string | undefined, imageKey?: string | null, imageUrl?: string | null) {
+export function lookupFigureUrl(
+  source: string | undefined,
+  figureUrls?: Record<string, string> | null,
+) {
+  if (!source || !figureUrls) return undefined
+  const name = fileNameOf(source)
+  if (!name) return undefined
+  const decoded = safeDecode(name)
+  return figureUrls[name]
+    ?? figureUrls[decoded]
+    ?? Object.entries(figureUrls).find(([key]) => {
+      const keyName = fileNameOf(key)
+      return keyName.toLowerCase() === name.toLowerCase() || keyName.toLowerCase() === decoded.toLowerCase()
+    })?.[1]
+}
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+export function resolveImageSource(
+  source: string | undefined,
+  imageKey?: string | null,
+  imageUrl?: string | null,
+  figureUrls?: Record<string, string> | null,
+) {
   if (!source) return imageUrl ?? ''
-  if (isAbsoluteAsset(source)) return source
-  if (imageUrl && (!imageKey || fileNameOf(source) === fileNameOf(imageKey))) return imageUrl
+  const mapped = lookupFigureUrl(source, figureUrls)
+  if (mapped) return mapped
+  if (isAbsoluteAsset(source) && !isSameOriginAppUrl(source)) return source
+  const name = fileNameOf(source)
+  if (imageUrl && (!imageKey || name === fileNameOf(imageKey))) return imageUrl
   return source
+}
+
+function isSameOriginAppUrl(value: string) {
+  try {
+    const url = new URL(value, typeof window !== 'undefined' ? window.location.href : 'http://localhost')
+    return typeof window !== 'undefined'
+      && url.origin === window.location.origin
+      && /\/(student|teacher|login)\b/i.test(url.pathname)
+  } catch {
+    return false
+  }
 }
 
 export function containsMarkdownImage(content: string, imageKey?: string | null) {
@@ -175,11 +222,71 @@ export function containsMarkdownImage(content: string, imageKey?: string | null)
   return sources.some((source) => fileNameOf(source) === fileNameOf(imageKey))
 }
 
-export function rewriteMarkdownImages(html: string, imageKey?: string | null, imageUrl?: string | null) {
-  return html.replace(/<img\b([^>]*?)src=(["'])([^"']+)\2/gi, (full, attrs, quote, src) => {
-    const resolved = resolveImageSource(src, imageKey, imageUrl)
+export function rewriteMarkdownImageSources(
+  content: string,
+  imageKey?: string | null,
+  imageUrl?: string | null,
+  figureUrls?: Record<string, string> | null,
+) {
+  return content.replace(/!\[([^\]]*)]\((?:<)?([^)\s>]+)(?:>)?(\s+(?:"[^"]*"|'[^']*'))?\)/g, (full, alt, src, title = '') => {
+    if (isDocumentAttachment(src)) {
+      const resolved = resolveImageSource(src, imageKey, imageUrl, figureUrls)
+      const label = alt || fileNameOf(src)
+      const href = resolved || src
+      const wrapped = /[\s()]/.test(href) ? `<${href}>` : href
+      return `[${label}](${wrapped})`
+    }
+    const resolved = resolveImageSource(src, imageKey, imageUrl, figureUrls)
+    if (!resolved || resolved === src) return full
+    const wrapped = /[\s()]/.test(resolved) ? `<${resolved}>` : resolved
+    return `![${alt}](${wrapped}${title})`
+  })
+}
+
+export function rewriteMarkdownFileSources(
+  content: string,
+  imageKey?: string | null,
+  imageUrl?: string | null,
+  figureUrls?: Record<string, string> | null,
+) {
+  return content.replace(/(?<!!)\[([^\]]*)]\((?:<)?([^)\s>]+)(?:>)?(\s+(?:"[^"]*"|'[^']*'))?\)/g, (full, title, src, extra = '') => {
+    if (!isDocumentAttachment(src)) return full
+    const resolved = resolveImageSource(src, imageKey, imageUrl, figureUrls)
+    if (!resolved || resolved === src) return full
+    const wrapped = /[\s()]/.test(resolved) ? `<${resolved}>` : resolved
+    return `[${title}](${wrapped}${extra})`
+  })
+}
+
+export function rewriteMarkdownImages(
+  html: string,
+  imageKey?: string | null,
+  imageUrl?: string | null,
+  figureUrls?: Record<string, string> | null,
+) {
+  return decorateDocumentLinks(html.replace(/<img\b([^>]*?)src=(["'])([^"']+)\2/gi, (full, attrs, quote, src) => {
+    const resolved = resolveImageSource(src, imageKey, imageUrl, figureUrls)
     if (!resolved) return full
     return `<img${attrs}src=${quote}${resolved}${quote}`
+  }).replace(/<a\b([^>]*?)href=(["'])([^"']+)\2/gi, (full, attrs, quote, href) => {
+    const resolved = resolveImageSource(href, imageKey, imageUrl, figureUrls)
+    if (!resolved) return full
+    return `<a${attrs}href=${quote}${resolved}${quote}`
+  }), figureUrls)
+}
+
+function decorateDocumentLinks(html: string, figureUrls?: Record<string, string> | null) {
+  return html.replace(/<a\b([^>]*?)href=(["'])([^"']+)\2([^>]*)>/gi, (full, before, quote, href, after) => {
+    const mappedName = Object.entries(figureUrls ?? {}).find(([, url]) => url === href)?.[0]
+    const filename = [mappedName, href].map((value) => fileNameOf(value ?? '')).find((name) => isDocumentAttachment(name)) ?? ''
+    if (!isDocumentAttachment(href) && !isDocumentAttachment(mappedName)) return full
+    if (/assignment-file-chip/.test(`${before}${after}`)) return full
+    const kind = /\.docx$/i.test(filename) ? 'docx' : 'pdf'
+    const extraTarget = /target=/i.test(`${before}${after}`) ? '' : ' target="_blank" rel="noopener noreferrer"'
+    const extraFile = /data-assignment-file=/i.test(`${before}${after}`) || !filename
+      ? ''
+      : ` data-assignment-file="${filename.replace(/"/g, '&quot;')}"`
+    return `<a class="assignment-file-chip is-${kind}"${before}href=${quote}${href}${quote}${after}${extraTarget}${extraFile}>`
   })
 }
 
@@ -190,20 +297,95 @@ function stripDangerousHtml(html: string) {
     .replace(/\son[a-z]+\s*=\s*(['"]).*?\1/gi, '')
 }
 
+export function repairAssignmentLatex(value: string) {
+  if (!value) return value
+  let next = value
+  for (let pass = 0; pass < 3; pass += 1) {
+    const repaired = next
+      .replace(/\\textbackslash\s?/g, '\\')
+      .replace(/\\textbraceleft\s?/g, '{')
+      .replace(/\\textbraceright\s?/g, '}')
+      .replace(/\\lbrace\s?/g, '{')
+      .replace(/\\rbrace\s?/g, '}')
+      .replace(/\\lbrack\s?/g, '[')
+      .replace(/\\rbrack\s?/g, ']')
+      .replace(/\\textasciicircum\s?/g, '^')
+      .replace(/\\textasciitilde\s?/g, '~')
+    if (repaired === next) break
+    next = repaired
+  }
+  return next
+    .replace(/\\[ \t]+(?=[a-zA-Z])/g, '\\')
+    .replace(/\\begin\s*\{\s*/g, '\\begin{')
+    .replace(/\\end\s*\{\s*/g, '\\end{')
+}
+
+export function looksLikeEscapedMathlive(value: string) {
+  return /\\textbackslash|\\textbraceleft|\\textbraceright/.test(value)
+}
+
+/** Mathpix only treats `$x$` as math; MathLive often emits `$ x $`. */
+export function compactAssignmentMathDelimiters(value: string) {
+  if (!value) return value
+  let result = ''
+  let index = 0
+  while (index < value.length) {
+    if (value[index] === '\\' && index + 1 < value.length) {
+      result += value[index] + value[index + 1]
+      index += 2
+      continue
+    }
+    if (value[index] !== '$') {
+      result += value[index]
+      index += 1
+      continue
+    }
+    const display = value[index + 1] === '$'
+    const fence = display ? '$$' : '$'
+    const start = index + fence.length
+    const end = value.indexOf(fence, start)
+    if (end === -1) {
+      result += value.slice(index)
+      break
+    }
+    result += `${fence}${value.slice(start, end).trim()}${fence}`
+    index = end + fence.length
+  }
+  return result
+}
+
+export function prepareAssignmentMarkdown(content: string) {
+  const repaired = looksLikeEscapedMathlive(content || '') ? repairAssignmentLatex(content || '') : (content || '')
+  return compactAssignmentMathDelimiters(repaired)
+}
+
 export function renderMathpixHtml(model: MathpixMarkdownModelApi, content: string) {
   return stripDangerousHtml(model.markdownToHTML(content, {
     htmlTags: true,
     htmlSanitize: HTML_SANITIZE,
+    centerTables: true,
+    enableCodeBlockRuleForLatexCommands: true,
     openLinkInNewWindow: true,
   }))
 }
 
-export function renderAssignmentHtml(content: string, imageKey?: string | null, imageUrl?: string | null) {
+export function renderAssignmentHtml(
+  content: string,
+  imageKey?: string | null,
+  imageUrl?: string | null,
+  figureUrls?: Record<string, string> | null,
+) {
   const model = getCachedMathpixMarkdown()
   if (!model) return null
   try {
-    const html = rewriteMarkdownImages(renderMathpixHtml(model, content || ''), imageKey, imageUrl)
-    return html.trim() ? html : escapeAssignmentHtml(content || '')
+    const prepared = rewriteMarkdownFileSources(
+      rewriteMarkdownImageSources(prepareAssignmentMarkdown(content || ''), imageKey, imageUrl, figureUrls),
+      imageKey,
+      imageUrl,
+      figureUrls,
+    )
+    const html = rewriteMarkdownImages(renderMathpixHtml(model, prepared), imageKey, imageUrl, figureUrls)
+    return html.trim() ? html : escapeAssignmentHtml(prepared)
   } catch (error) {
     console.error('Failed to render assignment markdown', error)
     return escapeAssignmentHtml(content || '')
