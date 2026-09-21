@@ -2,7 +2,6 @@ import { BookOutlined, DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined
 import { Image } from 'antd'
 import type { ReactNode } from 'react'
 import { useContext, useRef } from 'react'
-import { AssignmentRichTextEditor } from '@/features/assignments/components/teacher/editor/AssignmentRichTextEditor'
 import { AssignmentRichContent } from './AssignmentRichContent'
 import {
   AssignmentDocumentPreviewContext,
@@ -41,6 +40,7 @@ interface AssignmentQuestionPlayerProps {
   selectedOptionId?: string
   answerText?: string
   essayFiles?: AssignmentQuestionPlayerFile[]
+  essayEditor?: ReactNode
   uploadingEssayFile?: boolean
   flagged: boolean
   isFirst: boolean
@@ -82,6 +82,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
   const openDocument = useContext(AssignmentDocumentPreviewContext)
   const essayFiles = props.essayFiles ?? []
   const imageFiles = essayFiles.filter((file) => essayFileKind(file) === 'image')
+  const imageNumberById = new Map(imageFiles.map((file, index) => [file.attachmentId, index + 1]))
 
   const openEssayDocument = (file: AssignmentQuestionPlayerFile) => {
     const target = essayAttachmentDocumentTarget(file)
@@ -128,12 +129,13 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
             <>
               {mode === 'interactive' ? (
                 <div className="assignment-question-player__essay-editor">
-                  <AssignmentRichTextEditor
-                    label="Câu trả lời tự luận"
-                    value={props.answerText ?? ''}
-                    onChange={(answerText) => props.onAnswerTextChange?.(answerText)}
-                    enableAttachments={false}
-                  />
+                  {props.essayEditor ?? (
+                    <textarea
+                      aria-label="Câu trả lời tự luận"
+                      value={props.answerText ?? ''}
+                      onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
+                    />
+                  )}
                 </div>
               ) : (props.answerText ?? '').trim() ? (
                 <div className="assignment-question-player__essay-answer is-readonly">
@@ -175,7 +177,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
                               className="assignment-question-player__file-thumb"
                               preview={{ mask: false }}
                             />
-                            <em>{truncateFileName(file.originalName)}</em>
+                            <em>{`Ảnh ${imageNumberById.get(file.attachmentId)}`}</em>
                           </div>
                         )
                       }

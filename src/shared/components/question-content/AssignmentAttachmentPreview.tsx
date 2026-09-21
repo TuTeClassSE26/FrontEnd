@@ -1,7 +1,7 @@
 import { CloseOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { isUsablePreviewUrl, type AssignmentDocumentTarget } from './assignmentDocumentPreview'
-import { withPdfPage } from '@/features/assignments/utils/assignmentPdfPreview'
+import { withPdfPage } from './assignmentPdfPreview'
 
 interface Props {
   target: AssignmentDocumentTarget
