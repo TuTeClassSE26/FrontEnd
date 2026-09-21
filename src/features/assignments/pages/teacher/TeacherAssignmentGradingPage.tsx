@@ -1,6 +1,6 @@
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AssignmentGradingContainer } from '../../components/teacher/grading/AssignmentGradingContainer'
-import { teacherAssignmentsPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
+import { teacherAssignmentWorkflowPath, teacherAssignmentsPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
 import { useMockAssignmentLifecycles } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 
 export default function TeacherAssignmentGradingPage() {
@@ -17,5 +17,6 @@ export default function TeacherAssignmentGradingPage() {
     assignmentId={assignmentId}
     onBack={() => navigate(teacherAssignmentsPath(classId ?? undefined))}
     onRestoreToEditor={() => navigate(teacherRestoredAssignmentEditorPath(assignmentId, classId ?? undefined))}
+    onUnpublishToEditor={(jobId, unpublishedClassId) => navigate(teacherAssignmentWorkflowPath(jobId, unpublishedClassId || classId || undefined, 'editor'))}
   />
 }

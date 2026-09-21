@@ -89,6 +89,7 @@ export function createMockPrePublishAssignmentReview(classId: string, className 
     durationMinutes: editor.durationMinutes,
     originalFileName: 'de-mock-on-tap-toan-9.pdf',
     previewPdfUrl: '/assets/mock-assignments/de-goc-25-cau.pdf',
+    figureUrls: {},
     questions: editor.questions.map((question) => ({
       questionId: question.questionId,
       assignmentId: MOCK_PRE_PUBLISH_DRAFT_ID,
