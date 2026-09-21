@@ -89,17 +89,21 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
-/* Ensure all Ant Design Modals & Popups are vertically and horizontally centered */
-.ant-modal-wrap:not(.docx-submission-preview-modal):not(.submission-annotation-root) {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+/* Ant Design Modal already centers via `centered`. Do not force
+   display:flex on .ant-modal-wrap — that keeps closed wraps clickable. */
+.ant-modal-wrap[style*='display: none'],
+.ant-modal-wrap[aria-hidden='true'] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.ant-modal-mask[style*='display: none'] {
+  display: none !important;
+  pointer-events: none !important;
 }
 
 .ant-modal-wrap:not(.docx-submission-preview-modal):not(.submission-annotation-root) .ant-modal {
   top: 0 !important;
   padding-bottom: 0 !important;
-  margin-top: auto !important;
-  margin-bottom: auto !important;
 }
 

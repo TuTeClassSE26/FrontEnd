@@ -1,26 +1,264 @@
-import { describe, expect, it } from 'vitest'
-import { Editor } from '@tiptap/core'
-import StarterKit from '@tiptap/starter-kit'
-import { Mathematics } from '@tiptap/extension-mathematics'
-import { Markdown } from '@tiptap/markdown'
-import Image from '@tiptap/extension-image'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 import katex from 'katex'
 import 'katex/contrib/mhchem'
+import { fileNameOf, resolveImageSource, rewriteMarkdownFileSources, rewriteMarkdownImageSources } from '@/shared/components/question-content/mathpixMarkdown'
+
+vi.mock('mathlive/static.css', () => ({}))
+vi.mock('mathlive', () => {
+  class MathfieldElement extends HTMLElement {
+    defaultMode = 'text'
+    smartMode = true
+    mathVirtualKeyboardPolicy = 'manual'
+    value = ''
+    mode = 'text'
+    menuItems: unknown[] = []
+    setValue(next = '') {
+      this.value = next
+      this.textContent = next
+    }
+    executeCommand() { return true }
+    hasFocus() { return false }
+  }
+  if (!customElements.get('math-field')) customElements.define('math-field', MathfieldElement)
+  return { MathfieldElement }
+})
+
+vi.stubGlobal('mathVirtualKeyboard', { layouts: [], show() {}, hide() {} })
+
+import { markdownToMathlive, mathliveToMarkdown, extractMarkdownImages, restoreMarkdownImages, extractEditorMedia, restoreEditorMedia, valueForTextField, restoreImportedContent, splitEditorSegments, joinEditorSegments, removeEditorSegmentAt, replaceEditorSegmentWithImage, extractFileAttachments, appendFileAttachments } from '@/features/assignments/components/teacher/editor/mathliveContent'
+import { markdownToProseHtml, serializeProse, tokenizeProse } from '@/features/assignments/components/teacher/editor/proseContent'
+import { markdownToTiptapDoc, serializeTiptapDoc } from '@/features/assignments/components/teacher/editor/tiptapContent'
+import { AssignmentRichTextEditor } from '@/features/assignments/components/teacher/editor/AssignmentRichTextEditor'
+import { AssignmentEditorMediaProvider, isAllowedFigureFile } from '@/features/assignments/components/teacher/editor/assignmentEditorMedia'
 import { createMockPrePublishAssignmentReview } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
 
 describe('rich assignment content', () => {
+  it('rewrites figure filenames to signed urls before preview sanitizes them', () => {
+    expect(rewriteMarkdownImageSources('Cho hình\n![](fig_1.png)', null, null, { 'fig_1.png': 'https://signed/fig_1.png' }))
+      .toContain('![](https://signed/fig_1.png)')
+  })
+
+  it('rewrites pdf attachments to signed urls', () => {
+    expect(rewriteMarkdownFileSources('Xem [bang.pdf](guid.pdf)', null, null, { 'guid.pdf': 'https://signed/guid.pdf' }))
+      .toContain('[bang.pdf](https://signed/guid.pdf)')
+  })
+
+  it('round trips pdf and docx attachments through the Tiptap document model', () => {
+    const markdown = 'Xem [bang.pdf](guid.pdf) và [ghi chu.docx](note.docx)'
+    const { body, files } = extractFileAttachments(markdown)
+    expect(files).toEqual([
+      { src: 'guid.pdf', title: 'bang.pdf' },
+      { src: 'note.docx', title: 'ghi chu.docx' },
+    ])
+    expect(serializeTiptapDoc(markdownToTiptapDoc(markdown))).toContain('Xem')
+    expect(serializeTiptapDoc(markdownToTiptapDoc(markdown))).not.toContain('guid.pdf')
+    expect(appendFileAttachments(body, files)).toContain('[bang.pdf](guid.pdf)')
+    expect(appendFileAttachments(body, files)).toContain('[ghi chu.docx](note.docx)')
+  })
+
+  it('keeps pdf and docx in a separate file tray instead of the cursor', async () => {
+    const { container, findByText } = render(
+      <AssignmentEditorMediaProvider>
+        <AssignmentRichTextEditor label="Nội dung câu hỏi" value={'Đề bài\n\n[bang.pdf](guid.pdf)'} onChange={vi.fn()} />
+      </AssignmentEditorMediaProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('.tiptap')).toBeTruthy())
+    expect(await findByText('1 file')).toBeInTheDocument()
+    expect(container.querySelector('.assignment-file-tile.is-pdf')).toBeTruthy()
+    expect(container.querySelector('.tiptap')?.textContent).toContain('Đề bài')
+    expect(container.querySelector('.tiptap')?.textContent).not.toContain('bang.pdf')
+  })
+
+  it('accepts pdf and docx on the paperclip helper', () => {
+    expect(isAllowedFigureFile(new File(['x'], 'a.png', { type: 'image/png' }))).toBe(true)
+    expect(isAllowedFigureFile(new File(['x'], 'de.pdf', { type: 'application/pdf' }))).toBe(true)
+    expect(isAllowedFigureFile(new File(['x'], 'de.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))).toBe(true)
+    expect(isAllowedFigureFile(new File(['x'], 'de.gif', { type: 'image/gif' }))).toBe(false)
+  })
+
+  it('resolves relative markdown images from the figure url map', () => {
+    expect(resolveImageSource('fig_1.png', 'fig_cover.png', 'https://cover', { 'fig_1.png': 'https://signed/fig_1.png' })).toBe('https://signed/fig_1.png')
+    expect(resolveImageSource(
+      'http://localhost:8081/student/assignments/a/attempts/fig_1.png',
+      null,
+      null,
+      { 'fig_1.png': 'https://signed/fig_1.png' },
+    )).toBe('https://signed/fig_1.png')
+    expect(fileNameOf('imports/job/figures/fig_1.png')).toBe('fig_1.png')
+  })
   it('renders chemistry with the same KaTeX instance used to validate input', () => {
     expect(() => katex.renderToString('\\ce{H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O}', { throwOnError: true })).not.toThrow()
   })
-  it('round trips formatting, math, chemistry and images through Markdown', () => {
-    const extensions = [StarterKit, Mathematics, Markdown, Image]
-    const content = '**Định luật** và *phản ứng* $\\frac{U}{R}$, $\\ce{2 H2 + O2 -> 2 H2O}$.\n\n- Dòng một\n- Dòng hai\n\n![Hình](/assets/test.png)'
-    const first = new Editor({ extensions, content, contentType: 'markdown' })
-    const second = new Editor({ extensions, content: first.getMarkdown(), contentType: 'markdown' })
-    expect(second.getJSON()).toEqual(first.getJSON())
-    expect(first.getMarkdown()).toContain('\\ce{2 H2 + O2 -> 2 H2O}')
-    expect(first.getMarkdown()).toContain('/assets/test.png')
-    first.destroy(); second.destroy()
+
+  it('round trips mixed Vietnamese text and formulas through MathLive latex', () => {
+    const markdown = 'Cho số đúng $\\bar{a}$ và số gần đúng $a$. Sai số tuyệt đối là:'
+    const mathlive = markdownToMathlive(markdown)
+    expect(mathlive).toContain('\\text{Cho số đúng }')
+    expect(mathlive).toContain('\\bar{a}')
+    expect(mathlive).not.toContain('$')
+    expect(mathliveToMarkdown(mathlive)).toBe(markdown)
+  })
+
+  it('round trips a formula-only choice', () => {
+    const markdown = '$\\Delta_{a}=|\\bar{a}-a|$'
+    expect(mathliveToMarkdown(markdownToMathlive(markdown))).toBe(markdown)
+  })
+
+  it('turns imported exam latex into MathLive mixed text instead of dollar delimiters', () => {
+    const markdown = 'Cho bốn điểm phân biệt $A, B, C, D$. Vectơ tổng $A B+C D+B C+D A$ bằng'
+    const mathlive = markdownToMathlive(markdown)
+    expect(mathlive).toContain('\\text{Cho bốn điểm phân biệt }')
+    expect(mathlive).toContain('A, B, C, D')
+    expect(mathlive).not.toContain('$')
+    expect(mathliveToMarkdown(mathlive).replace(/\s+/g, '')).toBe(markdown.replace(/\s+/g, ''))
+  })
+
+  it('keeps markdown dollars for the text-mode editor and strips image syntax', () => {
+    const markdown = 'Trong mặt phẳng $Oxy$, cho vectơ $a$ được biểu diễn như hình vẽ.\n![](https://cdn.mathpix.com/cropped/demo.png)'
+    const { text, images } = extractMarkdownImages(markdown)
+    expect(text).toContain('Trong mặt phẳng $Oxy$, cho vectơ $a$ được biểu diễn như hình vẽ.')
+    expect(text).toContain('<!--tute-media-0-->')
+    expect(images).toEqual([{ kind: 'image', markdown: '![](https://cdn.mathpix.com/cropped/demo.png)', alt: '', src: 'https://cdn.mathpix.com/cropped/demo.png' }])
+    expect(valueForTextField('Trong mặt phẳng $Oxy$, cho vectơ $a$ được biểu diễn như hình vẽ.')).toBe('Trong mặt phẳng $Oxy$, cho vectơ $a$ được biểu diễn như hình vẽ.')
+    expect(restoreMarkdownImages(text, images)).toContain('![](https://cdn.mathpix.com/cropped/demo.png)')
+    expect(restoreMarkdownImages(text, images)).toContain('Trong mặt phẳng $Oxy$')
+  })
+
+  it('pulls LaTeX tabular out of the MathLive field so the variation table can render', () => {
+    const markdown = String.raw`Cho hàm số $y=f(x)$ có bảng biến thiên sau.
+\begin{tabular}[t]{|c|c|} \hline $x$ & $y$ \\ \hline 1 & 2 \\ \hline \end{tabular}
+Khẳng định nào sau đây là đúng?`
+    const { text, blocks } = extractEditorMedia(markdown)
+    expect(text).toContain('Cho hàm số $y=f(x)$ có bảng biến thiên sau.')
+    expect(text).toContain('<!--tute-media-0-->')
+    expect(text).toContain('Khẳng định nào sau đây là đúng?')
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0]).toMatchObject({ kind: 'table' })
+    expect(blocks[0].markdown).toContain('\\begin{tabular}')
+    const restored = restoreEditorMedia(text, blocks)
+    expect(restored.indexOf('\\begin{tabular}')).toBeGreaterThan(restored.indexOf('sau.'))
+    expect(restored.indexOf('Khẳng định')).toBeGreaterThan(restored.indexOf('\\end{tabular}'))
+    const segments = splitEditorSegments(markdown)
+    expect(segments.map((segment) => segment.kind)).toEqual(['text', 'media', 'text'])
+    expect(joinEditorSegments(segments)).toContain('\\begin{tabular}')
+    const withoutTable = removeEditorSegmentAt(segments, 1)
+    expect(withoutTable.map((segment) => segment.kind)).toEqual(['text', 'text'])
+    expect(joinEditorSegments(withoutTable)).not.toContain('\\begin{tabular}')
+    const replaced = replaceEditorSegmentWithImage(segments, 1, 'fig_new.png')
+    expect(replaced[1]).toMatchObject({ kind: 'media', block: { kind: 'image', src: 'fig_new.png' } })
+    expect(joinEditorSegments(replaced)).toContain('![](fig_new.png)')
+  })
+
+  it('lets teachers edit the stem around a rendered bảng biến thiên instead of duplicating LaTeX', async () => {
+    const markdown = String.raw`Cho hàm số $y=f(x)$ có bảng biến thiên sau.
+\begin{tabular}[t]{|c|c|} \hline $x$ & $y$ \\ \hline 1 & 2 \\ \hline \end{tabular}
+Khẳng định nào sau đây là đúng?`
+    const { container } = render(
+      <AssignmentEditorMediaProvider>
+        <AssignmentRichTextEditor label="Nội dung câu hỏi" value={markdown} onChange={vi.fn()} />
+      </AssignmentEditorMediaProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('.tiptap')).toBeTruthy())
+    expect(container.querySelectorAll('.tiptap')).toHaveLength(1)
+    expect(container.querySelector('.assignment-tiptap-mathpix, .assignment-math-editor__media')).toBeTruthy()
+    expect(container.textContent).not.toContain('\\begin{tabular}')
+    expect(container.textContent).toContain('Cho hàm số')
+    expect(container.textContent).toContain('Khẳng định nào sau đây là đúng?')
+  })
+
+  it('shows Vietnamese stem as wrapping prose with visual formulas instead of a math-field', async () => {
+    const markdown = 'Cho bốn điểm phân biệt $A, B, C, D$. Vectơ tổng $AB+CD+BC+DA$ bằng'
+    const { container } = render(
+      <AssignmentEditorMediaProvider>
+        <AssignmentRichTextEditor label="Nội dung câu hỏi" value={markdown} onChange={vi.fn()} />
+      </AssignmentEditorMediaProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('.tiptap')).toBeTruthy())
+    const editor = container.querySelector('.tiptap, .assignment-prose-editor')
+    expect(editor).toBeTruthy()
+    expect(editor).toHaveAttribute('contenteditable', 'true')
+    expect(container.querySelector('math-field')).toBeNull()
+    expect(container.querySelectorAll('.assignment-prose-formula')).toHaveLength(2)
+    expect(container.querySelector('.katex')).toBeTruthy()
+    expect(editor?.textContent).toContain('Cho bốn điểm phân biệt')
+    expect(editor?.textContent).not.toContain('$A, B, C, D$')
+  })
+
+  it('round trips mixed Vietnamese text and formulas through the prose serializer', () => {
+    const markdown = 'Cho số đúng $\\bar{a}$ và số gần đúng $a$.\nSai số tuyệt đối là:'
+    const host = document.createElement('div')
+    host.innerHTML = markdownToProseHtml(markdown)
+    expect(tokenizeProse(markdown).map((token) => token.kind)).toEqual(['text', 'math', 'text', 'math', 'text'])
+    expect(serializeProse(host)).toBe(markdown)
+  })
+
+  it('round trips a stem with image, tabular and math through the Tiptap document model', () => {
+    const markdown = String.raw`Cho hàm $y=f(x)$.
+![](fig_1.png)
+\begin{tabular}[t]{|c|} \hline 1 \\ \hline \end{tabular}
+Khẳng định đúng?`
+    expect(serializeTiptapDoc(markdownToTiptapDoc(markdown))).toContain('$y=f(x)$')
+    expect(serializeTiptapDoc(markdownToTiptapDoc(markdown))).toContain('![](fig_1.png)')
+    expect(serializeTiptapDoc(markdownToTiptapDoc(markdown))).toContain('\\begin{tabular}')
+  })
+
+  it('keeps the attach-image control on compact choice editors', async () => {
+    const { findByRole } = render(
+      <AssignmentEditorMediaProvider>
+        <AssignmentRichTextEditor compact label="Phương án A" value="(a), (b), (d)." onChange={vi.fn()} />
+      </AssignmentEditorMediaProvider>,
+    )
+    expect(await findByRole('button', { name: 'Thêm hình hoặc tệp vào Phương án A' })).toBeInTheDocument()
+    expect(await findByRole('button', { name: 'Mở bàn phím công thức cho Phương án A' })).toBeInTheDocument()
+  })
+
+  it('deletes an inline image from the unified editor', async () => {
+    const onChange = vi.fn()
+    const { container, findByRole } = render(
+      <AssignmentEditorMediaProvider>
+        <AssignmentRichTextEditor
+          label="Nội dung câu hỏi"
+          value={'Đề bài\n![](https://cdn.mathpix.com/cropped/demo.png)\nPhần sau'}
+          onChange={onChange}
+        />
+      </AssignmentEditorMediaProvider>,
+    )
+    await waitFor(() => expect(container.querySelector('.assignment-tiptap-image')).toBeTruthy())
+    fireEvent.click(container.querySelector('.assignment-tiptap-image')!)
+    fireEvent.click(await findByRole('button', { name: 'Xóa' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+    const next = String(onChange.mock.calls.at(-1)?.[0] ?? '')
+    expect(next).toContain('Đề bài')
+    expect(next).toContain('Phần sau')
+    expect(next).not.toContain('demo.png')
+  })
+
+  it('restores imported tabular content after MathLive spaced the dollar signs', () => {
+    const original = String.raw`Cho hàm số $y=f(x)$ có bảng biến thiên sau.\begin{tabular}[t]{|c|c|}\hline $x$ & $y$\end{tabular}`
+    const corrupted = 'Cho hàm số $ y=f(x) $ có bảng biến thiên sau. $ x $'
+    expect(restoreImportedContent(corrupted, original)).toBe(original)
+  })
+
+  it('compacts leftover spaced dollars so bảng biến thiên math can render', () => {
+    const spaced = String.raw`Cho hàm số $ y=f(x) $ có bảng biến thiên sau.\begin{tabular}[t]{|c|c|}\hline $ x $ & $ y $\end{tabular}`
+    const restored = restoreImportedContent(spaced, spaced)
+    expect(restored).toContain('$y=f(x)$')
+    expect(restored).toContain('$x$ & $y$')
+    expect(restored).not.toMatch(/\$ x \$/)
+  })
+
+  it('repairs MathLive-escaped tabular so preview and the editor can read it again', () => {
+    const escaped = 'Cho hàm số $ y=f(x) $ có bảng biến thiên sau. \\textbackslash begin\\textbraceleft tabular\\textbraceright\\lbrack t\\rbrack{|l|l|l|} \\textbackslash hline $ x $ \\textbackslash end\\textbraceleft tabular\\textbraceright Khẳng định nào sau đây là đúng?'
+    const { text, blocks } = extractEditorMedia(escaped)
+    expect(text).toContain('Cho hàm số $ y=f(x) $ có bảng biến thiên sau.')
+    expect(text).toContain('Khẳng định nào sau đây là đúng?')
+    expect(text).not.toContain('tabular')
+    expect(blocks.some((block) => block.kind === 'table' && block.markdown.includes('\\begin{tabular}[t]'))).toBe(true)
+  })
+
+  it('does not throw on unbalanced dollar signs', () => {
+    expect(() => markdownToMathlive('Giá trị $a và $b$ còn lại')).not.toThrow()
   })
 
   it('provides a fixed PDF and meaningful choices with valid tenth-point scores', () => {

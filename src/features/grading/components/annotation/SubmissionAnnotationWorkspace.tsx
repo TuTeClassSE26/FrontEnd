@@ -32,11 +32,24 @@ interface PdfPageProps {
 
 function PdfPage({ url, page, onReady }: PdfPageProps) {
   const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let cancelled = false
     let loadingTask: ReturnType<typeof getDocument> | undefined
+    setSrc('')
+    setFailed(false)
     void (async () => {
-      loadingTask = getDocument({ url })
+      let data: Uint8Array | undefined
+      try {
+        const response = await fetch(url, { mode: 'cors', credentials: 'omit' })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        data = new Uint8Array(await response.arrayBuffer())
+      } catch {
+        // Fall back to direct URL load (same-origin mock assets).
+      }
+      loadingTask = data
+        ? getDocument({ data })
+        : getDocument({ url, disableRange: true, disableStream: true })
       const document = await loadingTask.promise
       const pdfPage = await document.getPage(page)
       const naturalViewport = pdfPage.getViewport({ scale: 1 })
@@ -50,13 +63,24 @@ function PdfPage({ url, page, onReady }: PdfPageProps) {
         onReady?.({ width: naturalViewport.width, height: naturalViewport.height })
       }
     })().catch(() => {
-      if (!cancelled) setSrc('')
+      if (!cancelled) {
+        setSrc('')
+        setFailed(true)
+      }
     })
     return () => {
       cancelled = true
       void loadingTask?.destroy()
     }
   }, [onReady, page, url])
+  if (failed) {
+    return (
+      <span className="submission-annotation__loading">
+        Không tải được PDF.{' '}
+        <a href={url} target="_blank" rel="noopener noreferrer">Mở tab mới</a>
+      </span>
+    )
+  }
   return src ? <img src={src} alt={`Trang PDF ${page}`} draggable={false}/> : <span className="submission-annotation__loading">Đang tải trang {page}…</span>
 }
 

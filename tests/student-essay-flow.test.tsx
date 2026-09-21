@@ -75,7 +75,7 @@ describe('student essay flow', () => {
     }])).toEqual(new Set(['essay-1']))
   })
 
-  it('renders a controlled essay textarea for students', () => {
+  it('renders a controlled essay answer editor for students', () => {
     const onAnswerTextChange = vi.fn()
     render(<AttemptQuestionView
       question={mapAttemptQuestions(attemptResponse)[0]}

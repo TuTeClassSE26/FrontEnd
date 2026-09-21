@@ -78,6 +78,39 @@ describe('teacher assignment APIs', () => {
     expect(reopened.status).toBe('REVIEW_REQUIRED')
   })
 
+  it('posts a question AI edit snapshot and polls the edit status', async () => {
+    post.mockResolvedValueOnce({ data: { editId: 'edit-1', status: 'queued' } })
+    get.mockResolvedValueOnce({
+      data: {
+        editId: 'edit-1',
+        jobId: 'job-1',
+        questionId: 'q-1',
+        status: 'completed',
+        warning: null,
+        errorMessage: null,
+        proposedQuestion: { questionId: 'q-1', questionType: 'MCQ', content: 'Đề mới', score: 2, orderIndex: 1, explanation: null, choices: [], reviewIssues: [] },
+      },
+    })
+
+    const accepted = await assignmentImportApi.requestQuestionAiEdit('job-1', 'q-1', {
+      prompt: 'Rút gọn đề',
+      content: 'Đề cũ',
+      questionType: 'MCQ',
+      explanation: null,
+      choices: [{ optionId: 'a', content: 'A', isCorrect: true, orderIndex: 1, label: 'A' }],
+    })
+    const polled = await assignmentImportApi.getQuestionAiEdit('job-1', 'edit-1')
+
+    expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/questions/q-1/ai-edits', expect.objectContaining({
+      prompt: 'Rút gọn đề',
+      questionType: 'MCQ',
+    }))
+    expect(get).toHaveBeenCalledWith('/api/exam-imports/job-1/ai-edits/edit-1')
+    expect(accepted).toEqual({ editId: 'edit-1', status: 'queued' })
+    expect(polled.status).toBe('completed')
+    expect(polled.proposedQuestion?.content).toBe('Đề mới')
+  })
+
   it('sends a positive duration without changing the publication payload', async () => {
     post.mockResolvedValueOnce({ data: {
       jobId: '11111111-1111-1111-1111-111111111111',

@@ -1,4 +1,5 @@
-import { Input, Radio } from 'antd'
+import { Radio } from 'antd'
+import type { Ref } from 'react'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type {
@@ -8,21 +9,24 @@ import type {
 } from '../../../types/assignmentQuestion.types'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
+import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
+import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 
 interface StudentQuestionPreviewProps {
   question?: AssignmentQuestionDraft | AssignmentQuestion
   onChange?: (question: AssignmentQuestionDraft) => void
+  scrollRef?: Ref<HTMLDivElement>
 }
 
 function asDraft(question: AssignmentQuestionDraft | AssignmentQuestion): AssignmentQuestionDraft {
   return 'preservedMcqOptions' in question ? question : assignmentQuestionToDraft(question)
 }
 
-export function StudentQuestionPreview({ question, onChange }: StudentQuestionPreviewProps) {
+export function StudentQuestionPreview({ question, onChange, scrollRef }: StudentQuestionPreviewProps) {
   if (!question) {
     return (
       <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
-        <div className="teacher-exam-import__student-preview-body">
+        <div ref={scrollRef} className="teacher-exam-import__student-preview-body">
           <p className="teacher-exam-import__student-preview-empty">Không có câu hỏi để xem trước.</p>
         </div>
       </section>
@@ -30,6 +34,7 @@ export function StudentQuestionPreview({ question, onChange }: StudentQuestionPr
   }
 
   const draft = asDraft(question)
+  const media = useAssignmentEditorMedia()
   const sampleAnswer = draft.explanation.trim()
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange?.({ ...draft, ...patch })
   const changeSelectionMode = (selectionMode: AssignmentQuestionSelectionMode) => change({
@@ -51,7 +56,7 @@ export function StudentQuestionPreview({ question, onChange }: StudentQuestionPr
 
   return (
     <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
-      <div className="teacher-exam-import__student-preview-body">
+      <div ref={scrollRef} className="teacher-exam-import__student-preview-body">
         <AssignmentQuestionPlayer
           mode="answerKey"
           showNavigation={false}
@@ -63,6 +68,7 @@ export function StudentQuestionPreview({ question, onChange }: StudentQuestionPr
           content={draft.content}
           imageKey={draft.imageKey}
           imageUrl={draft.imageUrl}
+          figureUrls={media.figureUrls}
           headerExtra={draft.type === 'MULTIPLE_CHOICE' && onChange ? (
             <div className="teacher-exam-import__answer-mode is-inline">
               <Radio.Group
@@ -92,27 +98,22 @@ export function StudentQuestionPreview({ question, onChange }: StudentQuestionPr
           <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
             <strong>Đáp án / cách giải mẫu</strong>
             {onChange ? (
-              <>
-                <Input.TextArea
-                  aria-label="Nhập đáp án / cách giải mẫu"
-                  value={draft.explanation}
-                  autoSize={{ minRows: 2 }}
-                  placeholder="Nhập đáp án / cách giải mẫu tại đây"
-                  onChange={(event) => change({
-                    explanation: event.target.value,
-                    preservedEssayExplanation: event.target.value,
-                  })}
-                />
-                {sampleAnswer ? <AssignmentRichContent content={sampleAnswer} /> : null}
-              </>
+              <AssignmentRichTextEditor
+                label="Nhập đáp án / cách giải mẫu"
+                value={draft.explanation}
+                onChange={(explanation) => change({
+                  explanation,
+                  preservedEssayExplanation: explanation,
+                })}
+              />
             ) : sampleAnswer
-              ? <AssignmentRichContent content={sampleAnswer} />
+              ? <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
               : <p className="teacher-exam-import__sample-answer-placeholder">Nhập đáp án / cách giải mẫu tại đây</p>}
           </aside>
         ) : sampleAnswer ? (
           <aside className="teacher-exam-import__sample-answer" aria-label="Lời giải">
             <strong>Lời giải</strong>
-            <AssignmentRichContent content={sampleAnswer} />
+            <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
           </aside>
         ) : null}
       </div>
