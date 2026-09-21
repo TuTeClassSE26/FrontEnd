@@ -1,9 +1,24 @@
 import { CameraOutlined, CheckCircleOutlined, FileImageOutlined, LoadingOutlined, ScanOutlined, SendOutlined } from '@ant-design/icons'
 import { Button, Space, Tabs, Tag, message } from 'antd'
 import { useRef, useState } from 'react'
-import { ocrStudentAnswerApi } from '@/features/grading/api/essayGrading.api'
+import { apiClient } from '@/services/api/apiClient'
 import { AssignmentRichContent } from './AssignmentRichContent'
 import './student-essay-answer.css'
+
+interface StudentOcrResult {
+  extractedText: string
+  studentSteps: {
+    stepNumber: number
+    text: string
+    formulaLatex?: string
+  }[]
+  confidence: number
+}
+
+async function runOcrApi(payload: { imageUrl?: string; base64Data?: string; fileName?: string }): Promise<StudentOcrResult> {
+  const { data } = await apiClient.post<StudentOcrResult>('/api/v1/content_processing/ocr-student-answer', payload)
+  return data
+}
 
 interface StudentEssayAnswerBoxProps {
   value: string
@@ -71,7 +86,7 @@ export function StudentEssayAnswerBox({
     }
     setOcrLoading(true)
     try {
-      const ocr = await ocrStudentAnswerApi({ base64Data: uploadedImage })
+      const ocr = await runOcrApi({ base64Data: uploadedImage })
       setOcrSteps(ocr.studentSteps)
       const combinedText = ocr.extractedText
       message.success('Đã nhận diện thành công chữ viết tay và công thức Toán!')
@@ -127,7 +142,7 @@ export function StudentEssayAnswerBox({
           {!readOnly && (
             <div className="student-essay-math-toolbar" role="toolbar" aria-label="Ký hiệu toán học nhanh">
               <span className="toolbar-label">Chèn ký hiệu:</span>
-              <Space orientation="horizontal" size={4} wrap>
+              <Space direction="horizontal" size={4} wrap>
                 {quickMathSymbols.map((item) => (
                   <button
                     key={item.label}

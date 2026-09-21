@@ -242,7 +242,7 @@ export function RubricEditor({
         setRubricId(generated.rubricId || '')
 
         // Extract metadata if returned from AI
-        const rawGen = generated as Record<string, unknown>
+        const rawGen = generated as unknown as Record<string, unknown>
         const extractedFinalAnswer =
           (rawGen.finalAnswer as string) ||
           (rawGen.final_answer as string) ||

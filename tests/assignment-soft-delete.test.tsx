@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { message } from 'antd'
 import { AssignmentGradingContainer } from '@/features/assignments/components/teacher/grading/AssignmentGradingContainer'
 import { RestoredAssignmentEditorContainer } from '@/features/assignments/components/teacher/restored-editor/RestoredAssignmentEditorContainer'
@@ -9,11 +10,35 @@ import { TeacherAssignmentTable } from '@/features/assignments/components/teache
 import { SessionDetailSidebar } from '@/features/schedules/components/session-detail/SessionDetailSidebar'
 import { resetMockDeletedAssignments, restoreMockAssignment, softDeleteMockAssignment } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
+import { assignmentsApi } from '@/features/assignments/api/assignments.api'
+import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
 
 const confirmDialogMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@/shared/components/ConfirmDialog', () => ({
   confirmDialog: confirmDialogMock,
+}))
+
+vi.mock('@/features/assignments/api/assignments.api', () => ({
+  assignmentsApi: {
+    getGrading: vi.fn(),
+    saveAttemptGrades: vi.fn(),
+    unpublish: vi.fn(),
+  },
+}))
+
+vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEditor', () => ({
+  AssignmentRichTextEditor: ({
+    value,
+    onChange,
+    label,
+  }: {
+    value: string
+    onChange: (value: string) => void
+    label: string
+  }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
 }))
 
 const assignment: TeacherAssignmentSummary = {
@@ -53,7 +78,54 @@ const listProps = {
 }
 
 describe('assignment soft-delete mock', () => {
-  beforeEach(() => resetMockDeletedAssignments())
+  beforeEach(() => {
+    resetMockDeletedAssignments()
+    vi.mocked(assignmentsApi.getGrading).mockResolvedValue({
+      assignmentId: 'published-1',
+      classId: 'class-1',
+      title: 'Khảo sát và vẽ đồ thị hàm số',
+      className: 'Toán 9A',
+      deadline: '2026-09-19T21:00:00.000Z',
+      totalScore: 10,
+      importJobId: 'job-1',
+      questions: createMockTeacherAssignmentGrading('published-1').questions.map((question) => ({
+        questionId: question.questionId,
+        questionType: question.type === 'essay' ? 'ESSAY' : 'MCQ',
+        content: question.content,
+        score: question.score,
+        options: (question.options ?? []).map((option, index) => ({
+          optionId: option.label,
+          label: option.label,
+          content: option.content,
+          isCorrect: option.label === question.correctOptionLabel,
+          orderIndex: index + 1,
+        })),
+        correctOptionLabel: question.correctOptionLabel ?? null,
+      })),
+      students: createMockTeacherAssignmentGrading('published-1').students.map((student) => ({
+        studentId: student.studentId,
+        attemptId: student.studentId,
+        name: student.name,
+        status: student.status === 'graded' ? 'Graded' : student.status === 'late' ? 'Expired' : 'Submitted',
+        submittedAt: '2026-09-19T21:00:00.000Z',
+        generalComment: student.generalComment,
+        answers: student.answers.map((answer) => ({
+          questionId: answer.questionId,
+          selectedOptionLabel: answer.selectedOptionLabel ?? null,
+          answerText: answer.text ?? null,
+          score: answer.score,
+          comment: answer.comment,
+          attachments: [],
+        })),
+      })),
+    })
+    vi.mocked(assignmentsApi.saveAttemptGrades).mockResolvedValue({
+      attemptId: 'student-1',
+      status: 'Submitted',
+      score: 0,
+      totalScore: 10,
+    })
+  })
   afterEach(() => {
     resetMockDeletedAssignments()
     message.destroy()
@@ -61,9 +133,9 @@ describe('assignment soft-delete mock', () => {
   })
 
   it('changes the grading settings action from delete to restore', async () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} />)
+    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />)
 
-    fireEvent.click(screen.getByLabelText('Cài đặt bài tập'))
+    fireEvent.click(await screen.findByLabelText('Cài đặt bài tập'))
     fireEvent.click(screen.getByText('Xóa'))
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
     expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Xóa bài tập' }))
@@ -105,7 +177,12 @@ describe('assignment soft-delete mock', () => {
   it('opens restored drafts in the mock editor and republishes them after confirmation', () => {
     restoreMockAssignment('published-1')
     const onPublished = vi.fn()
-    render(<RestoredAssignmentEditorContainer assignmentId="published-1" onBack={vi.fn()} onPublished={onPublished} />)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RestoredAssignmentEditorContainer assignmentId="published-1" onBack={vi.fn()} onPublished={onPublished} />
+      </QueryClientProvider>,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: /Tiếp: Thiết lập bài tập/i }))
     fireEvent.click(screen.getByRole('button', { name: /Xuất bản lại/i }))

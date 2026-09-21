@@ -149,5 +149,8 @@ export function mapAssignmentReviewResponse(value: unknown, metadata?: Partial<T
         text: typeof block.text === 'string' ? block.text : null,
       }]
     }) : [],
+    figureUrls: raw.figureUrls && typeof raw.figureUrls === 'object'
+      ? Object.fromEntries(Object.entries(raw.figureUrls).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : {},
   }
 }

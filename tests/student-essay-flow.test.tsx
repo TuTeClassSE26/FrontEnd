@@ -12,6 +12,20 @@ vi.mock('@/features/submissions/api/studentAttempts.api', () => ({
   saveStudentAnswer: vi.fn(),
 }))
 
+vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEditor', () => ({
+  AssignmentRichTextEditor: ({
+    label,
+    value,
+    onChange,
+  }: {
+    label: string
+    value: string
+    onChange: (value: string) => void
+  }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
+
 const saveAnswer = vi.mocked(saveStudentAnswer)
 
 const attemptResponse: StudentAttemptResponse = {
@@ -75,7 +89,7 @@ describe('student essay flow', () => {
     }])).toEqual(new Set(['essay-1']))
   })
 
-  it('renders a controlled essay textarea for students', () => {
+  it('renders a controlled essay answer editor for students', () => {
     const onAnswerTextChange = vi.fn()
     render(<AttemptQuestionView
       question={mapAttemptQuestions(attemptResponse)[0]}

@@ -9,6 +9,7 @@ import { OriginalExamPreview } from '@/features/assignments/components/teacher/e
 import { StudentQuestionPreview } from '@/features/assignments/components/teacher/editor/StudentQuestionPreview'
 import { QuestionEditor } from '@/features/assignments/components/teacher/editor/QuestionEditor'
 import { AssignmentEditorScreen, type SaveAllAssignmentDrafts } from '@/features/assignments/components/teacher/editor/AssignmentEditorScreen'
+import { AssignmentEditorMediaProvider } from '@/features/assignments/components/teacher/editor/assignmentEditorMedia'
 import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from '@/features/assignments/components/teacher/settings/AssignmentSettingsScreen'
 import { AssignmentRow } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
@@ -17,6 +18,33 @@ import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '@/featur
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 
+const wizardAiEdit = {
+  request: vi.fn(),
+  reset: vi.fn(),
+  pending: false,
+  status: undefined as string | undefined,
+  warning: null as string | null,
+  errorMessage: null as string | null,
+  proposedQuestion: null,
+}
+
+vi.mock('@/features/assignments/hooks/teacher/useQuestionAiEdit', () => ({
+  useQuestionAiEdit: () => wizardAiEdit,
+}))
+
+vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEditor', () => ({
+  AssignmentRichTextEditor: ({
+    value,
+    onChange,
+    label,
+  }: {
+    value: string
+    onChange: (value: string) => void
+    label: string
+  }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
 
 const review: AssignmentReview = {
   job: { jobId: 'job-1', status: 'REVIEW_REQUIRED', progress: 100, currentStage: 'COMPLETED', examName: 'Đề Toán', classId: 'class-1' },
@@ -172,6 +200,51 @@ describe('assignment wizard', () => {
     expect(container.innerHTML).not.toContain('alert(1)')
   })
 
+  it('shows pdf attachments as file chips in student preview', async () => {
+    const { container } = render(
+      <AssignmentRichContent
+        content={'Xem [bang.pdf](guid.pdf)'}
+        figureUrls={{ 'guid.pdf': 'https://cdn.example/guid.pdf' }}
+      />,
+    )
+    await waitFor(() => {
+      const link = container.querySelector('a.assignment-file-chip[href="https://cdn.example/guid.pdf"]')
+      expect(link).not.toBeNull()
+      expect(link?.textContent).toContain('bang.pdf')
+    })
+  })
+
+  it('resolves relative exam figures in student preview', async () => {
+    const { container } = render(
+      <AssignmentRichContent
+        content={'Cho hình vẽ.\n\n![](fig_1.png)'}
+        figureUrls={{ 'fig_1.png': 'https://cdn.example/fig_1.png' }}
+      />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('img[src="https://cdn.example/fig_1.png"]')).not.toBeNull()
+    })
+  })
+
+  it('resolves option figures in the answer-key preview', async () => {
+    const question: AssignmentQuestion = {
+      ...review.questions[0],
+      content: 'Chọn đáp án đúng.',
+      options: [
+        { optionId: 'a', content: '![](opt_a.png)', isCorrect: true, orderIndex: 1 },
+        { optionId: 'b', content: 'Hai', isCorrect: false, orderIndex: 2 },
+      ],
+    }
+    const { container } = render(
+      <AssignmentEditorMediaProvider figureUrls={{ 'opt_a.png': 'https://cdn.example/opt_a.png' }}>
+        <StudentQuestionPreview question={question} />
+      </AssignmentEditorMediaProvider>,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('img[src="https://cdn.example/opt_a.png"]')).not.toBeNull()
+    })
+  })
+
   it('renders GitHub-flavored markdown tables in preview', async () => {
     const tableQuestion: AssignmentQuestion = {
       ...review.questions[0],
@@ -194,6 +267,17 @@ describe('assignment wizard', () => {
       expect(container.querySelector('table.tabular, .tabular table, table')).not.toBeNull()
     })
     expect(container.querySelector('table.tabular, .table_tabular table, .tabular')).toBeTruthy()
+  })
+
+  it('typesets spaced dollar math inside a variation table', async () => {
+    const content = String.raw`Cho hàm số $ y=f(x) $ có bảng biến thiên sau.
+\begin{tabular}[t]{|c|c|} \hline $ x $ & $ y $ \\ \hline 1 & 2 \\ \hline \end{tabular}`
+    const { container } = render(<AssignmentRichContent content={content} />)
+    await waitFor(() => {
+      expect(container.querySelector('table')).not.toBeNull()
+    })
+    expect(container.innerHTML).not.toMatch(/\$\s*x\s*\$/)
+    expect(container.querySelector('mjx-container, .math-inline')).toBeTruthy()
   })
 
   it('keeps nested tabular and SMILES markup after sanitize', async () => {
@@ -326,6 +410,8 @@ describe('assignment wizard', () => {
 
     const answerRadios = container.querySelectorAll('.teacher-exam-import__option-row input[type="radio"]')
     expect(answerRadios).toHaveLength(3)
+    expect(container.querySelectorAll('.teacher-exam-import__option-letter')).toHaveLength(3)
+    expect(container.querySelector('.teacher-exam-import__option-row .anticon-check')).toBeNull()
     fireEvent.click(answerRadios[1])
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -469,11 +555,11 @@ describe('assignment wizard', () => {
     expect(document.querySelectorAll('.teacher-exam-import__question-card')).toHaveLength(1)
     expect(screen.getByLabelText('Prompt sửa câu hỏi')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gửi cho AI' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Prompt sửa câu hỏi'), { target: { value: 'Rút gọn đề' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rút gọn đề' }))
     expect(screen.getByRole('button', { name: 'Gửi cho AI' })).toBeEnabled()
     const editor = screen.getByLabelText('Nội dung câu hỏi')
     fireEvent.change(editor, { target: { value: 'Nội dung xem trước trực tiếp $x^2$' } })
-    expect(screen.getByLabelText('Xem trước nội dung câu hỏi')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Xem trước nội dung câu hỏi')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
     expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp')
@@ -537,7 +623,7 @@ describe('assignment wizard', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' }), { target: { value: 'Cách giải mẫu' } })
     await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
     expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' })).toHaveDisplayValue('Cách giải mẫu')
+    expect(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' })).toHaveValue('Cách giải mẫu')
   })
 
   it('normalizes legacy scores locally and persists one score batch before transition', async () => {

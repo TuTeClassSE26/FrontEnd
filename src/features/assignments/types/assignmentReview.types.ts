@@ -35,6 +35,7 @@ export interface AssignmentReview {
   questions: AssignmentQuestion[]
   reviewIssues: AssignmentReviewIssue[]
   blocks: AssignmentReviewBlock[]
+  figureUrls?: Record<string, string>
 }
 
 export interface ExamImportReviewResponseDto {
@@ -50,6 +51,7 @@ export interface ExamImportReviewResponseDto {
   questions: ExamImportReviewQuestionResponseDto[]
   reviewIssues: ExamImportReviewIssueResponseDto[]
   blocks?: ExamImportReviewBlockResponseDto[]
+  figureUrls?: Record<string, string> | null
 }
 
 export interface ExamImportReviewIssueResponseDto {
@@ -90,4 +92,35 @@ export interface ExamImportReviewQuestionResponseDto {
   explanation: string | null
   choices: Array<{ optionId: string; label?: string; content: string; isCorrect?: boolean; orderIndex: number }>
   reviewIssues: ExamImportReviewIssueResponseDto[]
+}
+
+export type QuestionAiEditStatus = 'queued' | 'processing' | 'completed' | 'failed'
+
+export interface RequestQuestionAiEditInput {
+  prompt: string
+  content: string
+  questionType: 'MCQ' | 'ESSAY'
+  explanation: string | null
+  choices: Array<{
+    optionId: string | null
+    content: string
+    isCorrect: boolean
+    orderIndex: number
+    label?: string
+  }>
+}
+
+export interface QuestionAiEditAccepted {
+  editId: string
+  status: QuestionAiEditStatus
+}
+
+export interface QuestionAiEdit {
+  editId: string
+  jobId: string
+  questionId: string
+  status: QuestionAiEditStatus
+  warning: string | null
+  errorMessage: string | null
+  proposedQuestion: ExamImportReviewQuestionResponseDto | null
 }

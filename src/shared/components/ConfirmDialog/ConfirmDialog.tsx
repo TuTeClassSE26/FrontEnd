@@ -27,6 +27,7 @@ export interface ConfirmDialogOptions {
 
 export interface ConfirmDialogProps extends ConfirmDialogOptions {
   open: boolean;
+  afterClose?: () => void;
 }
 
 /* Botanical Leaf Decorative SVG matching Image 2 */
@@ -112,6 +113,7 @@ export function ConfirmDialog({
   loading = false,
   onConfirm,
   onCancel,
+  afterClose,
 }: ConfirmDialogProps) {
   const [internalLoading, setInternalLoading] = useState(false);
 
@@ -135,9 +137,10 @@ export function ConfirmDialog({
       footer={null}
       closable={false}
       centered
-      destroyOnClose
+      destroyOnHidden
       width={450}
       onCancel={onCancel}
+      afterClose={afterClose}
       className="confirm-dialog-modal"
     >
       <div className="confirm-dialog-card">
@@ -193,12 +196,29 @@ export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
+    let settled = false;
 
     const destroy = () => {
       root.unmount();
-      if (container.parentNode) {
-        container.parentNode.removeChild(container);
-      }
+      container.remove();
+    };
+
+    const finish = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+
+    const render = (open: boolean) => {
+      root.render(
+        <ConfirmDialog
+          open={open}
+          {...options}
+          onConfirm={handleConfirm}
+          onCancel={handleCancel}
+          afterClose={destroy}
+        />,
+      );
     };
 
     const handleConfirm = async () => {
@@ -206,27 +226,20 @@ export function confirmDialog(options: ConfirmDialogOptions): Promise<boolean> {
         if (options.onConfirm) {
           await options.onConfirm();
         }
-        resolve(true);
-      } finally {
-        destroy();
+        finish(true);
+        render(false);
+      } catch {
+        finish(false);
+        render(false);
       }
     };
 
     const handleCancel = () => {
-      if (options.onCancel) {
-        options.onCancel();
-      }
-      resolve(false);
-      destroy();
+      options.onCancel?.();
+      finish(false);
+      render(false);
     };
 
-    root.render(
-      <ConfirmDialog
-        open
-        {...options}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
-    );
+    render(true);
   });
 }

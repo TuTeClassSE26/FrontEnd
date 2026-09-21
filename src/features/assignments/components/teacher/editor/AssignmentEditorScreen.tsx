@@ -1,19 +1,21 @@
 import { CheckOutlined, EditOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Alert, Button, Splitter, message } from 'antd'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useActiveQuestionByScroll } from '../../../hooks/teacher/useActiveQuestionByScroll'
 import { useAssignmentFullscreen } from '../../../hooks/teacher/useAssignmentFullscreen'
 import { useAssignmentQuestionDrafts } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { useWorkspaceQuestionScrollNav } from '../../../hooks/teacher/useWorkspaceQuestionScrollNav'
 import { assignmentScoreBounds, ASSIGNMENT_MAX_SCORED_QUESTIONS } from '../../../utils/assignmentScoreDistribution'
 import type { AssignmentQuestion, UpdateAssignmentQuestionInput } from '../../../types/assignmentQuestion.types'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
 import { AssignmentSourceDocument } from './AssignmentSourceDocument'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
-import { FormulaComposer } from './FormulaComposer'
 import { OriginalExamPreview } from './OriginalExamPreview'
 import { QuestionEditor } from './QuestionEditor'
+import { AssignmentEditorMediaProvider } from './assignmentEditorMedia'
 import { ReviewQuestionPicker, ReviewQuestionStatus } from './ReviewQuestionPicker'
 import { StudentQuestionPreview } from './StudentQuestionPreview'
+import { restoreImportedContent } from './mathliveContent'
 import './assignment-source-editor.css'
 
 export type SaveAllAssignmentDrafts = () => Promise<boolean>
@@ -57,6 +59,14 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
     else if (!questionIds.includes(activeId)) setActiveId(questionIds[0])
   }, [activeId, questionIds])
 
+  useEffect(() => {
+    for (const draft of draftFlow.drafts) {
+      const original = review.questions.find((question) => question.questionId === draft.questionId)?.content
+      const restored = restoreImportedContent(draft.content, original)
+      if (restored !== draft.content) draftFlow.updateDraft(draft.questionId, { ...draft, content: restored })
+    }
+  }, [draftFlow, review.questions])
+
   const saveAllForTransition = useCallback(async () => {
     const result = await draftFlow.saveAll()
     if (result.success) return true
@@ -82,12 +92,25 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
     setActiveId(questionId)
   }
 
-  const moveTo = (index: number) => {
+  const moveTo = useCallback((index: number) => {
     const question = draftFlow.drafts[index]
     if (!question) return
     if (sourceEditing) activateQuestion(question.questionId, true)
-    else selectQuestion(question.questionId)
-  }
+    else {
+      if (activeId && activeId !== question.questionId) void draftFlow.flushQuestion(activeId)
+      setActiveId(question.questionId)
+    }
+  }, [activateQuestion, activeId, draftFlow, sourceEditing])
+
+  const workspaceScrollRef = useRef<HTMLDivElement>(null)
+  useWorkspaceQuestionScrollNav({
+    scrollRef: workspaceScrollRef,
+    activeIndex,
+    questionCount: draftFlow.drafts.length,
+    onNavigate: moveTo,
+    enabled: !sourceEditing,
+    bindKey: `${workspaceMode}:${activeId}`,
+  })
 
   if (!draftFlow.drafts.length) return <div className="teacher-exam-import__review-layout"><Alert type="info" message="Không có câu hỏi để chỉnh sửa." /></div>
 
@@ -116,8 +139,8 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
                   onPointerDown={() => activateQuestion(question.questionId)}
                 >
                   <QuestionEditor
-                    richEditing
-                    assignmentId={question.assignmentId || review.job.jobId || review.sessionId}
+                    showSaveIndicator
+                    jobId={review.job.jobId}
                     question={question}
                     dirty={record?.dirty ?? false}
                     isSaving={record?.saving ?? false}
@@ -136,13 +159,15 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
       </div>
     )
     return (
+      <AssignmentEditorMediaProvider jobId={review.job.jobId} figureUrls={review.figureUrls ?? {}}>
       <div ref={fullscreen.ref} className={`assignment-source-editor${fullscreen.expanded ? ' is-expanded' : ''}`}>
         <header>
           <strong>Chỉnh sửa đề · Đối chiếu đề gốc</strong>
           <button type="button" onClick={() => void fullscreen.toggle()}>{fullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button>
         </header>
-        <FormulaComposer>{content}</FormulaComposer>
+        {content}
       </div>
+      </AssignmentEditorMediaProvider>
     )
   }
 
@@ -191,14 +216,16 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
       {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
       {workspaceMode === 'preview' || !activeQuestion ? (
         <StudentQuestionPreview
+          scrollRef={workspaceScrollRef}
           question={activeQuestion}
           onChange={activeQuestion ? (draft) => draftFlow.updateDraft(activeQuestion.questionId, draft) : undefined}
         />
       ) : (
-        <div className="teacher-exam-import__workspace-body">
+        <div ref={workspaceScrollRef} className="teacher-exam-import__workspace-body">
           <article className="teacher-exam-import__question-card is-active" data-question-id={activeQuestion.questionId}>
             <QuestionEditor
-              assignmentId={activeQuestion.assignmentId || review.job.jobId || review.sessionId}
+              showAiAssist
+              jobId={review.job.jobId}
               question={activeQuestion}
               errorMessage={activeRecord?.error ?? null}
               onChange={(draft) => draftFlow.updateDraft(activeQuestion.questionId, draft)}
@@ -214,9 +241,11 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
   )
 
   const wrapPanes = (content: ReactNode) => (
-    <div className={`teacher-exam-import__review-layout${sourceCollapsed ? ' is-source-collapsed' : ''}`}>
-      {content}
-    </div>
+    <AssignmentEditorMediaProvider jobId={review.job.jobId} figureUrls={review.figureUrls ?? {}}>
+      <div className={`teacher-exam-import__review-layout${sourceCollapsed ? ' is-source-collapsed' : ''}`}>
+        {content}
+      </div>
+    </AssignmentEditorMediaProvider>
   )
 
   if (sourceCollapsed) return wrapPanes(<>{sourcePane}{workspacePane}</>)

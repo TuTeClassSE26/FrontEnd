@@ -29,10 +29,21 @@ export interface StudentQuestionResponse {
   choices: StudentChoiceResponse[]
 }
 
+export interface StudentAnswerAttachmentResponse {
+  attachmentId: string
+  fileName: string
+  originalName: string
+  contentType: string
+  sizeBytes: number
+  url: string
+  previewUrl?: string | null
+}
+
 export interface StudentSavedAnswerResponse {
   questionId: string
   selectedOptionId: string | null
   answerText: string | null
+  attachments?: StudentAnswerAttachmentResponse[] | null
 }
 
 export interface StudentAttemptResponse {
@@ -45,6 +56,8 @@ export interface StudentAttemptResponse {
   status: StudentExamAttemptStatus
   questions: StudentQuestionResponse[]
   savedAnswers: StudentSavedAnswerResponse[]
+  figureUrls?: Record<string, string> | null
+  figurePreviewUrls?: Record<string, string> | null
   violationCount?: number
   sessionStatus?: SessionStatus
   submitReason?: SubmitReason | null
