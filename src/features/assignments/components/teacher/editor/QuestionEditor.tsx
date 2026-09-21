@@ -14,6 +14,7 @@ import { RubricEditor } from '@/features/grading/components/rubric/RubricEditor'
 const AssignmentRichTextEditor = lazy(() => import('./AssignmentRichTextEditor').then((module) => ({ default: module.AssignmentRichTextEditor })))
 
 interface QuestionEditorProps {
+  assignmentId?: string
   richEditing?: boolean
   question: AssignmentQuestionDraft
   dirty?: boolean
@@ -45,6 +46,7 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
 })
 
 export function QuestionEditor({
+  assignmentId = '',
   question,
   dirty = false,
   isSaving = false,
@@ -226,14 +228,30 @@ export function QuestionEditor({
 
       {!isMultipleChoice && (
         <RubricEditor
+          key={question.questionId}
+          assignmentId={assignmentId || question.assignmentId}
           questionId={question.questionId}
           questionContent={question.content}
           maxScore={question.score}
           sessionInfo={sessionInfo}
+          initialRubric={question.rubric}
+          onFinalAnswerChange={(finalAnswer) => {
+            if (finalAnswer?.trim()) {
+              change({
+                explanation: finalAnswer,
+                preservedEssayExplanation: finalAnswer,
+              })
+            }
+          }}
           onRubricChange={(rubric) => {
             if (onScoreChange && rubric.totalScore > 0) {
               onScoreChange(rubric.totalScore)
             }
+            change({
+              rubric,
+              explanation: (rubric.finalAnswer?.trim() && !question.explanation?.trim()) ? rubric.finalAnswer : question.explanation,
+              preservedEssayExplanation: (rubric.finalAnswer?.trim() && !question.explanation?.trim()) ? rubric.finalAnswer : question.explanation,
+            })
           }}
         />
       )}

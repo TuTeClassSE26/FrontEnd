@@ -117,6 +117,7 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
                 >
                   <QuestionEditor
                     richEditing
+                    assignmentId={question.assignmentId || review.job.jobId || review.sessionId}
                     question={question}
                     dirty={record?.dirty ?? false}
                     isSaving={record?.saving ?? false}
@@ -197,6 +198,7 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
         <div className="teacher-exam-import__workspace-body">
           <article className="teacher-exam-import__question-card is-active" data-question-id={activeQuestion.questionId}>
             <QuestionEditor
+              assignmentId={activeQuestion.assignmentId || review.job.jobId || review.sessionId}
               question={activeQuestion}
               errorMessage={activeRecord?.error ?? null}
               onChange={(draft) => draftFlow.updateDraft(activeQuestion.questionId, draft)}

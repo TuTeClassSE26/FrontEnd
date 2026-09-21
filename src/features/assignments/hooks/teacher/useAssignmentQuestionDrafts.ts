@@ -48,6 +48,7 @@ export function assignmentQuestionToDraft(question: AssignmentQuestion): Assignm
     orderIndex: question.orderIndex ?? 0,
     options: type === 'MULTIPLE_CHOICE' ? options : [],
     explanation,
+    rubric: question.rubric ?? null,
     preservedMcqOptions: type === 'MULTIPLE_CHOICE' ? options : [],
     preservedMcqExplanation: type === 'MULTIPLE_CHOICE' ? explanation : '',
     preservedEssayExplanation: type === 'ESSAY' ? explanation : '',
@@ -71,6 +72,7 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
       }))
       : [],
     explanation: draft.explanation.trim() || null,
+    rubric: draft.rubric ?? null,
   }
 }
 
@@ -104,6 +106,7 @@ const mergeSavedDraft = (saved: AssignmentQuestion, current: AssignmentQuestionD
   return {
     ...fresh,
     explanation: fresh.explanation || current.explanation,
+    rubric: current.rubric || fresh.rubric || null,
     preservedMcqOptions: current.preservedMcqOptions,
     preservedMcqExplanation: current.preservedMcqExplanation,
     preservedEssayExplanation: current.preservedEssayExplanation || current.explanation,
@@ -128,6 +131,7 @@ export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, 
       const draft = {
         ...incoming.draft,
         explanation: incoming.draft.explanation || existing.draft.explanation,
+        rubric: incoming.draft.rubric || existing.draft.rubric || null,
         preservedMcqOptions: existing.draft.preservedMcqOptions.length >= 2
           ? existing.draft.preservedMcqOptions
           : incoming.draft.preservedMcqOptions,

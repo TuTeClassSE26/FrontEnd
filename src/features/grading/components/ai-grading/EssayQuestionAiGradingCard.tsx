@@ -8,7 +8,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import { Alert, Button, InputNumber, Space, Tag, Tooltip, message } from 'antd'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { evaluateSingleQuestionApi } from '../../api/essayGrading.api'
 import type { SingleQuestionEvaluationResult } from '../../types/essayGrading.types'
 import type { AssignmentGradingAnswer, AssignmentGradingQuestion } from '@/features/assignments/types/assignmentGrading.types'
@@ -49,6 +49,11 @@ export function EssayQuestionAiGradingCard({
   const [aiResult, setAiResult] = useState<SingleQuestionEvaluationResult | null>(null)
   const [showOcrCompare, setShowOcrCompare] = useState(true)
 
+  // Reset AI evaluation result when switching questions
+  useEffect(() => {
+    setAiResult(null)
+  }, [question.questionId, answer.questionId])
+
   const handleEvaluateSingle = async () => {
     setIsAiGrading(true)
     try {
@@ -66,61 +71,9 @@ export function EssayQuestionAiGradingCard({
         onCommentChange(result.generalFeedback)
       }
       message.success('AI đã chấm xong câu tự luận theo Barem!')
-    } catch {
-      // High fidelity offline fallback evaluation
-      const max = question.score || 8
-      const hasContent = (answer.text ?? '').trim().length > 10
-      const isAlt = (answer.text ?? '').toLowerCase().includes('vi-ét') || (answer.text ?? '').toLowerCase().includes('cô-si')
-      const s1 = Math.round(max * 0.35 * 10) / 10
-      const s2 = Math.round(max * 0.40 * 10) / 10
-      const s3 = Math.round((max - (s1 + s2)) * 10) / 10
-
-      const simulated: SingleQuestionEvaluationResult = {
-        questionId: question.questionId,
-        score: isAlt ? max : hasContent ? Math.round(max * 0.85 * 10) / 10 : 0,
-        maxScore: max,
-        hasOfficialRubric: false,
-        warning: `Chưa có Barem chính thức. AI đang tạm dùng kiến thức từ [${sessionTitle}] để chấm`,
-        detectedAlternativeMethod: isAlt,
-        generalFeedback: isAlt
-          ? '[Cách giải khác Barem]: Học sinh vận dụng định lý sáng tạo, biến đổi chuẩn xác đạt tối đa điểm.'
-          : hasContent
-            ? 'Lập luận và các bước tính toán tương đối tốt, kết quả rõ ràng.'
-            : 'Chưa có đủ các bước biến đổi chi tiết.',
-        stepResults: [
-          {
-            stepNumber: 1,
-            description: 'Nêu điều kiện xác định và thiết lập công thức SGK tương ứng',
-            maxScore: s1,
-            awardedScore: hasContent || isAlt ? s1 : 0,
-            status: hasContent || isAlt ? 'passed' : 'failed',
-            feedback: hasContent || isAlt ? 'Thiết lập đúng công thức chuẩn SGK.' : 'Thiếu điều kiện xác định.',
-          },
-          {
-            stepNumber: 2,
-            description: 'Biến đổi đại số, quy đồng/bình phương hoặc thay số',
-            maxScore: s2,
-            awardedScore: hasContent || isAlt ? s2 : 0,
-            status: hasContent || isAlt ? 'passed' : 'failed',
-            feedback: hasContent || isAlt ? 'Các bước suy luận chính xác.' : 'Chưa hoàn thành bước biến đổi.',
-          },
-          {
-            stepNumber: 3,
-            description: 'Đối chiếu điều kiện và đưa ra kết luận nghiệm / đáp số',
-            maxScore: s3,
-            awardedScore: isAlt ? s3 : hasContent ? Math.round(s3 * 0.7 * 10) / 10 : 0,
-            status: isAlt ? 'passed' : hasContent ? 'partial' : 'failed',
-            feedback: isAlt ? 'Kết luận chính xác.' : hasContent ? 'Đã có kết luận nhưng cần ghi rõ đơn vị.' : 'Chưa có kết luận.',
-          },
-        ],
-      }
-
-      setAiResult(simulated)
-      onScoreChange(simulated.score)
-      if (!answer.comment?.trim()) {
-        onCommentChange(simulated.generalFeedback)
-      }
-      message.success('AI đã hoàn thành chấm câu tự luận!')
+    } catch (err: unknown) {
+      console.error('Error evaluating question with AI:', err)
+      message.error('Không thể chấm câu tự luận bằng AI. Vui lòng kiểm tra lại dịch vụ chấm.')
     } finally {
       setIsAiGrading(false)
     }
@@ -260,12 +213,13 @@ export function EssayQuestionAiGradingCard({
           </div>
 
           <div className="checklist-items">
-            {aiResult.stepResults.map((step) => {
+            {aiResult.stepResults.map((step, idx) => {
               const isPassed = step.status === 'passed'
               const isPartial = step.status === 'partial'
+              const stepNum = typeof step.stepNumber === 'number' && step.stepNumber > 0 ? step.stepNumber : idx + 1
               return (
                 <div
-                  key={step.stepNumber}
+                  key={stepNum}
                   className={`step-item is-${step.status}`}
                 >
                   <div className="step-status-icon">
@@ -280,7 +234,7 @@ export function EssayQuestionAiGradingCard({
 
                   <div className="step-info">
                     <div className="step-info-top">
-                      <strong>Bước {step.stepNumber}: {step.description}</strong>
+                      <strong>Bước {stepNum}: {step.description}</strong>
                       <span className={`step-score is-${step.status}`}>
                         {step.awardedScore}/{step.maxScore} đ
                       </span>

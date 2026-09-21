@@ -12,6 +12,8 @@ export async function generateRubricApi(payload: {
   questionContent: string
   maxScore: number
   sessionInfo?: Record<string, unknown> | null
+  currentRubric?: Rubric | null
+  teacherFeedback?: string
 }): Promise<Rubric> {
   const { data } = await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload)
   return data

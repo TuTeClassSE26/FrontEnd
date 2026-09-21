@@ -22,6 +22,10 @@ export interface Rubric {
   isOfficial: boolean
   sessionInfo?: SessionInfo | null
   steps: RubricStep[]
+  finalAnswer?: string
+  coreConcept?: string
+  solutionMethodName?: string
+  commonPitfalls?: string[]
   totalScore: number
   updatedAt: string
 }
