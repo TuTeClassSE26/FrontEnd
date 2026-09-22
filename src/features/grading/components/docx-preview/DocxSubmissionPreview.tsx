@@ -19,6 +19,7 @@ interface Props {
   fileName: string
   onClose: () => void
   attachmentId?: string
+  attemptId?: string
   context?: Omit<AnnotationContext, 'attachmentId' | 'pageIndex' | 'layerKey'>
 }
 
@@ -96,8 +97,14 @@ function ErrorState({ detail, onRetry }: { detail?: string; onRetry: () => void 
   return <div className="docx-submission-preview__state"><WarningOutlined /><strong>Không thể hiển thị bài DOCX.</strong><p>{detail ?? 'Kiểm tra Backend Development hoặc thử lại.'}</p><button type="button" onClick={onRetry}><ReloadOutlined /> Thử lại</button></div>
 }
 
-export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 'docx-preview', context }: Props) {
-  const structured = useStructuredDocxPreview(open)
+export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 'docx-preview', attemptId, context }: Props) {
+  const structured = useStructuredDocxPreview({
+    enabled: open,
+    assignmentId: context?.assignmentId,
+    attemptId: attemptId ?? context?.attemptId,
+    questionId: context?.questionId,
+    attachmentId,
+  })
   const annotationContext = context ?? { assignmentId: 'demo', studentId: 'demo', questionId: 'demo' }
   const imageHashes = useMemo(() => collectImageHashes(structured.data?.blocks ?? []), [structured.data?.blocks])
   const layerKeys = useMemo(() => [...imageHashes.map(imageLayerKey), DOCX_BLOCKS_LAYER], [imageHashes])
@@ -143,9 +150,10 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
     store.edit(DOCX_BLOCKS_LAYER, blockNotes.filter(note => note.id !== id))
   }
 
-  const save = (closeAfter = false) => {
-    if (!store.save()) {
-      void message.error('Không thể lưu ghi chú trên trình duyệt.')
+  const save = async (closeAfter = false) => {
+    const ok = await store.save()
+    if (!ok) {
+      void message.error('Không lưu được ghi chú. Bản nháp vẫn còn trên màn hình.')
       return false
     }
     void message.success('Đã lưu ghi chú trên bài DOCX.')
@@ -179,7 +187,7 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
   return <>
     <Modal open={open} onCancel={requestClose} footer={null} closable={false} centered={false} width="calc(100% - 48px)" rootClassName="docx-submission-preview-modal" styles={{ wrapper: { height: '100%' }, container: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }, body: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', padding: 0, flex: 1 } }}>
       <section className="docx-submission-preview">
-        <header><div><FileTextOutlined /><div><h2>{fileName}</h2><p>Xem bài nộp DOCX qua OpenXML — vẽ trên ảnh, ghi chú trên đoạn văn / bảng / công thức.</p></div></div><div className="docx-submission-preview__header-actions"><Button type="primary" icon={<SaveOutlined />} onClick={() => save()}>Lưu</Button><button type="button" onClick={requestClose}>Đóng</button></div></header>
+        <header><div><FileTextOutlined /><div><h2>{fileName}</h2><p>Xem bài nộp DOCX qua OpenXML — vẽ trên ảnh, ghi chú trên đoạn văn / bảng / công thức.</p></div></div><div className="docx-submission-preview__header-actions"><Button type="primary" icon={<SaveOutlined />} onClick={() => { void save() }}>Lưu</Button><button type="button" onClick={requestClose}>Đóng</button></div></header>
         {structured.data && <div className="docx-submission-preview__stats"><span>{structured.data.stats.paragraphs} đoạn</span><span>{structured.data.stats.tables} bảng · {structured.data.stats.tableDataRows} dòng</span><span>{structured.data.stats.equations} công thức</span><span>{structured.data.stats.images} ảnh</span><span>{structured.data.stats.processingMilliseconds} ms</span></div>}
         {warnings.length > 0 && <div className="docx-submission-preview__warnings"><WarningOutlined /> {warnings.slice(0, 3).join(' · ')}</div>}
         <AnnotationToolbar
@@ -233,6 +241,6 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
       </section>
     </Modal>
     <Modal centered open={clearConfirm} title="Xóa toàn bộ ghi chú trên tài liệu này?" okText="Xóa ghi chú" cancelText="Hủy" okButtonProps={{ danger: true }} onOk={() => { store.clearAll(); setClearConfirm(false) }} onCancel={() => setClearConfirm(false)}>Nét vẽ trên ảnh và ghi chú theo đoạn sẽ bị xóa sau khi bạn lưu.</Modal>
-    <Modal centered open={closeConfirm} title="Lưu thay đổi trước khi đóng?" footer={<div className="submission-annotation__confirm-actions"><Button onClick={() => setCloseConfirm(false)}>Tiếp tục chỉnh sửa</Button><Button danger onClick={() => { store.discard(); setCloseConfirm(false); onClose() }}>Không lưu</Button><Button type="primary" onClick={() => { if (save(true)) setCloseConfirm(false) }}>Lưu và đóng</Button></div>} onCancel={() => setCloseConfirm(false)}>Bạn có muốn lưu ghi chú trước khi đóng?</Modal>
+    <Modal centered open={closeConfirm} title="Lưu thay đổi trước khi đóng?" footer={<div className="submission-annotation__confirm-actions"><Button onClick={() => setCloseConfirm(false)}>Tiếp tục chỉnh sửa</Button><Button danger onClick={() => { store.discard(); setCloseConfirm(false); onClose() }}>Không lưu</Button><Button type="primary" onClick={() => { void save(true).then((ok) => { if (ok) setCloseConfirm(false) }) }}>Lưu và đóng</Button></div>} onCancel={() => setCloseConfirm(false)}>Bạn có muốn lưu ghi chú trước khi đóng?</Modal>
   </>
 }

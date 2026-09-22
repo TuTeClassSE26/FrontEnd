@@ -1,123 +1,18 @@
-export type AssignmentGradingStudentStatus = 'needs_grading' | 'late' | 'graded'
-
-export interface AssignmentGradingQuestion {
-  questionId: string
-  type: 'multiple_choice' | 'essay'
-  content: string
-  score: number
-  options?: Array<{ label: string; content: string }>
-  correctOptionLabel?: string
-}
-
-export interface AssignmentGradingAnswer {
-  questionId: string
-  selectedOptionLabel?: string
-  text?: string
-  imageUrls?: string[]
-  attachments?: import('@/features/grading').SubmissionAttachment[]
-  score: number | null
-  comment: string
-}
-
-export interface AssignmentGradingStudent {
-  studentId: string
-  attemptId?: string
-  name: string
-  initials: string
-  color: string
-  submittedAt: string
-  status: AssignmentGradingStudentStatus
-  generalComment: string
-  answers: AssignmentGradingAnswer[]
-  violationCount?: number
-}
-
-export interface AssignmentGradingMockData {
-  assignmentId: string
-  title: string
-  className: string
-  deadline: string
-  totalScore: number
-  importJobId?: string | null
-  figureUrls?: Record<string, string> | null
-  figurePreviewUrls?: Record<string, string> | null
-  questions: AssignmentGradingQuestion[]
-  students: AssignmentGradingStudent[]
-}
-
-export interface TeacherGradingAttachmentResponse {
-  attachmentId: string
-  fileName: string
-  originalName: string
-  contentType: string
-  kind: string
-  url: string
-  previewUrl?: string | null
-  pageCount: number
-}
-
-export interface TeacherGradingAnswerResponse {
-  questionId: string
-  selectedOptionId?: string | null
-  selectedOptionLabel?: string | null
-  answerText?: string | null
-  score?: number | null
-  comment?: string | null
-  attachments: TeacherGradingAttachmentResponse[]
-}
-
-export interface TeacherGradingStudentResponse {
-  studentId: string
-  attemptId: string
-  name: string
-  status: string
-  submittedAt?: string | null
-  generalComment?: string | null
-  answers: TeacherGradingAnswerResponse[]
-}
-
-export interface TeacherGradingOptionResponse {
-  optionId: string
-  label: string
-  content: string
-  isCorrect: boolean
-  orderIndex: number
-}
-
-export interface TeacherGradingQuestionResponse {
-  questionId: string
-  questionType: string
-  content: string
-  score: number
-  options: TeacherGradingOptionResponse[]
-  correctOptionLabel?: string | null
-}
-
-export interface TeacherAssignmentGradingResponse {
-  assignmentId: string
-  classId: string
-  title: string
-  className: string
-  deadline?: string | null
-  totalScore: number
-  importJobId?: string | null
-  questions: TeacherGradingQuestionResponse[]
-  students: TeacherGradingStudentResponse[]
-  figureUrls?: Record<string, string> | null
-  figurePreviewUrls?: Record<string, string> | null
-}
-
-export interface SaveTeacherAttemptGradesRequest {
-  generalComment?: string | null
-  questionGrades: Array<{ questionId: string; score: number | null; comment?: string | null }>
-}
-
-export interface TeacherAttemptGradeResultResponse {
-  attemptId: string
-  status: string
-  score: number | null
-  totalScore: number
-}
+export type {
+  AssignmentGradingAnswer,
+  AssignmentGradingMockData,
+  AssignmentGradingQuestion,
+  AssignmentGradingStudent,
+  AssignmentGradingStudentStatus,
+  SaveTeacherAttemptGradesRequest,
+  TeacherAssignmentGradingResponse,
+  TeacherAttemptGradeResultResponse,
+  TeacherGradingAnswerResponse,
+  TeacherGradingAttachmentResponse,
+  TeacherGradingOptionResponse,
+  TeacherGradingQuestionResponse,
+  TeacherGradingStudentResponse,
+} from '@/features/grading/types/teacherGrading.types'
 
 export interface UnpublishExamResultResponse {
   assignmentId: string

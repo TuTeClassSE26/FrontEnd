@@ -28,6 +28,7 @@ export interface AnnotationContext {
   attachmentId: string
   pageIndex: number
   layerKey?: string
+  attemptId?: string
 }
 
 export interface StrokeAnnotation {
