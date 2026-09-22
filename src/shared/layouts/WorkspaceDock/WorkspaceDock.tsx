@@ -5,12 +5,13 @@ import './workspace-dock.css'
 
 export type WorkspaceDockTone = 'green' | 'blue' | 'rose' | 'violet' | 'amber'
 
-export interface WorkspaceDockItem {
+export type WorkspaceDockItem = {
   label: string
   icon: ReactNode
   tone: WorkspaceDockTone
   to?: string
   end?: boolean
+  badge?: string
 }
 
 interface WorkspaceDockProps {
@@ -51,6 +52,7 @@ export function WorkspaceDock({ ariaLabel, items, storageKey, compact = false }:
           {items.map((item) => item.to ? (
             <NavLink key={item.label} to={item.to} end={item.end} className={({ isActive }) => `workspace-dock__item tone-${item.tone}${isActive ? ' is-active' : ''}`} title={item.label}>
               {item.icon}<span>{item.label}</span>
+              {item.badge ? <em className="workspace-dock__badge">{item.badge}</em> : null}
             </NavLink>
           ) : (
             <button key={item.label} type="button" className={`workspace-dock__item tone-${item.tone}`} disabled title="Đang phát triển">

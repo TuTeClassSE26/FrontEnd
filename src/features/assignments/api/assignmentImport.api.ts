@@ -12,7 +12,7 @@ import type {
   UpdateExamImportQuestionScoresResponse,
 } from '../types/assignmentImport.types'
 import type { AssignmentReview } from '../types/assignmentReview.types'
-import type { ExamImportReviewResponseDto } from '../types/assignmentReview.types'
+import type { ExamImportReviewResponseDto, QuestionAiEdit, QuestionAiEditAccepted, RequestQuestionAiEditInput } from '../types/assignmentReview.types'
 import { mapAssignmentImportJobResponse, mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
 import { mapTeacherExamImportDraftsResponse } from '../services/assignmentImportDraftMapper'
 
@@ -56,5 +56,32 @@ export const assignmentImportApi = {
   async reopenReview(jobId: string): Promise<AssignmentImportJob> {
     const response = await apiClient.post<AssignmentImportJobStatusResponseDto>(assignmentEndpoints.reopenReview(jobId))
     return mapAssignmentImportJobResponse(response.data)
+  },
+
+  async requestQuestionAiEdit(
+    jobId: string,
+    questionId: string,
+    input: RequestQuestionAiEditInput,
+  ): Promise<QuestionAiEditAccepted> {
+    const response = await apiClient.post<QuestionAiEditAccepted>(
+      assignmentEndpoints.questionAiEdits(jobId, questionId),
+      input,
+    )
+    return response.data
+  },
+
+  async getQuestionAiEdit(jobId: string, editId: string): Promise<QuestionAiEdit> {
+    const response = await apiClient.get<QuestionAiEdit>(assignmentEndpoints.questionAiEdit(jobId, editId))
+    return response.data
+  },
+
+  async uploadFigure(jobId: string, file: File): Promise<{ filename: string; imageUrl: string }> {
+    const body = new FormData()
+    body.append('file', file)
+    const response = await apiClient.post<{ filename: string; imageUrl: string }>(assignmentEndpoints.figures(jobId), body, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60_000,
+    })
+    return response.data
   },
 }

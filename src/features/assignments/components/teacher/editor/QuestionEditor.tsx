@@ -1,30 +1,69 @@
-import { CheckOutlined, DeleteOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons'
+import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type {
   AssignmentQuestionDraft,
   AssignmentQuestionDraftOption,
   AssignmentQuestionSelectionMode,
   AssignmentQuestionType,
 } from '../../../types/assignmentQuestion.types'
-import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
+import type { ExamImportReviewQuestionResponseDto } from '../../../types/assignmentReview.types'
+import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { useQuestionAiEdit } from '../../../hooks/teacher/useQuestionAiEdit'
+import { mapAssignmentQuestionResponse } from '../../../services/assignmentReviewMapper'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { containsMarkdownImage } from '@/shared/components/question-content/mathpixMarkdown'
+import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
-import { lazy, Suspense } from 'react'
-
-const AssignmentRichTextEditor = lazy(() => import('./AssignmentRichTextEditor').then((module) => ({ default: module.AssignmentRichTextEditor })))
+import { QuestionMediaBridge, useAssignmentEditorMedia } from './assignmentEditorMedia'
+import { ensureChoiceMathMarkdown, stripTrailingMcqChoiceDump } from './questionAiProposal'
 
 interface QuestionEditorProps {
-  richEditing?: boolean
   question: AssignmentQuestionDraft
-  dirty: boolean
-  isSaving: boolean
+  dirty?: boolean
+  isSaving?: boolean
   errorMessage: string | null
   onChange: (question: AssignmentQuestionDraft) => void
   onScoreChange?: (score: number) => void
   scoreMin?: number
   scoreMax?: number
   scoreDisabled?: boolean
-  onSave: () => Promise<unknown>
+  showSaveIndicator?: boolean
+  showAiAssist?: boolean
+  jobId?: string
+}
+
+const AI_CHIPS = [
+  { label: 'Rút gọn đề', prompt: 'Rút gọn đề bài, giữ nguyên ý, đáp án, markdown, công thức $...$ và ảnh.' },
+  { label: 'Sửa công thức', prompt: 'Sửa công thức toán (LaTeX $...$), giữ markdown, bảng tabular và ảnh.' },
+  { label: 'Viết lời giải', prompt: 'Viết lời giải chi tiết cho câu này. Không đổi đề và đáp án trừ khi sai rõ.' },
+  { label: 'Đổi TN ↔ tự luận', prompt: 'Đổi loại câu giữa trắc nghiệm và tự luận. Nếu đổi sang trắc nghiệm: tách A, B, C, D ra choices, xóa khỏi đề; mỗi phương án bọc công thức $...$. Giữ markdown và ảnh.' },
+]
+
+function applyProposedQuestion(current: AssignmentQuestionDraft, proposed: ExamImportReviewQuestionResponseDto): AssignmentQuestionDraft {
+  const isMcq = proposed.questionType === 'MCQ'
+  const choices = (proposed.choices ?? []).map((choice) => ({
+    ...choice,
+    content: ensureChoiceMathMarkdown(choice.content),
+  }))
+  const mapped = assignmentQuestionToDraft(mapAssignmentQuestionResponse({
+    ...proposed,
+    content: isMcq ? stripTrailingMcqChoiceDump(proposed.content) : proposed.content,
+    questionId: current.questionId,
+    score: current.score,
+    reviewIssues: proposed.reviewIssues ?? [],
+    choices,
+    imageKey: current.imageKey,
+    imageUrl: current.imageUrl,
+    pageNumber: current.pageNumber,
+  }))
+  return {
+    ...mapped,
+    score: current.score,
+    imageKey: current.imageKey,
+    imageUrl: current.imageUrl,
+    pageNumber: current.pageNumber,
+  }
 }
 
 let draftOptionSequence = 0
@@ -37,11 +76,48 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   orderIndex: index + 1,
 })
 
-export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChange, onScoreChange, scoreMin = 0.1, scoreMax = 10, scoreDisabled = false, onSave, richEditing = false }: QuestionEditorProps) {
-  const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
-  const valid = isAssignmentQuestionValid(question)
-  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
+function RichField({ label, value, onChange, compact }: { label: string; value: string; onChange: (value: string) => void; compact?: boolean }) {
+  return <AssignmentRichTextEditor label={label} value={value} onChange={onChange} compact={compact} />
+}
 
+function ExistingIllustration({
+  question,
+  onRemove,
+}: {
+  question: AssignmentQuestionDraft
+  onRemove?: () => void
+}) {
+  const media = useAssignmentEditorMedia()
+  if (!question.imageUrl || containsMarkdownImage(question.content, question.imageKey)) return null
+  return (
+    <div className="teacher-exam-import__existing-image">
+      <div className="teacher-exam-import__existing-image-head">
+        <span>Ảnh minh họa</span>
+        {onRemove ? (
+          <button type="button" onClick={onRemove}>Xóa</button>
+        ) : null}
+      </div>
+      <AssignmentRichContent
+        content=""
+        imageKey={question.imageKey}
+        imageUrl={question.imageUrl}
+        figureUrls={media.figureUrls}
+      />
+    </div>
+  )
+}
+
+function QuestionDraftFields({
+  question,
+  onChange,
+  namePrefix,
+}: {
+  question: AssignmentQuestionDraft
+  onChange: (next: AssignmentQuestionDraft) => void
+  namePrefix: string
+}) {
+  const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
+  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
   const changeType = (type: AssignmentQuestionType) => {
     if (type === question.type) return
     if (type === 'ESSAY') {
@@ -50,7 +126,7 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         preservedMcqOptions: question.options,
         preservedMcqExplanation: question.explanation ?? '',
         options: [],
-        explanation: '',
+        explanation: question.preservedEssayExplanation,
       })
       return
     }
@@ -61,6 +137,140 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
       type,
       options,
       explanation: question.preservedMcqExplanation,
+      preservedEssayExplanation: question.explanation ?? '',
+      selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
+    })
+  }
+  const updateOptions = (options: AssignmentQuestionDraftOption[]) => {
+    const normalized = options.map((option, index) => ({ ...option, label: String.fromCharCode(65 + index), orderIndex: index + 1 }))
+    change({ options: normalized, preservedMcqOptions: normalized })
+  }
+  const setCorrect = (clientKey: string) => updateOptions(question.options.map((option) => question.selectionMode === 'MULTIPLE'
+    ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
+    : { ...option, isCorrect: option.clientKey === clientKey }))
+  const setExplanation = (explanation: string) => change(isMultipleChoice
+    ? { explanation, preservedMcqExplanation: explanation }
+    : { explanation, preservedEssayExplanation: explanation })
+
+  return (
+    <QuestionMediaBridge imageKey={question.imageKey} imageUrl={question.imageUrl}>
+      <div className="teacher-exam-import__question-type" role="group" aria-label={`${namePrefix} loại câu`}>
+        <button type="button" className={isMultipleChoice ? 'is-active' : ''} aria-pressed={isMultipleChoice} aria-label={`${namePrefix} trắc nghiệm`} onClick={() => changeType('MULTIPLE_CHOICE')}>Trắc nghiệm</button>
+        <button type="button" className={!isMultipleChoice ? 'is-active' : ''} aria-pressed={!isMultipleChoice} aria-label={`${namePrefix} tự luận`} onClick={() => changeType('ESSAY')}>Tự luận</button>
+      </div>
+      <div className="teacher-exam-import__rich-field">
+        <span>Nội dung câu hỏi</span>
+        <RichField label={`${namePrefix} nội dung câu hỏi`} value={question.content} onChange={(content) => change({ content })} />
+      </div>
+      <ExistingIllustration question={question} onRemove={() => change({ imageKey: null, imageUrl: null })} />
+      {isMultipleChoice ? (
+        <>
+          <div className="teacher-exam-import__answer-mode">
+            <strong>Kiểu đáp án</strong>
+            <Radio.Group value={question.selectionMode} onChange={(event) => change({
+              selectionMode: event.target.value,
+              options: event.target.value === 'SINGLE'
+                ? question.options.map((option) => ({ ...option, isCorrect: false }))
+                : question.options,
+            })}>
+              <Radio value="SINGLE">Một đáp án</Radio>
+              <Radio value="MULTIPLE">Nhiều đáp án</Radio>
+            </Radio.Group>
+          </div>
+          <div className="teacher-exam-import__options">
+            <strong>Lựa chọn và đáp án đúng</strong>
+            {question.options.map((option, index) => (
+              <div key={option.clientKey} className={`teacher-exam-import__option-block${option.isCorrect ? ' is-correct' : ''}`}>
+                <div className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
+                  {question.selectionMode === 'MULTIPLE'
+                    ? <Checkbox aria-label={`${namePrefix} đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
+                    : <Radio aria-label={`${namePrefix} đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
+                  <span className="teacher-exam-import__option-letter">{option.label ?? String.fromCharCode(65 + index)}</span>
+                  <RichField
+                    compact
+                    label={`${namePrefix} phương án ${option.label || String.fromCharCode(65 + index)}`}
+                    value={option.content}
+                    onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))}
+                  />
+                  <Button type="text" danger icon={<DeleteOutlined />} aria-label={`${namePrefix} xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+                </div>
+              </div>
+            ))}
+            <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createOption(question.questionId, question.options.length)])}>
+              Thêm phương án
+            </Button>
+          </div>
+        </>
+      ) : null}
+      <div className="teacher-exam-import__rich-field">
+        <span>{isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}</span>
+        <RichField
+          label={`${namePrefix} ${isMultipleChoice ? 'lời giải' : 'đáp án mẫu / gợi ý chấm'}`}
+          value={question.explanation ?? ''}
+          onChange={setExplanation}
+        />
+      </div>
+    </QuestionMediaBridge>
+  )
+}
+
+export function QuestionEditor({
+  question,
+  dirty = false,
+  isSaving = false,
+  errorMessage,
+  onChange,
+  onScoreChange,
+  scoreMin = 0.1,
+  scoreMax = 10,
+  scoreDisabled = false,
+  showSaveIndicator = false,
+  showAiAssist = false,
+  jobId,
+}: QuestionEditorProps) {
+  const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [proposalDraft, setProposalDraft] = useState<AssignmentQuestionDraft | null>(null)
+  const aiEdit = useQuestionAiEdit(jobId)
+  const resetAiEdit = aiEdit.reset
+  const resetAiEditRef = useRef(resetAiEdit)
+  resetAiEditRef.current = resetAiEdit
+  const questionRef = useRef(question)
+  questionRef.current = question
+  useEffect(() => {
+    setAiPrompt('')
+    setProposalDraft(null)
+    resetAiEditRef.current()
+  }, [question.questionId])
+  useEffect(() => {
+    if (!aiEdit.proposedQuestion) {
+      setProposalDraft(null)
+      return
+    }
+    setProposalDraft(applyProposedQuestion(questionRef.current, aiEdit.proposedQuestion))
+  }, [aiEdit.proposedQuestion])
+  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
+
+  const changeType = (type: AssignmentQuestionType) => {
+    if (type === question.type) return
+    if (type === 'ESSAY') {
+      change({
+        type,
+        preservedMcqOptions: question.options,
+        preservedMcqExplanation: question.explanation ?? '',
+        options: [],
+        explanation: question.preservedEssayExplanation,
+      })
+      return
+    }
+    const options = question.preservedMcqOptions.length >= 2
+      ? question.preservedMcqOptions
+      : Array.from({ length: 4 }, (_, index) => createOption(question.questionId, index))
+    change({
+      type,
+      options,
+      explanation: question.preservedMcqExplanation,
+      preservedEssayExplanation: question.explanation ?? '',
       selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
     })
   }
@@ -81,7 +291,19 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
     ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
     : { ...option, isCorrect: option.clientKey === clientKey }))
 
+  const setExplanation = (explanation: string) => change(isMultipleChoice
+    ? { explanation, preservedMcqExplanation: explanation }
+    : { explanation, preservedEssayExplanation: explanation })
+
+  const labeled = (label: ReactNode, field: ReactNode) => (
+    <div className="teacher-exam-import__rich-field">
+      <span>{label}</span>
+      {field}
+    </div>
+  )
+
   return (
+    <QuestionMediaBridge imageKey={question.imageKey} imageUrl={question.imageUrl}>
     <div className="teacher-exam-import__editor">
       <header className="teacher-exam-import__question-card-header">
         <strong>Câu {question.orderIndex}</strong>
@@ -95,25 +317,19 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
             if (typeof score === 'number') (onScoreChange ?? ((value) => change({ score: value })))(score)
           }} />
         </label>
-        <EditorSaveIndicator dirty={dirty} saving={isSaving} />
+        {showSaveIndicator ? <EditorSaveIndicator dirty={dirty} saving={isSaving} /> : null}
       </header>
 
-      {richEditing ? <div>
-        Nội dung câu hỏi
-        <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}>
-          <AssignmentRichTextEditor label={`Nội dung câu ${question.orderIndex}`} value={question.content} onChange={(content) => change({ content })} />
-        </Suspense>
-      </div> : <label>
-        Nội dung câu hỏi
-        <Input.TextArea value={question.content} rows={2} placeholder="Nhập nội dung câu hỏi" onChange={(event) => change({ content: event.target.value })} />
-      </label>}
-
-      {question.imageUrl && (
-        <div className="teacher-exam-import__existing-image">
-          <span>Ảnh minh họa</span>
-          <AssignmentRichContent content="" imageKey={question.imageKey} imageUrl={question.imageUrl} />
-        </div>
+      {labeled(
+        'Nội dung câu hỏi',
+        <RichField
+          label="Nội dung câu hỏi"
+          value={question.content}
+          onChange={(content) => change({ content })}
+        />,
       )}
+
+      <ExistingIllustration question={question} onRemove={() => change({ imageKey: null, imageUrl: null })} />
 
       {isMultipleChoice ? (
         <>
@@ -127,14 +343,20 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
           <div className="teacher-exam-import__options">
             <strong>Lựa chọn và đáp án đúng</strong>
             {question.options.map((option, index) => (
-              <div key={option.clientKey} className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
-                {question.selectionMode === 'MULTIPLE'
-                  ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
-                  : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
-                <span>{option.label ?? String.fromCharCode(65 + index)}</span>
-                {richEditing ? <Suspense fallback={<span>Đang tải trình soạn thảo…</span>}><AssignmentRichTextEditor label={`Phương án ${option.label} câu ${question.orderIndex}`} value={option.content} onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))} /></Suspense> : <Input aria-label={`Phương án ${option.label || String.fromCharCode(65 + index)}`} value={option.content} onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content: event.target.value } : item))} />}
-                {option.isCorrect ? <CheckOutlined /> : <span />}
-                <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+              <div key={option.clientKey} className={`teacher-exam-import__option-block${option.isCorrect ? ' is-correct' : ''}`}>
+                <div className={`teacher-exam-import__option-row${option.isCorrect ? ' is-correct' : ''}`}>
+                  {question.selectionMode === 'MULTIPLE'
+                    ? <Checkbox aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />
+                    : <Radio aria-label={`Đáp án đúng ${option.label || String.fromCharCode(65 + index)}`} checked={option.isCorrect} onChange={() => setCorrect(option.clientKey)} />}
+                  <span className="teacher-exam-import__option-letter">{option.label ?? String.fromCharCode(65 + index)}</span>
+                  <RichField
+                    compact
+                    label={`Phương án ${option.label || String.fromCharCode(65 + index)}`}
+                    value={option.content}
+                    onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))}
+                  />
+                  <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa phương án ${option.label || String.fromCharCode(65 + index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+                </div>
               </div>
             ))}
             <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createOption(question.questionId, question.options.length)])}>
@@ -144,28 +366,92 @@ export function QuestionEditor({ question, dirty, isSaving, errorMessage, onChan
         </>
       ) : null}
 
-      {isMultipleChoice && !richEditing && (
-        <label>
-          Lời giải
-          <Input.TextArea
-            aria-label="Lời giải"
-            value={question.explanation ?? ''}
-            rows={2}
-            placeholder="Nhập lời giải hoặc giải thích đáp án..."
-            onChange={(event) => change({ explanation: event.target.value, preservedMcqExplanation: event.target.value })}
-          />
-        </label>
+      {labeled(
+        isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm',
+        <RichField
+          label={isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
+          value={question.explanation ?? ''}
+          onChange={setExplanation}
+        />,
       )}
 
-      {!valid && <Alert type="warning" showIcon title={isMultipleChoice
-        ? question.selectionMode === 'MULTIPLE'
-          ? 'Điền đủ nội dung và chọn ít nhất hai đáp án đúng.'
-          : 'Điền đủ nội dung và chọn đúng một đáp án.'
-        : 'Câu tự luận cần có nội dung và điểm lớn hơn 0.'} />}
+      {showAiAssist ? (
+        <section className="teacher-exam-import__ai-prompt" aria-label="Sửa câu hỏi bằng AI">
+          <strong>Sửa bằng AI</strong>
+          <p>Mô tả cách bạn muốn chỉnh câu này. AI đề xuất một bản có thể sửa tay — Áp dụng mới ghi vào câu đang soạn.</p>
+          <div className="teacher-exam-import__ai-chips" role="group" aria-label="Gợi ý chỉnh bằng AI">
+            {AI_CHIPS.map((chip) => (
+              <Button
+                key={chip.label}
+                size="small"
+                disabled={aiEdit.pending}
+                onClick={() => setAiPrompt(chip.prompt)}
+              >
+                {chip.label}
+              </Button>
+            ))}
+          </div>
+          <div className="teacher-exam-import__ai-prompt-row">
+            <Input.TextArea
+              aria-label="Prompt sửa câu hỏi"
+              value={aiPrompt}
+              autoSize={{ minRows: 2 }}
+              placeholder="Ví dụ: rút gọn đề, sửa công thức, đổi thành câu tự luận…"
+              onChange={(event) => setAiPrompt(event.target.value)}
+            />
+            <Button
+              type="primary"
+              icon={<SendOutlined />}
+              aria-label="Gửi cho AI"
+              loading={aiEdit.pending}
+              disabled={!aiPrompt.trim() || aiEdit.pending}
+              onClick={() => {
+                const snapshot = assignmentDraftToUpdateInput(question)
+                void aiEdit.request(question.questionId, {
+                  prompt: aiPrompt.trim(),
+                  content: snapshot.content,
+                  questionType: snapshot.questionType,
+                  explanation: snapshot.explanation ?? null,
+                  choices: snapshot.options.map((option) => ({
+                    optionId: option.optionId,
+                    content: option.content,
+                    isCorrect: Boolean(option.isCorrect),
+                    orderIndex: option.orderIndex ?? 0,
+                    label: option.label,
+                  })),
+                })
+              }}
+            >
+              Gửi
+            </Button>
+          </div>
+          {aiEdit.errorMessage ? <Alert type="error" showIcon title={aiEdit.errorMessage} /> : null}
+          {aiEdit.warning ? <Alert type="warning" showIcon title={aiEdit.warning} /> : null}
+          {proposalDraft ? (
+            <div className="teacher-exam-import__ai-proposal">
+              <strong>Bản đề xuất — sửa tay rồi Áp dụng</strong>
+              <QuestionDraftFields namePrefix="Đề xuất" question={proposalDraft} onChange={setProposalDraft} />
+              <div className="teacher-exam-import__ai-proposal-actions">
+                <Button onClick={() => { aiEdit.reset(); setProposalDraft(null) }}>Giữ bản cũ</Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    onChange(proposalDraft)
+                    aiEdit.reset()
+                    setProposalDraft(null)
+                    setAiPrompt('')
+                  }}
+                >
+                  Áp dụng
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {errorMessage && <Alert type="error" showIcon title={errorMessage} />}
-      <Button type="primary" icon={<SaveOutlined />} loading={isSaving} disabled={!dirty || !valid} onClick={() => void onSave()}>
-        Lưu câu {question.orderIndex}
-      </Button>
     </div>
+    </QuestionMediaBridge>
   )
 }

@@ -22,6 +22,8 @@ export const TeacherSubscriptionsPage = lazy(() => import('@/features/subscripti
 export const TeacherSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherSchedulePage'))
 export const TeacherClassSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherClassSchedulePage'))
 export const TeacherAssignmentListPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherAssignmentListPage'))
+export const TeacherChatPage = lazy(() => import('@/features/chat/pages/TeacherChatPage'))
+export const StudentChatPage = lazy(() => import('@/features/chat/pages/StudentChatPage'))
 export const TeacherAssignmentGradingPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherAssignmentGradingPage'))
 export const TeacherRestoredAssignmentEditorPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherRestoredAssignmentEditorPage'))
 export const TeacherMockPrePublishAssignmentPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherMockPrePublishAssignmentPage'))

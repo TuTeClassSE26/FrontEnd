@@ -20,15 +20,52 @@ export function validateAssignmentFile(file: File, maxSizeMb: number): Assignmen
   return null
 }
 
-export function isAssignmentQuestionValid(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
-  const score = question.score ?? 0
-  if (!question.content.trim() || !Number.isFinite(score) || score <= 0) return false
-  const isEssay = ('type' in question && question.type === 'ESSAY')
+function isEssayAssignmentQuestion(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
+  return ('type' in question && question.type === 'ESSAY')
     || ('questionType' in question && question.questionType === 'ESSAY')
-  if (isEssay) return question.options.length === 0
+}
+
+export function getAssignmentQuestionIssues(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
+  const issues: string[] = []
+  const score = question.score ?? 0
+  if (!question.content.trim()) issues.push('Thiếu nội dung câu hỏi')
+  if (!Number.isFinite(score) || score <= 0) issues.push('Điểm phải lớn hơn 0')
+
+  if (isEssayAssignmentQuestion(question)) {
+    if (question.options.length > 0) issues.push('Câu tự luận không được có phương án')
+    return issues
+  }
+
+  if (question.options.length < 2) issues.push('Cần ít nhất hai phương án')
+  if (question.options.some((option) => !option.content.trim())) issues.push('Thiếu nội dung phương án')
+
   const correctCount = question.options.filter((option) => option.isCorrect).length
   const selectionMode = question.selectionMode ?? (correctCount > 1 ? 'MULTIPLE' : 'SINGLE')
-  return question.options.length >= 2
-    && question.options.every((option) => option.content.trim().length > 0)
-    && (selectionMode === 'MULTIPLE' ? correctCount >= 2 : correctCount === 1)
+  if (selectionMode === 'MULTIPLE') {
+    if (correctCount < 2) issues.push('Cần ít nhất hai đáp án đúng')
+  } else if (correctCount === 0) {
+    issues.push('Chưa chọn đáp án đúng')
+  } else if (correctCount !== 1) {
+    issues.push('Cần đúng một đáp án')
+  }
+  return issues
+}
+
+export function getAssignmentQuestionCompleteness(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
+  const issues = [...getAssignmentQuestionIssues(question)]
+  if (isEssayAssignmentQuestion(question) && !question.explanation?.trim()) {
+    issues.push('Chưa có đáp án / cách giải mẫu')
+  }
+  if (!issues.length) return { ready: true, label: 'Đã có đáp án', issues }
+  const onlyMissingCorrect = issues.length === 1 && issues[0] === 'Chưa chọn đáp án đúng'
+  const onlyMissingSample = issues.length === 1 && issues[0] === 'Chưa có đáp án / cách giải mẫu'
+  return {
+    ready: false,
+    label: onlyMissingCorrect ? 'Chưa chọn đáp án' : onlyMissingSample ? 'Chưa có đáp án' : 'Chưa hoàn chỉnh',
+    issues,
+  }
+}
+
+export function isAssignmentQuestionValid(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
+  return getAssignmentQuestionIssues(question).length === 0
 }

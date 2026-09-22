@@ -1,7 +1,9 @@
-import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, PlusOutlined, StarOutlined, TeamOutlined } from '@ant-design/icons'
-import { Alert, Button, Spin } from 'antd'
+import { CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, LogoutOutlined, PlusOutlined, StarOutlined, TeamOutlined } from '@ant-design/icons'
+import { Alert, Button, Modal, Spin, message } from 'antd'
 import { useState } from 'react'
 import type { useStudentOverview } from '../../hooks/useStudentOverview'
+import { leaveClass } from '../../api/studentOverview.api'
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { ClassMembersModal } from '../membership/ClassMembersModal'
 import { JoinClassModal } from '../membership/JoinClassModal'
 import { StudentClassSwitcher } from '../membership/StudentClassSwitcher'
@@ -14,6 +16,7 @@ type Flow = ReturnType<typeof useStudentOverview>
 export function StudentOverviewScreen({ flow }: { flow: Flow }) {
   const [isJoinOpen, setJoinOpen] = useState(false)
   const [isMembersOpen, setMembersOpen] = useState(false)
+  const [isLeaving, setLeaving] = useState(false)
   const { query, selectedClass, selectedClassId, overview } = flow
   if (query.isLoading && !query.data) return <main className="student-overview-state"><Spin size="large" /><span>Đang tải tổng quan lớp học...</span></main>
   if (query.isError && !query.data) return <main className="student-overview-state"><Alert type="error" showIcon message="Không thể tải tổng quan lớp học" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} /></main>
@@ -38,6 +41,33 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
     ['Điểm danh', overview.kpis?.attendance, 'rose'],
   ] as const
 
+  const confirmLeave = () => {
+    Modal.confirm({
+      title: 'Rời lớp này?',
+      content: `Bạn sẽ không còn gửi tin nhắn trong lớp ${overview.className}. Lịch sử chat còn hiệu lực vẫn xem được.`,
+      okText: 'Rời lớp',
+      okButtonProps: { danger: true },
+      cancelText: 'Ở lại',
+      onOk: async () => {
+        setLeaving(true)
+        try {
+          await leaveClass(selectedClassId)
+          message.success('Bạn đã rời lớp.')
+          await query.refetch()
+        } catch (error) {
+          message.error(getApiErrorMessage(error, 'Không rời lớp được.', {
+            'ClassStudent.LeaveNotAllowed': 'Lớp này không cho phép học sinh tự rời.',
+            'ClassStudent.AlreadyLeft': 'Bạn đã rời lớp này.',
+            'ClassStudent.NotActive': 'Chỉ học sinh đang học mới rời lớp được.',
+          }))
+          throw error
+        } finally {
+          setLeaving(false)
+        }
+      },
+    })
+  }
+
   return (
     <main className="student-overview">
       <div className="student-overview__content">
@@ -45,7 +75,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
           <div>
             <StudentClassSwitcher subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`} classes={flow.filteredClasses} selected={selectedClass} selectedId={selectedClassId} filter={flow.filter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} onCycleFilter={flow.cycleFilter} onJoin={() => setJoinOpen(true)} />
           </div>
-          <div className="student-overview__head-actions"><Button icon={<TeamOutlined />} onClick={() => setMembersOpen(true)}>Thành viên</Button><span><CalendarOutlined /> {new Date().toLocaleDateString('vi-VN')}</span><Button className="student-overview__join" type="primary" icon={<PlusOutlined />} onClick={() => setJoinOpen(true)}>Tham gia lớp</Button></div>
+          <div className="student-overview__head-actions"><Button icon={<TeamOutlined />} onClick={() => setMembersOpen(true)}>Thành viên</Button><span><CalendarOutlined /> {new Date().toLocaleDateString('vi-VN')}</span><Button danger icon={<LogoutOutlined />} loading={isLeaving} onClick={confirmLeave}>Rời lớp</Button><Button className="student-overview__join" type="primary" icon={<PlusOutlined />} onClick={() => setJoinOpen(true)}>Tham gia lớp</Button></div>
         </header>
         {query.isError && <Alert type="warning" showIcon message="Dữ liệu mới nhất chưa tải được." action={<Button size="small" onClick={() => void query.refetch()}>Thử lại</Button>} />}
         <section className="student-overview-kpis">

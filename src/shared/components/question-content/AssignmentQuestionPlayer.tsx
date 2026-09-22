@@ -1,15 +1,31 @@
-import { BookOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
+import { BookOutlined, DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
+import { Image } from 'antd'
+import type { ReactNode } from 'react'
+import { useContext, useRef } from 'react'
 import { AssignmentRichContent } from './AssignmentRichContent'
+import {
+  AssignmentDocumentPreviewContext,
+  essayAttachmentDocumentTarget,
+} from './assignmentDocumentPreview'
 import './assignment-question-player.css'
 
 export interface AssignmentQuestionPlayerOption {
   optionId: string
   label: string
   content: string
+  isCorrect?: boolean
+}
+
+export interface AssignmentQuestionPlayerFile {
+  attachmentId: string
+  originalName: string
+  contentType: string
+  url: string
+  previewUrl?: string | null
 }
 
 interface AssignmentQuestionPlayerProps {
-  mode?: 'interactive' | 'readonly'
+  mode?: 'interactive' | 'readonly' | 'answerKey'
   questionType?: 'MULTIPLE_CHOICE' | 'ESSAY'
   selectionMode?: 'SINGLE' | 'MULTIPLE'
   questionNumber: number
@@ -18,36 +34,85 @@ interface AssignmentQuestionPlayerProps {
   content: string
   imageKey?: string | null
   imageUrl?: string | null
+  figureUrls?: Record<string, string> | null
+  figurePreviewUrls?: Record<string, string> | null
   options: AssignmentQuestionPlayerOption[]
   selectedOptionId?: string
   answerText?: string
+  essayFiles?: AssignmentQuestionPlayerFile[]
+  essayEditor?: ReactNode
+  uploadingEssayFile?: boolean
   flagged: boolean
   isFirst: boolean
   isLast: boolean
+  showNavigation?: boolean
+  headerExtra?: ReactNode
   unsupportedMessage?: string
   onSelectOption?: (optionId: string) => void
+  onToggleCorrect?: (optionId: string) => void
   onAnswerTextChange?: (answerText: string) => void
+  onUploadEssayFile?: (file: File) => void
+  onDeleteEssayFile?: (attachmentId: string) => void
   onToggleFlag?: () => void
   onPrevious: () => void
   onNext: () => void
 }
 
+const ESSAY_FILE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+function essayFileKind(file: AssignmentQuestionPlayerFile) {
+  if (file.contentType.startsWith('image/')) return 'image'
+  if (file.contentType.includes('pdf') || /\.pdf$/i.test(file.originalName)) return 'pdf'
+  return 'docx'
+}
+
+function truncateFileName(name: string, max = 18) {
+  if (name.length <= max) return name
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
+  const base = name.slice(0, Math.max(1, max - ext.length - 1))
+  return `${base}…${ext}`
+}
+
 export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
-  const readOnly = props.mode === 'readonly'
+  const mode = props.mode ?? 'interactive'
+  const readOnly = mode === 'readonly'
+  const answerKey = mode === 'answerKey'
+  const showNavigation = props.showNavigation !== false
+  const fileInput = useRef<HTMLInputElement>(null)
+  const openDocument = useContext(AssignmentDocumentPreviewContext)
+  const essayFiles = props.essayFiles ?? []
+  const imageFiles = essayFiles.filter((file) => essayFileKind(file) === 'image')
+  const imageNumberById = new Map(imageFiles.map((file, index) => [file.attachmentId, index + 1]))
+
+  const openEssayDocument = (file: AssignmentQuestionPlayerFile) => {
+    const target = essayAttachmentDocumentTarget(file)
+    if (!target) return
+    if (openDocument) {
+      openDocument(target)
+      return
+    }
+    window.open(file.previewUrl || file.url, '_blank', 'noopener,noreferrer')
+  }
+
   return (
     <div className="assignment-question-player">
       <article className="assignment-question-player__card">
         <div className="assignment-question-player__meta">
           <strong>{props.questionLabel ?? `Câu ${props.questionNumber}`}</strong>
-          {typeof props.score === 'number' && <span className="assignment-question-player__score">{props.score} điểm</span>}
-          {!readOnly && <button
-            type="button"
-            className={props.flagged ? 'is-flagged' : ''}
-            aria-pressed={props.flagged}
-            onClick={props.onToggleFlag}
-          >
-            <BookOutlined /> {props.flagged ? 'Đã đánh dấu' : 'Đánh dấu'}
-          </button>}
+          {(props.headerExtra || typeof props.score === 'number' || mode === 'interactive') && (
+            <div className="assignment-question-player__meta-end">
+              {props.headerExtra}
+              {typeof props.score === 'number' && <span className="assignment-question-player__score">{props.score} điểm</span>}
+              {mode === 'interactive' && <button
+                type="button"
+                className={props.flagged ? 'is-flagged' : ''}
+                aria-pressed={props.flagged}
+                onClick={props.onToggleFlag}
+              >
+                <BookOutlined /> {props.flagged ? 'Đã đánh dấu' : 'Đánh dấu'}
+              </button>}
+            </div>
+          )}
         </div>
 
         <AssignmentRichContent
@@ -55,17 +120,114 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           content={props.content}
           imageKey={props.imageKey}
           imageUrl={props.imageUrl}
+          figureUrls={props.figureUrls}
+          figurePreviewUrls={props.figurePreviewUrls}
         />
 
         {props.questionType === 'ESSAY' ? (
-          <textarea
-            className="assignment-question-player__essay-answer"
-            aria-label="Câu trả lời tự luận"
-            placeholder="Nhập câu trả lời của bạn..."
-            value={props.answerText ?? ''}
-            disabled={readOnly}
-            onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
-          />
+          (mode === 'interactive' || (readOnly && ((props.answerText ?? '').trim() || essayFiles.length > 0))) ? (
+            <>
+              {mode === 'interactive' ? (
+                <div className="assignment-question-player__essay-editor">
+                  {props.essayEditor ?? (
+                    <textarea
+                      aria-label="Câu trả lời tự luận"
+                      value={props.answerText ?? ''}
+                      onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
+                    />
+                  )}
+                </div>
+              ) : (props.answerText ?? '').trim() ? (
+                <div className="assignment-question-player__essay-answer is-readonly">
+                  <AssignmentRichContent content={props.answerText ?? ''} />
+                </div>
+              ) : null}
+              <div className="assignment-question-player__file-tray">
+                <strong>{essayFiles.length ? `${essayFiles.length} tệp đã nộp` : 'Ảnh, PDF hoặc Word'}</strong>
+                <Image.PreviewGroup items={imageFiles.map((file) => ({ src: file.url, alt: file.originalName }))}>
+                  <div className="assignment-question-player__file-list">
+                    {essayFiles.map((file) => {
+                      const kind = essayFileKind(file)
+                      const deleteButton = mode === 'interactive' && props.onDeleteEssayFile ? (
+                        <button
+                          type="button"
+                          className="assignment-question-player__file-remove"
+                          aria-label={`Xóa ${file.originalName}`}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            props.onDeleteEssayFile?.(file.attachmentId)
+                          }}
+                        >
+                          <DeleteOutlined />
+                        </button>
+                      ) : null
+
+                      if (kind === 'image') {
+                        return (
+                          <div
+                            key={file.attachmentId}
+                            className="assignment-question-player__file is-image"
+                            title={file.originalName}
+                          >
+                            {deleteButton}
+                            <Image
+                              src={file.url}
+                              alt={file.originalName}
+                              className="assignment-question-player__file-thumb"
+                              preview={{ mask: false }}
+                            />
+                            <em>{`Ảnh ${imageNumberById.get(file.attachmentId)}`}</em>
+                          </div>
+                        )
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          key={file.attachmentId}
+                          className={`assignment-question-player__file is-${kind}`}
+                          title={file.originalName}
+                          onClick={() => openEssayDocument(file)}
+                        >
+                          {deleteButton}
+                          <span className={`assignment-question-player__file-badge is-${kind}`} aria-hidden>
+                            {kind === 'pdf' ? 'PDF' : 'W'}
+                          </span>
+                          <em>{truncateFileName(file.originalName)}</em>
+                          {kind === 'docx' && !file.previewUrl ? <small>Đang tạo PDF…</small> : null}
+                        </button>
+                      )
+                    })}
+                    {mode === 'interactive' && (
+                      <>
+                        <button
+                          type="button"
+                          className="assignment-question-player__file is-add"
+                          disabled={props.uploadingEssayFile}
+                          onClick={() => fileInput.current?.click()}
+                        >
+                          <PlusOutlined />
+                          <em>{props.uploadingEssayFile ? 'Đang tải…' : 'Thêm tệp'}</em>
+                        </button>
+                        <input
+                          ref={fileInput}
+                          type="file"
+                          accept={ESSAY_FILE_ACCEPT}
+                          hidden
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            event.target.value = ''
+                            if (file) props.onUploadEssayFile?.(file)
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
+                </Image.PreviewGroup>
+              </div>
+            </>
+          ) : null
         ) : props.unsupportedMessage ? (
           <div className="assignment-question-player__unsupported" role="note">
             {props.unsupportedMessage}
@@ -74,22 +236,40 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           <div className="assignment-question-player__answers">
             {props.options.map((option) => {
               const selected = props.selectedOptionId === option.optionId
+              const markedCorrect = (readOnly || answerKey) && option.isCorrect
               const content = <>
                 <span className={props.selectionMode === 'MULTIPLE' ? 'is-checkbox' : ''}>{option.label}</span>
-                <AssignmentRichContent className="assignment-question-player__answer-content" content={option.content} />
-                {selected && <i aria-hidden="true">✓</i>}
+                <AssignmentRichContent
+                  className="assignment-question-player__answer-content"
+                  content={option.content}
+                  figureUrls={props.figureUrls}
+                  figurePreviewUrls={props.figurePreviewUrls}
+                />
+                {(selected || markedCorrect) && <i aria-hidden="true">✓</i>}
               </>
-              return readOnly ? (
-                <div key={option.optionId} className="assignment-question-player__answer is-readonly">
-                  {content}
-                </div>
-              ) : (
+              const className = [
+                'assignment-question-player__answer',
+                readOnly ? 'is-readonly' : '',
+                selected ? 'is-selected' : '',
+                markedCorrect ? 'is-correct' : '',
+              ].filter(Boolean).join(' ')
+              if (readOnly) {
+                return (
+                  <div key={option.optionId} className={className}>
+                    {content}
+                  </div>
+                )
+              }
+              return (
                 <button
                   type="button"
                   key={option.optionId}
-                  className={`assignment-question-player__answer${selected ? ' is-selected' : ''}`}
-                  aria-pressed={selected}
-                  onClick={() => props.onSelectOption?.(option.optionId)}
+                  className={className}
+                  aria-label={answerKey ? `Đáp án đúng ${option.label}` : undefined}
+                  aria-pressed={answerKey ? Boolean(option.isCorrect) : selected}
+                  onClick={() => answerKey
+                    ? props.onToggleCorrect?.(option.optionId)
+                    : props.onSelectOption?.(option.optionId)}
                 >
                   {content}
                 </button>
@@ -99,15 +279,16 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
         )}
       </article>
 
-      <footer className="assignment-question-player__navigation">
-        <button type="button" disabled={props.isFirst} onClick={props.onPrevious}>
-          <LeftOutlined /> Câu trước
-        </button>
-        <span>Câu {props.questionNumber}</span>
-        <button type="button" disabled={props.isLast} onClick={props.onNext}>
-          Câu tiếp theo <RightOutlined />
-        </button>
-      </footer>
+      {showNavigation && (
+        <footer className="assignment-question-player__navigation">
+          <button type="button" disabled={props.isFirst} onClick={props.onPrevious}>
+            <LeftOutlined /> Câu trước
+          </button>
+          <button type="button" disabled={props.isLast} onClick={props.onNext}>
+            Câu tiếp theo <RightOutlined />
+          </button>
+        </footer>
+      )}
     </div>
   )
 }

@@ -113,6 +113,7 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
     imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : null,
     imageKey: typeof raw.imageKey === 'string' ? raw.imageKey : null,
     sourceBlockIds: Array.isArray(raw.sourceBlockIds) ? raw.sourceBlockIds.filter((id): id is string => typeof id === 'string') : [],
+    pageNumber: Number.isInteger(raw.pageNumber) && Number(raw.pageNumber) > 0 ? Number(raw.pageNumber) : null,
     score: Number(raw.score), orderIndex: Number(raw.orderIndex),
     options,
     explanation: raw.explanation ?? null, reviewIssues: raw.reviewIssues,
@@ -148,5 +149,8 @@ export function mapAssignmentReviewResponse(value: unknown, metadata?: Partial<T
         text: typeof block.text === 'string' ? block.text : null,
       }]
     }) : [],
+    figureUrls: raw.figureUrls && typeof raw.figureUrls === 'object'
+      ? Object.fromEntries(Object.entries(raw.figureUrls).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : {},
   }
 }

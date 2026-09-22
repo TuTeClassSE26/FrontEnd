@@ -1,6 +1,8 @@
 import type { AttemptAssignment as Assignment, AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
 import type { StudentAttempt } from '../../../types/attempt.types'
 import type { AutosaveStatus } from '../../../hooks/student/useAutosaveAnswers'
+import { useCallback, useState } from 'react'
+import { Grid, Splitter } from 'antd'
 import { AttemptHeader } from './AttemptHeader'
 import { AttemptQuestionNavigator } from './AttemptQuestionNavigator'
 import { AttemptQuestionView } from './AttemptQuestionView'
@@ -9,6 +11,11 @@ import { SubmitAttemptDialog } from './SubmitAttemptDialog'
 import { AntiCheatWarningDialog } from './AntiCheatWarningDialog'
 import { AttemptProtectionNotice } from './AttemptProtectionNotice'
 import { getAnsweredQuestionIds } from '../../../utils/attemptAnswers'
+import { AssignmentAttachmentPreview } from '@/shared/components/question-content/AssignmentAttachmentPreview'
+import {
+  AssignmentDocumentPreviewContext,
+  type AssignmentDocumentTarget,
+} from '@/shared/components/question-content/assignmentDocumentPreview'
 
 interface Props {
   assignment: Assignment
@@ -35,6 +42,10 @@ interface Props {
   onNext: () => void
   onAnswer: (questionId: string, optionId: string) => void
   onAnswerTextChange: (questionId: string, answerText: string) => void
+  onUploadEssayFile?: (questionId: string, file: File) => void
+  onDeleteEssayFile?: (questionId: string, attachmentId: string) => void
+  essayFiles?: import('@/shared/components/question-content/AssignmentQuestionPlayer').AssignmentQuestionPlayerFile[]
+  uploadingEssayFile?: boolean
   onFlag: (questionId: string) => void
   onOpenSubmit: () => void
   onCloseSubmit: () => void
@@ -44,13 +55,78 @@ interface Props {
 export function StudentAttemptScreen(props: Props) {
   const { assignment, questions, attempt, currentIndex, remainingSeconds, autosaveStatus } = props
   const question = questions[currentIndex]
+  const screens = Grid.useBreakpoint()
+  const useResizablePreview = Boolean(screens.md)
+  const [documentPreview, setDocumentPreview] = useState<AssignmentDocumentTarget | null>(null)
+  const [documentCollapsed, setDocumentCollapsed] = useState(false)
+  const openDocument = useCallback((target: AssignmentDocumentTarget) => {
+    setDocumentPreview(target)
+    setDocumentCollapsed(false)
+  }, [])
   if (!question) return null
 
   const answer = attempt.answers.find((item) => item.questionId === question.questionId)
   const answeredIds = getAnsweredQuestionIds(attempt.answers)
   const flaggedIds = new Set(attempt.flaggedQuestionIds)
+  const previewPane = documentPreview ? (
+    <AssignmentAttachmentPreview
+      target={documentPreview}
+      collapsed={documentCollapsed}
+      onToggleCollapsed={() => setDocumentCollapsed((value) => !value)}
+      onClose={() => setDocumentPreview(null)}
+    />
+  ) : null
+  const mainPanel = (
+    <section className="attempt-main-panel">
+      <AttemptHeader
+        answered={answeredIds.size}
+        total={questions.length}
+        autosaveStatus={autosaveStatus}
+        violationCount={props.violationCount}
+      />
+      <AttemptQuestionView
+        question={question}
+        selectedOptionId={answer?.optionId ?? undefined}
+        answerText={answer?.answerText ?? ''}
+        flagged={flaggedIds.has(question.questionId)}
+        isFirst={currentIndex === 0}
+        isLast={currentIndex === questions.length - 1}
+        readOnly={props.readOnly}
+        onAnswer={(optionId) => props.onAnswer(question.questionId, optionId)}
+        onAnswerTextChange={(answerText) => props.onAnswerTextChange(question.questionId, answerText)}
+        onUploadEssayFile={props.onUploadEssayFile ? (file) => props.onUploadEssayFile?.(question.questionId, file) : undefined}
+        onDeleteEssayFile={props.onDeleteEssayFile ? (attachmentId) => props.onDeleteEssayFile?.(question.questionId, attachmentId) : undefined}
+        essayFiles={props.essayFiles}
+        uploadingEssayFile={props.uploadingEssayFile}
+        onFlag={() => props.onFlag(question.questionId)}
+        onPrevious={props.onPrevious}
+        onNext={props.onNext}
+      />
+    </section>
+  )
+
+  const workspace = documentPreview ? (
+    documentCollapsed || !useResizablePreview ? (
+      <div className={`student-attempt-workspace${documentCollapsed ? ' is-preview-collapsed' : ''}`}>
+        {previewPane}
+        {mainPanel}
+      </div>
+    ) : (
+      <div className="student-attempt-workspace student-attempt-workspace--split">
+        <Splitter className="student-attempt-workspace__splitter">
+          <Splitter.Panel defaultSize="42%" min="260" max="72%">
+            {previewPane}
+          </Splitter.Panel>
+          <Splitter.Panel min="360">
+            {mainPanel}
+          </Splitter.Panel>
+        </Splitter>
+      </div>
+    )
+  ) : mainPanel
 
   return (
+    <AssignmentDocumentPreviewContext.Provider value={openDocument}>
     <main className="student-attempt-page">
       <AttemptProtectionNotice
         isFullscreen={props.isFullscreen}
@@ -73,28 +149,7 @@ export function StudentAttemptScreen(props: Props) {
       </header>
 
       <div className="student-attempt-layout">
-        <section className="attempt-main-panel">
-          <AttemptHeader
-            answered={answeredIds.size}
-            total={questions.length}
-            autosaveStatus={autosaveStatus}
-            violationCount={props.violationCount}
-          />
-          <AttemptQuestionView
-            question={question}
-            selectedOptionId={answer?.optionId ?? undefined}
-            answerText={answer?.answerText ?? ''}
-            flagged={flaggedIds.has(question.questionId)}
-            isFirst={currentIndex === 0}
-            isLast={currentIndex === questions.length - 1}
-            readOnly={props.readOnly}
-            onAnswer={(optionId) => props.onAnswer(question.questionId, optionId)}
-            onAnswerTextChange={(answerText) => props.onAnswerTextChange(question.questionId, answerText)}
-            onFlag={() => props.onFlag(question.questionId)}
-            onPrevious={props.onPrevious}
-            onNext={props.onNext}
-          />
-        </section>
+        {workspace}
 
         <AttemptQuestionNavigator
           total={questions.length}
@@ -123,6 +178,7 @@ export function StudentAttemptScreen(props: Props) {
         onConfirm={props.onConfirmWarning}
       />
     </main>
+    </AssignmentDocumentPreviewContext.Provider>
   )
 }
 

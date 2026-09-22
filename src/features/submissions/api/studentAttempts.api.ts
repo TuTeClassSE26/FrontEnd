@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api/apiClient'
 import type { ViolationReportBody, ViolationResponse } from '../types/antiCheat.types'
-import type { SaveStudentAnswerRequest, StudentAttemptResponse, StudentAttemptResultResponse, StudentAttemptStartResponse } from '../types/studentAttemptApi.types'
+import type { SaveStudentAnswerRequest, StudentAnswerAttachmentResponse, StudentAttemptResponse, StudentAttemptResultResponse, StudentAttemptStartResponse } from '../types/studentAttemptApi.types'
 
 export async function startStudentAttempt(examId: string): Promise<StudentAttemptStartResponse> {
   return (await apiClient.post<StudentAttemptStartResponse>(`/api/student/exams/${examId}/attempts`)).data
@@ -10,6 +10,18 @@ export async function getStudentAttempt(attemptId: string): Promise<StudentAttem
 }
 export async function saveStudentAnswer(attemptId: string, questionId: string, body: SaveStudentAnswerRequest) {
   return (await apiClient.put<{ message: string }>(`/api/student/attempts/${attemptId}/answers/${questionId}`, body)).data
+}
+export async function uploadEssayAnswerFile(attemptId: string, questionId: string, file: File) {
+  const data = new FormData()
+  data.append('file', file)
+  return (await apiClient.post<StudentAnswerAttachmentResponse>(
+    `/api/student/attempts/${attemptId}/answers/${questionId}/files`,
+    data,
+    { timeout: 60_000 },
+  )).data
+}
+export async function deleteEssayAnswerFile(attemptId: string, questionId: string, attachmentId: string) {
+  await apiClient.delete(`/api/student/attempts/${attemptId}/answers/${questionId}/files/${attachmentId}`)
 }
 export async function reportStudentViolation(attemptId: string, body: ViolationReportBody, idempotencyKey: string): Promise<ViolationResponse> {
   return (await apiClient.post<ViolationResponse>(`/api/student/attempts/${attemptId}/violations`, body,

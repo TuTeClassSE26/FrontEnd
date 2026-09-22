@@ -1,10 +1,12 @@
-import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
+import { AssignmentQuestionPlayer, type AssignmentQuestionPlayerFile } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import type { AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
 
 interface Props {
   question: AssignmentQuestion
   selectedOptionId?: string
   answerText?: string
+  essayFiles?: AssignmentQuestionPlayerFile[]
+  uploadingEssayFile?: boolean
   flagged: boolean
   isFirst: boolean
   isLast: boolean
@@ -12,6 +14,8 @@ interface Props {
   disabled?: boolean
   onAnswer: (optionId: string) => void
   onAnswerTextChange: (answerText: string) => void
+  onUploadEssayFile?: (file: File) => void
+  onDeleteEssayFile?: (attachmentId: string) => void
   onFlag: () => void
   onPrevious: () => void
   onNext: () => void
@@ -21,6 +25,8 @@ export function AttemptQuestionView({
   question,
   selectedOptionId,
   answerText,
+  essayFiles,
+  uploadingEssayFile,
   flagged,
   isFirst,
   isLast,
@@ -28,6 +34,8 @@ export function AttemptQuestionView({
   disabled,
   onAnswer,
   onAnswerTextChange,
+  onUploadEssayFile,
+  onDeleteEssayFile,
   onFlag,
   onPrevious,
   onNext,
@@ -43,6 +51,8 @@ export function AttemptQuestionView({
       content={question.content}
       imageKey={question.imageKey}
       imageUrl={question.imageUrl}
+      figureUrls={question.figureUrls}
+      figurePreviewUrls={question.figurePreviewUrls}
       options={question.options.map((option, index) => ({
         optionId: option.optionId,
         label: option.label ?? String.fromCharCode(65 + index),
@@ -50,11 +60,15 @@ export function AttemptQuestionView({
       }))}
       selectedOptionId={selectedOptionId}
       answerText={answerText}
+      essayFiles={essayFiles}
+      uploadingEssayFile={uploadingEssayFile}
       flagged={flagged}
       isFirst={isFirst}
       isLast={isLast}
       onSelectOption={onAnswer}
       onAnswerTextChange={onAnswerTextChange}
+      onUploadEssayFile={onUploadEssayFile}
+      onDeleteEssayFile={onDeleteEssayFile}
       onToggleFlag={onFlag}
       onPrevious={onPrevious}
       onNext={onNext}

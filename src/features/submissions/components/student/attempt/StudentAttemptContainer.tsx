@@ -14,6 +14,9 @@ import { useSubmitAttempt } from '../../../hooks/student/useSubmitAttempt'
 import { useAttemptAntiCheat } from '../../../hooks/student/useAttemptAntiCheat'
 import { useAttemptBrowserEvents } from '../../../hooks/student/useAttemptBrowserEvents'
 import type { StudentAttempt } from '../../../types/attempt.types'
+import type { StudentAnswerAttachmentResponse } from '../../../types/studentAttemptApi.types'
+import { uploadEssayAnswerFile, deleteEssayAnswerFile } from '../../../api/studentAttempts.api'
+import { message } from 'antd'
 import { StudentAttemptScreen } from './StudentAttemptScreen'
 import '../../../submissions.css'
 
@@ -33,6 +36,8 @@ export function StudentAttemptContainer() {
   const initialAttempt = useMemo(() => (query.data ? mapStudentAttempt(query.data, classId) : null), [classId, query.data])
 
   const [attempt, setAttempt] = useState<StudentAttempt | null>(initialAttempt)
+  const [filesByQuestionId, setFilesByQuestionId] = useState<Record<string, StudentAnswerAttachmentResponse[]>>({})
+  const [uploadingQuestionId, setUploadingQuestionId] = useState<string | null>(null)
 
 
   useEffect(() => {
@@ -46,6 +51,15 @@ export function StudentAttemptContainer() {
         }
       })
       answersHook.hydrate(initialAttempt.answers, query.data?.hydrationVersion ?? 0)
+      setFilesByQuestionId((current) => {
+        const next = { ...current }
+        for (const answer of initialAttempt.answers) {
+          if (answer.attachments?.length && !next[answer.questionId]) {
+            next[answer.questionId] = answer.attachments
+          }
+        }
+        return next
+      })
     }
   }, [initialAttempt])
 
@@ -152,12 +166,26 @@ export function StudentAttemptContainer() {
     )
   }
 
-  const currentAnswersList = answersHook.getAnswersList()
+  const currentAnswersList = answersHook.getAnswersList().map((answer) => ({
+    ...answer,
+    attachments: filesByQuestionId[answer.questionId] ?? answer.attachments,
+  }))
+  const fileOnlyAnswers = Object.entries(filesByQuestionId)
+    .filter(([questionId, files]) => files.length > 0 && !currentAnswersList.some((answer) => answer.questionId === questionId))
+    .map(([questionId, attachments]) => ({
+      questionId,
+      optionId: null,
+      answerText: null,
+      savedAt: new Date().toISOString(),
+      attachments,
+    }))
+  const answersWithFiles = [...currentAnswersList, ...fileOnlyAnswers]
   const currentAttemptWithAnswers: StudentAttempt = {
     ...attempt,
     violationCount: antiCheat.violationCount,
-    answers: currentAnswersList,
+    answers: answersWithFiles,
   }
+  const currentQuestionId = questions[flow.currentIndex]?.questionId
 
   const goTo = (index: number) => {
     flow.goTo(index)
@@ -189,6 +217,37 @@ export function StudentAttemptContainer() {
     )
   }
 
+  const handleUploadEssayFile = async (questionId: string, file: File) => {
+    setUploadingQuestionId(questionId)
+    try {
+      const uploaded = await uploadEssayAnswerFile(attemptId, questionId, file)
+      setFilesByQuestionId((current) => ({
+        ...current,
+        [questionId]: [...(current[questionId] ?? []), uploaded],
+      }))
+      void message.success('Đã nộp tệp.')
+    } catch (error) {
+      void message.error(getApiErrorMessage(error, 'Không nộp được tệp.'))
+    } finally {
+      setUploadingQuestionId(null)
+    }
+  }
+
+  const handleDeleteEssayFile = async (questionId: string, attachmentId: string) => {
+    const previous = filesByQuestionId[questionId] ?? []
+    setFilesByQuestionId((current) => ({
+      ...current,
+      [questionId]: (current[questionId] ?? []).filter((file) => file.attachmentId !== attachmentId),
+    }))
+    try {
+      await deleteEssayAnswerFile(attemptId, questionId, attachmentId)
+      void message.success('Đã xóa tệp.')
+    } catch (error) {
+      setFilesByQuestionId((current) => ({ ...current, [questionId]: previous }))
+      void message.error(getApiErrorMessage(error, 'Không xóa được tệp.'))
+    }
+  }
+
   return (
     <StudentAttemptScreen
       assignment={assignment}
@@ -217,6 +276,16 @@ export function StudentAttemptContainer() {
       onNext={() => goTo(flow.currentIndex + 1)}
       onAnswer={handleAnswerMCQ}
       onAnswerTextChange={handleAnswerTextChange}
+      onUploadEssayFile={handleUploadEssayFile}
+      onDeleteEssayFile={handleDeleteEssayFile}
+      essayFiles={(currentQuestionId ? filesByQuestionId[currentQuestionId] : undefined)?.map((file) => ({
+        attachmentId: file.attachmentId,
+        originalName: file.originalName,
+        contentType: file.contentType,
+        url: file.url,
+        previewUrl: file.previewUrl,
+      }))}
+      uploadingEssayFile={Boolean(currentQuestionId && uploadingQuestionId === currentQuestionId)}
       onFlag={handleFlag}
       onOpenSubmit={submitHook.openSubmitModal}
       onCloseSubmit={submitHook.closeSubmitModal}

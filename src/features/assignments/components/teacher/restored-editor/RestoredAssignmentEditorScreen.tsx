@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { MockAssignmentEditorData } from '@/mocks/assignments/restoredAssignmentEditor.mock-data'
 import type { AssignmentQuestionDraft } from '../../../types/assignmentQuestion.types'
 import { QuestionEditor } from '../editor/QuestionEditor'
+import { AssignmentEditorMediaProvider } from '../editor/assignmentEditorMedia'
 import '../assignment-workflow.css'
 import './restored-assignment-editor.css'
 
@@ -24,22 +25,12 @@ interface RestoredAssignmentEditorScreenProps {
 
 export function RestoredAssignmentEditorScreen(props: RestoredAssignmentEditorScreenProps) {
   const [step, setStep] = useState<0 | 1>(0)
-  const [savedQuestionIds, setSavedQuestionIds] = useState<Set<string>>(() => new Set())
   const restored = props.mode === 'restored'
   const editorLabel = restored ? 'BẢN NHÁP ĐÃ KHÔI PHỤC' : 'BẢN NHÁP MẪU'
   const editorSubtitle = restored ? 'Chỉnh sửa trước khi xuất bản lại' : 'Đề mock 25 câu để kiểm tra giao diện trước xuất bản'
   const settingsTitle = restored ? 'Xác nhận bài tập đã khôi phục' : 'Xác nhận đề nháp mock'
   const settingsDescription = restored ? 'Kiểm tra thông tin trước khi phát hành lại cho học sinh.' : 'Kiểm tra giao diện thiết lập trước khi xuất bản. Dữ liệu này không được gửi lên hệ thống.'
   const publishLabel = restored ? 'Xuất bản lại' : 'Xuất bản mock'
-
-  const changeQuestion = (questionId: string, question: AssignmentQuestionDraft) => {
-    setSavedQuestionIds((current) => {
-      const next = new Set(current)
-      next.delete(questionId)
-      return next
-    })
-    props.onQuestionChange(questionId, question)
-  }
 
   return <main className="teacher-assignment-workflow restored-assignment-editor">
     <header className="restored-assignment-editor__head">
@@ -52,15 +43,14 @@ export function RestoredAssignmentEditorScreen(props: RestoredAssignmentEditorSc
       <header><div><span>CHỈNH SỬA ĐỀ</span><h2>Hoàn thiện nội dung bài tập</h2><p>Các thay đổi trong màn hình này chỉ là dữ liệu mock của phiên hiện tại.</p></div><Button type="primary" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={() => setStep(1)}>Tiếp: Thiết lập bài tập</Button></header>
       <label className="restored-assignment-editor__title-field">Tên bài tập<Input value={props.title} onChange={(event) => props.onTitleChange(event.target.value)} /></label>
       <div className="restored-assignment-editor__question-list">
+        <AssignmentEditorMediaProvider>
         {props.questions.map((question) => <QuestionEditor
           key={question.questionId}
           question={question}
-          dirty={!savedQuestionIds.has(question.questionId)}
-          isSaving={false}
           errorMessage={null}
-          onChange={(nextQuestion) => changeQuestion(question.questionId, nextQuestion)}
-          onSave={async () => { setSavedQuestionIds((current) => new Set(current).add(question.questionId)) }}
+          onChange={(nextQuestion) => props.onQuestionChange(question.questionId, nextQuestion)}
         />)}
+        </AssignmentEditorMediaProvider>
       </div>
     </section> : <section className="teacher-assignment-workflow__settings-step restored-assignment-editor__settings">
       <header><span>THIẾT LẬP & XUẤT BẢN</span><h2>{settingsTitle}</h2><p>{settingsDescription}</p></header>
