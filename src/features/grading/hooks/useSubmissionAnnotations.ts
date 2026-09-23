@@ -4,6 +4,14 @@ import type { AnnotationContext, SubmissionAnnotation } from '../types/submissio
 
 type Pages = Record<number, SubmissionAnnotation[]>
 
+function clonePages(pages: Pages): Pages {
+  return Object.fromEntries(Object.entries(pages).map(([key, items]) => [key, [...items]])) as Pages
+}
+
+function emptyPages(pageIndexes: number[]): Pages {
+  return Object.fromEntries(pageIndexes.map((pageIndex) => [pageIndex, [] as SubmissionAnnotation[]])) as Pages
+}
+
 export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageIndex'>, pageCount: number) {
   const keys = useMemo(
     () => Array.from({ length: pageCount }, (_, pageIndex) => pageIndex),
@@ -13,15 +21,18 @@ export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageI
   const [draftPages, setDraftPages] = useState<Pages>({})
   const [history, setHistory] = useState<Record<number, SubmissionAnnotation[][]>>({})
   const [future, setFuture] = useState<Record<number, SubmissionAnnotation[][]>>({})
+  const [docHistory, setDocHistory] = useState<Pages[]>([])
+  const [docFuture, setDocFuture] = useState<Pages[]>([])
   const revisionRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
-    const empty = Object.fromEntries(keys.map((pageIndex) => [pageIndex, [] as SubmissionAnnotation[]])) as Pages
-    setSavedPages(empty)
-    setDraftPages(empty)
+    setSavedPages({})
+    setDraftPages({})
     setHistory({})
     setFuture({})
+    setDocHistory([])
+    setDocFuture([])
     revisionRef.current = 0
 
     const attemptId = context.attemptId
@@ -34,18 +45,35 @@ export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageI
     )
       .then((snapshot) => {
         if (cancelled || !snapshot) return
-        const next = { ...empty }
+        const next: Pages = {}
         for (const layer of snapshot.layers ?? []) {
           const pageIndex = Number.parseInt(layer.layerKey, 10)
           next[Number.isFinite(pageIndex) ? pageIndex : layer.pageIndex] = (layer.annotations ?? []) as SubmissionAnnotation[]
         }
-        setSavedPages(next)
-        setDraftPages(next)
+        setSavedPages((current) => ({ ...current, ...next }))
+        setDraftPages((current) => ({ ...current, ...next }))
         revisionRef.current = snapshot.revision
       })
       .catch(() => undefined)
 
     return () => { cancelled = true }
+  }, [context.assignmentId, context.attemptId, context.questionId, context.attachmentId])
+
+  useEffect(() => {
+    if (keys.length === 0) return
+    const ensure = (current: Pages) => {
+      let changed = false
+      const next = { ...current }
+      for (const pageIndex of keys) {
+        if (!Object.prototype.hasOwnProperty.call(next, pageIndex)) {
+          next[pageIndex] = []
+          changed = true
+        }
+      }
+      return changed ? next : current
+    }
+    setSavedPages(ensure)
+    setDraftPages(ensure)
   }, [keys])
 
   const edit = useCallback((pageIndex: number, next: SubmissionAnnotation[]) => {
@@ -53,11 +81,19 @@ export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageI
       const previous = current[pageIndex] ?? []
       setHistory((value) => ({ ...value, [pageIndex]: [...(value[pageIndex] ?? []), previous] }))
       setFuture((value) => ({ ...value, [pageIndex]: [] }))
+      setDocFuture([])
       return { ...current, [pageIndex]: next }
     })
   }, [])
 
   const undo = (pageIndex: number) => {
+    const snapshot = docHistory.at(-1)
+    if (snapshot) {
+      setDocFuture((value) => [...value, clonePages(draftPages)])
+      setDocHistory((value) => value.slice(0, -1))
+      setDraftPages(snapshot)
+      return
+    }
     const previous = history[pageIndex]?.at(-1)
     if (!previous) return
     setFuture((value) => ({ ...value, [pageIndex]: [...(value[pageIndex] ?? []), draftPages[pageIndex] ?? []] }))
@@ -66,11 +102,24 @@ export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageI
   }
 
   const redo = (pageIndex: number) => {
+    const snapshot = docFuture.at(-1)
+    if (snapshot) {
+      setDocHistory((value) => [...value, clonePages(draftPages)])
+      setDocFuture((value) => value.slice(0, -1))
+      setDraftPages(snapshot)
+      return
+    }
     const next = future[pageIndex]?.at(-1)
     if (!next) return
     setHistory((value) => ({ ...value, [pageIndex]: [...(value[pageIndex] ?? []), draftPages[pageIndex] ?? []] }))
     setFuture((value) => ({ ...value, [pageIndex]: value[pageIndex].slice(0, -1) }))
     setDraftPages((value) => ({ ...value, [pageIndex]: next }))
+  }
+
+  const clearAll = () => {
+    setDocHistory((value) => [...value, clonePages(draftPages)])
+    setDocFuture([])
+    setDraftPages(emptyPages(keys))
   }
 
   const save = async () => {
@@ -107,18 +156,23 @@ export function useSubmissionAnnotations(context: Omit<AnnotationContext, 'pageI
     setDraftPages(savedPages)
     setHistory({})
     setFuture({})
+    setDocHistory([])
+    setDocFuture([])
   }
 
   const hasChanges = keys.some((pageIndex) => JSON.stringify(savedPages[pageIndex] ?? []) !== JSON.stringify(draftPages[pageIndex] ?? []))
+  const hasAny = keys.some((pageIndex) => (draftPages[pageIndex] ?? []).length > 0)
   return {
     pages: draftPages,
     edit,
     undo,
     redo,
-    canUndo: (page: number) => Boolean(history[page]?.length),
-    canRedo: (page: number) => Boolean(future[page]?.length),
+    clearAll,
+    canUndo: (page: number) => docHistory.length > 0 || Boolean(history[page]?.length),
+    canRedo: (page: number) => docFuture.length > 0 || Boolean(future[page]?.length),
     save,
     discard,
     hasChanges,
+    hasAny,
   }
 }

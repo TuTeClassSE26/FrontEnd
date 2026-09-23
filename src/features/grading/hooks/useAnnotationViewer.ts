@@ -8,9 +8,10 @@ const VIEWPORT_GUTTER = 40
 interface Options {
   open: boolean
   pageKey: string
+  columns?: 1 | 2
 }
 
-export function useAnnotationViewer({ open, pageKey }: Options) {
+export function useAnnotationViewer({ open, pageKey, columns = 1 }: Options) {
   const stageElementRef = useRef<HTMLDivElement | null>(null)
   const observerRef = useRef<ResizeObserver | null>(null)
   const frameRef = useRef<number | null>(null)
@@ -49,14 +50,15 @@ export function useAnnotationViewer({ open, pageKey }: Options) {
   }, [open, pageKey])
 
   const scale = useMemo(() => {
-    if (!media?.width || !media.height) return 1
-    const availableWidth = Math.max(1, viewport.width - VIEWPORT_GUTTER)
+    if (!media?.width || !media.height) return mode === 'custom' ? customZoom / 100 : 1
+    const gap = columns === 2 ? 16 : 0
+    const availableWidth = Math.max(1, (viewport.width - VIEWPORT_GUTTER - gap) / columns)
     const availableHeight = Math.max(1, viewport.height - VIEWPORT_GUTTER)
     if (mode === 'fit-page') return Math.min(availableWidth / media.width, availableHeight / media.height)
     if (mode === 'fit-width') return availableWidth / media.width
     if (mode === 'actual') return 1
     return customZoom / 100
-  }, [customZoom, media, mode, viewport])
+  }, [columns, customZoom, media, mode, viewport])
 
   useEffect(() => {
     const stage = stageElementRef.current

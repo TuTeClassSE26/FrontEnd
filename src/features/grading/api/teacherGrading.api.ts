@@ -63,4 +63,11 @@ export const teacherGradingApi = {
       teacherGradingEndpoints.docxPreview(assignmentId, attemptId, questionId, attachmentId),
     )).data
   },
+
+  async getAttachmentFile(assignmentId: string, attemptId: string, questionId: string, attachmentId: string) {
+    return (await apiClient.get<Blob>(
+      teacherGradingEndpoints.attachmentFile(assignmentId, attemptId, questionId, attachmentId),
+      { responseType: 'blob', timeout: 120_000 },
+    )).data
+  },
 }

@@ -60,7 +60,7 @@ function saveStateLabel(state: TeacherGradingStudent['saveState']) {
 }
 
 export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
-  const [openedAttachment, setOpenedAttachment] = useState<{ attachment: SubmissionAttachment; questionId: string; pageIndex: number } | null>(null)
+  const [openedAttachment, setOpenedAttachment] = useState<{ attachment: SubmissionAttachment; questionId: string; pageIndex: number; imageAttachments?: SubmissionAttachment[] } | null>(null)
   const [openedDocx, setOpenedDocx] = useState<{ attachment: SubmissionAttachment; questionId: string } | null>(null)
   const [isViolationModalOpen, setIsViolationModalOpen] = useState(false)
   const selectedStudent = props.selectedStudent
@@ -77,11 +77,10 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
   const mcScore = selectedStudent?.mcqEarned
     ?? props.data.questions.filter((question) => question.type === 'multiple_choice').reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
   const essayAnswers = props.data.questions.filter((question) => question.type === 'essay')
-  const essayScore = selectedStudent?.essayEarned
-    ?? essayAnswers.reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
+  const essayScore = essayAnswers.reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
   const mcMax = selectedStudent?.mcqMax || props.data.questions.filter((question) => question.type === 'multiple_choice').reduce((sum, question) => sum + question.score, 0)
   const essayMax = selectedStudent?.essayMax || essayAnswers.reduce((sum, question) => sum + question.score, 0)
-  const essayGraded = selectedStudent ? selectedStudent.pendingEssayCount === 0 && essayAnswers.length > 0 : false
+  const showEssayScore = essayAnswers.some((question) => answerByQuestionId.get(question.questionId)?.score != null)
   const displayedTotal = selectedStudent?.finalScore ?? selectedStudent?.subtotal ?? 0
   const settingsItems: MenuProps['items'] = [
     {
@@ -142,15 +141,12 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
             return <article key={question.questionId}><div className="assignment-grading__question-head"><div><strong>Câu {index + 1}</strong><span>Trắc nghiệm</span></div>{hasSelection ? <em className={correct ? 'is-correct' : 'is-wrong'}>{correct ? `${formatPoints(question.score)} điểm` : 'Sai'}</em> : null}</div><AssignmentRichContent content={question.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /><div className="assignment-grading__options">{question.options?.map((option) => <div key={option.label} className={hasSelection && answer?.selectedOptionLabel === option.label ? (correct ? 'is-correct' : 'is-wrong') : ''}><b>{option.label}</b><AssignmentRichContent content={option.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /></div>)}</div><p className="assignment-grading__correct-answer">Đáp án đúng: <b>{question.correctOptionLabel}</b></p></article>
           }
           return (() => {
-            const imageNumberById = new Map(
-              (answer?.attachments ?? [])
-                .filter((attachment) => attachment.kind === 'images')
-                .map((attachment, imageIndex) => [attachment.attachmentId, imageIndex + 1]),
-            )
+            const imageAttachments = (answer?.attachments ?? []).filter((item) => item.kind === 'images')
+            const imageNumberById = new Map(imageAttachments.map((item, imageIndex) => [item.attachmentId, imageIndex + 1]))
             return <article key={question.questionId}><div className="assignment-grading__question-head"><div><strong>Câu {index + 1}</strong><span className="is-essay">Tự luận</span></div>{answer?.score != null && <em className="is-correct">{formatPoints(answer.score)}/{formatPoints(question.score)} điểm</em>}</div><AssignmentRichContent content={question.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /><div className="assignment-grading__essay-answer"><AssignmentRichContent content={answer?.text ?? ''} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} />{answer?.attachments?.length ? <div className="assignment-grading__attachments"><strong>Tệp học sinh đã nộp</strong><div className="assignment-grading__attachment-row">{answer.attachments.map(attachment => attachment.kind === 'docx_preview'
             ? <button type="button" key={attachment.attachmentId} className="assignment-grading__attachment is-docx" aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedDocx({ attachment, questionId: question.questionId })}><span className="assignment-grading__attachment-thumb is-docx-badge" aria-hidden><FormOutlined /></span><b title={attachment.title}>{attachment.title}</b><small>DOCX hỗn hợp</small></button>
             : attachment.kind === 'images'
-              ? <button type="button" className="assignment-grading__attachment is-image" key={attachment.attachmentId} aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex: 0 })}><span className="assignment-grading__attachment-thumb" aria-hidden><img src={attachment.imageUrls?.[0]} alt="" /></span><b title={attachment.title}>{`Ảnh ${imageNumberById.get(attachment.attachmentId)}`}</b><small>{attachment.title}</small></button>
+              ? <button type="button" className="assignment-grading__attachment is-image" key={attachment.attachmentId} aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex: 0, imageAttachments })}><span className="assignment-grading__attachment-thumb" aria-hidden><img src={attachment.imageUrls?.[0]} alt="" /></span><b title={attachment.title}>{`Ảnh ${imageNumberById.get(attachment.attachmentId)}`}</b><small>{attachment.title}</small></button>
               : <button type="button" className="assignment-grading__attachment is-pdf" key={attachment.attachmentId} aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex: 0 })}><span className="assignment-grading__attachment-thumb" aria-hidden><FilePdfOutlined /></span><b title={attachment.title}>{attachment.title}</b><small>{attachment.description}</small></button>)}</div></div> : null}</div><div className="assignment-grading__score"><label>Điểm</label><InputNumber min={0} max={question.score} step={0.1} disabled={gradingLocked} value={answer?.score ?? undefined} onChange={(value) => props.onAnswerChange(question.questionId, { score: typeof value === 'number' ? value : null })} /><span>/ {formatPoints(question.score)}</span></div><textarea disabled={gradingLocked} value={answer?.comment ?? ''} onChange={(event) => props.onAnswerChange(question.questionId, { comment: event.target.value })} placeholder="Nhận xét cho câu này..." /></article>
           })()
         })}</div>
@@ -161,7 +157,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         {selectedStudent?.saveState && selectedStudent.saveState !== 'idle' ? <p className={`assignment-grading__save-state is-${selectedStudent.saveState}`}>{saveStateLabel(selectedStudent.saveState)}</p> : null}
         {selectedStudent && selectedStudent.finalScore == null ? <p className="assignment-grading__pending-hint">Tạm tính · còn câu tự luận chưa chấm</p> : null}
         <div className="assignment-grading__total">{formatPoints(displayedTotal)}<small>/ {formatPoints(props.data.totalScore)} điểm</small></div>
-        <dl><div><dt>Trắc nghiệm</dt><dd>{formatPoints(mcScore)}/{formatPoints(mcMax || 0)}</dd></div><div><dt>Tự luận</dt><dd>{essayGraded ? formatPoints(essayScore) : '—'}/{formatPoints(essayMax || 0)}</dd></div></dl>
+        <dl><div><dt>Trắc nghiệm</dt><dd>{formatPoints(mcScore)}/{formatPoints(mcMax || 0)}</dd></div><div><dt>Tự luận</dt><dd>{showEssayScore ? formatPoints(essayScore) : '—'}/{formatPoints(essayMax || 0)}</dd></div></dl>
         <label>Nhận xét chung<textarea disabled={gradingLocked} value={selectedStudent?.generalComment ?? ''} onChange={(event) => props.onGeneralCommentChange(event.target.value)} placeholder="Nhận xét cho học sinh..." /></label>
         <button type="button" disabled={gradingLocked} onClick={props.onGradeAndNext}>Chấm &amp; tiếp theo <RightOutlined /></button>
       </aside>
@@ -169,6 +165,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     <SubmissionAnnotationWorkspace
       open={openedAttachment !== null}
       attachment={openedAttachment?.attachment ?? null}
+      imageAttachments={openedAttachment?.imageAttachments}
       initialPageIndex={openedAttachment?.pageIndex}
       score={openedAttachment ? answerByQuestionId.get(openedAttachment.questionId)?.score ?? null : null}
       maxScore={openedAttachment ? props.data.questions.find(question => question.questionId === openedAttachment.questionId)?.score ?? 0 : 0}
@@ -176,7 +173,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       onSaveScore={score => { if (openedAttachment) props.onAnswerChange(openedAttachment.questionId, { score }) }}
       onClose={() => setOpenedAttachment(null)}
     />
-    {openedDocx && selectedStudent ? <Suspense fallback={null}><DocxSubmissionPreview open fileName={openedDocx.attachment.title} attachmentId={openedDocx.attachment.attachmentId} attemptId={selectedStudent.attemptId} context={{ assignmentId: props.data.assignmentId, studentId: selectedStudent.studentId, questionId: openedDocx.questionId, attemptId: selectedStudent.attemptId }} onClose={() => setOpenedDocx(null)} /></Suspense> : null}
+    {openedDocx && selectedStudent ? <Suspense fallback={null}><DocxSubmissionPreview open fileName={openedDocx.attachment.title} attachmentId={openedDocx.attachment.attachmentId} attemptId={selectedStudent.attemptId} context={{ assignmentId: props.data.assignmentId, studentId: selectedStudent.studentId, questionId: openedDocx.questionId, attemptId: selectedStudent.attemptId }} score={answerByQuestionId.get(openedDocx.questionId)?.score ?? null} maxScore={props.data.questions.find(question => question.questionId === openedDocx.questionId)?.score ?? 0} onSaveScore={next => props.onAnswerChange(openedDocx.questionId, { score: next })} onClose={() => setOpenedDocx(null)} /></Suspense> : null}
     {selectedStudent ? <AttemptViolationDetailModal
       open={isViolationModalOpen}
       onClose={() => setIsViolationModalOpen(false)}

@@ -5,6 +5,10 @@ import type { AnnotationContext, SubmissionAnnotation } from '../types/submissio
 
 type Layers = Record<string, SubmissionAnnotation[]>
 
+function cloneLayers(layers: Layers): Layers {
+  return Object.fromEntries(Object.entries(layers).map(([key, items]) => [key, [...items]])) as Layers
+}
+
 function pageIndexOf(layerKey: string) {
   const parsed = Number.parseInt(layerKey, 10)
   return Number.isFinite(parsed) ? parsed : 0
@@ -20,6 +24,8 @@ export function usePersistedAnnotations(
   const [revision, setRevision] = useState(0)
   const [history, setHistory] = useState<Array<{ key: string; previous: SubmissionAnnotation[] }>>([])
   const [future, setFuture] = useState<Array<{ key: string; previous: SubmissionAnnotation[] }>>([])
+  const [docHistory, setDocHistory] = useState<Layers[]>([])
+  const [docFuture, setDocFuture] = useState<Layers[]>([])
   const revisionRef = useRef(0)
 
   useEffect(() => {
@@ -29,6 +35,8 @@ export function usePersistedAnnotations(
     setDraft(empty)
     setHistory([])
     setFuture([])
+    setDocHistory([])
+    setDocFuture([])
     setRevision(0)
     revisionRef.current = 0
 
@@ -65,11 +73,19 @@ export function usePersistedAnnotations(
       const previous = current[key] ?? []
       setHistory((value) => [...value, { key, previous }])
       setFuture([])
+      setDocFuture([])
       return { ...current, [key]: next }
     })
   }, [])
 
   const undo = () => {
+    const snapshot = docHistory.at(-1)
+    if (snapshot) {
+      setDocFuture((value) => [...value, cloneLayers(draft)])
+      setDocHistory((value) => value.slice(0, -1))
+      setDraft(snapshot)
+      return
+    }
     const entry = history.at(-1)
     if (!entry) return
     setFuture((value) => [{ key: entry.key, previous: draft[entry.key] ?? [] }, ...value])
@@ -78,6 +94,13 @@ export function usePersistedAnnotations(
   }
 
   const redo = () => {
+    const snapshot = docFuture.at(-1)
+    if (snapshot) {
+      setDocHistory((value) => [...value, cloneLayers(draft)])
+      setDocFuture((value) => value.slice(0, -1))
+      setDraft(snapshot)
+      return
+    }
     const entry = future[0]
     if (!entry) return
     setHistory((value) => [...value, { key: entry.key, previous: draft[entry.key] ?? [] }])
@@ -89,15 +112,15 @@ export function usePersistedAnnotations(
     setDraft(saved)
     setHistory([])
     setFuture([])
+    setDocHistory([])
+    setDocFuture([])
   }
 
   const clearAll = () => {
     const next = Object.fromEntries(keys.map((key) => [key, [] as SubmissionAnnotation[]])) as Layers
-    setDraft((current) => {
-      setHistory((value) => [...value, ...keys.map((key) => ({ key, previous: current[key] ?? [] }))])
-      setFuture([])
-      return next
-    })
+    setDocHistory((value) => [...value, cloneLayers(draft)])
+    setDocFuture([])
+    setDraft(next)
   }
 
   const save = async () => {
@@ -141,8 +164,8 @@ export function usePersistedAnnotations(
     discard,
     clearAll,
     save,
-    canUndo: history.length > 0,
-    canRedo: future.length > 0,
+    canUndo: docHistory.length > 0 || history.length > 0,
+    canRedo: docFuture.length > 0 || future.length > 0,
     hasChanges,
     hasAny,
     revision,
