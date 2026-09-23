@@ -5,12 +5,14 @@ import { WarningOutlined } from '@ant-design/icons'
 export interface AntiCheatWarningDialogProps {
   open: boolean
   violationCount: number
+  pendingCount?: number
   onConfirm: () => void
 }
 
 export const AntiCheatWarningDialog: React.FC<AntiCheatWarningDialogProps> = ({
   open,
   violationCount,
+  pendingCount = 0,
   onConfirm,
 }) => {
   return (
@@ -33,7 +35,7 @@ export const AntiCheatWarningDialog: React.FC<AntiCheatWarningDialogProps> = ({
     >
       <div style={{ padding: '12px 0' }}>
         <p style={{ fontSize: '15px', lineHeight: '1.6', marginBottom: 12 }}>
-          Hệ thống đã ghi nhận một vi phạm trong khi làm bài.
+          {pendingCount > 0 ? 'Phát hiện hành động vi phạm. Báo cáo đang chờ máy chủ xác nhận lưu.' : 'Báo cáo vi phạm đã được máy chủ ghi nhận.'}
         </p>
         <p style={{ fontSize: '14px', color: '#cf1322', fontWeight: 600 }}>
           Số lần ghi nhận vi phạm: {violationCount}

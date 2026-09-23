@@ -18,6 +18,7 @@ export const ClassJoinRequestsPage = lazy(() => import('@/features/classes/pages
 export const TeacherNotificationsPage = lazy(() => import('@/features/notifications/pages/TeacherNotificationsPage'))
 export const StudentNotificationsPage = lazy(() => import('@/features/notifications/pages/StudentNotificationsPage'))
 export const TeacherTuitionPage = lazy(() => import('@/features/tuition/pages/TeacherTuitionPage'))
+export const TeacherSubscriptionsPage = lazy(() => import('@/features/subscriptions/pages/TeacherSubscriptionsPage'))
 export const TeacherSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherSchedulePage'))
 export const TeacherClassSchedulePage = lazy(() => import('@/features/schedules/pages/TeacherClassSchedulePage'))
 export const TeacherAssignmentListPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherAssignmentListPage'))

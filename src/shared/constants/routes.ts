@@ -16,6 +16,7 @@ export const ROUTES = {
   teacherNotifications: '/teacher/notifications',
   studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
+  teacherSubscriptions: '/teacher/subscriptions',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
   teacherChat: '/teacher/chat',
