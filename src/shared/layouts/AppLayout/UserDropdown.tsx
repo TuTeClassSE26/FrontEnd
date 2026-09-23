@@ -1,4 +1,4 @@
-import { BellOutlined, DesktopOutlined, DownOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { BellOutlined, CreditCardOutlined, DesktopOutlined, DownOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
 import { useLocation } from 'react-router-dom'
 import { useSessionControls } from '@/features/auth'
@@ -10,13 +10,16 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
   const initials = profile.fullName.split(' ').slice(-2).map((part) => part[0]).join('').toUpperCase()
-  const selected = new URLSearchParams(location.search).get('tab') || 'profile'
+  const selected = location.pathname === ROUTES.teacherSubscriptions
+    ? 'subscriptions'
+    : new URLSearchParams(location.search).get('tab') || 'profile'
   const items = [
     { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ của tôi', onClick: () => controls.navigateTo(profilePath) },
     { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu', onClick: () => controls.navigateTo(`${profilePath}?tab=password`) },
     { key: 'sessions', icon: <DesktopOutlined />, label: 'Phiên đăng nhập', onClick: () => controls.navigateTo(`${profilePath}?tab=sessions`) },
     ...(profile.roleName === 'Teacher'
       ? [
+          { key: 'subscriptions', icon: <CreditCardOutlined />, label: 'Gói dịch vụ', onClick: () => controls.navigateTo(ROUTES.teacherSubscriptions) },
           { key: 'materials', icon: <FolderOutlined />, label: 'Kho tài liệu', onClick: () => controls.navigateTo(ROUTES.teacherMaterials) },
           { key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', onClick: () => controls.navigateTo(ROUTES.teacherNotifications) },
         ]
