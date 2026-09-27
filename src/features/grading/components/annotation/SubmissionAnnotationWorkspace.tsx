@@ -54,6 +54,7 @@ function PdfPage({ pdf, page, isLoading, failedMessage, onReady }: PdfPageProps)
     if (!pdf) return
     void (async () => {
       const pdfPage = await pdf.getPage(page)
+      if (cancelled || typeof window === 'undefined') return
       const naturalViewport = pdfPage.getViewport({ scale: 1 })
       const renderViewport = pdfPage.getViewport({ scale: 1.5 })
       const canvas = window.document.createElement('canvas')
