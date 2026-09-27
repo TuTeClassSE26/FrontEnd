@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAssignmentQuestionValid, getAssignmentQuestionCompleteness, validateAssignmentFile } from '@/features/assignments/utils/assignmentValidation'
+import { isAssignmentQuestionValid, getAssignmentQuestionCompleteness, isBalancedMathText, listTeacherReviewIssues, teacherReviewIssueMessage, validateAssignmentFile } from '@/features/assignments/utils/assignmentValidation'
 import { mapAssignmentImportJobResponse, mapAssignmentQuestionResponse, mapAssignmentReviewResponse } from '@/features/assignments/services/assignmentReviewMapper'
 import type { ExamImportReviewQuestionResponseDto } from '@/features/assignments/types/assignmentReview.types'
 import { hasRichAssignmentContent } from '@/features/assignments/utils/assignmentQuestionPresentation'
@@ -132,7 +132,20 @@ describe('assignment validation and Backend mapping', () => {
     expect(response.durationMinutes).toBe(60)
     expect(response.blocks).toHaveLength(1)
     expect(response.questions[0].pageNumber).toBe(2)
-    expect(response.reviewIssues[1]).toMatchObject({ pageNumber: 2, blockId: 'block-1', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 } })
+    expect(response.reviewIssues[1]).toMatchObject({ pageNumber: 2, blockId: 'block-1', code: 'invalidLatex', bbox: { x: 0.1, y: 0.2, width: 0.3, height: 0.1 } })
+    expect(listTeacherReviewIssues(response.reviewIssues)).toEqual([
+      expect.objectContaining({
+        message: teacherReviewIssueMessage({ code: 'invalidLatex' }),
+        issue: expect.objectContaining({ questionId: 'q-1', code: 'invalidLatex' }),
+      }),
+    ])
+    expect(teacherReviewIssueMessage({ message: 'Unbalanced braces or invalid LaTeX syntax in expression: \\title{ THỬ SÚC' })).toMatch(/Công thức/)
+    expect(isBalancedMathText('$D=(0 ; 1]$.')).toBe(true)
+    expect(isBalancedMathText(String.raw`\begin{tabular}[t]{|l|l|} \hline Nhóm & [0;1) \\ \hline \end{tabular}`)).toBe(true)
+    expect(listTeacherReviewIssues(
+      [{ issueId: 'latex-1', questionId: 'q-2', code: 'invalidLatex', message: 'Invalid LaTeX syntax or unbalanced delimiters/environments in choice A' }],
+      [{ questionId: 'q-2', content: 'Tập xác định', options: [{ label: 'A', content: '$D=(-\\infty ; 1]$.' }] }],
+    )).toEqual([])
     expect(isAssignmentQuestionValid(response.questions[0])).toBe(false)
   })
 

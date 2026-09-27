@@ -100,10 +100,10 @@ export function AssignmentWorkflowContainer(props: AssignmentWorkflowContainerPr
     props.onStepChange(next)
   }
 
-  const renderShell = (content: ReactNode, actions: { leading?: ReactNode; trailing: ReactNode }) => <main className="teacher-assignment-workflow teacher-exam-import teacher-exam-import--review">
+  const renderShell = (content: ReactNode, actions: { leading?: ReactNode; trailing: ReactNode }) => <main className={`teacher-assignment-workflow teacher-exam-import teacher-exam-import--review${step === 'settings' ? ' teacher-exam-import--settings' : ''}`}>
     <header className="teacher-exam-import__review-head">
       <button type="button" aria-label="Quay lại danh sách bài tập" onClick={() => props.onBackToAssignments(workflowClassId || undefined)}><ArrowLeftOutlined /></button>
-      <div className="teacher-assignment-workflow__heading"><span>WIZARD TẠO BÀI TẬP</span><h1 title={review.job.examName}>{review.job.examName}</h1><p title={`${className} · ${classDetailQuery.data?.subject.subjectName ?? review.subjectName} · ${review.originalFileName}`}>{className} · {(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'} · {review.originalFileName || 'Tệp đề gốc'}</p></div>
+      <div className="teacher-assignment-workflow__heading"><h1 title={review.job.examName}>{review.job.examName}</h1><p title={`${className} · ${classDetailQuery.data?.subject.subjectName ?? review.subjectName} · ${review.originalFileName}`}>{className} · {(classDetailQuery.data?.subject.subjectName ?? review.subjectName) || 'Môn học'} · {review.originalFileName || 'Tệp đề gốc'}</p></div>
       <div className="teacher-assignment-workflow__controls">
         <div className="teacher-assignment-workflow__leading-action">{actions.leading}</div>
         <Steps size="small" className="teacher-assignment-workflow__steps" current={step === 'editor' ? 0 : 1} items={[

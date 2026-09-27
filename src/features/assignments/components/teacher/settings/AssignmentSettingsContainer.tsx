@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { message } from 'antd'
 import { useMemo, useState, type ReactNode } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -7,7 +8,8 @@ import { useVerifyAssignment } from '../../../hooks/teacher/useVerifyAssignment'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import type { AssignmentImportStatus } from '../../../types/assignmentImport.types'
 import type { AssignmentReview } from '../../../types/assignmentReview.types'
-import { isAssignmentQuestionValid } from '../../../utils/assignmentValidation'
+import { assignmentQueryKeys } from '../../../hooks/assignmentQueryKeys'
+import { isAssignmentQuestionValid, listTeacherReviewIssues } from '../../../utils/assignmentValidation'
 import { isAssignmentScoreDistributionValid } from '../../../utils/assignmentScoreDistribution'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from './AssignmentSettingsScreen'
 
@@ -27,17 +29,24 @@ interface AssignmentSettingsContainerProps {
 export function AssignmentSettingsContainer(props: AssignmentSettingsContainerProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [submitError, setSubmitError] = useState(false)
+  const queryClient = useQueryClient()
   const settings = useAssignmentPublicationSettings({
     jobId: props.jobId,
     classId: props.classId,
     initialSessionId: props.review.sessionId,
     initialDurationMinutes: props.review.durationMinutes,
+    initialExamName: props.review.job.examName,
   })
+  const setExamName = (examName: string) => {
+    settings.setExamName(examName)
+    queryClient.setQueryData<AssignmentReview>(assignmentQueryKeys.importReview(props.jobId), (current) =>
+      current ? { ...current, job: { ...current.job, examName } } : current)
+  }
   const verify = useVerifyAssignment(props.jobId)
   const publish = usePublishAssignment(props.jobId)
   const reopen = useReopenAssignmentReview()
   const issueCount = useMemo(() => props.review.questions.filter((question) => !isAssignmentQuestionValid(question)).length
-    + props.review.reviewIssues.length, [props.review.questions, props.review.reviewIssues])
+    + listTeacherReviewIssues(props.review.reviewIssues, props.review.questions).length, [props.review.questions, props.review.reviewIssues])
   const scoreContractValid = useMemo(() => isAssignmentScoreDistributionValid(props.review.questions.map((question) => ({
     questionId: question.questionId,
     orderIndex: question.orderIndex ?? 0,
@@ -79,6 +88,8 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     subjectName={props.subjectName}
     sessions={settings.availableSessions}
     draft={settings.draft}
+    examName={settings.draft.examName ?? ''}
+    onExamNameChange={setExamName}
     errors={settings.errors}
     sessionLoading={settings.isLoading}
     sessionError={settings.error ? getApiErrorMessage(settings.error, 'Không thể tải danh sách buổi học.') : null}

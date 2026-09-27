@@ -26,7 +26,7 @@ export function ConfirmAssignmentPublishDialog(props: ConfirmAssignmentPublishDi
       <p><strong>{props.examName}</strong> sẽ được phát hành dưới dạng bài kiểm tra.</p>
       {props.requiresVerification && <p>Sau khi xác nhận, nội dung đề sẽ bị khóa chỉnh sửa.</p>}
       {props.issueCount > 0 && (
-        <p>Đề còn {props.issueCount} vấn đề cần lưu ý. Bạn xác nhận đã kiểm tra và muốn tiếp tục?</p>
+        <p>Đề còn {props.issueCount} cảnh báo. Bạn xác nhận đã kiểm tra và muốn tiếp tục?</p>
       )}
     </Modal>
   )
