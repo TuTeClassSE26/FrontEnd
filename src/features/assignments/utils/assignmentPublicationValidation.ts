@@ -31,6 +31,11 @@ export function validateAssignmentPublicationDraft(
     && (!Number.isInteger(draft.durationMinutes) || draft.durationMinutes <= 0)) {
     errors.durationMinutes = 'Thời lượng phải là số phút nguyên dương hoặc để trống.'
   }
+  if (draft.examName !== undefined) {
+    const examName = draft.examName.trim()
+    if (!examName) errors.examName = 'Vui lòng nhập tiêu đề.'
+    else if (examName.length > 255) errors.examName = 'Tiêu đề không được vượt quá 255 ký tự.'
+  }
   return errors
 }
 
@@ -39,5 +44,6 @@ export function toPublishAssignmentInput(draft: AssignmentPublicationDraft): Pub
     sessionId: draft.sessionId,
     deadline: draft.deadline!,
     durationMinutes: draft.durationMinutes,
+    examName: draft.examName?.trim() || undefined,
   }
 }

@@ -16,7 +16,7 @@
 .teacher-assignment-workflow__settings-step > header > span { color: var(--tei-orange); font-size: 12px; font-weight: 800; letter-spacing: .08em; }
 .teacher-assignment-workflow__settings-step > header h2 { margin: 4px 0; color: var(--tei-navy); }
 .teacher-assignment-workflow__settings-step > header p { margin: 0; color: #68788d; }
-.teacher-assignment-workflow__settings-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 24px; margin-block: 24px; }
+.teacher-assignment-workflow__settings-layout { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 24px; margin-block: 24px; }
 .teacher-assignment-workflow__settings-summary { display: grid; align-content: start; gap: 16px; }
 .teacher-assignment-workflow__settings-summary dl { display: grid; margin: 0; }
 .teacher-assignment-workflow__settings-summary dl > div { display: grid; min-width: 0; grid-template-columns: minmax(130px, .35fr) minmax(0, 1fr); gap: 18px; padding: 12px 2px; border-bottom: 1px solid #f0dfca; }
@@ -27,25 +27,35 @@
 .teacher-assignment-workflow__settings-summary .is-editable dd { display: grid; min-width: 0; gap: 5px; font-weight: 600; }
 .teacher-assignment-workflow__settings-summary .is-editable .ant-select,
 .teacher-assignment-workflow__settings-summary .is-editable .ant-picker,
+.teacher-assignment-workflow__settings-summary .is-editable .ant-input,
 .teacher-assignment-workflow__settings-summary .is-editable .ant-input-number-group-wrapper { width: min(100%, 430px); }
 .teacher-assignment-workflow__duration-input { display: flex; width: min(100%, 430px); }
 .teacher-assignment-workflow__duration-input .ant-input-number { min-width: 0; flex: 1; border-radius: 6px 0 0 6px; }
 .teacher-assignment-workflow__duration-input > span { display: flex; align-items: center; padding-inline: 11px; color: #65768b; border: 1px solid #d9d9d9; border-left: 0; border-radius: 0 6px 6px 0; background: #fafafa; font-size: 13px; font-weight: 600; }
 .teacher-assignment-workflow__field-note { color: #748499; font-size: 12px; font-weight: 500; }
 .teacher-assignment-workflow__field-error { color: #c2410c; font-size: 12px; font-weight: 650; }
-.teacher-assignment-workflow__validation-card { align-self: start; padding: 18px; border: 1px solid #efd8b6; border-radius: 16px; background: #fffaf1; }
+.teacher-assignment-workflow__validation-slot { position: relative; min-width: 0; min-height: 0; }
+.teacher-assignment-workflow__validation-card { position: absolute; top: 0; right: 0; left: 0; max-height: 100%; box-sizing: border-box; padding: 18px; overflow: auto; overscroll-behavior: contain; border: 1px solid #efd8b6; border-radius: 16px; background: #fffaf1; }
 .teacher-assignment-workflow__validation-card header { display: grid; gap: 8px; }
 .teacher-assignment-workflow__validation-card h3 { margin: 0; }
 .teacher-assignment-workflow__validation-card header span { font-weight: 800; }
 .teacher-assignment-workflow__validation-card .is-valid { color: #16865c; }
-.teacher-assignment-workflow__validation-card .is-invalid { color: #c2410c; }
-.teacher-assignment-workflow__validation-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-block: 14px; }
-.teacher-assignment-workflow__validation-stats span { display: grid; padding: 10px 6px; border-radius: 10px; color: #68788d; background: #fff; text-align: center; }
-.teacher-assignment-workflow__validation-stats strong { color: var(--tei-navy); font-size: 18px; }
+.teacher-assignment-workflow__validation-card .is-warning { color: #b45309; }
+.teacher-assignment-workflow__validation-card .is-invalid { color: #be123c; }
 .teacher-assignment-workflow__validation-note { margin: 0; color: #748499; font-size: 12px; line-height: 1.5; }
+.teacher-assignment-workflow__validation-details { margin-top: 8px; border-top: 1px solid #efd8b6; }
+.teacher-assignment-workflow__validation-details .ant-collapse-header { padding-inline: 0 !important; font-weight: 700; color: var(--tei-navy); }
+.teacher-assignment-workflow__validation-details .ant-collapse-content-box { padding: 0 0 8px !important; }
+.teacher-assignment-workflow__validation-list { display: grid; gap: 10px; margin: 0; padding: 0; overflow: visible; list-style: none; }
+.teacher-assignment-workflow__validation-list li { padding: 10px; border-radius: 10px; background: #fff; border: 1px solid #f0e2cb; }
+.teacher-assignment-workflow__validation-list strong { display: block; color: var(--tei-navy); font-size: 13px; margin-bottom: 2px; }
+.teacher-assignment-workflow__validation-list p { margin: 0; color: #5b6b7f; font-size: 12px; line-height: 1.45; }
+.teacher-assignment-workflow__validation-list .ant-tag { margin-inline-end: 0; }
 
 @media (max-width: 920px) {
   .teacher-assignment-workflow__settings-layout { grid-template-columns: 1fr; }
+  .teacher-assignment-workflow__validation-card { position: static; max-height: none; overflow: visible; }
+  .teacher-assignment-workflow__validation-list { max-height: 280px; padding-right: 4px; overflow-y: auto; }
 }
 
 @media (max-width: 800px) {
@@ -162,8 +172,7 @@
 .teacher-exam-import__review-head > button { width: 36px; height: 36px; border-radius: 10px; }
 .teacher-assignment-workflow__heading,
 .teacher-assignment-workflow__controls { min-width: 0; }
-.teacher-assignment-workflow__heading > span { color: var(--tei-orange); font-size: 11px; font-weight: 850; letter-spacing: .12em; }
-.teacher-assignment-workflow__heading h1 { margin: 1px 0; overflow: hidden; font-size: 22px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-assignment-workflow__heading h1 { margin: 0; overflow: hidden; font-size: 22px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-assignment-workflow__heading p { margin: 0; overflow: hidden; color: #38577c; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-assignment-workflow__controls {
   display: grid;
@@ -493,10 +502,37 @@
   .teacher-assignment-workflow__settings-step {
     height: auto;
     min-height: 0;
-    flex: 1;
+    flex: none;
     margin: 0 auto;
-    overflow-y: auto;
+    overflow: visible;
     box-sizing: border-box;
+  }
+
+  .teacher-workspace__main:has(> .teacher-exam-import--settings) {
+    height: auto;
+    min-height: calc(100dvh - 62px);
+    padding-bottom: 0;
+    overflow: visible;
+  }
+
+  .teacher-workspace__main > .teacher-assignment-workflow.teacher-exam-import--settings {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 24px;
+    overflow: visible;
+  }
+
+  .teacher-exam-import--settings .teacher-assignment-workflow__settings-step {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    margin: 0 auto;
+    overflow: visible;
+  }
+
+  .teacher-exam-import--settings .teacher-assignment-workflow__settings-layout {
+    margin-bottom: 0;
   }
 }
 

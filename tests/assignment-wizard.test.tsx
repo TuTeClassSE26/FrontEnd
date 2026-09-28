@@ -340,14 +340,15 @@ describe('assignment wizard', () => {
   })
 
   it('shows editable publication settings and keeps assignment metadata read-only', () => {
-    const reviewWithIssue = { ...review, reviewIssues: [{ issueId: 'issue-1', questionId: null, message: 'Chi tiết lỗi không được hiển thị', severity: 'WARNING' as const, pageNumber: null, blockId: null, bbox: null, status: null }] }
+    const reviewWithIssue = { ...review, reviewIssues: [{ issueId: 'issue-1', questionId: null, code: null, message: 'Chi tiết lỗi không được hiển thị', severity: 'WARNING' as const, pageNumber: null, blockId: null, bbox: null, status: null }] }
     render(<AssignmentSettingsScreen
       status="REVIEW_REQUIRED"
       review={reviewWithIssue}
       className="Lớp 9A"
       subjectName="Toán"
       sessions={[{ sessionId: 'session-1', classId: 'class-1', className: 'Lớp 9A', subjectName: 'Toán', startDateTime: '2099-08-31T08:00:00Z', endDateTime: '2099-08-31T09:30:00Z', isOnline: false, status: 'Scheduled' }]}
-      draft={{ sessionId: 'session-1', deadline: '2099-08-31T09:30:00Z', durationMinutes: null }}
+      draft={{ sessionId: 'session-1', deadline: '2099-08-31T09:30:00Z', durationMinutes: null, examName: 'Đề Toán' }}
+      examName="Đề Toán"
       errors={{}}
       sessionLoading={false}
       sessionError={null}
@@ -355,6 +356,7 @@ describe('assignment wizard', () => {
       submitError={false}
       dialogOpen={false}
       isSubmitting={false}
+      onExamNameChange={vi.fn()}
       onSessionChange={vi.fn()}
       onDeadlineChange={vi.fn()}
       onDurationChange={vi.fn()}
@@ -364,13 +366,19 @@ describe('assignment wizard', () => {
     expect(screen.getByText('Xác nhận thông tin bài kiểm tra')).toBeInTheDocument()
     expect(screen.getByText('Lớp 9A')).toBeInTheDocument()
     expect(screen.getByText('Toán')).toBeInTheDocument()
+    expect(screen.queryByText('Loại bài')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chi tiết cảnh báo AI')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Đề Toán')
+    expect(screen.getByText('Số câu hỏi').closest('div')?.querySelector('dd')).toHaveTextContent('1')
     expect(screen.queryByText('Tệp đề gốc')).not.toBeInTheDocument()
     expect(screen.queryByText('de.pdf')).not.toBeInTheDocument()
     expect(screen.queryByText('Nộp muộn')).not.toBeInTheDocument()
     expect(screen.queryByText('Chi tiết lỗi không được hiển thị')).not.toBeInTheDocument()
     expect(screen.queryByText('2 lỗi đang khóa xuất bản')).not.toBeInTheDocument()
-    expect(screen.getByText('Tổng điểm chưa đạt 10')).toBeInTheDocument()
-    expect(screen.queryByText('Đề hợp lệ')).not.toBeInTheDocument()
+    expect(screen.getByText('1 lỗi cần sửa')).toBeInTheDocument()
+    expect(screen.getByText('Xem chi tiết')).toBeInTheDocument()
+    expect(screen.queryByText('Đề đã sẵn sàng xuất bản')).not.toBeInTheDocument()
+    expect(screen.queryByText('Chi tiết lưu ý')).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Buổi học' })).toBeInTheDocument()
     expect(screen.getByLabelText('Hạn làm bài')).toBeInTheDocument()
     expect(screen.getByLabelText('Thời lượng làm bài')).toHaveValue('')
