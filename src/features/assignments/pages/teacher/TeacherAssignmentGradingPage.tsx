@@ -1,5 +1,5 @@
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AssignmentGradingContainer } from '../../components/teacher/grading/AssignmentGradingContainer'
+import { AssignmentGradingContainer } from '@/features/grading'
 import { teacherAssignmentWorkflowPath, teacherAssignmentsPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
 import { useMockAssignmentLifecycles } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 

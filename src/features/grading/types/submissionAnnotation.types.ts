@@ -2,6 +2,7 @@ export type SubmissionFileKind = 'images' | 'docx_images' | 'docx_preview' | 'pd
 export type AnnotationTool = 'pan' | 'pen' | 'line' | 'rect' | 'ellipse' | 'highlight' | 'note' | 'eraser'
 export type AnnotationShape = 'line' | 'rect' | 'ellipse'
 export type SubmissionViewMode = 'fit-page' | 'fit-width' | 'actual' | 'custom'
+export type SubmissionPageLayout = 'single' | 'facing'
 
 export const PEN_COLORS = ['#e34d42', '#216aba', '#1a1a1a', '#1e9a67'] as const
 export const HIGHLIGHT_COLORS = ['#f4c430', '#7dcc6a', '#f48fb1', '#7ec8e3'] as const
@@ -28,6 +29,7 @@ export interface AnnotationContext {
   attachmentId: string
   pageIndex: number
   layerKey?: string
+  attemptId?: string
 }
 
 export interface StrokeAnnotation {

@@ -103,6 +103,8 @@ export function AnnotationCanvas({ tool, annotations, width, height, penColor, h
         return
       }
       if (tool === 'note') {
+        event.preventDefault()
+        event.stopPropagation()
         setNote({ ...relativePoint(event), text: '' })
         return
       }
@@ -144,7 +146,10 @@ export function AnnotationCanvas({ tool, annotations, width, height, penColor, h
         setDraftShape(next)
       }
     }}
-    onPointerUp={finishPointerAction}
+    onPointerUp={event => {
+      if ((event.target as HTMLElement).closest('.submission-annotation__note')) return
+      finishPointerAction()
+    }}
     onPointerCancel={finishPointerAction}
     onLostPointerCapture={finishPointerAction}
   >
@@ -168,6 +173,6 @@ export function AnnotationCanvas({ tool, annotations, width, height, penColor, h
       })}
     </svg>
     {tool === 'eraser' && eraserCursor.visible && <span className="submission-annotation__eraser-cursor" style={{ left: eraserCursor.x, top: eraserCursor.y }} aria-hidden="true"><EraserIcon /></span>}
-    {note && <form className="submission-annotation__note" style={{ left: `${note.x * 100}%`, top: `${note.y * 100}%` }} onPointerDown={event => event.stopPropagation()} onSubmit={event => { event.preventDefault(); if (note.text.trim()) onChange([...annotations, { id: createId(), type: 'note', x: note.x, y: note.y, text: note.text, color: '#4a3910' }]); setNote(null) }}><textarea autoFocus value={note.text} onChange={event => setNote({ ...note, text: event.target.value })} placeholder="Nhập ghi chú cho bài làm..."/><div className="submission-annotation__note-actions"><button type="submit">Lưu ghi chú</button><button type="button" onClick={event => { event.stopPropagation(); setNote(null) }}>Hủy</button></div></form>}
+    {note && <form className="submission-annotation__note" style={{ left: `${note.x * 100}%`, top: `${note.y * 100}%` }} onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onPointerCancel={event => event.stopPropagation()} onSubmit={event => { event.preventDefault(); if (note.text.trim()) onChange([...annotations, { id: createId(), type: 'note', x: note.x, y: note.y, text: note.text, color: '#4a3910' }]); setNote(null) }}><textarea autoFocus value={note.text} onChange={event => setNote({ ...note, text: event.target.value })} placeholder="Nhập ghi chú cho bài làm..."/><div className="submission-annotation__note-actions"><button type="submit">Lưu ghi chú</button><button type="button" onClick={event => { event.stopPropagation(); setNote(null) }}>Hủy</button></div></form>}
   </div>
 }
