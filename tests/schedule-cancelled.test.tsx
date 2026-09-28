@@ -114,6 +114,7 @@ describe('cancelled schedule session', () => {
     expect(screen.getByText(cancelledDetail.cancellationReason!)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thao tác buổi học' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Thêm bài tập' })).not.toBeInTheDocument()
+    expect(document.querySelector('.sd-edit-meta-btn')).not.toBeInTheDocument()
   })
 
   it('links a future teacher session to assignment creation with its class and session', () => {
@@ -124,6 +125,7 @@ describe('cancelled schedule session', () => {
       'href',
       '/teacher/assignments/import?classId=class-1&sessionId=session-1',
     )
+    expect(document.querySelectorAll('.sd-edit-meta-btn').length).toBeGreaterThan(0)
   })
 
   it('locks assignment creation for completed sessions', () => {

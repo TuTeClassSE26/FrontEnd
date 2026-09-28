@@ -18,11 +18,10 @@ function AttendanceIcon({ withCheck = false }: { withCheck?: boolean }) {
   </svg>;
 }
 
-function AttendanceChip({ label, action, title }: { label: string; action: React.ReactNode; title?: string }) {
+function AttendanceChip({ label, title }: { label: string; title?: string }) {
   return <div className="sd-meta-chip sd-meta-chip--attend" title={title}>
     <div className="sd-ic sd-ic-violet"><AttendanceIcon /></div>
     <span className="sd-attend-label">{label}</span>
-    {action}
   </div>;
 }
 
@@ -35,10 +34,10 @@ function TeacherAttendanceMetaCard({ sessionId, className }: Omit<Props, 'isTeac
     : sheet && !sheet.hasOpened && now >= Date.parse(sheet.endDateTime) ? 'NeverOpened'
       : sheet?.lockReason ?? null;
   const canEdit = Boolean(sheet?.canEdit && !reason);
-  const canOpen = Boolean(sheet && (canEdit || sheet.hasOpened));
+  const canOpen = Boolean(sheet && reason !== 'Cancelled' && (canEdit || sheet.hasOpened || reason === 'Expired'));
   const actionLabel = query.error ? 'Tải lại điểm danh'
     : canEdit ? sheet?.hasOpened ? 'Sửa điểm danh' : 'Mở điểm danh'
-      : sheet?.hasOpened ? 'Xem điểm danh' : attendanceLockText(reason);
+      : canOpen ? 'Xem điểm danh' : attendanceLockText(reason);
 
   return <>
     <button type="button" className="sd-meta-chip sd-meta-chip--attend sd-meta-chip--attend-action"
@@ -66,10 +65,16 @@ function StudentAttendanceMetaCard({ sessionId }: { sessionId: string }) {
           : data && now < Date.parse(data.startDateTime) ? 'Điểm danh: Chưa đến giờ'
             : `Điểm danh: ${attendanceLabel(data?.status ?? null)}`;
 
-  return <AttendanceChip label={label} title={query.error ? 'Không tải được kết quả điểm danh' : undefined}
-    action={query.error ? <button type="button" className="sd-attend-icon-btn" aria-label="Tải lại điểm danh"
-      onClick={() => void query.refetch()}><AttendanceIcon withCheck /></button>
-      : <span className="sd-attend-icon-btn sd-attend-icon-btn--display" aria-hidden="true"><AttendanceIcon withCheck /></span>} />;
+  if (query.error) {
+    return <button type="button" className="sd-meta-chip sd-meta-chip--attend sd-meta-chip--attend-action"
+      title="Không tải được kết quả điểm danh" aria-label="Tải lại điểm danh"
+      onClick={() => void query.refetch()}>
+      <span className="sd-ic sd-ic-violet" aria-hidden="true"><AttendanceIcon /></span>
+      <span className="sd-attend-label">{label}</span>
+    </button>;
+  }
+
+  return <AttendanceChip label={label} />;
 }
 
 export function SessionAttendanceMetaCard({ sessionId, className, isTeacher }: Props) {

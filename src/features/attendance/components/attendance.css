@@ -107,6 +107,12 @@
   background: #f8fafc;
 }
 
+.attendance-deadline--expired {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
 .attendance-modal .ant-alert {
   flex: none;
   margin: 14px 0 0;

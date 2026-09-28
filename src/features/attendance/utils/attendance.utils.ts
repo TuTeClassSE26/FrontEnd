@@ -6,7 +6,7 @@ export function attendanceLockText(reason: string | null) {
   switch (reason) {
     case 'NotStarted': return 'Điểm danh mở khi buổi học bắt đầu.';
     case 'NeverOpened': return 'Buổi học chưa được điểm danh. Chỉ được mở điểm danh trong giờ học.';
-    case 'Expired': return 'Đã hết thời gian chỉnh sửa.';
+    case 'Expired': return 'Đã quá hạn sửa chữa.';
     case 'Cancelled': return 'Buổi học đã hủy — không áp dụng điểm danh.';
     case 'Completed': return 'Buổi học đã hoàn tất.';
     default: return '';

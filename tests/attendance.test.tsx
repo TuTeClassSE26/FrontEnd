@@ -117,7 +117,8 @@ describe('Teacher attendance switches', () => {
     renderModal({ ...sheet, editableUntil: sheet.serverNow });
     screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-    expect(screen.getByText('Đã hết thời gian chỉnh sửa.')).toBeInTheDocument();
+    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
+    expect(document.querySelector('.attendance-deadline--expired')).toBeInTheDocument();
   });
   it('does not open a new sheet after the end of the session', async () => {
     const sheet = fixture();
@@ -127,6 +128,36 @@ describe('Teacher attendance switches', () => {
     render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
     const action = await screen.findByRole('button', { name: /Buổi học chưa được điểm danh/ });
     expect(action).toBeDisabled();
+  });
+  it('opens an expired sheet from session detail as view-only', async () => {
+    const user = userEvent.setup();
+    const sheet = fixture();
+    vi.mocked(attendanceApi.sheet).mockResolvedValue({
+      ...sheet, canEdit: false, lockReason: 'Expired', editableUntil: sheet.serverNow, hasOpened: true,
+    });
+    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    await user.click(await screen.findByRole('button', { name: 'Xem điểm danh' }));
+    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Có mặt tất cả' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Vắng tất cả' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+    expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+  });
+  it('opens an expired never-saved sheet to view the roster without editing', async () => {
+    const user = userEvent.setup();
+    const sheet = fixture();
+    vi.mocked(attendanceApi.sheet).mockResolvedValue({
+      ...sheet, hasOpened: false, canEdit: false, lockReason: 'Expired',
+      editableUntil: sheet.serverNow, endDateTime: sheet.serverNow,
+      students: sheet.students.map(s => ({ ...s, status: null })),
+    });
+    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    await user.click(await screen.findByRole('button', { name: 'Xem điểm danh' }));
+    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
+    expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   });
   it('opens attendance from the whole teacher card by mouse or keyboard', async () => {
     const user = userEvent.setup();
@@ -190,6 +221,7 @@ describe('Student attendance', () => {
     render(<SessionAttendanceMetaCard sessionId="session-a" className="Toán 10A" isTeacher={false} />, { wrapper: wrapper() });
     await screen.findByText('Điểm danh: Có mặt', { exact: true });
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(document.querySelector('.sd-attend-icon-btn')).not.toBeInTheDocument();
     expect(attendanceApi.mine).toHaveBeenCalledWith('session-a');
   });
   it('does not show a failed request as unmarked', async () => {
@@ -198,5 +230,6 @@ describe('Student attendance', () => {
     await screen.findByRole('button', { name: 'Tải lại điểm danh' });
     expect(screen.getByText('Điểm danh: Lỗi tải')).toBeInTheDocument();
     expect(screen.queryByText('Chưa điểm danh')).not.toBeInTheDocument();
+    expect(document.querySelector('.sd-attend-icon-btn')).not.toBeInTheDocument();
   });
 });

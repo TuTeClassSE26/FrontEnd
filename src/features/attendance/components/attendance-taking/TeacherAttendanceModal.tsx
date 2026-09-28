@@ -72,7 +72,7 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
         onClick={() => void submit()}>Lưu thay đổi</Button>
     </div>}>
     <div className="attendance-session">
-      <span className={`attendance-deadline${canEdit ? '' : ' attendance-deadline--locked'}`}>
+      <span className={`attendance-deadline${canEdit ? '' : expired ? ' attendance-deadline--expired' : ' attendance-deadline--locked'}`}>
         {canEdit ? `Có thể sửa đến ${attendanceDate(sheet.editableUntil)}` : attendanceLockText(reason)}
       </span>
     </div>

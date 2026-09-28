@@ -47,7 +47,7 @@ export function SessionDetailMetaRow({ viewModel, sessionId, isTeacher }: Sessio
           <span>{viewModel.scheduleDateLabel}</span>
           <small className="sd-meta-sub">{viewModel.scheduleTimeLabel}</small>
         </div>
-        <EditMetaButton />
+        {isTeacher && <EditMetaButton />}
       </div>
 
       <div className="sd-meta-chip sd-meta-chip--format">
@@ -75,7 +75,7 @@ export function SessionDetailMetaRow({ viewModel, sessionId, isTeacher }: Sessio
             )}
           </small>
         </div>
-        <EditMetaButton />
+        {isTeacher && <EditMetaButton />}
       </div>
     </div>
   );
