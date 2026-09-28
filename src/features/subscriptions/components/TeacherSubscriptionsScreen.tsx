@@ -57,7 +57,7 @@ export function TeacherSubscriptionsScreen({ plans, loading, error, busy, accoun
         {account}
       </div>
       <Modal title={`Đăng ký ${selectedPlan?.name ?? ''}`} open={selectedPlan !== null} onCancel={onCloseRegistration}
-        onOk={onConfirmRegistration} confirmLoading={busy} cancelText="Để sau" okText="Thanh toán qua PayOS" closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }}>
+        onOk={onConfirmRegistration} confirmLoading={busy} cancelText="Để sau" okText="Thanh toán qua PayOS" closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }} centered>
         <p>Đăng ký {selectedPlan?.name}: <strong>{selectedPlan?.price}{selectedPlan?.period}</strong>.</p>
         <p>Gói được kích hoạt sau khi hệ thống xác nhận thanh toán. Nếu bạn đang có gói trả phí, thời hạn mới sẽ được nối tiếp sau thời hạn đã mua.</p>
         {error != null && <Alert type="error" title={getApiErrorMessage(error, 'Không thể tạo thanh toán. Vui lòng thử lại.')} />}
