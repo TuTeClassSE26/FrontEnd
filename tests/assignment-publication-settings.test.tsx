@@ -41,7 +41,7 @@ describe('assignment publication settings', () => {
   })
 
   it('defaults deadline to the selected session end, keeps AI duration and persists changes', async () => {
-    const options = { jobId: 'job-1', classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: 45 }
+    const options = { jobId: 'job-1', classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: 45, initialExamName: 'Đề Toán' }
     const { result, unmount } = renderHook(() => useAssignmentPublicationSettings(options))
 
     await waitFor(() => expect(result.current.draft.deadline).toBe('2099-09-01T09:30:00Z'))
@@ -51,7 +51,7 @@ describe('assignment publication settings', () => {
       result.current.setDurationMinutes(null)
     })
     await waitFor(() => expect(getAssignmentPublicationDraft('job-1')).toEqual({
-      sessionId: 'scheduled-later', deadline: '2099-09-02T09:30:00Z', durationMinutes: null,
+      sessionId: 'scheduled-later', deadline: '2099-09-02T09:30:00Z', durationMinutes: null, examName: 'Đề Toán',
     }))
 
     unmount()
@@ -62,7 +62,7 @@ describe('assignment publication settings', () => {
   })
 
   it('shows Backend field errors and refreshes an unavailable session', async () => {
-    const options = { jobId: 'job-errors', classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: null }
+    const options = { jobId: 'job-errors', classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: null, initialExamName: 'Đề Toán' }
     const { result } = renderHook(() => useAssignmentPublicationSettings(options))
     await waitFor(() => expect(result.current.isValid).toBe(true))
 
@@ -84,7 +84,7 @@ describe('assignment publication settings', () => {
     ['INVALID_DEADLINE', 'deadline'],
     ['INVALID_DURATION', 'durationMinutes'],
   ])('clears the %s Backend error when the field changes', async (code, field) => {
-    const options = { jobId: `job-${code}`, classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: 45 }
+    const options = { jobId: `job-${code}`, classId: 'class-1', initialSessionId: 'scheduled-first', initialDurationMinutes: 45, initialExamName: 'Đề Toán' }
     const { result } = renderHook(() => useAssignmentPublicationSettings(options))
     await waitFor(() => expect(result.current.isValid).toBe(true))
     await act(async () => { await result.current.applyPublishError(backendError(code)) })

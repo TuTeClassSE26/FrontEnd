@@ -13,7 +13,7 @@ import {
   ZoomOutOutlined,
 } from '@ant-design/icons'
 import type { ReactNode } from 'react'
-import type { AnnotationTool, SubmissionViewMode } from '../../types/submissionAnnotation.types'
+import type { AnnotationTool, SubmissionPageLayout, SubmissionViewMode } from '../../types/submissionAnnotation.types'
 import { HIGHLIGHT_COLORS, PEN_COLORS } from '../../types/submissionAnnotation.types'
 import { EraserIcon } from './EraserIcon'
 
@@ -35,6 +35,9 @@ interface Props {
   onZoomIn: () => void
   viewMode: SubmissionViewMode
   onViewMode: (mode: Exclude<SubmissionViewMode, 'custom'>) => void
+  pageLayout?: SubmissionPageLayout
+  onPageLayout?: (layout: SubmissionPageLayout) => void
+  showPageLayout?: boolean
   clearLabel?: string
   canClear?: boolean
   onClear?: () => void
@@ -69,7 +72,10 @@ export function AnnotationToolbar({
   onZoomIn,
   viewMode,
   onViewMode,
-  clearLabel = 'Xóa ghi chú trang',
+  pageLayout = 'single',
+  onPageLayout,
+  showPageLayout = false,
+  clearLabel = 'Xóa ghi chú tài liệu',
   canClear = false,
   onClear,
 }: Props) {
@@ -77,23 +83,25 @@ export function AnnotationToolbar({
   const showHighlightColors = tool === 'highlight'
 
   return <div className="submission-annotation__tools">
-    {DRAW_TOOLS.map(item => <button key={item.key} type="button" className={tool === item.key ? 'is-active' : ''} aria-label={item.label} onClick={() => onToolChange(item.key)}>{item.icon}{item.label}</button>)}
+    {DRAW_TOOLS.map(item => <button key={item.key} type="button" className={tool === item.key ? 'is-active' : ''} title={item.label} aria-label={item.label} onClick={() => onToolChange(item.key)}>{item.icon}</button>)}
     {(showPenColors || showHighlightColors) && <span className="submission-annotation__swatches" role="group" aria-label={showPenColors ? 'Màu bút' : 'Màu highlight'}>
-      {(showPenColors ? PEN_COLORS : HIGHLIGHT_COLORS).map(color => <button key={color} type="button" className={`submission-annotation__swatch${(showPenColors ? penColor : highlightColor) === color ? ' is-active' : ''}`} style={{ background: color }} aria-label={color} onClick={() => showPenColors ? onPenColorChange(color) : onHighlightColorChange(color)} />)}
+      {(showPenColors ? PEN_COLORS : HIGHLIGHT_COLORS).map(color => <button key={color} type="button" className={`submission-annotation__swatch${(showPenColors ? penColor : highlightColor) === color ? ' is-active' : ''}`} style={{ background: color }} title={color} aria-label={color} onClick={() => showPenColors ? onPenColorChange(color) : onHighlightColorChange(color)} />)}
     </span>}
     <span className="submission-annotation__divider" />
-        <button type="button" disabled={!canUndo} aria-label="Hoàn tác" onClick={onUndo}><UndoOutlined />Hoàn tác</button>
-        <button type="button" disabled={!canRedo} aria-label="Làm lại" onClick={onRedo}><RedoOutlined />Làm lại</button>
+    <button type="button" disabled={!canUndo} title="Hoàn tác" aria-label="Hoàn tác" onClick={onUndo}><UndoOutlined /></button>
+    <button type="button" disabled={!canRedo} title="Làm lại" aria-label="Làm lại" onClick={onRedo}><RedoOutlined /></button>
     <span className="submission-annotation__divider" />
-    <button type="button" disabled={!canZoomOut} onClick={onZoomOut} aria-label="Thu nhỏ"><ZoomOutOutlined /></button>
-    <b>{zoomPercent}%</b>
-    <button type="button" disabled={!canZoomIn} onClick={onZoomIn} aria-label="Phóng to"><ZoomInOutlined /></button>
-    <button type="button" className={viewMode === 'fit-page' ? 'is-active' : ''} onClick={() => onViewMode('fit-page')}><ExpandOutlined />Vừa khung</button>
-    <button type="button" className={viewMode === 'fit-width' ? 'is-active' : ''} onClick={() => onViewMode('fit-width')}>Vừa chiều rộng</button>
-    <button type="button" className={viewMode === 'actual' ? 'is-active' : ''} onClick={() => onViewMode('actual')}>100%</button>
-    {onClear && <>
-      <span className="submission-annotation__tools-spacer" />
-      <button type="button" className="submission-annotation__clear-page" disabled={!canClear} onClick={onClear}><DeleteOutlined />{clearLabel}</button>
-    </>}
+    <button type="button" disabled={!canZoomOut} onClick={onZoomOut} title="Thu nhỏ" aria-label="Thu nhỏ"><ZoomOutOutlined /></button>
+    <b title="Mức zoom">{zoomPercent}%</b>
+    <button type="button" disabled={!canZoomIn} onClick={onZoomIn} title="Phóng to" aria-label="Phóng to"><ZoomInOutlined /></button>
+    {showPageLayout && onPageLayout ? <>
+      <span className="submission-annotation__divider" />
+      <button type="button" className={pageLayout === 'single' ? 'is-active' : ''} title="1 trang" aria-label="1 trang" onClick={() => onPageLayout('single')}>1 trang</button>
+      <button type="button" className={pageLayout === 'facing' ? 'is-active' : ''} title="2 trang" aria-label="2 trang" onClick={() => onPageLayout('facing')}>2 trang</button>
+    </> : null}
+    <button type="button" className={viewMode === 'fit-page' ? 'is-active' : ''} title="Vừa khung" aria-label="Vừa khung" onClick={() => onViewMode('fit-page')}><ExpandOutlined />Khung</button>
+    <button type="button" className={viewMode === 'fit-width' ? 'is-active' : ''} title="Vừa chiều rộng" aria-label="Vừa chiều rộng" onClick={() => onViewMode('fit-width')}>Rộng</button>
+    <button type="button" className={viewMode === 'actual' ? 'is-active' : ''} title="Kích thước thật 100%" aria-label="100%" onClick={() => onViewMode('actual')}>100%</button>
+    {onClear && <button type="button" className="submission-annotation__clear-page" disabled={!canClear} title={clearLabel} aria-label={clearLabel} onClick={onClear}><DeleteOutlined /></button>}
   </div>
 }

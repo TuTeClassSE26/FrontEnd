@@ -10,7 +10,7 @@ import { TeacherAssignmentTable } from '@/features/assignments/components/teache
 import { SessionDetailSidebar } from '@/features/schedules/components/session-detail/SessionDetailSidebar'
 import { resetMockDeletedAssignments, restoreMockAssignment, softDeleteMockAssignment } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
-import { assignmentsApi } from '@/features/assignments/api/assignments.api'
+import { teacherGradingApi } from '@/features/grading/api/teacherGrading.api'
 import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
 
 const confirmDialogMock = vi.hoisted(() => vi.fn())
@@ -19,10 +19,19 @@ vi.mock('@/shared/components/ConfirmDialog', () => ({
   confirmDialog: confirmDialogMock,
 }))
 
-vi.mock('@/features/assignments/api/assignments.api', () => ({
-  assignmentsApi: {
+vi.mock('@/features/grading/api/teacherGrading.api', () => ({
+  teacherGradingApi: {
     getGrading: vi.fn(),
     saveAttemptGrades: vi.fn(),
+    getAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 0, layers: [] })),
+    saveAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 1, layers: [] })),
+    getDocxPreview: vi.fn(),
+    getAttachmentFile: vi.fn(async () => new Blob()),
+  },
+}))
+
+vi.mock('@/features/assignments/api/assignments.api', () => ({
+  assignmentsApi: {
     unpublish: vi.fn(),
   },
 }))
@@ -80,7 +89,7 @@ const listProps = {
 describe('assignment soft-delete mock', () => {
   beforeEach(() => {
     resetMockDeletedAssignments()
-    vi.mocked(assignmentsApi.getGrading).mockResolvedValue({
+    vi.mocked(teacherGradingApi.getGrading).mockResolvedValue({
       assignmentId: 'published-1',
       classId: 'class-1',
       title: 'Khảo sát và vẽ đồ thị hàm số',
@@ -119,7 +128,7 @@ describe('assignment soft-delete mock', () => {
         })),
       })),
     })
-    vi.mocked(assignmentsApi.saveAttemptGrades).mockResolvedValue({
+    vi.mocked(teacherGradingApi.saveAttemptGrades).mockResolvedValue({
       attemptId: 'student-1',
       status: 'Submitted',
       score: 0,
@@ -133,7 +142,12 @@ describe('assignment soft-delete mock', () => {
   })
 
   it('changes the grading settings action from delete to restore', async () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />)
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />
+      </QueryClientProvider>,
+    )
 
     fireEvent.click(await screen.findByLabelText('Cài đặt bài tập'))
     fireEvent.click(screen.getByText('Xóa'))

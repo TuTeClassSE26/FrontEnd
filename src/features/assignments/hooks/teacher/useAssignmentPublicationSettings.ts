@@ -19,6 +19,7 @@ interface UseAssignmentPublicationSettingsOptions {
   classId: string
   initialSessionId: string
   initialDurationMinutes: number | null
+  initialExamName?: string
 }
 
 function omitServerErrors(
@@ -34,10 +35,14 @@ export function useAssignmentPublicationSettings(options: UseAssignmentPublicati
   const rangeStart = useMemo(() => dayjs().toISOString(), [])
   const rangeEnd = useMemo(() => dayjs().add(180, 'day').endOf('day').toISOString(), [])
   const sessionsQuery = useScheduleCalendar(rangeStart, rangeEnd, options.classId, Boolean(options.classId))
-  const [draft, setDraft] = useState<AssignmentPublicationDraft>(() => getAssignmentPublicationDraft(options.jobId) ?? {
-    sessionId: options.initialSessionId,
-    deadline: null,
-    durationMinutes: options.initialDurationMinutes,
+  const [draft, setDraft] = useState<AssignmentPublicationDraft>(() => {
+    const stored = getAssignmentPublicationDraft(options.jobId)
+    return {
+      sessionId: stored?.sessionId ?? options.initialSessionId,
+      deadline: stored?.deadline ?? null,
+      durationMinutes: stored ? stored.durationMinutes : options.initialDurationMinutes,
+      examName: stored?.examName?.trim() || options.initialExamName?.trim() || '',
+    }
   })
   const [serverErrors, setServerErrors] = useState<AssignmentPublicationErrors>({})
   const availableSessions = useMemo(() => getAvailablePublicationSessions(
@@ -95,6 +100,10 @@ export function useAssignmentPublicationSettings(options: UseAssignmentPublicati
     setDurationMinutes: (durationMinutes: number | null) => {
       setServerErrors((current) => omitServerErrors(current, ['durationMinutes']))
       setDraft((current) => ({ ...current, durationMinutes }))
+    },
+    setExamName: (examName: string) => {
+      setServerErrors((current) => omitServerErrors(current, ['examName']))
+      setDraft((current) => ({ ...current, examName }))
     },
     applyPublishError,
     publishInput: isValid ? toPublishAssignmentInput(draft) : null,
