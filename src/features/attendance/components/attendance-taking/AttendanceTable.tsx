@@ -1,6 +1,6 @@
 import { Button, Switch } from 'antd';
 import type { AttendanceStudent, AttendanceStatus } from '../../types/attendance.types';
-import { attendanceLabel } from './attendance.utils';
+import { attendanceLabel } from '../../utils/attendance.utils';
 
 interface Props {
   students: AttendanceStudent[]; draft: Record<string, AttendanceStatus>; disabled: boolean;

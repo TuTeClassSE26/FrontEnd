@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TeacherAttendanceModal } from '@/features/schedules/components/attendance/TeacherAttendanceModal';
-import { SessionAttendanceMetaCard } from '@/features/schedules/components/attendance/SessionAttendanceMetaCard';
-import { attendanceApi } from '@/features/schedules/api/attendance.api';
-import type { AttendanceSheet, MyAttendance } from '@/features/schedules/types/attendance.types';
+import { TeacherAttendanceModal } from '@/features/attendance/components/attendance-taking/TeacherAttendanceModal';
+import { SessionAttendanceMetaCard } from '@/features/attendance/components/SessionAttendanceMetaCard';
+import { attendanceApi } from '@/features/attendance/api/attendance.api';
+import type { AttendanceSheet, MyAttendance } from '@/features/attendance/types/attendance.types';
 
-vi.mock('@/features/schedules/api/attendance.api', () => ({
+vi.mock('@/features/attendance/api/attendance.api', () => ({
   attendanceApi: { sheet: vi.fn(), save: vi.fn(), mine: vi.fn() },
 }));
 function fixture(): AttendanceSheet {
@@ -58,7 +58,8 @@ describe('Teacher attendance switches', () => {
     screen.getAllByRole('switch').forEach(s => expect(s).toBeChecked());
     fireEvent.click(screen.getByRole('button', { name: 'Vắng tất cả' }));
     screen.getAllByRole('switch').forEach(s => expect(s).not.toBeChecked());
-    expect(screen.getByText('Chưa điểm danh', { exact: true }).closest('.attendance-counts__item')).toHaveTextContent('0');
+    expect(document.querySelectorAll('.attendance-counts__item')).toHaveLength(3);
+    expect(document.querySelector('.attendance-counts__item--unmarked')).not.toBeInTheDocument();
     expect(attendanceApi.save).not.toHaveBeenCalled();
   });
   it('saves to API with version and resets dirty state on success', async () => {
@@ -74,7 +75,7 @@ describe('Teacher attendance switches', () => {
       students: [{ studentId: 'a', status: 'Absent' }, { studentId: 'b', status: 'Absent' }],
     }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled());
-    expect(screen.getByText('Đã lưu điểm danh')).toBeInTheDocument();
+    expect(screen.queryByText('Đã lưu điểm danh')).not.toBeInTheDocument();
   });
   it('retains draft on error and permits retry', async () => {
     vi.mocked(attendanceApi.save).mockRejectedValue(new Error('offline'));
@@ -174,6 +175,12 @@ describe('Teacher attendance switches', () => {
     expect(list?.querySelectorAll('tbody tr')).toHaveLength(15);
     expect(screen.getByText('Tổng').closest('.attendance-counts__item')).toHaveTextContent('15');
     expect(list?.contains(screen.getByRole('button', { name: 'Lưu thay đổi' }))).toBe(false);
+  });
+  it('shows only the edit deadline and no idle footer status', () => {
+    renderModal();
+    expect(screen.getByText(/Có thể sửa đến/)).toBeInTheDocument();
+    expect(screen.queryByText('Không có thay đổi')).not.toBeInTheDocument();
+    expect(screen.queryByText(/–/)).not.toBeInTheDocument();
   });
 });
 describe('Student attendance', () => {

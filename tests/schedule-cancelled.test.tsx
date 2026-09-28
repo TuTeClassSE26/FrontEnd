@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import dayjs from 'dayjs'
 // Attendance networking is covered separately; these tests exercise schedule cancellation.
-vi.mock('@/features/schedules/components/attendance/SessionAttendanceMetaCard', () => ({
+vi.mock('@/features/attendance', () => ({
   SessionAttendanceMetaCard: () => null,
 }))
 import { MemoryRouter } from 'react-router-dom'
@@ -269,6 +269,50 @@ describe('cancelled schedule session', () => {
 
     expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
     expect(container.querySelector('.teacher-schedule-card__cancelled-circle')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
+  })
+
+  it('shows Vắng on the student calendar when the completed session is not Present', () => {
+    const completedSession: ScheduleSessionDto = {
+      sessionId: 'session-completed',
+      classId: scheduledDetail.classId,
+      className: scheduledDetail.className,
+      startDateTime: scheduledDetail.startDateTime,
+      endDateTime: scheduledDetail.endDateTime,
+      isOnline: false,
+      status: 'Completed',
+      myAttendanceStatus: 'Absent',
+    }
+    const { container, rerender } = render(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[completedSession]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).toHaveTextContent('Vắng')
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
+
+    rerender(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[{ ...completedSession, myAttendanceStatus: null }]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).toBeInTheDocument()
+
+    rerender(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[{ ...completedSession, myAttendanceStatus: 'Present' }]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
   })
 
   it('offers cancel and restore actions from the calendar menu', async () => {

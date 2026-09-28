@@ -704,11 +704,42 @@
   font-weight: 500;
 }
 
-/* Green Circle Checkmark Badge (Image 2) */
-.teacher-schedule-card__completed-circle {
+.teacher-schedule-card.is-completed.has-absent-badge {
+  padding-right: 86px;
+}
+
+.teacher-schedule-card__status {
   position: absolute;
   top: 6px;
   right: 6px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.teacher-schedule-card__absent-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #e53935;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.teacher-schedule-card.is-extra-compact .teacher-schedule-card__absent-badge {
+  height: 18px;
+  padding: 0 6px;
+  font-size: 8px;
+}
+
+/* Green Circle Checkmark Badge (Image 2) */
+.teacher-schedule-card__completed-circle {
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -718,7 +749,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 5px rgba(46, 125, 50, 0.15);
-  z-index: 10;
+  flex: none;
 }
 
 .teacher-schedule-card__completed-circle svg {

@@ -115,7 +115,7 @@
 .attendance-counts {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 18px 0 14px;
 }
@@ -154,15 +154,6 @@
 
 .attendance-counts__item--absent {
   background: #f8fafc;
-}
-
-.attendance-counts__item--unmarked {
-  border-color: #e9e0ff;
-  background: #faf8ff;
-}
-
-.attendance-counts__item--unmarked strong {
-  color: #7c3aed;
 }
 
 .attendance-counts__item--total {
@@ -315,17 +306,7 @@
 .attendance-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.attendance-footer > span {
-  color: #64748b;
-  font-size: 13px;
-}
-
-.attendance-footer > div {
-  display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -376,7 +357,6 @@
   }
 
   .attendance-counts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 14px 0 12px;
   }
@@ -396,10 +376,7 @@
 
   .attendance-footer {
     flex-wrap: wrap;
-  }
-
-  .attendance-footer > div {
-    margin-left: auto;
+    justify-content: flex-end;
   }
 }
 
@@ -412,4 +389,86 @@
     flex: 0 0 auto;
     max-height: 45dvh;
   }
+}
+
+/* Attendance card in the schedule detail metadata row. */
+.sd-meta-chip--attend {
+  gap: 10px;
+}
+
+.sd-meta-chip--attend > .sd-attend-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-meta-chip--attend-action {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sd-meta-chip--attend-action:not(:disabled):hover {
+  border-color: var(--sd-violet-border);
+  background: #faf8ff;
+}
+
+.sd-meta-chip--attend-action:focus-visible {
+  outline: 2px solid var(--sd-violet);
+  outline-offset: 2px;
+}
+
+.sd-meta-chip--attend-action:disabled {
+  cursor: default;
+  background: #f8fafc;
+}
+
+.sd-meta-chip--attend-action .sd-attend-icon-btn {
+  color: var(--sd-violet);
+}
+
+.sd-meta-chip--attend-action:not(:disabled) .sd-attend-icon-btn--display {
+  cursor: pointer;
+}
+
+.sd-meta-chip--attend-action .sd-ic-violet {
+  color: var(--sd-violet);
+}
+
+
+.sd-attend-icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--sd-violet-border);
+  border-radius: 8px;
+  background: var(--sd-violet-bg);
+  color: var(--sd-violet);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sd-attend-icon-btn:disabled,
+.sd-attend-icon-btn--display {
+  cursor: default;
+}
+
+.sd-attend-icon-btn:focus-visible {
+  outline: 2px solid var(--sd-violet);
+  outline-offset: 2px;
+}
+
+.sd-attend-icon-btn:not(:disabled):not(.sd-attend-icon-btn--display):hover {
+  border-color: var(--sd-violet);
+  background: var(--sd-violet);
+  color: #fff;
+}
+
+
+.sd-attend-icon-btn svg {
+  width: 16px;
+  height: 16px;
 }

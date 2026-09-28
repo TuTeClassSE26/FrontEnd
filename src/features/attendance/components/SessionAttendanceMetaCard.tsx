@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useAttendanceNow, useMyAttendance, useSessionAttendance } from '../../hooks/useSessionAttendance';
-import { TeacherAttendanceModal } from './TeacherAttendanceModal';
-import { attendanceLabel, attendanceLockText } from './attendance.utils';
+import { useAttendanceNow, useMyAttendance, useSessionAttendance } from '../hooks/useSessionAttendance';
+import { TeacherAttendanceModal } from './attendance-taking/TeacherAttendanceModal';
+import { attendanceLabel, attendanceLockText } from '../utils/attendance.utils';
 import './attendance.css';
 
 interface Props {

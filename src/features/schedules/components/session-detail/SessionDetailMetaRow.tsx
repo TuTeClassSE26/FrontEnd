@@ -1,7 +1,7 @@
 import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
-import { SessionAttendanceMetaCard } from '../attendance/SessionAttendanceMetaCard';
+import { SessionAttendanceMetaCard } from '@/features/attendance';
 
 interface SessionDetailMetaRowProps {
   viewModel: SessionDetailViewModel;

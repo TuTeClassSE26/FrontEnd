@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, Empty, Modal } from 'antd';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage';
 import { useAttendanceDraft } from '../../hooks/useAttendanceDraft';
 import { useAttendanceNow, useSaveAttendance } from '../../hooks/useSessionAttendance';
 import type { AttendanceSheet } from '../../types/attendance.types';
 import { AttendanceTable } from './AttendanceTable';
-import { attendanceDate, attendanceLockText } from './attendance.utils';
+import { attendanceDate, attendanceLockText } from '../../utils/attendance.utils';
 
 interface Props {
   sheet: AttendanceSheet; receivedAt: number; className: string;
@@ -15,7 +15,6 @@ interface Props {
 export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, onReload }: Props) {
   const state = useAttendanceDraft(sheet);
   const save = useSaveAttendance(sheet.sessionId);
-  const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const confirmationPending = useRef(false);
   const pendingAction = useRef<(() => void) | null>(null);
@@ -52,7 +51,7 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
       const next = await save.mutateAsync({ expectedVersion: state.baseline.version,
         rosterToken: state.baseline.rosterToken,
         students: state.baseline.students.map(s => ({ studentId: s.studentId, status: state.draft[s.studentId] })) });
-      state.reset(next); setSaved(true);
+      state.reset(next);
     } catch { /* The error below preserves the draft. */ }
   }
   return <Modal open centered title={<div className="attendance-modal-title">
@@ -67,14 +66,12 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
     onCancel={() => discardThen(onClose)} maskClosable={!save.isPending && !confirmOpen}
     keyboard={!save.isPending && !confirmOpen} closable={!save.isPending && !confirmOpen}
     footer={<div className="attendance-footer">
-      <span role="status">{state.dirty ? 'Chưa lưu thay đổi' : saved ? 'Đã lưu điểm danh' : 'Không có thay đổi'}</span>
-      <div><Button disabled={save.isPending} onClick={() => discardThen(onClose)}>Đóng</Button>
-        <Button type="primary" className="attendance-save-btn" loading={save.isPending}
-          disabled={disabled || !state.dirty || state.baseline.students.length === 0}
-          onClick={() => void submit()}>Lưu thay đổi</Button></div>
+      <Button disabled={save.isPending} onClick={() => discardThen(onClose)}>Đóng</Button>
+      <Button type="primary" className="attendance-save-btn" loading={save.isPending}
+        disabled={disabled || !state.dirty || state.baseline.students.length === 0}
+        onClick={() => void submit()}>Lưu thay đổi</Button>
     </div>}>
     <div className="attendance-session">
-      <span>{attendanceDate(sheet.startDateTime)} – {attendanceDate(sheet.endDateTime)}</span>
       <span className={`attendance-deadline${canEdit ? '' : ' attendance-deadline--locked'}`}>
         {canEdit ? `Có thể sửa đến ${attendanceDate(sheet.editableUntil)}` : attendanceLockText(reason)}
       </span>
@@ -82,12 +79,11 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
     {!canEdit && state.dirty && <Alert type="warning" showIcon title="Thay đổi nháp chưa được lưu. Buổi học hiện không cho phép chỉnh sửa." />}
     {state.stale && <Alert type="warning" showIcon title="Điểm danh hoặc danh sách học sinh đã thay đổi ở phiên khác."
       action={<Button onClick={() => discardThen(() => { state.reset(sheet); save.reset(); })}>Tải lại</Button>} />}
-    {save.error && <Alert type="error" showIcon title={getScheduleApiErrorMessage(save.error, 'Lưu điểm danh thất bại.')}
+    {save.error && <Alert type="error" showIcon title={getApiErrorMessage(save.error, 'Lưu điểm danh thất bại.')}
       action={<Button onClick={() => discardThen(() => { state.reset(sheet); save.reset(); void onReload(); })}>Tải lại</Button>} />}
     <div className="attendance-counts" aria-live="polite">
       <div className="attendance-counts__item attendance-counts__item--present"><span>Có mặt</span><strong>{present}</strong></div>
       <div className="attendance-counts__item attendance-counts__item--absent"><span>Vắng</span><strong>{absent}</strong></div>
-      <div className="attendance-counts__item attendance-counts__item--unmarked"><span>Chưa điểm danh</span><strong>{state.baseline.students.length - present - absent}</strong></div>
       <div className="attendance-counts__item attendance-counts__item--total"><span>Tổng</span><strong>{state.baseline.students.length}</strong></div>
     </div>
     <div className="attendance-toolbar">
