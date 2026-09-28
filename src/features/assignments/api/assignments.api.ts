@@ -6,9 +6,6 @@ import type { ExamImportReviewQuestionResponseDto } from '../types/assignmentRev
 import { mapTeacherAssignmentsResponse } from '../services/assignmentMapper'
 import { mapAssignmentQuestionResponse } from '../services/assignmentReviewMapper'
 import type {
-  SaveTeacherAttemptGradesRequest,
-  TeacherAssignmentGradingResponse,
-  TeacherAttemptGradeResultResponse,
   UnpublishExamResultResponse,
 } from '../types/assignmentGrading.types'
 
@@ -35,17 +32,6 @@ export const assignmentsApi = {
       })),
     })
     return mapAssignmentQuestionResponse(response.data)
-  },
-
-  async getGrading(assignmentId: string) {
-    return (await apiClient.get<TeacherAssignmentGradingResponse>(assignmentEndpoints.grading(assignmentId))).data
-  },
-
-  async saveAttemptGrades(assignmentId: string, attemptId: string, body: SaveTeacherAttemptGradesRequest) {
-    return (await apiClient.put<TeacherAttemptGradeResultResponse>(
-      assignmentEndpoints.attemptGrades(assignmentId, attemptId),
-      body,
-    )).data
   },
 
   async unpublish(assignmentId: string) {

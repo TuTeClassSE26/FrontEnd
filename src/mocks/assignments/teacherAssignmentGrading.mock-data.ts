@@ -65,6 +65,14 @@ function studentAt(index: number): AssignmentGradingStudent {
       { questionId: 'q-4', text: 'Em đã chèn ba ảnh lời giải vào file DOCX để nộp bài.', attachments: index === 0 ? [docxPhotos] : [], score: status === 'graded' ? 2.5 : null, comment: '' },
       { questionId: 'q-5', text: 'Em gửi bài giải gồm ba trang PDF.', attachments: index === 0 ? [pdfSubmission] : [], score: status === 'graded' ? 1.5 : null, comment: '' },
     ],
+    finalScore: status === 'graded' ? 7 : null,
+    subtotal: status === 'graded' ? 7 : 2,
+    mcqEarned: 2,
+    mcqMax: 2,
+    essayEarned: status === 'graded' ? 5 : 0,
+    essayMax: 8,
+    pendingEssayCount: status === 'graded' ? 0 : 3,
+    version: `v-${index + 1}`,
   }
 }
 
