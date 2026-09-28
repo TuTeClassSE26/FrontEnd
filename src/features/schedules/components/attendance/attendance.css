@@ -1,0 +1,35 @@
+.attendance-section { margin: 20px 24px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+.attendance-section h3 { margin: 0 0 12px; }
+.sd-main > .attendance-section { margin: 0 0 24px; }
+.attendance-section p, .attendance-session { color: #475569; line-height: 1.6; }
+.attendance-toolbar, .attendance-counts { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+.attendance-counts { padding: 12px 16px; border-radius: 10px; background: #f8fafc; color: #475569; }
+.attendance-table-scroll { max-height: 48vh; overflow: auto; }
+.attendance-table { width: 100%; border-collapse: collapse; text-align: left; }
+.attendance-table th { position: sticky; top: 0; z-index: 1; background: #f8fafc; color: #475569; }
+.attendance-table th, .attendance-table td { padding: 12px 16px; border-bottom: 1px solid #e5e7eb; }
+.attendance-table td:first-child { overflow-wrap: anywhere; }
+.attendance-table th:last-child { width: 240px; }
+.attendance-table small { display: block; color: #64748b; }
+.attendance-control { display: flex; align-items: center; gap: 10px; }
+.attendance-switch-target { display: inline-flex; align-items: center; min-height: 44px; }
+.attendance-switch.ant-switch { min-width: 48px; height: 28px; background: #d1d5db; }
+.attendance-switch.ant-switch::before { content: ""; position: absolute; inset: -8px 0; }
+.attendance-switch.ant-switch .ant-switch-handle { width: 24px; height: 24px; top: 2px; }
+.attendance-switch.ant-switch .ant-switch-handle::before { border-radius: 50%; }
+.attendance-switch.ant-switch.ant-switch-checked { background: #2fb344; }
+.attendance-switch.ant-switch.ant-switch-checked .ant-switch-handle { inset-inline-start: calc(100% - 26px); }
+.attendance-switch.ant-switch:focus-visible { outline: 3px solid #166534; outline-offset: 3px; }
+.attendance-present { color: #166534; }
+.attendance-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.attendance-footer > span { color: #64748b; font-size: 13px; }
+.attendance-footer > div { display: flex; gap: 8px; }
+.attendance-modal .ant-alert { margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .attendance-section { margin: 12px; padding: 16px; }
+  .attendance-table th, .attendance-table td { padding: 10px 6px; }
+  .attendance-table th:last-child { width: 175px; }
+  .attendance-control { gap: 6px; }
+  .attendance-footer { flex-wrap: wrap; }
+  .attendance-footer > div { margin-left: auto; }
+}
