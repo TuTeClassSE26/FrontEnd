@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssignmentSettingsContainer } from '@/features/assignments/components/teacher/settings/AssignmentSettingsContainer'
 import { useAssignmentPublicationSettings } from '@/features/assignments/hooks/teacher/useAssignmentPublicationSettings'
@@ -73,18 +75,54 @@ const publishInput = {
   durationMinutes: null,
 }
 
+function TestQueryProvider({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false },
+          mutations: { retry: false },
+        },
+      }),
+  )
+
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+}
+
+function SettingsView({
+  status,
+  onPublished,
+}: {
+  status: 'REVIEW_REQUIRED' | 'VERIFIED'
+  onPublished: (classId: string) => void
+}) {
+  return (
+    <AssignmentSettingsContainer
+      jobId={review.job.jobId}
+      status={status}
+      review={review}
+      classId={review.job.classId}
+      className={review.className}
+      subjectName={review.subjectName}
+      onBackToEditor={vi.fn()}
+      onPublished={onPublished}
+      render={(content, actions) => (
+        <>
+          {actions.leading}
+          {actions.trailing}
+          {content}
+        </>
+      )}
+    />
+  )
+}
+
 function renderSettings(status: 'REVIEW_REQUIRED' | 'VERIFIED', onPublished = vi.fn()) {
-  return render(<AssignmentSettingsContainer
-    jobId={review.job.jobId}
-    status={status}
-    review={review}
-    classId={review.job.classId}
-    className={review.className}
-    subjectName={review.subjectName}
-    onBackToEditor={vi.fn()}
-    onPublished={onPublished}
-    render={(content, actions) => <>{actions.leading}{actions.trailing}{content}</>}
-  />)
+  return render(
+    <TestQueryProvider>
+      <SettingsView status={status} onPublished={onPublished} />
+    </TestQueryProvider>,
+  )
 }
 
 async function confirmDialog() {
@@ -145,17 +183,11 @@ describe('assignment publication flow', () => {
     expect(verify).toHaveBeenCalledOnce()
     expect(publish).toHaveBeenCalledTimes(1)
 
-    view.rerender(<AssignmentSettingsContainer
-      jobId={review.job.jobId}
-      status="VERIFIED"
-      review={review}
-      classId={review.job.classId}
-      className={review.className}
-      subjectName={review.subjectName}
-      onBackToEditor={vi.fn()}
-      onPublished={onPublished}
-      render={(content, actions) => <>{actions.leading}{actions.trailing}{content}</>}
-    />)
+    view.rerender(
+      <TestQueryProvider>
+        <SettingsView status="VERIFIED" onPublished={onPublished} />
+      </TestQueryProvider>,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'retry-publish' }))
     await confirmDialog()
 
