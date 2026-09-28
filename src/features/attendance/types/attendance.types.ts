@@ -5,7 +5,7 @@ export interface AttendanceStudent {
 }
 export interface AttendanceSheet {
   sessionId: string; version: number; rosterToken: string; serverNow: string;
-  startDateTime: string; endDateTime: string; editableUntil: string;
+  startDateTime: string; endDateTime: string; editableUntil: string | null;
   hasOpened: boolean; canEdit: boolean; lockReason: string | null; savedAt: string | null;
   students: AttendanceStudent[];
 }
@@ -15,6 +15,6 @@ export interface SaveAttendance {
 }
 export interface MyAttendance {
   sessionId: string; status: AttendanceStatus; checkedAt: string | null; hasOpened: boolean;
-  serverNow: string; startDateTime: string; endDateTime: string; editableUntil: string;
+  serverNow: string; startDateTime: string; endDateTime: string; editableUntil: string | null;
   isFinal: boolean; isInRoster: boolean; lockReason: string | null;
 }

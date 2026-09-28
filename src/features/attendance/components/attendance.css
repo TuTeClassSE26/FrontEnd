@@ -89,7 +89,7 @@
   line-height: 1.5;
 }
 
-.attendance-deadline {
+.attendance-status {
   display: inline-flex;
   max-width: 100%;
   padding: 6px 10px;
@@ -101,16 +101,10 @@
   font-weight: 600;
 }
 
-.attendance-deadline--locked {
+.attendance-status--locked {
   border-color: #e4e7ec;
   color: #667085;
   background: #f8fafc;
-}
-
-.attendance-deadline--expired {
-  border-color: #fecaca;
-  color: #b91c1c;
-  background: #fef2f2;
 }
 
 .attendance-modal .ant-alert {

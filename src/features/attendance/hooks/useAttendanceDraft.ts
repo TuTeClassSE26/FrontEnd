@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { AttendanceSheet, AttendanceStatus } from '../types/attendance.types';
 
-const values = (sheet: AttendanceSheet) => Object.fromEntries(sheet.students.map(s => [s.studentId, s.status]));
+const values = (sheet: AttendanceSheet) => Object.fromEntries(
+  sheet.students.map(s => [s.studentId, !sheet.hasOpened && sheet.canEdit ? 'Present' as const : s.status]),
+);
 export function useAttendanceDraft(sheet: AttendanceSheet) {
   const [source, setSource] = useState(sheet);
   const [baseline, setBaseline] = useState(sheet);

@@ -30,14 +30,14 @@ function TeacherAttendanceMetaCard({ sessionId, className }: Omit<Props, 'isTeac
   const [open, setOpen] = useState(false);
   const sheet = query.data;
   const now = useAttendanceNow(sheet?.serverNow, query.dataUpdatedAt);
-  const reason = sheet && now >= Date.parse(sheet.editableUntil) ? 'Expired'
-    : sheet && !sheet.hasOpened && now >= Date.parse(sheet.endDateTime) ? 'NeverOpened'
+  const reason = sheet && !sheet.hasOpened && now >= Date.parse(sheet.endDateTime) ? 'NeverOpened'
       : sheet?.lockReason ?? null;
   const canEdit = Boolean(sheet?.canEdit && !reason);
-  const canOpen = Boolean(sheet && reason !== 'Cancelled' && (canEdit || sheet.hasOpened || reason === 'Expired'));
+  const canOpen = Boolean(sheet && reason !== 'Cancelled' && (canEdit || sheet.hasOpened || reason === 'NeverOpened'));
   const actionLabel = query.error ? 'Tải lại điểm danh'
     : canEdit ? sheet?.hasOpened ? 'Sửa điểm danh' : 'Mở điểm danh'
-      : canOpen ? 'Xem điểm danh' : attendanceLockText(reason);
+      : reason === 'NeverOpened' ? 'Đang tạo điểm danh mặc định'
+        : canOpen ? 'Xem điểm danh' : attendanceLockText(reason);
 
   return <>
     <button type="button" className="sd-meta-chip sd-meta-chip--attend sd-meta-chip--attend-action"

@@ -14,7 +14,7 @@ function fixture(): AttendanceSheet {
   const now = Date.now();
   return { sessionId: 'session-a', version: 1, rosterToken: 'roster-a',
     serverNow: new Date(now).toISOString(), startDateTime: new Date(now - 3600000).toISOString(),
-    endDateTime: new Date(now + 3600000).toISOString(), editableUntil: new Date(now + 90000000).toISOString(),
+    endDateTime: new Date(now + 3600000).toISOString(), editableUntil: null,
     hasOpened: true, canEdit: true, lockReason: null, savedAt: null,
     students: [
       { studentId: 'a', fullName: 'Nguyễn An', studentCode: null, status: 'Present', checkedAt: null },
@@ -34,6 +34,38 @@ function renderModal(sheet = fixture()) {
 
 describe('Teacher attendance switches', () => {
   beforeEach(() => { vi.clearAllMocks(); });
+  it('selects everyone as present in a new unsaved draft and saves only on click', async () => {
+    const sheet = fixture();
+    const unopened = { ...sheet, hasOpened: false, version: 0,
+      students: sheet.students.map(s => ({ ...s, status: null, checkedAt: null })) };
+    vi.mocked(attendanceApi.save).mockResolvedValue({
+      ...unopened, version: 1, hasOpened: true,
+      students: unopened.students.map(s => ({ ...s, status: 'Present' })),
+    });
+    renderModal(unopened);
+    expect(screen.queryByText(/Chọn sẵn Có mặt/)).not.toBeInTheDocument();
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeChecked());
+    expect(document.querySelector('.attendance-counts__item--present')).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+    expect(attendanceApi.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(attendanceApi.save).toHaveBeenCalledWith('session-a', {
+      expectedVersion: 0, rosterToken: 'roster-a',
+      students: [{ studentId: 'a', status: 'Present' }, { studentId: 'b', status: 'Present' }],
+    }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled());
+  });
+  it('asks before discarding the default-present draft without saving', async () => {
+    const sheet = fixture();
+    const { close } = renderModal({ ...sheet, hasOpened: false,
+      students: sheet.students.map(s => ({ ...s, status: null })) });
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+    expect(screen.getAllByText('Bỏ thay đổi chưa lưu?')).toHaveLength(1);
+    expect(attendanceApi.save).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục chỉnh sửa/ }));
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeChecked());
+    expect(close).not.toHaveBeenCalled();
+  });
   it('starts unchanged, toggles present to absent and restores baseline', () => {
     renderModal();
     const save = screen.getByRole('button', { name: 'Lưu thay đổi' });
@@ -112,52 +144,41 @@ describe('Teacher attendance switches', () => {
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent('phiên khác');
   });
-  it('locks an expired sheet even if cached canEdit is true', () => {
+  it('keeps a saved sheet editable after the session ended more than 24 hours ago', () => {
     const sheet = fixture();
-    renderModal({ ...sheet, editableUntil: sheet.serverNow });
-    screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
-    expect(document.querySelector('.attendance-deadline--expired')).toBeInTheDocument();
+    renderModal({ ...sheet, endDateTime: new Date(Date.now() - 90000000).toISOString() });
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeEnabled());
+    fireEvent.click(screen.getByRole('switch', { name: 'Nguyễn An: Có mặt' }));
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+    expect(screen.queryByText('Có thể chỉnh sửa điểm danh')).not.toBeInTheDocument();
   });
-  it('does not open a new sheet after the end of the session', async () => {
-    const sheet = fixture();
-    vi.mocked(attendanceApi.sheet).mockResolvedValue({
-      ...sheet, hasOpened: false, endDateTime: sheet.serverNow,
-    });
-    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
-    const action = await screen.findByRole('button', { name: /Buổi học chưa được điểm danh/ });
-    expect(action).toBeDisabled();
-  });
-  it('opens an expired sheet from session detail as view-only', async () => {
+  it('opens a completed unsaved session as read-only while the system creates attendance', async () => {
     const user = userEvent.setup();
     const sheet = fixture();
     vi.mocked(attendanceApi.sheet).mockResolvedValue({
-      ...sheet, canEdit: false, lockReason: 'Expired', editableUntil: sheet.serverNow, hasOpened: true,
-    });
-    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
-    await user.click(await screen.findByRole('button', { name: 'Xem điểm danh' }));
-    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
-    screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
-    expect(screen.getByRole('button', { name: 'Có mặt tất cả' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Vắng tất cả' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
-    expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
-  });
-  it('opens an expired never-saved sheet to view the roster without editing', async () => {
-    const user = userEvent.setup();
-    const sheet = fixture();
-    vi.mocked(attendanceApi.sheet).mockResolvedValue({
-      ...sheet, hasOpened: false, canEdit: false, lockReason: 'Expired',
-      editableUntil: sheet.serverNow, endDateTime: sheet.serverNow,
+      ...sheet, hasOpened: false, canEdit: false, lockReason: 'NeverOpened', endDateTime: sheet.serverNow,
       students: sheet.students.map(s => ({ ...s, status: null })),
     });
     render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
-    await user.click(await screen.findByRole('button', { name: 'Xem điểm danh' }));
-    expect(screen.getByText('Đã quá hạn sửa chữa.')).toBeInTheDocument();
-    expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Đang tạo điểm danh mặc định' }));
+    expect(screen.getByText(/Hệ thống đang lưu điểm danh Có mặt/)).toBeInTheDocument();
     screen.getAllByRole('switch').forEach(s => expect(s).toBeDisabled());
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  });
+  it('opens a saved sheet from session detail for editing after 24 hours', async () => {
+    const user = userEvent.setup();
+    const sheet = fixture();
+    vi.mocked(attendanceApi.sheet).mockResolvedValue({
+      ...sheet, endDateTime: new Date(Date.now() - 90000000).toISOString(), hasOpened: true,
+    });
+    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    await user.click(await screen.findByRole('button', { name: 'Sửa điểm danh' }));
+    expect(screen.queryByText('Có thể chỉnh sửa điểm danh')).not.toBeInTheDocument();
+    screen.getAllByRole('switch').forEach(s => expect(s).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Có mặt tất cả' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Vắng tất cả' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+    expect(screen.getByText('Nguyễn An')).toBeInTheDocument();
   });
   it('opens attendance from the whole teacher card by mouse or keyboard', async () => {
     const user = userEvent.setup();
@@ -207,11 +228,12 @@ describe('Teacher attendance switches', () => {
     expect(screen.getByText('Tổng').closest('.attendance-counts__item')).toHaveTextContent('15');
     expect(list?.contains(screen.getByRole('button', { name: 'Lưu thay đổi' }))).toBe(false);
   });
-  it('shows only the edit deadline and no idle footer status', () => {
+  it('hides the editable chip and idle footer status', () => {
     renderModal();
-    expect(screen.getByText(/Có thể sửa đến/)).toBeInTheDocument();
+    expect(screen.queryByText('Có thể chỉnh sửa điểm danh')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Có thể sửa đến/)).not.toBeInTheDocument();
     expect(screen.queryByText('Không có thay đổi')).not.toBeInTheDocument();
-    expect(screen.queryByText(/–/)).not.toBeInTheDocument();
+    expect(document.querySelector('.attendance-status')).not.toBeInTheDocument();
   });
 });
 describe('Student attendance', () => {

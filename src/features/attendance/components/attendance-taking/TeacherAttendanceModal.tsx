@@ -6,7 +6,7 @@ import { useAttendanceDraft } from '../../hooks/useAttendanceDraft';
 import { useAttendanceNow, useSaveAttendance } from '../../hooks/useSessionAttendance';
 import type { AttendanceSheet } from '../../types/attendance.types';
 import { AttendanceTable } from './AttendanceTable';
-import { attendanceDate, attendanceLockText } from '../../utils/attendance.utils';
+import { attendanceLockText } from '../../utils/attendance.utils';
 
 interface Props {
   sheet: AttendanceSheet; receivedAt: number; className: string;
@@ -19,10 +19,9 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
   const confirmationPending = useRef(false);
   const pendingAction = useRef<(() => void) | null>(null);
   const now = useAttendanceNow(sheet.serverNow, receivedAt);
-  const expired = now >= Date.parse(sheet.editableUntil);
   const neverOpened = !sheet.hasOpened && now >= Date.parse(sheet.endDateTime);
-  const canEdit = sheet.canEdit && !expired && !neverOpened;
-  const reason = expired ? 'Expired' : neverOpened ? 'NeverOpened' : sheet.lockReason;
+  const canEdit = sheet.canEdit && !neverOpened;
+  const reason = neverOpened ? 'NeverOpened' : sheet.lockReason;
   const disabled = !canEdit || save.isPending || state.stale;
   const present = Object.values(state.draft).filter(s => s === 'Present').length;
   const absent = Object.values(state.draft).filter(s => s === 'Absent').length;
@@ -71,11 +70,9 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
         disabled={disabled || !state.dirty || state.baseline.students.length === 0}
         onClick={() => void submit()}>Lưu thay đổi</Button>
     </div>}>
-    <div className="attendance-session">
-      <span className={`attendance-deadline${canEdit ? '' : expired ? ' attendance-deadline--expired' : ' attendance-deadline--locked'}`}>
-        {canEdit ? `Có thể sửa đến ${attendanceDate(sheet.editableUntil)}` : attendanceLockText(reason)}
-      </span>
-    </div>
+    {!canEdit && <div className="attendance-session">
+      <span className="attendance-status attendance-status--locked">{attendanceLockText(reason)}</span>
+    </div>}
     {!canEdit && state.dirty && <Alert type="warning" showIcon title="Thay đổi nháp chưa được lưu. Buổi học hiện không cho phép chỉnh sửa." />}
     {state.stale && <Alert type="warning" showIcon title="Điểm danh hoặc danh sách học sinh đã thay đổi ở phiên khác."
       action={<Button onClick={() => discardThen(() => { state.reset(sheet); save.reset(); })}>Tải lại</Button>} />}

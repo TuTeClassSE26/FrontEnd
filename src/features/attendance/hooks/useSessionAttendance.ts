@@ -12,7 +12,7 @@ export function useSessionAttendance(id: string) {
   return useQuery({ queryKey: attendanceKeys.sheet(id), queryFn: () => attendanceApi.sheet(id),
     refetchInterval: q => {
       const sheet = q.state.data;
-      if (!sheet || sheet.lockReason === 'Expired') return false;
+      if (!sheet) return false;
       if (!sheet.hasOpened && sheet.lockReason === 'NotStarted') {
         const elapsedSinceResponse = Math.max(0, Date.now() - q.state.dataUpdatedAt);
         const millisecondsUntilStart = Date.parse(sheet.startDateTime)
