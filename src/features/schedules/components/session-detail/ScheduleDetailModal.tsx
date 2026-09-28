@@ -11,8 +11,6 @@ import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
 import { teacherAssignmentImportPath } from '@/shared/constants/routes';
-import { SessionAttendanceSection } from '../attendance/SessionAttendanceSection';
-import { StudentAttendanceCard } from '../attendance/StudentAttendanceCard';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -140,15 +138,11 @@ export function ScheduleDetailModal({
 
             <div className="sd-header">
               <h1>{viewModel.title}</h1>
-              <SessionDetailMetaRow viewModel={viewModel} />
+              <SessionDetailMetaRow viewModel={viewModel} sessionId={session.sessionId} isTeacher={isTeacher} />
             </div>
 
             <div className="sd-body">
-              <SessionDetailMainPanel viewModel={viewModel}>
-                {isTeacher
-                  ? <SessionAttendanceSection key={session.sessionId} sessionId={session.sessionId} className={session.className} />
-                  : <StudentAttendanceCard key={session.sessionId} sessionId={session.sessionId} />}
-              </SessionDetailMainPanel>
+              <SessionDetailMainPanel viewModel={viewModel} />
               <SessionDetailSidebar
                 assignments={session.assignments ?? []}
                 createAssignmentPath={createAssignmentPath}

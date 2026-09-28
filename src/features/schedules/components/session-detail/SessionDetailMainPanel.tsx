@@ -1,5 +1,4 @@
 import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
-import type { ReactNode } from 'react';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 import { SessionDetailCommentSkeleton } from './SessionDetailCommentSkeleton';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
@@ -7,13 +6,11 @@ import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction
 
 interface SessionDetailMainPanelProps {
   viewModel: SessionDetailViewModel;
-  children?: ReactNode;
 }
 
-export function SessionDetailMainPanel({ viewModel, children }: SessionDetailMainPanelProps) {
+export function SessionDetailMainPanel({ viewModel }: SessionDetailMainPanelProps) {
   return (
     <div className="sd-main">
-      {children}
       <section className="sd-section">
         <div className="sd-section-head">
           <h3>

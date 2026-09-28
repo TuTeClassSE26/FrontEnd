@@ -3,10 +3,15 @@ import type { TeacherClassFilterController, TeacherOwnedClass } from './class.ty
 export interface AvailabilityStubDto { readonly available?: boolean }
 export interface ClassStudentListMetricsDto {
   readonly attendance?: AvailabilityStubDto;
+  readonly attendanceCounts?: AttendanceCountsDto;
   readonly score?: AvailabilityStubDto;
   readonly homework?: AvailabilityStubDto;
   readonly fee?: AvailabilityStubDto;
   readonly insight?: AvailabilityStubDto;
+}
+export interface AttendanceCountsDto {
+  readonly presentSessions?: number;
+  readonly completedSessions?: number;
 }
 export interface ClassStudentListItemDto {
   readonly studentId?: string;
@@ -99,6 +104,11 @@ export interface UnavailableMetric {
   available: false;
 }
 
+export interface AttendanceCounts {
+  presentSessions: number;
+  completedSessions: number;
+}
+
 export interface TeacherStudentRow {
   studentId: string;
   fullName: string;
@@ -110,6 +120,7 @@ export interface TeacherStudentRow {
   joinedAt: string;
   metrics: {
     attendance: UnavailableMetric;
+    attendanceCounts: AttendanceCounts | null;
     score: UnavailableMetric;
     homework: UnavailableMetric;
     fee: UnavailableMetric;

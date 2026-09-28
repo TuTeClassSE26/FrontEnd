@@ -1,6 +1,7 @@
 import { SettingOutlined } from "@ant-design/icons";
 import {
   MetricUnavailable,
+  AttendanceCount,
   StudentIdentity,
   StudentRowActions,
 } from "@/features/classes/components/students/StudentCard";
@@ -37,7 +38,7 @@ export function StudentTable({
             <th>Học viên</th>
             <th>Trạng thái</th>
             <th>Ngày tham gia</th>
-            <th>Chuyên cần</th>
+            <th className="teacher-student-list__attendance-column">Chuyên cần</th>
             <th>Điểm TB</th>
             <th>Bài tập</th>
             <th>Học phí</th>
@@ -71,8 +72,8 @@ export function StudentTable({
                 </span>
               </td>
               <td>{formatClassJoinedDate(student.joinedAt)}</td>
-              <td>
-                <MetricUnavailable />
+              <td className="teacher-student-list__attendance-column">
+                <AttendanceCount student={student} />
               </td>
               <td>
                 <MetricUnavailable />

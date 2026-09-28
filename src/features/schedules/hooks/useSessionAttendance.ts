@@ -10,7 +10,17 @@ export const attendanceKeys = {
 // Auth login/logout already clears the QueryClient; teacher and student caches are distinct.
 export function useSessionAttendance(id: string) {
   return useQuery({ queryKey: attendanceKeys.sheet(id), queryFn: () => attendanceApi.sheet(id),
-    refetchInterval: q => q.state.data?.lockReason === 'Expired' ? false : 30000 });
+    refetchInterval: q => {
+      const sheet = q.state.data;
+      if (!sheet || sheet.lockReason === 'Expired') return false;
+      if (!sheet.hasOpened && sheet.lockReason === 'NotStarted') {
+        const elapsedSinceResponse = Math.max(0, Date.now() - q.state.dataUpdatedAt);
+        const millisecondsUntilStart = Date.parse(sheet.startDateTime)
+          - Date.parse(sheet.serverNow) - elapsedSinceResponse;
+        return millisecondsUntilStart > 0 ? Math.max(250, millisecondsUntilStart + 100) : 1000;
+      }
+      return 30000;
+    } });
 }
 export function useMyAttendance(id: string) {
   return useQuery({ queryKey: attendanceKeys.mine(id), queryFn: () => attendanceApi.mine(id),

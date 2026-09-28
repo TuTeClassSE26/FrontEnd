@@ -1,17 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TeacherAttendanceModal } from '@/features/schedules/components/attendance/TeacherAttendanceModal';
-import { StudentAttendanceCard } from '@/features/schedules/components/attendance/StudentAttendanceCard';
-import { SessionAttendanceSection } from '@/features/schedules/components/attendance/SessionAttendanceSection';
+import { SessionAttendanceMetaCard } from '@/features/schedules/components/attendance/SessionAttendanceMetaCard';
 import { attendanceApi } from '@/features/schedules/api/attendance.api';
 import type { AttendanceSheet, MyAttendance } from '@/features/schedules/types/attendance.types';
 
 vi.mock('@/features/schedules/api/attendance.api', () => ({
   attendanceApi: { sheet: vi.fn(), save: vi.fn(), mine: vi.fn() },
 }));
-const confirm = vi.hoisted(() => vi.fn());
-vi.mock('@/shared/components/ConfirmDialog', () => ({ confirmDialog: confirm }));
 function fixture(): AttendanceSheet {
   const now = Date.now();
   return { sessionId: 'session-a', version: 1, rosterToken: 'roster-a',
@@ -60,7 +58,7 @@ describe('Teacher attendance switches', () => {
     screen.getAllByRole('switch').forEach(s => expect(s).toBeChecked());
     fireEvent.click(screen.getByRole('button', { name: 'Vắng tất cả' }));
     screen.getAllByRole('switch').forEach(s => expect(s).not.toBeChecked());
-    expect(screen.queryByText('Chưa điểm danh', { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText('Chưa điểm danh', { exact: true }).closest('.attendance-counts__item')).toHaveTextContent('0');
     expect(attendanceApi.save).not.toHaveBeenCalled();
   });
   it('saves to API with version and resets dirty state on success', async () => {
@@ -87,14 +85,22 @@ describe('Teacher attendance switches', () => {
     expect(screen.getByRole('switch', { name: 'Nguyễn An: Vắng' })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
   });
-  it('requires confirmation before discarding changes', () => {
+  it('shows one confirmation above attendance and preserves or discards the draft', async () => {
     const { close } = renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Có mặt tất cả' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+    const closeButton = screen.getByRole('button', { name: 'Đóng', exact: true });
+    fireEvent.click(closeButton);
+    fireEvent.click(closeButton);
     expect(close).not.toHaveBeenCalled();
-    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bỏ thay đổi chưa lưu?' }));
-    confirm.mock.calls[0][0].onConfirm();
-    expect(close).toHaveBeenCalledOnce();
+    expect(screen.getAllByText('Bỏ thay đổi chưa lưu?')).toHaveLength(1);
+    const confirmWrap = document.querySelector('.confirm-dialog-modal')?.closest('.ant-modal-wrap') as HTMLElement;
+    expect(Number(confirmWrap.style.zIndex)).toBeGreaterThan(1000);
+    fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục chỉnh sửa/ }));
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+    fireEvent.click(closeButton);
+    fireEvent.click(screen.getByRole('button', { name: /Bỏ thay đổi/ }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
   });
   it('does not overwrite dirty draft on background updates and blocks stale writes', () => {
     const sheet = fixture();
@@ -117,25 +123,73 @@ describe('Teacher attendance switches', () => {
     vi.mocked(attendanceApi.sheet).mockResolvedValue({
       ...sheet, hasOpened: false, endDateTime: sheet.serverNow,
     });
-    render(<SessionAttendanceSection sessionId={sheet.sessionId} className="Toán 10A" />, { wrapper: wrapper() });
-    await screen.findByText(/Buổi học chưa được điểm danh/);
-    expect(screen.queryByRole('button', { name: 'Điểm danh', exact: true })).not.toBeInTheDocument();
+    render(<SessionAttendanceMetaCard sessionId={sheet.sessionId} className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    const action = await screen.findByRole('button', { name: /Buổi học chưa được điểm danh/ });
+    expect(action).toBeDisabled();
+  });
+  it('opens attendance from the whole teacher card by mouse or keyboard', async () => {
+    const user = userEvent.setup();
+    vi.mocked(attendanceApi.sheet).mockResolvedValue(fixture());
+    render(<SessionAttendanceMetaCard sessionId="session-a" className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    const card = await screen.findByRole('button', { name: 'Sửa điểm danh' });
+    expect(card).toHaveClass('sd-meta-chip--attend-action');
+    expect(card.querySelector('button')).toBeNull();
+
+    await user.click(screen.getByText('Điểm danh', { exact: true }));
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+
+    await user.click(card.querySelector('.sd-attend-icon-btn') as HTMLElement);
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+
+    await user.click(card);
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+
+    card.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Đóng', exact: true }));
+
+    card.focus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeInTheDocument();
+  });
+  it('retries the teacher attendance request from anywhere on the error card', async () => {
+    vi.mocked(attendanceApi.sheet).mockRejectedValue(new Error('offline'));
+    render(<SessionAttendanceMetaCard sessionId="session-a" className="Toán 10A" isTeacher />, { wrapper: wrapper() });
+    const card = await screen.findByRole('button', { name: 'Tải lại điểm danh' });
+    fireEvent.click(card);
+    await waitFor(() => expect(attendanceApi.sheet).toHaveBeenCalledTimes(2));
+  });
+  it('renders a long roster inside the scrollable table without moving the footer into it', () => {
+    const sheet = fixture();
+    sheet.students = Array.from({ length: 15 }, (_, index) => ({
+      studentId: `student-${index}`, fullName: `Học sinh ${index + 1}`,
+      studentCode: null, status: null, checkedAt: null,
+    }));
+    renderModal(sheet);
+    const list = document.querySelector('.attendance-table-scroll');
+    expect(list?.querySelectorAll('tbody tr')).toHaveLength(15);
+    expect(screen.getByText('Tổng').closest('.attendance-counts__item')).toHaveTextContent('15');
+    expect(list?.contains(screen.getByRole('button', { name: 'Lưu thay đổi' }))).toBe(false);
   });
 });
 describe('Student attendance', () => {
   const mine = (): MyAttendance => ({ ...fixture(), status: 'Present', checkedAt: null, isFinal: false, isInRoster: true });
   it('shows own result without editing controls', async () => {
     vi.mocked(attendanceApi.mine).mockResolvedValue(mine());
-    render(<StudentAttendanceCard sessionId="session-a" />, { wrapper: wrapper() });
-    await screen.findByText('Có mặt', { exact: true });
+    render(<SessionAttendanceMetaCard sessionId="session-a" className="Toán 10A" isTeacher={false} />, { wrapper: wrapper() });
+    await screen.findByText('Điểm danh: Có mặt', { exact: true });
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(attendanceApi.mine).toHaveBeenCalledWith('session-a');
   });
   it('does not show a failed request as unmarked', async () => {
     vi.mocked(attendanceApi.mine).mockRejectedValue(new Error('offline'));
-    render(<StudentAttendanceCard sessionId="session-a" />, { wrapper: wrapper() });
-    const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText('Không tải được kết quả điểm danh.')).toBeInTheDocument();
+    render(<SessionAttendanceMetaCard sessionId="session-a" className="Toán 10A" isTeacher={false} />, { wrapper: wrapper() });
+    await screen.findByRole('button', { name: 'Tải lại điểm danh' });
+    expect(screen.getByText('Điểm danh: Lỗi tải')).toBeInTheDocument();
     expect(screen.queryByText('Chưa điểm danh')).not.toBeInTheDocument();
   });
 });

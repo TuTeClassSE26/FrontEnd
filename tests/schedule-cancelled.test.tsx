@@ -2,11 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import dayjs from 'dayjs'
 // Attendance networking is covered separately; these tests exercise schedule cancellation.
-vi.mock('@/features/schedules/components/attendance/SessionAttendanceSection', () => ({
-  SessionAttendanceSection: () => null,
-}))
-vi.mock('@/features/schedules/components/attendance/StudentAttendanceCard', () => ({
-  StudentAttendanceCard: () => null,
+vi.mock('@/features/schedules/components/attendance/SessionAttendanceMetaCard', () => ({
+  SessionAttendanceMetaCard: () => null,
 }))
 import { MemoryRouter } from 'react-router-dom'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
