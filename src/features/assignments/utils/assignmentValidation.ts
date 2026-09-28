@@ -69,3 +69,96 @@ export function getAssignmentQuestionCompleteness(question: AssignmentQuestion |
 export function isAssignmentQuestionValid(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
   return getAssignmentQuestionIssues(question).length === 0
 }
+
+const teacherReviewMessages: Record<string, string> = {
+  invalidLatex: 'Công thức đang hiển thị sai. Hãy sửa nội dung câu hoặc phương án cho khớp đề gốc.',
+  missingChoice: 'Thiếu phương án so với đề gốc.',
+  missingFigure: 'Thiếu hình minh họa. Hãy kiểm tra ảnh của câu này.',
+  lowConfidence: 'Một phần chữ đọc chưa chắc. Hãy đối chiếu với đề gốc.',
+  formulaConflict: 'Công thức có hai cách đọc. Hãy chọn nội dung đúng.',
+  identityConflict: 'Nội dung có hai cách đọc. Hãy chọn bản đúng.',
+  structureAnomaly: 'Cấu trúc câu chưa rõ. Hãy kiểm tra lại nội dung.',
+  questionSequenceWarning: 'Thứ tự câu chưa khớp đề gốc.',
+  pageBreakAnomaly: 'Câu có thể bị cắt giữa hai trang. Hãy kiểm tra nội dung.',
+}
+
+export function teacherReviewIssueMessage(issue: { code?: string | null; message?: string | null }) {
+  const code = issue.code?.trim() || inferReviewIssueCode(issue.message)
+  return teacherReviewMessages[code] ?? 'Nội dung câu cần kiểm tra lại trước khi xuất bản.'
+}
+
+function inferReviewIssueCode(message?: string | null) {
+  const text = message?.toLowerCase() ?? ''
+  if (text.includes('latex') || text.includes('unbalanced braces')) return 'invalidLatex'
+  if (text.includes('missing choice')) return 'missingChoice'
+  if (text.includes('missing figure') || text.includes('figure')) return 'missingFigure'
+  if (text.includes('confidence')) return 'lowConfidence'
+  if (text.includes('formula') && text.includes('conflict')) return 'formulaConflict'
+  return ''
+}
+
+function isDoThiHamSoFalseAlarm(issue: { code?: string | null; message?: string | null }) {
+  const message = issue.message ?? ''
+  const isFigureWarning = issue.code === 'missingFigure' || message.includes('visual asset')
+  return isFigureWarning && /đồ\s*thị\s*hàm\s*số/i.test(message)
+}
+
+export function isBalancedMathText(text: string) {
+  let braces = 0
+  let dollars = 0
+  let escaped = false
+  for (const char of text) {
+    if (escaped) {
+      escaped = false
+      continue
+    }
+    if (char === '\\') {
+      escaped = true
+      continue
+    }
+    if (char === '$') {
+      dollars += 1
+      continue
+    }
+    if (char === '{') braces += 1
+    else if (char === '}') {
+      braces -= 1
+      if (braces < 0) return false
+    }
+  }
+  return braces === 0 && dollars % 2 === 0
+}
+
+function isStaleLatexWarning(
+  issue: { code?: string | null; message?: string | null; questionId: string | null },
+  questions: Array<{ questionId: string; content: string; options: Array<{ label?: string; content: string }> }> | undefined,
+) {
+  const code = issue.code?.trim() || inferReviewIssueCode(issue.message)
+  if (code !== 'invalidLatex' || !issue.questionId || !questions) return false
+  const question = questions.find((item) => item.questionId === issue.questionId)
+  if (!question) return false
+  const choiceLabel = issue.message?.match(/choice\s+([A-Z])/i)?.[1]?.toUpperCase()
+  const targets = choiceLabel
+    ? question.options.filter((option) => (option.label ?? '').toUpperCase() === choiceLabel).map((option) => option.content)
+    : /stem/i.test(issue.message ?? '')
+      ? [question.content]
+      : [question.content, ...question.options.map((option) => option.content)]
+  return targets.length > 0 && targets.every((text) => isBalancedMathText(text))
+}
+
+export function listTeacherReviewIssues<T extends { issueId: string; questionId: string | null; code?: string | null; message?: string | null }>(
+  issues: T[],
+  questions?: Array<{ questionId: string; content: string; options: Array<{ label?: string; content: string }> }>,
+) {
+  const seen = new Set<string>()
+  const listed: Array<{ issue: T; message: string }> = []
+  for (const issue of issues) {
+    if (!issue.questionId || isDoThiHamSoFalseAlarm(issue) || isStaleLatexWarning(issue, questions)) continue
+    const message = teacherReviewIssueMessage(issue)
+    const key = `${issue.questionId}:${message}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    listed.push({ issue, message })
+  }
+  return listed
+}

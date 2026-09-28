@@ -14,6 +14,7 @@ export interface AssignmentReviewBlock {
 export interface AssignmentReviewIssue {
   issueId: string
   questionId: string | null
+  code: string | null
   severity: 'INFO' | 'WARNING' | 'ERROR'
   message: string
   pageNumber: number | null
