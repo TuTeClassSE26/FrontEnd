@@ -54,11 +54,11 @@ export function getAssignmentQuestionIssues(question: AssignmentQuestion | Updat
 export function getAssignmentQuestionCompleteness(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
   const issues = [...getAssignmentQuestionIssues(question)]
   if (isEssayAssignmentQuestion(question) && !question.explanation?.trim()) {
-    issues.push('Chưa có đáp án / cách giải mẫu')
+    issues.push('Chưa có đáp án')
   }
   if (!issues.length) return { ready: true, label: 'Đã có đáp án', issues }
   const onlyMissingCorrect = issues.length === 1 && issues[0] === 'Chưa chọn đáp án đúng'
-  const onlyMissingSample = issues.length === 1 && issues[0] === 'Chưa có đáp án / cách giải mẫu'
+  const onlyMissingSample = issues.length === 1 && issues[0] === 'Chưa có đáp án'
   return {
     ready: false,
     label: onlyMissingCorrect ? 'Chưa chọn đáp án' : onlyMissingSample ? 'Chưa có đáp án' : 'Chưa hoàn chỉnh',

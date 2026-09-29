@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Spin, message } from 'antd'
 import { confirmDialog } from '@/shared/components/ConfirmDialog'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -13,7 +13,7 @@ import type {
   AssignmentGradingStudent,
   TeacherAssignmentGradingResponse,
 } from '../../../types/assignmentGrading.types'
-import type { SubmissionAttachment } from '@/features/grading'
+import { extractOverallSummary, type SubmissionAttachment } from '@/features/grading'
 import { AssignmentGradingScreen } from './AssignmentGradingScreen'
 
 const AVATAR_COLORS = ['#6c8cff', '#e85d75', '#2f8f6b', '#7d5fd1', '#d98a2b', '#3b82f6', '#ec4899', '#14b8a6', '#f97316', '#6366f1']
@@ -23,6 +23,20 @@ interface AssignmentGradingContainerProps {
   onBack: () => void
   onRestoreToEditor: () => void
   onUnpublishToEditor: (jobId: string, classId: string) => void
+}
+
+function extractOverallSummaryFromFeedbackJson(feedbackJsonStr: string | null): string {
+  if (!feedbackJsonStr) return ''
+  try {
+    const parsed = typeof feedbackJsonStr === 'string' ? JSON.parse(feedbackJsonStr) : feedbackJsonStr
+    const generalFeedback = parsed?.generalFeedback || parsed?.GeneralFeedback || parsed?.general_feedback || ''
+    if (typeof generalFeedback === 'string') {
+      return extractOverallSummary(generalFeedback)
+    }
+  } catch {
+    // fallback
+  }
+  return ''
 }
 
 function initialsOf(name: string) {
@@ -109,16 +123,44 @@ function mapGradingResponse(data: TeacherAssignmentGradingResponse): AssignmentG
         : '—',
       status: mapStatus(student.status),
       generalComment: student.generalComment ?? '',
-      answers: student.answers.map((answer) => ({
-        questionId: answer.questionId,
-        selectedOptionLabel: answer.selectedOptionLabel ?? undefined,
-        text: answer.answerText ?? '',
-        score: answer.score ?? null,
-        comment: answer.comment ?? '',
-        attachments: (answer.attachments ?? [])
-          .filter((file) => Boolean(file.previewUrl || file.url) || isDocxAttachment(file))
-          .map(mapAttachment),
-      })),
+      answers: student.answers.map((answer) => {
+        // Dùng cách tìm key bullet-proof (không phân biệt hoa thường)
+        const feedbackKey = Object.keys(answer).find((k) => {
+          const lower = k.toLowerCase()
+          return lower.includes('feedbackjson') || lower === 'aifeedback' || lower.includes('airesult') || lower === 'feedback'
+        })
+        const rawFeedback = feedbackKey ? (answer as any)[feedbackKey] : null
+
+        console.log('[DEBUG] answer keys from Backend:', Object.keys(answer), 'feedbackKey found:', feedbackKey, 'rawFeedback:', rawFeedback)
+
+        const aiFeedbackJson =
+          rawFeedback != null
+            ? typeof rawFeedback === 'string'
+              ? rawFeedback
+              : JSON.stringify(rawFeedback)
+            : null
+
+        const aiSuggestedScore = answer.aiSuggestedScore ?? (answer as any).AiSuggestedScore ?? null
+        const rawScore = answer.score ?? (answer as any).Score
+        const score = rawScore != null ? rawScore : aiSuggestedScore
+
+        const rawComment = (answer.comment ?? (answer as any).Comment ?? '').trim()
+        const comment = rawComment || extractOverallSummaryFromFeedbackJson(aiFeedbackJson)
+
+        return {
+          questionId: answer.questionId,
+          selectedOptionLabel: answer.selectedOptionLabel ?? (answer as any).SelectedOptionLabel ?? undefined,
+          text: answer.answerText ?? (answer as any).AnswerText ?? '',
+          score: score ?? null,
+          comment,
+          aiSuggestedScore,
+          gradingStatus: answer.gradingStatus ?? (answer as any).GradingStatus ?? (aiSuggestedScore != null ? 'AI_SUGGESTED' : null),
+          aiFeedbackJson,
+          attachments: (answer.attachments ?? (answer as any).Attachments ?? [])
+            .filter((file) => Boolean(file.previewUrl || file.url) || isDocxAttachment(file))
+            .map(mapAttachment),
+        }
+      }),
     })),
   }
 }
@@ -135,20 +177,28 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
   const dataRef = useRef(data)
   dataRef.current = data
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true)
+    }
     setError(null)
     try {
       const response = await assignmentsApi.getGrading(assignmentId)
+      console.log('[DEBUG] GET Grading Response from Backend:', response)
       const mapped = mapGradingResponse(response)
+      console.log('[DEBUG] Mapped Grading Data:', mapped)
       setData(mapped)
       setSelectedStudentId((current) => current && mapped.students.some((student) => student.studentId === current)
         ? current
         : mapped.students[0]?.studentId ?? '')
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError, 'Không tải được trang chấm bài.'))
+      if (!silent) {
+        setError(getApiErrorMessage(loadError, 'Không tải được trang chấm bài.'))
+      }
     } finally {
-      setLoading(false)
+      if (!silent) {
+        setLoading(false)
+      }
     }
   }, [assignmentId])
 
@@ -164,6 +214,9 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
         questionId: answer.questionId,
         score: answer.score,
         comment: answer.comment,
+        aiSuggestedScore: answer.aiSuggestedScore,
+        gradingStatus: answer.gradingStatus,
+        aiFeedbackJson: answer.aiFeedbackJson ?? (answer.aiResult ? JSON.stringify(answer.aiResult) : null),
       })),
     }
     const result = await assignmentsApi.saveAttemptGrades(assignmentId, student.attemptId, payload)
@@ -312,5 +365,6 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
     }}
     hasPrevious={selectedIndex > 0}
     hasNext={selectedIndex < students.length - 1}
+    onRefreshData={(silent) => { void load(silent) }}
   />
 }

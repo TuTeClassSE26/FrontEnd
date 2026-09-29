@@ -113,13 +113,60 @@ const mergeSavedDraft = (saved: AssignmentQuestion, current: AssignmentQuestionD
   }
 }
 
-export function useAssignmentQuestionDrafts({ questions, onDirtyChange, onSave, onSaveScores }: UseAssignmentQuestionDraftsOptions) {
-  const [records, setRecords] = useState<Record<string, DraftRecord>>(() => recordsFromQuestions(questions))
+export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
+  const localStorageKey = jobId ? `tuteclass_assignment_draft_${jobId}` : null
+
+  const [records, setRecords] = useState<Record<string, DraftRecord>>(() => {
+    const initialRecords = recordsFromQuestions(questions)
+    if (!localStorageKey || typeof window === 'undefined') return initialRecords
+
+    try {
+      const saved = localStorage.getItem(localStorageKey)
+      if (!saved) return initialRecords
+      const parsed = JSON.parse(saved) as Record<string, DraftRecord>
+      
+      // Merge saved drafts with incoming questions structure
+      return Object.fromEntries(questions.map((q) => {
+        const defaultRecord = initialRecords[q.questionId]
+        const savedRecord = parsed[q.questionId]
+        if (!savedRecord || !savedRecord.draft) return [q.questionId, defaultRecord]
+        const mergedDraft = {
+          ...defaultRecord.draft,
+          ...savedRecord.draft,
+          score: savedRecord.draft.score ?? defaultRecord.draft.score,
+          rubric: savedRecord.draft.rubric ?? defaultRecord.draft.rubric,
+          explanation: savedRecord.draft.explanation ?? defaultRecord.draft.explanation,
+        }
+        const isDirty = serializeDraft(mergedDraft) !== defaultRecord.baseline
+        return [
+          q.questionId,
+          {
+            ...defaultRecord,
+            draft: mergedDraft,
+            dirty: isDirty,
+          },
+        ]
+      }))
+    } catch {
+      return initialRecords
+    }
+  })
+
   const recordsRef = useRef(records)
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
   const inflightRef = useRef<Map<string, Promise<boolean>>>(new Map())
   const saveOneRef = useRef<(questionId: string, skipScoreSave?: boolean) => Promise<boolean>>(async () => true)
   useEffect(() => { recordsRef.current = records }, [records])
+
+  // Sync to localStorage whenever records change
+  useEffect(() => {
+    if (!localStorageKey || typeof window === 'undefined') return
+    try {
+      localStorage.setItem(localStorageKey, JSON.stringify(records))
+    } catch {
+      // Ignore quota errors
+    }
+  }, [localStorageKey, records])
 
   useEffect(() => {
     const incomingRecords = recordsFromQuestions(questions)

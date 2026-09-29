@@ -1,5 +1,5 @@
 import { DownOutlined } from '@ant-design/icons'
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import './workspace-dock.css'
 
@@ -20,24 +20,73 @@ interface WorkspaceDockProps {
   compact?: boolean
 }
 
+const INACTIVITY_TIMEOUT_MS = 10000
+
 export function WorkspaceDock({ ariaLabel, items, storageKey, compact = false }: WorkspaceDockProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const resetAutoCollapseTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+    }
+    timerRef.current = setTimeout(() => {
+      setIsCollapsed(true)
+      window.localStorage.setItem(storageKey, 'true')
+    }, INACTIVITY_TIMEOUT_MS)
+  }
+
+  const clearAutoCollapseTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+  }
 
   useEffect(() => {
-    setIsCollapsed(window.localStorage.getItem(storageKey) === 'true')
+    const savedState = window.localStorage.getItem(storageKey) === 'true'
+    setIsCollapsed(savedState)
+    if (!savedState) {
+      resetAutoCollapseTimer()
+    }
+
+    return () => {
+      clearAutoCollapseTimer()
+    }
   }, [storageKey])
 
-  const toggle = () => {
+  const toggle = (e?: React.MouseEvent) => {
+    e?.stopPropagation()
     setIsCollapsed((current) => {
       const next = !current
       window.localStorage.setItem(storageKey, String(next))
+      if (next) {
+        clearAutoCollapseTimer()
+      } else {
+        resetAutoCollapseTimer()
+      }
       return next
     })
+  }
+
+  const handleMouseEnter = () => {
+    if (isCollapsed) {
+      setIsCollapsed(false)
+      window.localStorage.setItem(storageKey, 'false')
+    }
+    resetAutoCollapseTimer()
+  }
+
+  const handleMouseLeave = () => {
+    resetAutoCollapseTimer()
   }
 
   return (
     <div
       className={`workspace-dock-shell${isCollapsed ? ' is-collapsed' : ''}${compact ? ' is-compact' : ''}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onMouseMove={resetAutoCollapseTimer}
       style={{
         '--workspace-dock-width': `${items.length * 50 + 100}px`,
         '--workspace-dock-nav-width': `${items.length * 50 - 8}px`,

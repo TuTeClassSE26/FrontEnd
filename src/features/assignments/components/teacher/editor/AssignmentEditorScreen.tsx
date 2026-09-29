@@ -1,6 +1,8 @@
-import { CheckOutlined, EditOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
+import { CheckOutlined, EditOutlined, LeftOutlined, RightOutlined, StarOutlined } from '@ant-design/icons'
 import { Alert, Button, Splitter, message } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { generateRubricApi, generateRubricsBatchApi, getRubricCacheKey, normalizeRubricPayload } from '@/features/grading'
+import { subscribeRubricBatchCompleted } from '@/shared/services/realtime/appHubConnection'
 import { useActiveQuestionByScroll } from '../../../hooks/teacher/useActiveQuestionByScroll'
 import { useAssignmentFullscreen } from '../../../hooks/teacher/useAssignmentFullscreen'
 import { useAssignmentQuestionDrafts } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
@@ -22,6 +24,7 @@ export type SaveAllAssignmentDrafts = () => Promise<boolean>
 type WorkspaceMode = 'preview' | 'edit'
 
 interface AssignmentEditorScreenProps {
+  jobId?: string
   sourceEditing?: boolean
   review: AssignmentReview
   onDirtyChange: (dirty: boolean) => void
@@ -30,18 +33,198 @@ interface AssignmentEditorScreenProps {
   onRegisterSaveAll: (handler: SaveAllAssignmentDrafts | null) => void
 }
 
-export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll, sourceEditing = false }: AssignmentEditorScreenProps) {
+export function AssignmentEditorScreen({ jobId, review, onDirtyChange, onSave, onSaveScores = async () => undefined, onRegisterSaveAll, sourceEditing = false }: AssignmentEditorScreenProps) {
   const fullscreen = useAssignmentFullscreen()
   const firstId = review.questions[0]?.questionId ?? ''
   const [activeId, setActiveId] = useState(firstId)
   const [sourceCollapsed, setSourceCollapsed] = useState(false)
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('preview')
-  const draftFlow = useAssignmentQuestionDrafts({ questions: review.questions, onDirtyChange, onSave, onSaveScores })
+  const [isBatchGenerating, setIsBatchGenerating] = useState(false)
+  const [batchProgress, setBatchProgress] = useState(0)
+
+  const effectiveJobId = jobId || review.job?.jobId || (review.job as any)?.assignmentId || 'draft'
+  const draftFlow = useAssignmentQuestionDrafts({ jobId: effectiveJobId, questions: review.questions, onDirtyChange, onSave, onSaveScores })
   const scoreBounds = assignmentScoreBounds(review.questions.length)
   const questionIds = useMemo(() => review.questions.map((question) => question.questionId), [review.questions])
   const activeIndex = Math.max(0, questionIds.indexOf(activeId))
   const activeQuestion = draftFlow.drafts[activeIndex]
   const activeRecord = activeQuestion ? draftFlow.records[activeQuestion.questionId] : undefined
+
+  const essayDrafts = useMemo(() => draftFlow.drafts.filter((q) => q.type === 'ESSAY'), [draftFlow.drafts])
+  const essayCount = essayDrafts.length
+  const completedRubricCount = useMemo(
+    () =>
+      essayDrafts.filter(
+        (q) =>
+          Boolean(q.rubric?.steps?.length) ||
+          Boolean(q.rubric?.methods?.length) ||
+          Boolean(q.rubric?.finalAnswer?.trim()) ||
+          Boolean(q.explanation?.trim()),
+      ).length,
+    [essayDrafts],
+  )
+  const isAllRubricsCompleted = essayCount > 0 && completedRubricCount === essayCount
+
+  // SignalR Subscriptions for Async Batch Rubric Generation (RabbitMQ Worker -> C# SignalR -> Frontend)
+  useEffect(() => {
+    const unsubCompleted = subscribeRubricBatchCompleted((payload) => {
+      const pJobId = payload.jobId || (payload as any).job_id || (payload as any).JobId
+      const pAssignmentId = payload.assignmentId || (payload as any).assignment_id || (payload as any).AssignmentId
+
+      const candidateIds = new Set(
+        [
+          jobId,
+          review.job?.jobId,
+          (review.job as any)?.jobId,
+          (review.job as any)?.assignmentId,
+          effectiveJobId,
+        ].filter(Boolean) as string[],
+      )
+
+      if (pJobId || pAssignmentId) {
+        const isMatching = (pJobId && candidateIds.has(pJobId)) || (pAssignmentId && candidateIds.has(pAssignmentId))
+        if (!isMatching) return
+      }
+
+      setIsBatchGenerating(false)
+      setBatchProgress(0)
+
+      if (payload.status === 'FAILED') {
+        message.error('Tạo Barem AI thất bại. Vui lòng thử lại.')
+        return
+      }
+
+      if (payload.rubrics?.length) {
+        let appliedCount = 0
+        payload.rubrics.forEach((rawGen) => {
+          const targetId = rawGen.questionId || (rawGen as any).question_id || (rawGen as any).QuestionId
+          if (!targetId) return
+
+          const question = draftFlow.drafts.find((q) => String(q.questionId).trim() === String(targetId).trim())
+          if (!question) return
+
+          appliedCount += 1
+          const normalizedRubric = normalizeRubricPayload(rawGen)
+          const extractedFinalAnswer = normalizedRubric.finalAnswer || question.explanation
+          const updatedExplanation = extractedFinalAnswer || question.explanation
+
+          draftFlow.updateDraft(question.questionId, {
+            ...question,
+            rubric: normalizedRubric,
+            explanation: updatedExplanation,
+            preservedEssayExplanation: updatedExplanation,
+          })
+
+          if (typeof window !== 'undefined') {
+            try {
+              const cacheKey = getRubricCacheKey(effectiveJobId, question.questionId, question.content)
+              sessionStorage.setItem(cacheKey, JSON.stringify(normalizedRubric))
+            } catch {
+              // Ignore cache error
+            }
+          }
+        })
+        message.success(`Đã nhận kết quả tạo Barem AI thành công cho ${appliedCount} câu tự luận!`)
+      }
+    })
+
+    return () => {
+      unsubCompleted()
+    }
+  }, [draftFlow, effectiveJobId, jobId, review.job])
+
+  const handleBatchGenerateRubrics = async () => {
+    if (!essayCount || isBatchGenerating) return
+    setIsBatchGenerating(true)
+    setBatchProgress(0)
+
+    const effectiveJobId = jobId || review.job?.jobId || (review.job as any)?.jobId || (review.job as any)?.assignmentId || ''
+    const effectiveAssignmentId = (review.job as any)?.assignmentId || review.job?.jobId || jobId || ''
+    const questionIds = essayDrafts.map((q) => q.questionId)
+
+    try {
+      const res = await generateRubricsBatchApi({
+        jobId: effectiveJobId,
+        assignmentId: effectiveAssignmentId,
+        questionIds,
+      })
+      const batchJobId =
+        (res as any)?.batchJobId ||
+        (res as any)?.BatchJobId ||
+        (res as any)?.data?.batchJobId ||
+        (res as any)?.data?.BatchJobId ||
+        (res as any)?.id
+      if (batchJobId || res) {
+        const msg = (res as any)?.message || (res as any)?.Message || `Đang tạo Barem AI cho ${essayCount} câu tự luận...`
+        message.info(msg)
+        return
+      }
+    } catch (batchErr: any) {
+      const status = batchErr?.response?.status
+      const errorData = batchErr?.response?.data
+      console.error('❌ Batch API (/api/v1/rubrics/generate-batch) error:', {
+        status,
+        statusText: batchErr?.response?.statusText,
+        data: errorData,
+        message: batchErr?.message,
+      })
+      console.warn('Batch trigger endpoint failed or returned error, executing direct HTTP fallback:', batchErr)
+    }
+
+    // Fallback: Direct HTTP loop if C# batch endpoint is not yet active
+    let successCount = 0
+    try {
+      for (let i = 0; i < essayDrafts.length; i += 1) {
+        const question = essayDrafts[i]
+        setBatchProgress(i + 1)
+        if (!question.content?.trim()) continue
+
+        try {
+          const generated = await generateRubricApi({
+            questionContent: question.content,
+            maxScore: question.score || 1,
+            assignmentId: effectiveAssignmentId || undefined,
+            questionId: question.questionId || undefined,
+          })
+          if (generated) {
+            successCount += 1
+            const rawGen = (generated as any)?.data || (generated as any)?.result || generated
+            const extractedFinalAnswer =
+              (rawGen.finalAnswer as string) ||
+              (rawGen.final_answer as string) ||
+              (rawGen.solutionSummary as string) ||
+              ''
+
+            const updatedExplanation = extractedFinalAnswer || question.explanation
+
+            draftFlow.updateDraft(question.questionId, {
+              ...question,
+              rubric: rawGen,
+              explanation: updatedExplanation,
+              preservedEssayExplanation: updatedExplanation,
+            })
+
+            if (typeof window !== 'undefined') {
+              try {
+                const cacheKey = getRubricCacheKey(effectiveJobId, question.questionId, question.content)
+                sessionStorage.setItem(cacheKey, JSON.stringify(rawGen))
+              } catch {
+                // Ignore cache error
+              }
+            }
+          }
+        } catch (err) {
+          console.warn(`Batch rubric generation failed for question ${question.questionId}:`, err)
+        }
+      }
+      message.success(`Đã tự động tạo Barem AI cho ${successCount}/${essayCount} câu tự luận!`)
+    } catch {
+      message.error('Có lỗi xảy ra khi tạo Barem hàng loạt.')
+    } finally {
+      setIsBatchGenerating(false)
+      setBatchProgress(0)
+    }
+  }
   const records = Object.values(draftFlow.records)
   const saveState = {
     saving: records.some((record) => record.saving),
@@ -186,6 +369,35 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
       <header className="teacher-exam-import__workspace-head">
         <div className="teacher-exam-import__workspace-status-slot">
           {activeQuestion ? <ReviewQuestionStatus question={activeQuestion} /> : null}
+          {essayCount > 0 ? (
+            <Button
+              type="dashed"
+              size="small"
+              icon={
+                isAllRubricsCompleted ? (
+                  <CheckOutlined style={{ color: '#059669' }} />
+                ) : (
+                  <StarOutlined style={{ color: '#6366f1' }} />
+                )
+              }
+              loading={isBatchGenerating}
+              onClick={handleBatchGenerateRubrics}
+              className={`teacher-exam-import__batch-rubric-btn${isAllRubricsCompleted ? ' is-completed' : ''}`}
+              title={
+                isAllRubricsCompleted
+                  ? `Đã tạo Barem AI cho tất cả ${essayCount} câu tự luận. Click để tạo lại hàng loạt.`
+                  : `Tạo tự động Barem AI cho tất cả ${essayCount} câu tự luận trong đề`
+              }
+            >
+              {isBatchGenerating
+                ? `Đang tạo (${batchProgress}/${essayCount})`
+                : isAllRubricsCompleted
+                ? `Đã tạo Barem (${essayCount}/${essayCount})`
+                : completedRubricCount > 0
+                ? `Đã tạo ${completedRubricCount}/${essayCount} Barem`
+                : `Tạo Barem AI (${essayCount})`}
+            </Button>
+          ) : null}
         </div>
         <div className="teacher-exam-import__workspace-nav">
           <Button
@@ -216,8 +428,10 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
       {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
       {workspaceMode === 'preview' || !activeQuestion ? (
         <StudentQuestionPreview
+          jobId={effectiveJobId}
           scrollRef={workspaceScrollRef}
           question={activeQuestion}
+          onStartEdit={() => setWorkspaceMode('edit')}
           onChange={activeQuestion ? (draft) => draftFlow.updateDraft(activeQuestion.questionId, draft) : undefined}
         />
       ) : (
@@ -225,7 +439,7 @@ export function AssignmentEditorScreen({ review, onDirtyChange, onSave, onSaveSc
           <article className="teacher-exam-import__question-card is-active" data-question-id={activeQuestion.questionId}>
             <QuestionEditor
               showAiAssist
-              jobId={review.job.jobId}
+              jobId={effectiveJobId}
               question={activeQuestion}
               errorMessage={activeRecord?.error ?? null}
               onChange={(draft) => draftFlow.updateDraft(activeQuestion.questionId, draft)}

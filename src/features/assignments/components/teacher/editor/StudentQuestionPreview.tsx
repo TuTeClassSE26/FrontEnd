@@ -1,5 +1,6 @@
 import { Radio } from 'antd'
 import type { Ref } from 'react'
+import { RubricEditor } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type {
@@ -9,20 +10,21 @@ import type {
 } from '../../../types/assignmentQuestion.types'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
-import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
 import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 
 interface StudentQuestionPreviewProps {
   question?: AssignmentQuestionDraft | AssignmentQuestion
   onChange?: (question: AssignmentQuestionDraft) => void
   scrollRef?: Ref<HTMLDivElement>
+  onStartEdit?: () => void
+  jobId?: string
 }
 
 function asDraft(question: AssignmentQuestionDraft | AssignmentQuestion): AssignmentQuestionDraft {
   return 'preservedMcqOptions' in question ? question : assignmentQuestionToDraft(question)
 }
 
-export function StudentQuestionPreview({ question, onChange, scrollRef }: StudentQuestionPreviewProps) {
+export function StudentQuestionPreview({ question, onChange, scrollRef, onStartEdit, jobId }: StudentQuestionPreviewProps) {
   if (!question) {
     return (
       <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
@@ -95,21 +97,32 @@ export function StudentQuestionPreview({ question, onChange, scrollRef }: Studen
           onNext={() => undefined}
         />
         {draft.type === 'ESSAY' ? (
-          <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
-            <strong>Đáp án / cách giải mẫu</strong>
-            {onChange ? (
-              <AssignmentRichTextEditor
-                label="Nhập đáp án / cách giải mẫu"
-                value={draft.explanation}
-                onChange={(explanation) => change({
-                  explanation,
-                  preservedEssayExplanation: explanation,
-                })}
-              />
-            ) : sampleAnswer
-              ? <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
-              : <p className="teacher-exam-import__sample-answer-placeholder">Nhập đáp án / cách giải mẫu tại đây</p>}
-          </aside>
+          <RubricEditor
+            assignmentId={jobId}
+            questionId={draft.questionId}
+            questionContent={draft.content}
+            maxScore={draft.score}
+            initialRubric={draft.rubric || (draft.explanation ? { steps: [], finalAnswer: draft.explanation } as any : null)}
+            onRubricChange={(rubric) => {
+              if (onChange) {
+                change({
+                  rubric,
+                  explanation: rubric.finalAnswer ?? draft.explanation,
+                  preservedEssayExplanation: rubric.finalAnswer ?? draft.explanation,
+                })
+              }
+            }}
+            onStartEdit={onStartEdit}
+            isReadOnly={true}
+            onFinalAnswerChange={(finalAnswer) => {
+              if (onChange) {
+                change({
+                  explanation: finalAnswer,
+                  preservedEssayExplanation: finalAnswer,
+                })
+              }
+            }}
+          />
         ) : sampleAnswer ? (
           <aside className="teacher-exam-import__sample-answer" aria-label="Lời giải">
             <strong>Lời giải</strong>
@@ -120,3 +133,5 @@ export function StudentQuestionPreview({ question, onChange, scrollRef }: Studen
     </section>
   )
 }
+
+

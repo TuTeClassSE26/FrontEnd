@@ -1,3 +1,5 @@
+import type { SingleQuestionEvaluationResult } from '@/features/grading'
+
 export type AssignmentGradingStudentStatus = 'needs_grading' | 'late' | 'graded'
 
 export interface AssignmentGradingQuestion {
@@ -17,6 +19,10 @@ export interface AssignmentGradingAnswer {
   attachments?: import('@/features/grading').SubmissionAttachment[]
   score: number | null
   comment: string
+  aiSuggestedScore?: number | null
+  gradingStatus?: string | null
+  aiFeedbackJson?: string | null
+  aiResult?: SingleQuestionEvaluationResult | null
 }
 
 export interface AssignmentGradingStudent {
@@ -63,6 +69,9 @@ export interface TeacherGradingAnswerResponse {
   answerText?: string | null
   score?: number | null
   comment?: string | null
+  aiSuggestedScore?: number | null
+  gradingStatus?: string | null
+  aiFeedbackJson?: string | null
   attachments: TeacherGradingAttachmentResponse[]
 }
 
@@ -109,7 +118,14 @@ export interface TeacherAssignmentGradingResponse {
 
 export interface SaveTeacherAttemptGradesRequest {
   generalComment?: string | null
-  questionGrades: Array<{ questionId: string; score: number | null; comment?: string | null }>
+  questionGrades: Array<{
+    questionId: string
+    score: number | null
+    comment?: string | null
+    aiSuggestedScore?: number | null
+    gradingStatus?: string | null
+    aiFeedbackJson?: string | null
+  }>
 }
 
 export interface TeacherAttemptGradeResultResponse {

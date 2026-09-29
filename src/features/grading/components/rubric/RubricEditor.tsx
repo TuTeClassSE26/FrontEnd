@@ -2,17 +2,20 @@ import {
   BulbOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
+  EditOutlined,
   ExclamationCircleOutlined,
   InfoCircleOutlined,
   PlusOutlined,
   ReloadOutlined,
-  RobotOutlined,
+  StarOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Collapse, Empty, Input, InputNumber, Modal, Space, Tag, message } from 'antd'
-import { useEffect, useState } from 'react'
+import { Alert, Button, Collapse, Empty, Input, InputNumber, Modal, Segmented, Space, Spin, Switch, Tag, message } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import { confirmAndRegradeApi, generateRubricApi, getRubricApi, saveRubricApi } from '../../api/essayGrading.api'
-import type { Rubric, RubricStep, SessionInfo } from '../../types/essayGrading.types'
+import { normalizeRubricPayload, normalizeSingleRubricStep } from '../../types/essayGrading.types'
+import type { Rubric, RubricMethod, RubricStep, SessionInfo } from '../../types/essayGrading.types'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { AssignmentRichTextEditor } from '@/features/assignments/components/teacher/editor/AssignmentRichTextEditor'
 import './rubric-editor.css'
 
 interface RubricEditorProps {
@@ -24,6 +27,8 @@ interface RubricEditorProps {
   initialRubric?: Rubric | null
   onRubricChange?: (rubric: Rubric) => void
   onFinalAnswerChange?: (finalAnswer: string) => void
+  onStartEdit?: () => void
+  isReadOnly?: boolean
 }
 
 function isValidPersistedUuid(id?: string): boolean {
@@ -34,21 +39,29 @@ function isValidPersistedUuid(id?: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
 }
 
+export function getRubricCacheKey(assignmentId?: string, questionId?: string, questionContent?: string): string {
+  const idPart = questionId || (questionContent ? `q_${questionContent.trim().slice(0, 30)}` : 'default')
+  return `session_rubric_cache_${assignmentId || 'draft'}_${idPart}`
+}
+
+function cleanMethodName(rawName?: string): string {
+  if (!rawName) return ''
+  const trimmed = rawName.trim()
+  const cleaned = trimmed.replace(/^(phương pháp|cách)\s*\d+[\s:\-–—]*/i, '').trim()
+  return cleaned.length > 0 ? cleaned : trimmed
+}
+
 function normalizeSteps(rawSteps: RubricStep[] | undefined, maxScore: number): RubricStep[] {
   if (!rawSteps || rawSteps.length === 0) {
     return []
   }
-  return rawSteps.map((step, idx) => ({
-    ...step,
-    stepNumber: idx + 1,
-    maxScore:
-      typeof step.maxScore === 'number' && step.maxScore > 0
-        ? step.maxScore
-        : Math.round((maxScore / rawSteps.length) * 10) / 10,
-    description: step.description ?? '',
-    solutionKey: step.solutionKey ?? step.criteria ?? '',
-    criteria: step.criteria ?? step.solutionKey ?? '',
-  }))
+  return rawSteps.map((step: any, idx) => {
+    const norm = normalizeSingleRubricStep(step, idx)
+    return {
+      ...norm,
+      maxScore: norm.maxScore > 0 ? norm.maxScore : Math.round((maxScore / rawSteps.length) * 10) / 10,
+    }
+  })
 }
 
 export function RubricEditor({
@@ -60,13 +73,44 @@ export function RubricEditor({
   initialRubric,
   onRubricChange,
   onFinalAnswerChange,
+  onStartEdit,
+  isReadOnly = false,
 }: RubricEditorProps) {
   const isPersisted = isValidPersistedUuid(assignmentId)
+  const [isEditing, setIsEditing] = useState(!isReadOnly)
 
-  const [steps, setSteps] = useState<RubricStep[]>(() => {
-    if (initialRubric?.steps?.length) return normalizeSteps(initialRubric.steps, maxScore)
+  useEffect(() => {
+    setIsEditing(!isReadOnly)
+  }, [isReadOnly])
+
+  const startEditingMode = () => {
+    setIsEditing(true)
+    onStartEdit?.()
+  }
+
+  // Multi-method State
+  const [methods, setMethods] = useState<RubricMethod[]>(() => {
+    const norm = initialRubric ? normalizeRubricPayload(initialRubric) : null
+    if (norm?.methods?.length) {
+      return norm.methods.map((m) => ({
+        ...m,
+        methodName: cleanMethodName(m.methodName),
+        steps: normalizeSteps(m.steps, maxScore),
+      }))
+    }
+    if (norm?.steps?.length) {
+      return [
+        {
+          methodName: cleanMethodName(norm.solutionMethodName),
+          isPrimary: true,
+          steps: normalizeSteps(norm.steps, maxScore),
+        },
+      ]
+    }
     return []
   })
+
+  const [activeMethodIndex, setActiveMethodIndex] = useState<number>(0)
 
   const [isOfficial, setIsOfficial] = useState(initialRubric?.isOfficial ?? false)
   const [rubricId, setRubricId] = useState(initialRubric?.rubricId ?? '')
@@ -78,56 +122,135 @@ export function RubricEditor({
   // AI Metadata Insights
   const [coreConcept, setCoreConcept] = useState(initialRubric?.coreConcept ?? '')
   const [solutionMethodName, setSolutionMethodName] = useState(initialRubric?.solutionMethodName ?? '')
+  const [strategySteps, setStrategySteps] = useState<string[]>(initialRubric?.strategySteps ?? [])
   const [commonPitfalls, setCommonPitfalls] = useState<string[]>(initialRubric?.commonPitfalls ?? [])
   const [finalAnswer, setFinalAnswer] = useState(initialRubric?.finalAnswer ?? '')
+  const [finalAnswerSource, setFinalAnswerSource] = useState<'AI' | 'TEACHER'>(
+    initialRubric?.finalAnswerSource ?? (initialRubric?.finalAnswer ? 'AI' : 'TEACHER')
+  )
 
   // Feedback Modal state for Regeneration
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false)
   const [teacherFeedback, setTeacherFeedback] = useState('')
 
+  const currentSteps = methods[activeMethodIndex]?.steps ?? []
+
+  const updateMethodsAndTriggerChange = (newMethods: RubricMethod[]) => {
+    setMethods(newMethods)
+    const primaryMethod = newMethods.find((m) => m.isPrimary) || newMethods[0]
+    const primarySteps = primaryMethod?.steps ?? []
+
+    onRubricChange?.({
+      rubricId: rubricId || `rubric-${Date.now()}`,
+      assignmentId,
+      questionId,
+      isOfficial,
+      sessionInfo: sessionInfo ?? null,
+      steps: primarySteps,
+      methods: newMethods,
+      finalAnswer,
+      finalAnswerSource,
+      coreConcept,
+      solutionMethodName: primaryMethod?.methodName || solutionMethodName,
+      strategySteps,
+      commonPitfalls,
+      totalScore: primarySteps.reduce((sum, s) => sum + (s.maxScore || 0), 0),
+      updatedAt: new Date().toISOString(),
+    })
+  }
+
+  const prevQuestionIdRef = useRef(questionId)
+  const prevInitialRubricRef = useRef(initialRubric)
+
   // Sync and fetch rubric for the specific question whenever questionId, maxScore or initialRubric changes
   useEffect(() => {
     let active = true
+    const isQuestionChanged = prevQuestionIdRef.current !== questionId
+    const isRubricUpdated = prevInitialRubricRef.current !== initialRubric
+    prevQuestionIdRef.current = questionId
+    prevInitialRubricRef.current = initialRubric
+
+    if (!isQuestionChanged && !isRubricUpdated && methods.length > 0) {
+      return
+    }
 
     const loadRubric = async () => {
-      if (initialRubric?.steps?.length) {
-        setSteps(normalizeSteps(initialRubric.steps, maxScore))
-        setIsOfficial(initialRubric.isOfficial ?? false)
-        setRubricId(initialRubric.rubricId ?? '')
-        setCoreConcept(initialRubric.coreConcept ?? '')
-        setSolutionMethodName(initialRubric.solutionMethodName ?? '')
-        setCommonPitfalls(initialRubric.commonPitfalls ?? [])
-        setFinalAnswer(initialRubric.finalAnswer ?? '')
-        return
-      }
+      let loadedRubric = initialRubric
+      const hasStepsOrMethods = (r: any) => Boolean(r?.steps?.length || r?.methods?.length)
 
-      // Only fetch from server if this is an already-persisted assignment in PostgreSQL
-      if (isValidPersistedUuid(assignmentId) && questionId) {
+      if (!hasStepsOrMethods(loadedRubric) && isValidPersistedUuid(assignmentId) && questionId) {
         try {
           const remoteRubric = await getRubricApi(assignmentId, questionId)
-          if (active && remoteRubric?.steps?.length) {
-            setSteps(normalizeSteps(remoteRubric.steps, maxScore))
-            setIsOfficial(remoteRubric.isOfficial ?? false)
-            setRubricId(remoteRubric.rubricId ?? '')
-            setCoreConcept(remoteRubric.coreConcept ?? '')
-            setSolutionMethodName(remoteRubric.solutionMethodName ?? '')
-            setCommonPitfalls(remoteRubric.commonPitfalls ?? [])
-            setFinalAnswer(remoteRubric.finalAnswer ?? '')
-            return
+          if (active && hasStepsOrMethods(remoteRubric)) {
+            loadedRubric = remoteRubric
           }
         } catch {
           // No saved rubric found on server
         }
       }
 
-      if (active) {
-        setSteps([])
+      // Fallback to sessionStorage cache if no rubric found
+      if (!hasStepsOrMethods(loadedRubric) && typeof window !== 'undefined') {
+        try {
+          const cacheKey = getRubricCacheKey(assignmentId, questionId, questionContent)
+          const cachedStr = sessionStorage.getItem(cacheKey)
+          if (cachedStr) {
+            loadedRubric = JSON.parse(cachedStr)
+          }
+        } catch {
+          // Ignore parse error
+        }
+      }
+
+      if (!active) return
+
+      const rawObj = (loadedRubric as any)?.data || (loadedRubric as any)?.result || loadedRubric
+      const steps = rawObj?.steps || rawObj?.RubricSteps || []
+      const methodsList = rawObj?.methods
+
+      if (steps?.length || methodsList?.length) {
+        setIsOfficial(rawObj.isOfficial ?? false)
+        setRubricId(rawObj.rubricId ?? '')
+        setCoreConcept(rawObj.coreConcept ?? '')
+        setSolutionMethodName(rawObj.solutionMethodName ?? '')
+        setStrategySteps(rawObj.strategySteps ?? rawObj.strategy_steps ?? [])
+        setCommonPitfalls(rawObj.commonPitfalls ?? [])
+        setFinalAnswer(rawObj.finalAnswer ?? '')
+        setFinalAnswerSource(rawObj.finalAnswerSource ?? (rawObj.finalAnswer ? 'AI' : 'TEACHER'))
+
+        if (methodsList?.length) {
+          const normMethods = methodsList.map((m: any) => ({
+            ...m,
+            methodName: cleanMethodName(m.methodName),
+            steps: normalizeSteps(m.steps, maxScore),
+          }))
+          setMethods(normMethods)
+          const primaryIdx = normMethods.findIndex((m: any) => m.isPrimary)
+          setActiveMethodIndex(primaryIdx >= 0 ? primaryIdx : 0)
+        } else {
+          setMethods([
+            {
+              methodName: cleanMethodName(rawObj.solutionMethodName),
+              isPrimary: true,
+              steps: normalizeSteps(steps, maxScore),
+            },
+          ])
+          setActiveMethodIndex(0)
+        }
+        return
+      }
+
+      if (isQuestionChanged) {
+        setMethods([])
+        setActiveMethodIndex(0)
         setIsOfficial(false)
         setRubricId('')
         setCoreConcept('')
         setSolutionMethodName('')
+        setStrategySteps([])
         setCommonPitfalls([])
-        setFinalAnswer('')
+        setFinalAnswer(initialRubric?.finalAnswer ?? '')
+        setFinalAnswerSource('TEACHER')
       }
     }
 
@@ -136,90 +259,184 @@ export function RubricEditor({
     return () => {
       active = false
     }
-  }, [assignmentId, questionId, initialRubric, maxScore])
+  }, [assignmentId, questionId, questionContent, initialRubric, maxScore, methods.length])
 
-  const currentTotal = steps.reduce((sum, s) => sum + (s.maxScore || 0), 0)
+  // Prevent page refresh / close while AI is generating rubric
+  useEffect(() => {
+    if (!isGenerating) return
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = 'Hệ thống đang sinh Barem bằng AI (2-4s), việc tải lại trang có thể làm gián đoạn...'
+      return e.returnValue
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [isGenerating])
+
+  const currentTotal = currentSteps.reduce((sum, s) => sum + (s.maxScore || 0), 0)
+
+  const handleFinalAnswerEdit = (newAnswer: string) => {
+    setFinalAnswer(newAnswer)
+    setFinalAnswerSource('TEACHER')
+    onFinalAnswerChange?.(newAnswer)
+  }
+
+  const handleUpdateMethodName = (index: number, newName: string) => {
+    const updated = methods.map((m, idx) =>
+      idx === index ? { ...m, methodName: newName } : m
+    )
+    updateMethodsAndTriggerChange(updated)
+  }
+
+  const handleSetPrimaryMethod = (targetIdx: number) => {
+    const updated = methods.map((m, idx) => ({
+      ...m,
+      isPrimary: idx === targetIdx,
+    }))
+    updateMethodsAndTriggerChange(updated)
+  }
+
+  const handleAddMethod = () => {
+    const newMethod: RubricMethod = {
+      methodName: '',
+      isPrimary: false,
+      steps: normalizeSteps([], maxScore),
+    }
+    const updated = [...methods, newMethod]
+    updateMethodsAndTriggerChange(updated)
+    setActiveMethodIndex(updated.length - 1)
+  }
+
+  const handleDeleteMethod = (idxToDelete: number) => {
+    if (methods.length <= 1) {
+      message.warning('Phải giữ lại ít nhất 1 phương pháp giải!')
+      return
+    }
+    const updated = methods.filter((_, i) => i !== idxToDelete)
+    if (methods[idxToDelete].isPrimary && updated.length > 0) {
+      updated[0].isPrimary = true
+    }
+    updateMethodsAndTriggerChange(updated)
+    setActiveMethodIndex(Math.max(0, idxToDelete - 1))
+  }
 
   const handleAddStep = () => {
-    const nextNum = steps.length + 1
+    onStartEdit?.()
+    if (methods.length === 0) {
+      const initialMethod: RubricMethod = {
+        methodName: '',
+        isPrimary: true,
+        steps: [
+          {
+            stepNumber: 1,
+            description: '',
+            maxScore: maxScore,
+            criteria: '',
+          },
+        ],
+      }
+      updateMethodsAndTriggerChange([initialMethod])
+      setActiveMethodIndex(0)
+      return
+    }
+
+    const currentMethod = methods[activeMethodIndex]
+    const nextNum = currentMethod.steps.length + 1
     const newStep: RubricStep = {
       stepNumber: nextNum,
       description: '',
-      maxScore: steps.length === 0 ? maxScore : Math.round((maxScore / nextNum) * 10) / 10,
+      maxScore: 0,
       criteria: '',
     }
-    const updated = [...steps, newStep]
-    setSteps(updated)
-    onRubricChange?.({
-      rubricId: rubricId || `rubric-${Date.now()}`,
-      assignmentId,
-      questionId,
-      isOfficial,
-      sessionInfo: sessionInfo ?? null,
-      steps: updated,
-      finalAnswer,
-      coreConcept,
-      solutionMethodName,
-      commonPitfalls,
-      totalScore: updated.reduce((sum, s) => sum + (s.maxScore || 0), 0),
-      updatedAt: new Date().toISOString(),
-    })
+    const rawSteps = [...currentMethod.steps, newStep]
+    if (maxScore > 0 && rawSteps.length > 1) {
+      let allocated = 0
+      for (let i = 0; i < rawSteps.length - 1; i++) {
+        allocated += Number(rawSteps[i].maxScore) || 0
+      }
+      const remainder = Math.round(Math.max(0, maxScore - allocated) * 100) / 100
+      rawSteps[rawSteps.length - 1].maxScore = remainder
+    }
+
+    const updatedMethods = methods.map((m, idx) =>
+      idx === activeMethodIndex ? { ...m, steps: rawSteps } : m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
   }
 
   const handleUpdateStep = (index: number, patch: Partial<RubricStep>) => {
-    const updated = steps.map((step, idx) => (idx === index ? { ...step, ...patch, stepNumber: idx + 1 } : step))
-    setSteps(updated)
-    onRubricChange?.({
-      rubricId: rubricId || `rubric-${Date.now()}`,
-      assignmentId,
-      questionId,
-      isOfficial,
-      sessionInfo: sessionInfo ?? null,
-      steps: updated,
-      finalAnswer,
-      coreConcept,
-      solutionMethodName,
-      commonPitfalls,
-      totalScore: updated.reduce((sum, s) => sum + (s.maxScore || 0), 0),
-      updatedAt: new Date().toISOString(),
-    })
+    const currentMethod = methods[activeMethodIndex]
+    let updatedSteps = currentMethod.steps.map((step, idx) =>
+      idx === index ? { ...step, ...patch, stepNumber: idx + 1 } : step
+    )
+
+    // Auto-balance last step when Teacher directly edits step scores
+    if (patch.maxScore !== undefined && maxScore > 0 && updatedSteps.length > 1) {
+      const targetLastIdx = index === updatedSteps.length - 1 ? updatedSteps.length - 2 : updatedSteps.length - 1
+      let allocated = 0
+      updatedSteps.forEach((s, idx) => {
+        if (idx !== targetLastIdx) {
+          allocated += Number(s.maxScore) || 0
+        }
+      })
+      const remainder = Math.round((maxScore - allocated) * 100) / 100
+      const balancedVal = Math.max(0, remainder)
+      updatedSteps = updatedSteps.map((s, idx) =>
+        idx === targetLastIdx ? { ...s, maxScore: balancedVal } : s
+      )
+    }
+
+    const updatedMethods = methods.map((m, idx) =>
+      idx === activeMethodIndex ? { ...m, steps: updatedSteps } : m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
   }
 
   const handleDeleteStep = (index: number) => {
-    const filtered = steps.filter((_, idx) => idx !== index)
+    const currentMethod = methods[activeMethodIndex]
+    const filtered = currentMethod.steps.filter((_, idx) => idx !== index)
     const reindexed = filtered.map((step, idx) => ({ ...step, stepNumber: idx + 1 }))
-    setSteps(reindexed)
-    onRubricChange?.({
-      rubricId: rubricId || `rubric-${Date.now()}`,
-      assignmentId,
-      questionId,
-      isOfficial,
-      sessionInfo: sessionInfo ?? null,
-      steps: reindexed,
-      finalAnswer,
-      coreConcept,
-      solutionMethodName,
-      commonPitfalls,
-      totalScore: reindexed.reduce((sum, s) => sum + (s.maxScore || 0), 0),
-      updatedAt: new Date().toISOString(),
-    })
+
+    let updatedSteps = reindexed
+    if (updatedSteps.length > 0 && maxScore > 0) {
+      const lastIdx = updatedSteps.length - 1
+      let allocated = 0
+      updatedSteps.forEach((s, idx) => {
+        if (idx !== lastIdx) allocated += Number(s.maxScore) || 0
+      })
+      const remainder = Math.round(Math.max(0, maxScore - allocated) * 100) / 100
+      updatedSteps[lastIdx].maxScore = remainder
+    }
+
+    const updatedMethods = methods.map((m, idx) =>
+      idx === activeMethodIndex ? { ...m, steps: updatedSteps } : m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
   }
 
   const handleTriggerAiGeneration = async (feedbackText?: string) => {
+    onStartEdit?.()
     if (!questionContent?.trim()) {
       message.warning('Vui lòng nhập nội dung câu hỏi trước khi nhờ AI gợi ý Barem.')
       return
     }
     setIsGenerating(true)
     try {
-      const currentRubricPayload: Rubric | null = steps.length > 0 ? {
+      const primaryMethod = methods.find((m) => m.isPrimary) || methods[0]
+      const currentRubricPayload: Rubric | null = currentSteps.length > 0 ? {
         rubricId: rubricId || `rubric-${Date.now()}`,
         assignmentId,
         questionId,
         isOfficial,
-        sessionInfo: sessionInfo ?? null,
-        steps,
+        sessionInfo: sessionInfo ? { ...sessionInfo } : null,
+        steps: primaryMethod?.steps ?? currentSteps,
+        methods,
         finalAnswer,
+        finalAnswerSource,
         coreConcept,
         solutionMethodName,
         commonPitfalls,
@@ -230,99 +447,153 @@ export function RubricEditor({
       const generated = await generateRubricApi({
         questionContent,
         maxScore,
+        assignmentId: isValidPersistedUuid(assignmentId) ? assignmentId : undefined,
+        questionId: questionId || undefined,
         sessionInfo: sessionInfo ? { ...sessionInfo } : null,
         currentRubric: currentRubricPayload,
         teacherFeedback: feedbackText?.trim() || undefined,
       })
 
-      if (generated?.steps?.length) {
-        const normalized = normalizeSteps(generated.steps, maxScore)
-        setSteps(normalized)
-        setIsOfficial(Boolean(generated.isOfficial))
-        setRubricId(generated.rubricId || '')
+      const rawGen = (generated as any)?.data || (generated as any)?.result || generated
+      const generatedSteps = (rawGen?.steps || rawGen?.RubricSteps || rawGen?.stepsList || []) as RubricStep[]
+      const generatedMethods = (rawGen?.methods || []) as RubricMethod[]
+
+      if (generatedSteps?.length || generatedMethods?.length) {
+        setIsOfficial(Boolean(rawGen.isOfficial))
+        setRubricId(rawGen.rubricId || '')
 
         // Extract metadata if returned from AI
-        const rawGen = generated as unknown as Record<string, unknown>
         const extractedFinalAnswer =
           (rawGen.finalAnswer as string) ||
           (rawGen.final_answer as string) ||
           (rawGen.solutionSummary as string) ||
-          normalized[normalized.length - 1]?.solutionKey ||
+          (generatedSteps.length > 0 && (generatedSteps[generatedSteps.length - 1]?.solutionKey || generatedSteps[generatedSteps.length - 1]?.description)) ||
           ''
 
         const extractedCoreConcept = (rawGen.coreConcept as string) || (rawGen.core_concept as string) || ''
         const rawMethod = rawGen.solutionMethod as { methodName?: string } | undefined
-        const extractedMethodName =
+        const extractedMethodName = cleanMethodName(
           (rawGen.solutionMethodName as string) ||
           rawMethod?.methodName ||
           ''
+        )
+        const extractedStrategySteps = (rawGen.strategySteps as string[]) || (rawGen.strategy_steps as string[]) || []
         const extractedPitfalls = (rawGen.commonPitfalls as string[]) || (rawGen.common_pitfalls as string[]) || []
 
-        setFinalAnswer(extractedFinalAnswer)
+        // Extract Multi-Methods
+        let newMethods: RubricMethod[] = []
+        if (generatedMethods.length > 0) {
+          newMethods = generatedMethods.map((m) => ({
+            ...m,
+            methodName: cleanMethodName(m.methodName),
+            steps: normalizeSteps(m.steps, maxScore),
+          }))
+        } else if (generatedSteps?.length) {
+          newMethods = [
+            {
+              methodName: extractedMethodName,
+              isPrimary: true,
+              steps: normalizeSteps(generatedSteps, maxScore),
+            },
+          ]
+        }
+
+        let newSource: 'AI' | 'TEACHER' = 'AI'
+        let nextFinalAnswer = extractedFinalAnswer
+        if (finalAnswerSource === 'TEACHER' && finalAnswer && !feedbackText) {
+          nextFinalAnswer = finalAnswer
+          newSource = 'TEACHER'
+        }
+
+        setFinalAnswer(nextFinalAnswer)
+        setFinalAnswerSource(newSource)
         setCoreConcept(extractedCoreConcept)
         setSolutionMethodName(extractedMethodName)
+        setStrategySteps(extractedStrategySteps)
         setCommonPitfalls(extractedPitfalls)
 
-        if (extractedFinalAnswer) {
-          onFinalAnswerChange?.(extractedFinalAnswer)
+        setMethods(newMethods)
+        setActiveMethodIndex(0)
+
+        if (nextFinalAnswer) {
+          onFinalAnswerChange?.(nextFinalAnswer)
         }
 
-        onRubricChange?.({
-          rubricId: generated.rubricId || `rubric-${Date.now()}`,
+        const activePrimary = newMethods.find((m) => m.isPrimary) || newMethods[0]
+        const generatedRubricObj: Rubric = {
+          rubricId: rawGen.rubricId || `rubric-${Date.now()}`,
           assignmentId,
           questionId,
-          isOfficial: Boolean(generated.isOfficial),
+          isOfficial: Boolean(rawGen.isOfficial),
           sessionInfo: sessionInfo ?? null,
-          steps: normalized,
-          finalAnswer: extractedFinalAnswer,
+          steps: activePrimary?.steps ?? [],
+          methods: newMethods,
+          finalAnswer: nextFinalAnswer,
+          finalAnswerSource: newSource,
           coreConcept: extractedCoreConcept,
           solutionMethodName: extractedMethodName,
+          strategySteps: extractedStrategySteps,
           commonPitfalls: extractedPitfalls,
-          totalScore: normalized.reduce((sum, s) => sum + (s.maxScore || 0), 0),
+          totalScore: activePrimary?.steps?.reduce((sum: number, s: RubricStep) => sum + (s.maxScore || 0), 0) ?? 0,
           updatedAt: new Date().toISOString(),
-        })
+        }
+
+        // Save to sessionStorage cache for quick recovery
+        if (typeof window !== 'undefined') {
+          try {
+            const cacheKey = getRubricCacheKey(assignmentId, questionId, questionContent)
+            sessionStorage.setItem(cacheKey, JSON.stringify(generatedRubricObj))
+          } catch {
+            // Ignore quota errors
+          }
+        }
+
+        onRubricChange?.(generatedRubricObj)
+
+        setTeacherFeedback('')
 
         if (feedbackText?.trim()) {
-          message.success('AI đã tạo lại Barem dựa trên yêu cầu điều chỉnh của bạn!')
-          setIsFeedbackModalOpen(false)
-          setTeacherFeedback('')
+          message.success('Đã cập nhật Barem theo phản hồi!')
         } else {
-          message.success('AI đã tạo Barem và phân tích đáp án thành công!')
+          message.success('Tạo gợi ý Barem thành công!')
         }
       } else {
-        message.warning('AI không tìm thấy gợi ý Barem phù hợp cho câu hỏi này.')
+        message.warning('Không tìm thấy gợi ý Barem phù hợp.')
       }
     } catch (err: unknown) {
       console.error('Error generating rubric from AI:', err)
-      message.error('Không thể lấy gợi ý Barem từ AI. Vui lòng kiểm tra lại dịch vụ AI.')
+      message.error('Lỗi khi lấy Barem từ AI.')
     } finally {
       setIsGenerating(false)
     }
   }
 
   const handleSaveRubric = (lockOfficial = false) => {
-    if (steps.length === 0) {
-      message.warning('Vui lòng thêm ít nhất 1 bước chấm trước khi lưu Barem.')
+    if (methods.length === 0 || currentSteps.length === 0) {
+      message.warning('Vui lòng thêm ít nhất 1 bước chấm.')
       return
     }
 
+    const primaryMethod = methods.find((m) => m.isPrimary) || methods[0]
     const rubricObj: Rubric = {
       rubricId: rubricId || `rubric-${Date.now()}`,
       assignmentId,
       questionId,
       isOfficial: lockOfficial,
       sessionInfo: sessionInfo ?? null,
-      steps: steps.map((s, idx) => ({ ...s, stepNumber: idx + 1 })),
+      steps: primaryMethod.steps,
+      methods,
       finalAnswer,
+      finalAnswerSource,
       coreConcept,
       solutionMethodName,
+      strategySteps,
       commonPitfalls,
-      totalScore: currentTotal,
+      totalScore: primaryMethod.steps.reduce((sum, s) => sum + (s.maxScore || 0), 0),
       updatedAt: new Date().toISOString(),
     }
 
     if (isPersisted && initialRubric?.isOfficial) {
-      // Previously official in DB, show regrade confirmation pop-up
       setPendingRubricToSave(rubricObj)
       setIsRegradeModalOpen(true)
       return
@@ -339,8 +610,8 @@ export function RubricEditor({
       onRubricChange?.(rubricObj)
       message.success(
         rubricObj.isOfficial
-          ? 'Đã chốt Barem cho câu hỏi (sẽ được lưu chính thức cùng Đề thi).'
-          : 'Đã lưu Barem vào bản nháp câu hỏi.',
+          ? 'Đã chốt Barem chính thức!'
+          : 'Đã lưu Barem nháp.',
       )
       setIsRegradeModalOpen(false)
       return
@@ -356,6 +627,12 @@ export function RubricEditor({
         isOfficial: rubricObj.isOfficial,
         sessionInfo: sessionInfo ? { ...sessionInfo } : null,
         steps: rubricObj.steps,
+        methods: rubricObj.methods,
+        finalAnswer: rubricObj.finalAnswer,
+        finalAnswerSource: rubricObj.finalAnswerSource,
+        solutionMethodName: rubricObj.solutionMethodName,
+        coreConcept: rubricObj.coreConcept,
+        commonPitfalls: rubricObj.commonPitfalls,
       })
       if (rubricObj.isOfficial) {
         await confirmAndRegradeApi(rubricObj.rubricId, applyRegrade)
@@ -363,262 +640,384 @@ export function RubricEditor({
       setIsOfficial(rubricObj.isOfficial)
       setRubricId(rubricObj.rubricId)
       onRubricChange?.(rubricObj)
-      message.success(rubricObj.isOfficial ? 'Đã khóa và chốt Barem chính thức thành công!' : 'Đã lưu Barem bản nháp.')
+      message.success(rubricObj.isOfficial ? 'Đã chốt Barem chính thức!' : 'Đã lưu Barem nháp.')
     } catch (err: unknown) {
       console.warn('Failed to save rubric directly via API, updating draft state:', err)
       setIsOfficial(rubricObj.isOfficial)
       setRubricId(rubricObj.rubricId)
       onRubricChange?.(rubricObj)
-      message.success('Đã lưu cấu hình Barem vào bản nháp.')
+      message.success('Đã lưu Barem nháp.')
     } finally {
       setIsSaving(false)
       setIsRegradeModalOpen(false)
     }
   }
 
-  const hasExistingSteps = steps.length > 0
+  const hasExistingSteps = currentSteps.length > 0 || methods.length > 0
 
   return (
-    <div className="rubric-editor-container">
-      {/* 1. Header & Meta Information */}
-      <div className="rubric-editor-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <h4 style={{ margin: 0 }}>Barem chấm tự luận (Rubric)</h4>
-          {sessionInfo?.lessonTitle && (
-            <Tag color="blue" className="rubric-session-tag">
-              {sessionInfo.gradeLevel ? `${sessionInfo.gradeLevel} · ` : ''}
-              {sessionInfo.chapterTitle ? `${sessionInfo.chapterTitle} · ` : ''}
-              {sessionInfo.lessonTitle}
-            </Tag>
-          )}
-          {hasExistingSteps && (
-            isOfficial ? (
-              <Tag color="green" icon={<CheckCircleOutlined />}>
-                Chính thức (Official)
-              </Tag>
-            ) : (
-              <Tag color="orange">
-                Bản nháp (AI Draft)
-              </Tag>
-            )
-          )}
-        </div>
+    <Spin spinning={isGenerating} tip="AI đang tạo Barem..." size="large">
+      <div className="rubric-editor-container">
+        <Collapse
+          defaultActiveKey={['rubric-main']}
+          className="rubric-main-collapse"
+          items={[
+            {
+              key: 'rubric-main',
+            label: (
+              <div className="rubric-editor-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <h4 style={{ margin: 0 }}>
+                    <BulbOutlined style={{ color: '#6366f1' }} />
+                    Đáp án &amp; Barem
+                  </h4>
+                  {sessionInfo?.lessonTitle && (
+                    <Tag color="blue" className="rubric-session-tag">
+                      {sessionInfo.gradeLevel ? `${sessionInfo.gradeLevel} · ` : ''}
+                      {sessionInfo.chapterTitle ? `${sessionInfo.chapterTitle} · ` : ''}
+                      {sessionInfo.lessonTitle}
+                    </Tag>
+                  )}
+                  {hasExistingSteps && (
+                    isOfficial ? (
+                      <Tag color="green" icon={<CheckCircleOutlined />}>
+                        Chính thức
+                      </Tag>
+                    ) : (
+                      <Tag color="orange">
+                        Bản nháp
+                      </Tag>
+                    )
+                  )}
+                </div>
 
-        <Space wrap>
-          {/* Lần đầu: Gợi ý Barem bằng AI | Lần sau: Tạo lại Barem từ AI */}
-          {!hasExistingSteps ? (
-            <Button
-              type="primary"
-              icon={<RobotOutlined />}
-              loading={isGenerating}
-              onClick={() => handleTriggerAiGeneration()}
-              className="btn-ai-suggest-primary"
-            >
-              Gợi ý Barem bằng AI
-            </Button>
-          ) : (
-            <Button
-              type="default"
-              icon={<ReloadOutlined />}
-              loading={isGenerating}
-              onClick={() => setIsFeedbackModalOpen(true)}
-              className="btn-ai-regenerate"
-            >
-              Tạo lại Barem từ AI
-            </Button>
-          )}
-
-          {hasExistingSteps && (
-            <>
-              <Button type="default" onClick={() => handleSaveRubric(false)} loading={isSaving}>
-                Lưu nháp
-              </Button>
-              <Button
-                type="primary"
-                icon={<CheckCircleOutlined />}
-                loading={isSaving}
-                onClick={() => handleSaveRubric(true)}
-                className="btn-lock-rubric"
-              >
-                Lưu &amp; Chốt Barem chính thức
-              </Button>
-            </>
-          )}
-        </Space>
-      </div>
-
-      {/* 2. AI Insights & Guidance (Chắt lọc từ AI / SGK) */}
-      {(coreConcept || solutionMethodName || commonPitfalls.length > 0 || finalAnswer) && (
-        <div className="rubric-ai-insights">
-          <Collapse
-            defaultActiveKey={['insights']}
-            ghost
-            items={[
-              {
-                key: 'insights',
-                label: (
-                  <span style={{ fontWeight: 600, color: '#0369a1', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <BulbOutlined style={{ color: '#eab308' }} />
-                    Thông tin phân tích &amp; Hướng dẫn chuyên môn từ AI
-                  </span>
-                ),
-                children: (
-                  <div className="rubric-insights-body">
-                    <div className="rubric-insights-tags">
-                      {coreConcept && (
-                        <Tag color="cyan">
-                          <strong>Trọng tâm:</strong> {coreConcept}
-                        </Tag>
-                      )}
-                      {solutionMethodName && (
-                        <Tag color="geekblue">
-                          <strong>Phương pháp:</strong> {solutionMethodName}
-                        </Tag>
-                      )}
-                    </div>
-
-                    {finalAnswer && (
-                      <div className="rubric-insights-final-answer">
-                        <span className="insights-label">🎯 Đáp án cuối cùng chuẩn:</span>
-                        <div className="insights-latex-content">
-                          <AssignmentRichContent content={finalAnswer} />
-                        </div>
-                      </div>
-                    )}
-
-                    {commonPitfalls.length > 0 && (
-                      <Alert
-                        type="warning"
-                        showIcon
-                        icon={<ExclamationCircleOutlined />}
-                        className="rubric-pitfalls-alert"
-                        message={<span style={{ fontWeight: 600 }}>Lưu ý khi chấm / Các bẫy học sinh hay mắc:</span>}
-                        description={
-                          <ul style={{ margin: '4px 0 0 0', paddingLeft: 18 }}>
-                            {commonPitfalls.map((pitfall, pIdx) => (
-                              <li key={pIdx}>{pitfall}</li>
-                            ))}
-                          </ul>
-                        }
-                      />
+                <Space wrap onClick={(e) => e.stopPropagation()}>
+                  {!isEditing ? (
+                    <Button
+                      type="primary"
+                      ghost
+                      icon={<EditOutlined />}
+                      onClick={startEditingMode}
+                    >
+                      {hasExistingSteps ? 'Sửa Barem' : 'Tạo Barem'}
+                    </Button>
+                  ) : (
+                    hasExistingSteps && (
+                      <>
+                        <Button
+                          type="primary"
+                          icon={<StarOutlined />}
+                          loading={isGenerating}
+                          onClick={() => setIsFeedbackModalOpen(true)}
+                          className="btn-ai-suggest-primary"
+                        >
+                          Tạo lại bằng AI
+                        </Button>
+                        <Button
+                          type="primary"
+                          icon={<CheckCircleOutlined />}
+                          loading={isSaving}
+                          onClick={() => handleSaveRubric(true)}
+                          className="btn-lock-rubric"
+                        >
+                          Chốt
+                        </Button>
+                      </>
+                    )
+                  )}
+                </Space>
+              </div>
+            ),
+            children: (
+              <div className="rubric-main-body">
+                {/* Top Unified Section: Đáp án chuẩn & Insights */}
+                <div className="rubric-top-section">
+                  <div className="rubric-final-answer-header">
+                    <span className="insights-label">
+                      <strong>Đáp án chuẩn</strong>
+                    </span>
+                    {finalAnswerSource === 'TEACHER' ? (
+                      <Tag color="purple" icon={<EditOutlined />}>
+                        Giáo viên sửa
+                      </Tag>
+                    ) : (
+                      <Tag color="blue" icon={<StarOutlined />}>
+                        AI gợi ý
+                      </Tag>
                     )}
                   </div>
-                ),
-              },
-            ]}
-          />
-        </div>
-      )}
 
-      {/* 3. Bảng Barem chi tiết */}
-      <div className="rubric-steps-list">
-        {!hasExistingSteps ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="Chưa có Barem chấm cho câu hỏi này"
-          >
-            <Space size="middle">
-              <Button
-                type="primary"
-                icon={<RobotOutlined />}
-                loading={isGenerating}
-                onClick={() => handleTriggerAiGeneration()}
-                className="btn-ai-suggest-primary"
-              >
-                Gợi ý Barem bằng AI
-              </Button>
-              <Button icon={<PlusOutlined />} onClick={handleAddStep}>
-                Thêm bước chấm thủ công
-              </Button>
-            </Space>
-          </Empty>
-        ) : (
-          steps.map((step, idx) => {
-            const stepNum = idx + 1
-            return (
-              <div key={stepNum} className="rubric-step-card">
-                <div className="rubric-step-badge">Bước {stepNum}</div>
-                <div className="rubric-step-body">
-                  <div className="rubric-step-row">
-                    <div className="rubric-step-desc">
-                      <label>Nội dung bước giải (Yêu cầu cần đạt):</label>
-                      <Input.TextArea
-                        value={step.description}
-                        autoSize={{ minRows: 2 }}
-                        placeholder="Mô tả nội dung học sinh cần làm ở bước này..."
-                        onChange={(e) => handleUpdateStep(idx, { description: e.target.value })}
+                  {isEditing ? (
+                    <AssignmentRichTextEditor
+                      label="Đáp án chuẩn"
+                      value={finalAnswer}
+                      onChange={(val) => handleFinalAnswerEdit(val)}
+                      enableAttachments={false}
+                      compact
+                    />
+                  ) : finalAnswer?.trim() ? (
+                    <div className="rubric-view-content" aria-label="Đáp án chuẩn">
+                      <AssignmentRichContent content={finalAnswer} />
+                    </div>
+                  ) : (
+                    <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 13 }}>
+                      Chưa có đáp án chuẩn
+                    </span>
+                  )}
+
+                  {commonPitfalls.length > 0 && (
+                    <div className="rubric-ai-insights-inline" style={{ marginTop: 4 }}>
+                      <Collapse
+                        ghost
+                        size="small"
+                        items={[
+                          {
+                            key: 'pitfalls',
+                            label: (
+                              <span style={{ fontSize: 12.5, fontWeight: 600, color: '#d97706' }}>
+                                <ExclamationCircleOutlined style={{ marginRight: 6 }} />
+                                Lỗi sai phổ biến của học sinh ({commonPitfalls.length})
+                              </span>
+                            ),
+                            children: (
+                              <ul style={{ margin: '0 0 4px 0', paddingLeft: 18, fontSize: 12.5, color: '#92400e' }}>
+                                {commonPitfalls.map((pitfall, pIdx) => (
+                                  <li key={pIdx} style={{ marginBottom: 4 }}>
+                                    <AssignmentRichContent content={pitfall} />
+                                  </li>
+                                ))}
+                              </ul>
+                            ),
+                          },
+                        ]}
                       />
-                      {step.description?.trim() && (step.description.includes('$') || step.description.includes('\\')) ? (
-                        <div className="rubric-editor-live" aria-label="Xem trước nội dung bước giải">
-                          <AssignmentRichContent content={step.description} />
-                        </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Unified Method Selector & Description Header */}
+                {methods.length > 0 && (
+                  <div className="rubric-method-header-card">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingBottom: 10, borderBottom: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <span className="insights-label" style={{ fontSize: 13.5 }}>
+                          <strong>Phương pháp giải:</strong>
+                        </span>
+                        <Segmented
+                          size="small"
+                          value={activeMethodIndex}
+                          onChange={(val) => setActiveMethodIndex(Number(val))}
+                          options={methods.map((m, idx) => ({
+                            label: (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontWeight: idx === activeMethodIndex ? 700 : 500 }}>
+                                Cách {idx + 1}
+                                {m.isPrimary && (
+                                  <Tag color="blue" style={{ marginLeft: 2, marginRight: 0, padding: '0 4px', fontSize: 10, lineHeight: '16px', fontWeight: 600 }}>
+                                    Chính
+                                  </Tag>
+                                )}
+                              </span>
+                            ),
+                            value: idx,
+                          }))}
+                        />
+                        {isEditing && (
+                          <Space size={4}>
+                            <Button
+                              size="small"
+                              type="text"
+                              icon={<PlusOutlined />}
+                              onClick={handleAddMethod}
+                              title="Thêm cách giải mới"
+                            />
+                            {methods.length > 1 && (
+                              <Button
+                                size="small"
+                                type="text"
+                                danger
+                                icon={<DeleteOutlined />}
+                                onClick={() => handleDeleteMethod(activeMethodIndex)}
+                                title="Xóa cách giải này"
+                              />
+                            )}
+                          </Space>
+                        )}
+                      </div>
+
+                      {isEditing ? (
+                        <Space size={6} style={{ fontSize: 12.5, color: '#334155', fontWeight: 500 }}>
+                          <span>Đặt làm cách chính</span>
+                          <Switch
+                            size="small"
+                            checked={methods[activeMethodIndex]?.isPrimary ?? false}
+                            onChange={() => handleSetPrimaryMethod(activeMethodIndex)}
+                          />
+                        </Space>
+                      ) : methods[activeMethodIndex]?.isPrimary ? (
+                        <Tag color="blue" style={{ fontWeight: 600 }}>Cách chính</Tag>
                       ) : null}
                     </div>
-                    <div className="rubric-step-score">
-                      <label>Điểm tối đa:</label>
-                      <InputNumber
-                        min={0.1}
-                        max={maxScore}
-                        step={0.25}
-                        value={step.maxScore}
-                        onChange={(val) => handleUpdateStep(idx, { maxScore: Number(val) || 0 })}
-                      />
-                    </div>
-                    <Button
-                      danger
-                      type="text"
-                      icon={<DeleteOutlined />}
-                      onClick={() => handleDeleteStep(idx)}
-                      title="Xóa bước"
-                    />
-                  </div>
 
-                  <div className="rubric-step-extra">
-                    <label>Đáp án mẫu / Công thức chuẩn (Hỗ trợ LaTeX):</label>
-                    <Input.TextArea
-                      value={step.solutionKey ?? step.criteria ?? ''}
-                      autoSize={{ minRows: 1 }}
-                      placeholder="Ví dụ: x >= 2 hoặc công thức y' = 3x^2 - 6mx"
-                      onChange={(e) => handleUpdateStep(idx, { solutionKey: e.target.value, criteria: e.target.value })}
-                    />
-                    {(step.solutionKey || step.criteria)?.trim() ? (
-                      <div className="rubric-editor-live" aria-label="Xem trước đáp án mẫu / công thức chuẩn">
-                        <AssignmentRichContent content={step.solutionKey || step.criteria || ''} />
-                      </div>
-                    ) : null}
+                    {/* Active Method Content / Description directly underneath */}
+                    <div style={{ marginTop: 12 }}>
+                      {isEditing ? (
+                        <div>
+                          <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 4 }}>
+                            Nội dung phương pháp:
+                          </label>
+                          <AssignmentRichTextEditor
+                            label="Mô tả phương pháp giải"
+                            value={methods[activeMethodIndex]?.methodName ?? ''}
+                            onChange={(val) => handleUpdateMethodName(activeMethodIndex, val)}
+                            enableAttachments={false}
+                            compact
+                          />
+                        </div>
+                      ) : (
+                        methods[activeMethodIndex]?.methodName ? (
+                          <div className="rubric-view-content" aria-label="Nội dung phương pháp giải">
+                            <AssignmentRichContent content={methods[activeMethodIndex].methodName} />
+                          </div>
+                        ) : null
+                      )}
+                    </div>
                   </div>
+                )}
+
+                {/* Bảng Barem chi tiết */}
+                <div className="rubric-steps-list">
+                  {!hasExistingSteps ? (
+                    isEditing ? (
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description="Chưa có Barem cho câu hỏi này"
+                      >
+                        <Space size="middle">
+                          <Button
+                            type="primary"
+                            icon={<StarOutlined />}
+                            loading={isGenerating}
+                            onClick={() => handleTriggerAiGeneration()}
+                            className="btn-ai-suggest-primary"
+                          >
+                            Gợi ý bằng AI
+                          </Button>
+                          <Button icon={<PlusOutlined />} onClick={handleAddStep}>
+                            Thêm bước thủ công
+                          </Button>
+                        </Space>
+                      </Empty>
+                    ) : null
+                  ) : (
+                    currentSteps.map((step, idx) => {
+                      const stepNum = idx + 1
+                      return (
+                        <div key={stepNum} className="rubric-step-row-item">
+                          <div className="rubric-step-badge">Bước {stepNum}</div>
+                          <div className="rubric-step-body">
+                            <div className="rubric-step-row">
+                              <div className="rubric-step-desc">
+                                <label>Bước giải:</label>
+                                {isEditing ? (
+                                  <AssignmentRichTextEditor
+                                    label={`Bước giải ${stepNum}`}
+                                    value={step.description}
+                                    onChange={(val) => handleUpdateStep(idx, { description: val })}
+                                    enableAttachments={false}
+                                    compact
+                                  />
+                                ) : (
+                                  <div className="rubric-view-content" aria-label="Nội dung bước giải">
+                                    <AssignmentRichContent content={step.description || 'Chưa có mô tả bước giải'} />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="rubric-step-score">
+                                <label>Điểm:</label>
+                                {isEditing ? (
+                                  <InputNumber
+                                    min={0.01}
+                                    max={maxScore}
+                                    step={0.01}
+                                    value={step.maxScore}
+                                    onChange={(val) => handleUpdateStep(idx, { maxScore: val === null ? 0 : Number(val) })}
+                                    style={{ width: 85 }}
+                                  />
+                                ) : (
+                                  <Tag color="blue" style={{ fontWeight: 600, margin: 0, padding: '4px 8px', fontSize: 13 }}>
+                                    {step.maxScore} điểm
+                                  </Tag>
+                                )}
+                              </div>
+                              {isEditing && (
+                                <Button
+                                  danger
+                                  type="text"
+                                  icon={<DeleteOutlined />}
+                                  onClick={() => handleDeleteStep(idx)}
+                                  title="Xóa bước"
+                                  style={{ marginTop: 20 }}
+                                />
+                              )}
+                            </div>
+
+                            <div className="rubric-step-extra">
+                              <label>Cách làm:</label>
+                              {isEditing ? (
+                                <AssignmentRichTextEditor
+                                  label={`Cách làm bước ${stepNum}`}
+                                  value={step.solutionKey || ''}
+                                  onChange={(val) => handleUpdateStep(idx, { solutionKey: val })}
+                                  enableAttachments={false}
+                                  compact
+                                />
+                              ) : step.solutionKey?.trim() ? (
+                                <div className="rubric-view-content" aria-label="Đáp án mẫu / công thức chuẩn">
+                                  <AssignmentRichContent content={step.solutionKey} />
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
                 </div>
-              </div>
-            )
-          })
-        )}
-      </div>
 
       {/* 4. Footer & Score Summary */}
       {hasExistingSteps && (
         <div className="rubric-editor-footer">
-          <Button icon={<PlusOutlined />} onClick={handleAddStep}>
-            Thêm bước chấm
-          </Button>
+          {isEditing ? (
+            <Button icon={<PlusOutlined />} onClick={handleAddStep}>
+              Thêm bước chấm
+            </Button>
+          ) : <div />}
           <div className="rubric-score-summary">
-            Tổng điểm barem: <strong>{currentTotal.toFixed(2)}</strong> / {maxScore} điểm
+            Tổng điểm: <strong>{currentTotal.toFixed(2)}</strong> / {maxScore} điểm
             {Math.abs(currentTotal - maxScore) > 0.05 && (
-              <span className="score-mismatch-warning">⚠️ Chưa khớp với điểm câu ({maxScore}đ)</span>
+              <span className="score-mismatch-warning">⚠️ Lệch điểm</span>
             )}
           </div>
         </div>
       )}
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Modal: Giáo viên gửi Feedback/Lời sửa để AI tạo lại Barem */}
       <Modal
         open={isFeedbackModalOpen}
+        closable={!isGenerating}
+        maskClosable={!isGenerating}
         title={
           <Space>
             <ReloadOutlined style={{ color: '#0284c7' }} />
-            <span>Tạo lại Barem từ AI kèm Yêu cầu điều chỉnh</span>
+            <span>Tạo lại</span>
           </Space>
         }
-        onCancel={() => setIsFeedbackModalOpen(false)}
+        onCancel={() => !isGenerating && setIsFeedbackModalOpen(false)}
         footer={[
           <Button key="cancel" onClick={() => setIsFeedbackModalOpen(false)} disabled={isGenerating}>
             Hủy bỏ
@@ -626,11 +1025,15 @@ export function RubricEditor({
           <Button
             key="submit"
             type="primary"
-            icon={<RobotOutlined />}
+            icon={<StarOutlined />}
             loading={isGenerating}
-            onClick={() => handleTriggerAiGeneration(teacherFeedback)}
+            onClick={() => {
+              const currentFeedback = teacherFeedback
+              setIsFeedbackModalOpen(false)
+              handleTriggerAiGeneration(currentFeedback)
+            }}
           >
-            Gửi yêu cầu &amp; Tạo lại Barem
+            Tạo lại
           </Button>,
         ]}
       >
@@ -639,25 +1042,25 @@ export function RubricEditor({
           showIcon
           icon={<InfoCircleOutlined />}
           style={{ marginBottom: 16 }}
-          message="Hướng dẫn AI điều chỉnh lại Barem"
-          description="Barem hiện tại có thể chưa chính xác hoặc thiếu bước. Vui lòng nêu rõ các lỗi cần sửa hoặc yêu cầu cụ thể của bạn để AI tái sinh barem chuẩn xác nhất."
+          description="Nêu rõ nội dung cần sửa đổi để AI tạo lại barem chính xác."
         />
 
         <div style={{ marginBottom: 8, fontWeight: 500, color: '#334155' }}>
-          Lời sửa / Yêu cầu điều chỉnh của Giáo viên (Prompt Feedback):
+          Yêu cầu điều chỉnh:
         </div>
         <Input.TextArea
           rows={4}
+          disabled={isGenerating}
           value={teacherFeedback}
           onChange={(e) => setTeacherFeedback(e.target.value)}
-          placeholder="Ví dụ: Bước 1 chưa đúng, cần đặt điều kiện xác định x >= 0 trước rồi mới giải phương trình. Tách bước tính đạo hàm thành 2 bước riêng..."
+          placeholder="Ví dụ: Đặt điều kiện x >= 0 trước rồi mới giải phương trình..."
         />
       </Modal>
 
       {/* Modal: Xác nhận Regrade khi sửa barem đã chốt */}
       <Modal
         open={isRegradeModalOpen}
-        title="Xác nhận cập nhật Barem và Chấm lại"
+        title="Cập nhật Barem &amp; Chấm lại"
         onCancel={() => setIsRegradeModalOpen(false)}
         footer={[
           <Button
@@ -666,7 +1069,7 @@ export function RubricEditor({
               if (pendingRubricToSave) executeSave(pendingRubricToSave, false)
             }}
           >
-            Không, chỉ áp dụng cho bài sau
+            Chỉ áp dụng bài sau
           </Button>,
           <Button
             key="yes"
@@ -675,17 +1078,18 @@ export function RubricEditor({
               if (pendingRubricToSave) executeSave(pendingRubricToSave, true)
             }}
           >
-            Có, chấm lại toàn bộ cả lớp
+            Chấm lại cả lớp
           </Button>,
         ]}
       >
         <Alert
           type="info"
           showIcon
-          title="Bạn vừa chỉnh sửa Barem đã chốt chính thức"
-          description="Bạn có muốn hệ thống chấm lại toàn bộ bài đã nộp của học sinh trong lớp theo khung Barem mới này không? Quá trình chấm lại sẽ được xử lý ngầm dưới nền qua RabbitMQ."
+          message="Barem chính thức đã thay đổi"
+          description="Bạn có muốn hệ thống tự động chấm lại toàn bộ bài nộp theo Barem mới không?"
         />
       </Modal>
     </div>
+    </Spin>
   )
 }

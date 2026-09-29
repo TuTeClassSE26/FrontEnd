@@ -2,6 +2,7 @@ import { apiClient } from '@/services/api/apiClient'
 import type {
   BatchGradeJobStatus,
   Rubric,
+  RubricMethod,
   SingleQuestionEvaluationResult,
   StudentOcrResult,
   StudentSubmissionPayload,
@@ -11,11 +12,13 @@ import type {
 export async function generateRubricApi(payload: {
   questionContent: string
   maxScore: number
+  assignmentId?: string
+  questionId?: string
   sessionInfo?: Record<string, unknown> | null
   currentRubric?: Rubric | null
   teacherFeedback?: string
 }): Promise<Rubric> {
-  const { data } = await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload)
+  const { data } = await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload, { timeout: 60_000 })
   return data
 }
 
@@ -26,6 +29,12 @@ export async function saveRubricApi(payload: {
   isOfficial: boolean
   sessionInfo?: Record<string, unknown> | null
   steps: Array<{ stepNumber: number; description: string; maxScore: number; solutionKey?: string; criteria?: string }>
+  methods?: RubricMethod[]
+  finalAnswer?: string
+  finalAnswerSource?: 'AI' | 'TEACHER'
+  solutionMethodName?: string
+  coreConcept?: string
+  commonPitfalls?: string[]
 }): Promise<Rubric> {
   const { data } = await apiClient.post<Rubric>('/api/v1/rubrics', payload)
   return data
@@ -54,7 +63,7 @@ export async function confirmAndRegradeApi(rubricId: string, applyRegrade: boole
 }
 
 export async function ocrStudentAnswerApi(payload: { imageUrl?: string; base64Data?: string; fileName?: string }): Promise<StudentOcrResult> {
-  const { data } = await apiClient.post<StudentOcrResult>('/api/v1/content_processing/ocr-student-answer', payload)
+  const { data } = await apiClient.post<StudentOcrResult>('/api/v1/content_processing/ocr-student-answer', payload, { timeout: 60_000 })
   return data
 }
 
@@ -76,13 +85,24 @@ export async function evaluateSingleQuestionApi(payload: {
   assignmentId?: string
   questionId?: string
   questionContent: string
-  studentAnswerText: string
+  studentAnswerText?: string
+  imageUrl?: string
+  imageBase64?: string
+  maxScore?: number
   studentSteps?: string[]
   rubric?: Rubric | null
   sessionInfo?: Record<string, unknown> | null
 }): Promise<SingleQuestionEvaluationResult> {
-  const { data } = await apiClient.post<SingleQuestionEvaluationResult>('/api/v1/essay_grading/evaluate-single-question', payload)
-  return data
+  try {
+    const { data } = await apiClient.post<SingleQuestionEvaluationResult>('/api/v1/essay_grading/evaluate-single-question', payload, { timeout: 60_000 })
+    return data
+  } catch (err: any) {
+    if (err?.response?.status === 404) {
+      const { data } = await apiClient.post<SingleQuestionEvaluationResult>('/api/v1/essay-grading/evaluate-single', payload, { timeout: 60_000 })
+      return data
+    }
+    throw err
+  }
 }
 
 export async function gradeSubmissionApi(submissionIdOrAttemptId: string): Promise<SubmissionEvaluationResult> {
@@ -93,19 +113,49 @@ export async function gradeSubmissionApi(submissionIdOrAttemptId: string): Promi
 }
 
 export async function startBatchGradeJobApi(assignmentId: string, isRegrade = false): Promise<BatchGradeJobStatus> {
-  const { data } = await apiClient.post<BatchGradeJobStatus>('/api/v1/essay_grading/batch-grade-job', {
-    assignmentId,
-    isRegrade,
-  })
-  return data
+  try {
+    const { data } = await apiClient.post<BatchGradeJobStatus>('/api/v1/essay_grading/batch-grade-job', {
+      assignmentId,
+      isRegrade,
+    })
+    return data
+  } catch (err: any) {
+    if (err?.response?.status === 404) {
+      const { data } = await apiClient.post<BatchGradeJobStatus>(`/api/v1/teacher/assignments/${assignmentId}/grade-batch`, { isRegrade })
+      return data
+    }
+    throw err
+  }
 }
 
-export async function getBatchJobStatusApi(jobId: string): Promise<BatchGradeJobStatus> {
-  const { data } = await apiClient.get<BatchGradeJobStatus>(`/api/v1/essay_grading/batch-grade-job/${jobId}`)
-  return data
+export async function getBatchJobStatusApi(jobId: string, assignmentId?: string): Promise<BatchGradeJobStatus> {
+  try {
+    const { data } = await apiClient.get<BatchGradeJobStatus>(`/api/v1/essay_grading/batch-grade-job/${jobId}`)
+    return data
+  } catch (err: any) {
+    if (err?.response?.status === 404 && assignmentId) {
+      const { data } = await apiClient.get<BatchGradeJobStatus>(`/api/v1/teacher/assignments/${assignmentId}/grade-batch-status/${jobId}`)
+      return data
+    }
+    throw err
+  }
 }
 
 export async function publishGradesApi(assignmentId: string): Promise<{ assignmentId: string; publishedCount: number; publishedAt: string }> {
   const { data } = await apiClient.post('/api/v1/essay_grading/publish-grades', { assignmentId })
+  return data
+}
+
+export async function generateRubricsBatchApi(payload: {
+  jobId?: string | null
+  assignmentId?: string | null
+  questionIds?: string[] | null
+}): Promise<{
+  batchJobId: string
+  status: string
+  totalQuestions: number
+  message: string
+}> {
+  const { data } = await apiClient.post('/api/v1/rubrics/generate-batch', payload)
   return data
 }

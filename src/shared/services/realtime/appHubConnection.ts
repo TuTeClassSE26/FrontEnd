@@ -2,7 +2,33 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { env } from '@/config/env.config'
 import { getAccessToken } from '@/services/auth/tokenStorage'
 
+import type { Rubric } from '@/features/grading'
+
 type InboxListener = (eventId: string) => void
+
+export interface RubricBatchCompletedPayload {
+  eventId?: string
+  batchJobId?: string
+  jobId?: string | null
+  assignmentId?: string | null
+  status?: 'COMPLETED' | 'FAILED' | string
+  totalCount: number
+  successCount: number
+  rubrics: Rubric[]
+}
+
+export interface EssayBatchCompletedPayload {
+  eventId?: string
+  batchJobId?: string
+  jobId?: string | null
+  assignmentId?: string | null
+  status?: 'COMPLETED' | 'FAILED' | string
+  completedCount?: number
+  totalCount?: number
+}
+
+type RubricBatchCompletedListener = (payload: RubricBatchCompletedPayload) => void
+type EssayBatchCompletedListener = (payload: EssayBatchCompletedPayload) => void
 
 const reconnectDelays = [
   () => 0 + Math.random() * 2000,
@@ -14,6 +40,8 @@ const reconnectDelays = [
 let connection: HubConnection | null = null
 let startChain: Promise<void> = Promise.resolve()
 let listeners = new Set<InboxListener>()
+let rubricCompletedListeners = new Set<RubricBatchCompletedListener>()
+let essayCompletedListeners = new Set<EssayBatchCompletedListener>()
 let reconnectAttempt = 0
 let stoppedForAuth = false
 let connectionStarts = 0
@@ -42,6 +70,22 @@ async function createConnection() {
     listeners.forEach(listener => listener(eventId))
   })
 
+  const handleCompleted = (payload: RubricBatchCompletedPayload) => {
+    rubricCompletedListeners.forEach(listener => listener(payload))
+  }
+
+  hub.on('RubricBatchCompleted', handleCompleted)
+  hub.on('rubricBatchCompleted', handleCompleted)
+
+  const handleEssayBatch = (payload: EssayBatchCompletedPayload) => {
+    essayCompletedListeners.forEach(listener => listener(payload))
+  }
+
+  hub.on('EssayBatchCompleted', handleEssayBatch)
+  hub.on('essayBatchCompleted', handleEssayBatch)
+  hub.on('BatchGradeCompleted', handleEssayBatch)
+  hub.on('batchGradeCompleted', handleEssayBatch)
+
   hub.onclose(async error => {
     if (stoppedForAuth || !getAccessToken()) return
     if (error && /401|403|Unauthorized/i.test(String(error))) {
@@ -67,6 +111,20 @@ export function subscribeInboxChanged(listener: InboxListener) {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
+  }
+}
+
+export function subscribeRubricBatchCompleted(listener: RubricBatchCompletedListener) {
+  rubricCompletedListeners.add(listener)
+  return () => {
+    rubricCompletedListeners.delete(listener)
+  }
+}
+
+export function subscribeEssayBatchCompleted(listener: EssayBatchCompletedListener) {
+  essayCompletedListeners.add(listener)
+  return () => {
+    essayCompletedListeners.delete(listener)
   }
 }
 

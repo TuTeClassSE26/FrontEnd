@@ -1,4 +1,4 @@
-import type { Rubric } from '@/features/grading/types/essayGrading.types'
+import type { Rubric } from '@/features/grading'
 
 export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
 export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'

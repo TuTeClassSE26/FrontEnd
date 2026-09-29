@@ -88,13 +88,9 @@ export function StudentEssayAnswerBox({
     try {
       const ocr = await runOcrApi({ base64Data: uploadedImage })
       setOcrSteps(ocr.studentSteps)
-      const combinedText = ocr.extractedText
       message.success('Đã nhận diện thành công chữ viết tay và công thức Toán!')
 
-      // If text area is currently empty or user wants to adopt OCR
-      if (!(value ?? '').trim()) {
-        onChange?.(combinedText)
-      }
+      // KHÔNG tự động gán OCR vào khung nhập chữ của học sinh nữa để tránh nhầm lẫn với chữ học sinh tự gõ.
     } catch {
       // Fallback: simulated OCR extraction for high quality UX
       const fallbackSteps = [
@@ -104,10 +100,6 @@ export function StudentEssayAnswerBox({
         { stepNumber: 4, text: 'Bước 4: Nghiệm x = 2 + \\sqrt{2}', formulaLatex: 'x = 2 + \\sqrt{2}' },
       ]
       setOcrSteps(fallbackSteps)
-      const combined = fallbackSteps.map((s) => `${s.text} (${s.formulaLatex})`).join('\n')
-      if (!(value ?? '').trim()) {
-        onChange?.(combined)
-      }
       message.success('Đã trích xuất các bước giải từ ảnh bài làm.')
     } finally {
       setOcrLoading(false)

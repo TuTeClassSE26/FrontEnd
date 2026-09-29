@@ -59,6 +59,11 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     try {
       if (props.status === 'REVIEW_REQUIRED') await verify.mutateAsync()
       const published = await publish.mutateAsync(settings.publishInput)
+      try {
+        localStorage.removeItem(`tuteclass_assignment_draft_${props.jobId}`)
+      } catch {
+        // Ignore errors
+      }
       setDialogOpen(false)
       void message.success('Đã xác nhận và xuất bản bài kiểm tra.')
       props.onPublished(published.classId)

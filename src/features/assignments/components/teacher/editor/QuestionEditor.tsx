@@ -1,6 +1,7 @@
 import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { RubricEditor } from '@/features/grading'
 import type {
   AssignmentQuestionDraft,
   AssignmentQuestionDraftOption,
@@ -366,13 +367,25 @@ export function QuestionEditor({
         </>
       ) : null}
 
-      {labeled(
-        isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm',
-        <RichField
-          label={isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
-          value={question.explanation ?? ''}
-          onChange={setExplanation}
-        />,
+      {isMultipleChoice ? (
+        labeled(
+          'Lời giải',
+          <RichField
+            label="Lời giải"
+            value={question.explanation ?? ''}
+            onChange={setExplanation}
+          />,
+        )
+      ) : (
+        <RubricEditor
+          assignmentId={jobId}
+          questionId={question.questionId}
+          questionContent={question.content}
+          maxScore={question.score}
+          initialRubric={question.rubric || (question.explanation ? { steps: [], finalAnswer: question.explanation } as any : null)}
+          onRubricChange={(rubric) => onChange({ ...question, rubric, explanation: rubric.finalAnswer ?? question.explanation })}
+          onFinalAnswerChange={setExplanation}
+        />
       )}
 
       {showAiAssist ? (
