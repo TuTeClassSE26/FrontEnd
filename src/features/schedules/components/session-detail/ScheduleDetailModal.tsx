@@ -144,6 +144,8 @@ export function ScheduleDetailModal({
             <div className="sd-body">
               <SessionDetailMainPanel viewModel={viewModel} />
               <SessionDetailSidebar
+                sessionId={session.sessionId}
+                isTeacher={isTeacher}
                 assignments={session.assignments ?? []}
                 createAssignmentPath={createAssignmentPath}
                 createAssignmentTooltip={createAssignmentTooltip}

@@ -177,7 +177,7 @@ describe('assignment soft-delete mock', () => {
   })
 
   it('hides mock-deleted assignments in the session detail sidebar', () => {
-    render(<MemoryRouter><SessionDetailSidebar assignments={[{
+    render(<MemoryRouter><SessionDetailSidebar sessionId="session-1" isTeacher assignments={[{
       assignmentId: 'published-1', title: 'Bài tập đã xóa mẫu', isExam: true, assignmentType: 'Exam', deadline: null,
       durationMinutes: null, totalScore: null, status: 'Published', submittedCount: 0, totalStudentCount: 20,
     }]} /></MemoryRouter>)

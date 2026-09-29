@@ -1,4 +1,4 @@
-.student-assignment-page { min-height: calc(100vh - 72px); padding: 16px 28px 24px; color: var(--tc-color-ink); background: radial-gradient(circle at 75% 0%, #fff 0, transparent 32%), var(--tc-color-paper); font-size: 14px; }
+.student-assignment-page { min-height: calc(100vh - 72px); padding: 16px 28px 24px; color: var(--tc-color-ink); background: var(--tc-color-paper); font-size: 14px; }
 .student-assignment-page__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1500px; margin: 0 auto 12px; }
 .student-assignment-page__header > div:first-child > p { margin: 2px 0 0; color: #52698b; font-size: 14px; }
 .student-assignment-page .class-switcher__trigger h1 { font-size: 22px; }
