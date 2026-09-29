@@ -2,7 +2,7 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { env } from '@/config/env.config'
 import { getAccessToken } from '@/services/auth/tokenStorage'
 
-import type { Rubric } from '@/features/grading'
+type Rubric = Record<string, unknown>
 
 type InboxListener = (eventId: string) => void
 export type ChatChangedPayload = {

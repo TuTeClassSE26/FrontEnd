@@ -1,6 +1,5 @@
-import { Radio } from 'antd'
+import { Input, Radio } from 'antd'
 import type { Ref } from 'react'
-import { RubricEditor } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type {
@@ -97,32 +96,27 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
           onNext={() => undefined}
         />
         {draft.type === 'ESSAY' ? (
-          <RubricEditor
-            assignmentId={jobId}
-            questionId={draft.questionId}
-            questionContent={draft.content}
-            maxScore={draft.score}
-            initialRubric={draft.rubric || (draft.explanation ? { steps: [], finalAnswer: draft.explanation } as any : null)}
-            onRubricChange={(rubric) => {
-              if (onChange) {
-                change({
-                  rubric,
-                  explanation: rubric.finalAnswer ?? draft.explanation,
-                  preservedEssayExplanation: rubric.finalAnswer ?? draft.explanation,
-                })
-              }
-            }}
-            onStartEdit={onStartEdit}
-            isReadOnly={true}
-            onFinalAnswerChange={(finalAnswer) => {
-              if (onChange) {
-                change({
-                  explanation: finalAnswer,
-                  preservedEssayExplanation: finalAnswer,
-                })
-              }
-            }}
-          />
+          onChange ? (
+            <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
+              <strong>Đáp án mẫu / gợi ý chấm</strong>
+              <Input.TextArea
+                aria-label="Nhập đáp án"
+                placeholder="Nhập đáp án tại đây"
+                value={draft.explanation}
+                onChange={(e) => change({ explanation: e.target.value, preservedEssayExplanation: e.target.value })}
+                autoSize={{ minRows: 2, maxRows: 6 }}
+              />
+            </aside>
+          ) : sampleAnswer ? (
+            <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
+              <strong>Đáp án mẫu / gợi ý chấm</strong>
+              <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
+            </aside>
+          ) : (
+            <aside className="teacher-exam-import__sample-answer teacher-exam-import__sample-answer-placeholder" aria-label="Đáp án mẫu">
+              <p className="teacher-exam-import__sample-answer-placeholder">Nhập đáp án tại đây</p>
+            </aside>
+          )
         ) : sampleAnswer ? (
           <aside className="teacher-exam-import__sample-answer" aria-label="Lời giải">
             <strong>Lời giải</strong>

@@ -270,7 +270,7 @@
 .teacher-exam-import__sample-answer .ant-input, .teacher-exam-import__sample-answer textarea.ant-input { background: #fff; }
 .teacher-exam-import__student-preview .ant-alert { margin: 0 16px 16px; }
 .teacher-exam-import__student-preview .rubric-editor-container { padding: 0 16px 16px; margin-top: 0; }
-.teacher-exam-import__workspace-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; min-height: 54px; padding: 7px 16px; gap: 16px; border-bottom: 1px solid var(--tei-line); background: var(--tei-surface); }
+.teacher-exam-import__workspace-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 54px; padding: 7px 16px; gap: 16px; border-bottom: 1px solid var(--tei-line); background: var(--tei-surface); }
 .teacher-exam-import__workspace-status-slot { display: flex; grid-column: 1; min-width: 0; align-items: center; justify-self: start; gap: 10px; }
 .teacher-exam-import__workspace-nav { display: flex; grid-column: 2; min-width: 0; align-items: center; justify-self: center; gap: 6px; margin-left: 14px; }
 .teacher-exam-import__workspace-nav .ant-btn { width: 32px; min-width: 32px; height: 32px; padding-inline: 0; }

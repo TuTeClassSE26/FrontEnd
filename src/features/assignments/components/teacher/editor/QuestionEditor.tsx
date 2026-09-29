@@ -367,25 +367,13 @@ export function QuestionEditor({
         </>
       ) : null}
 
-      {isMultipleChoice ? (
-        labeled(
-          'Lời giải',
-          <RichField
-            label="Lời giải"
-            value={question.explanation ?? ''}
-            onChange={setExplanation}
-          />,
-        )
-      ) : (
-        <RubricEditor
-          assignmentId={jobId}
-          questionId={question.questionId}
-          questionContent={question.content}
-          maxScore={question.score}
-          initialRubric={question.rubric || (question.explanation ? { steps: [], finalAnswer: question.explanation } as any : null)}
-          onRubricChange={(rubric) => onChange({ ...question, rubric, explanation: rubric.finalAnswer ?? question.explanation })}
-          onFinalAnswerChange={setExplanation}
-        />
+      {labeled(
+        isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm',
+        <RichField
+          label={isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
+          value={question.explanation ?? ''}
+          onChange={setExplanation}
+        />,
       )}
 
       {showAiAssist ? (
