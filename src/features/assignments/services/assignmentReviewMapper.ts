@@ -58,6 +58,7 @@ function mapIssue(issue: ExamImportReviewIssueResponseDto, index: number, questi
   const normalized = issue.severity.trim().toLowerCase()
   return {
     issueId: `${questionId ?? 'global'}:${issue.code}:${issue.field ?? ''}:${index}`, questionId,
+    code: issue.code?.trim() || null,
     severity: ['critical', 'high', 'error'].includes(normalized)
       ? 'ERROR'
       : ['low', 'info'].includes(normalized) ? 'INFO' : 'WARNING',

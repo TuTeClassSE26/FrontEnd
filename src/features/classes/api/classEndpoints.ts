@@ -34,6 +34,7 @@ export const classEndpoints = {
   rejectJoinRequest: (classId: string, studentId: string) =>
     `${classResource(classId)}/join-requests/${encodeURIComponent(studentId)}/reject`,
   settings: (classId: string) => `${classResource(classId)}/settings`,
+  leaveClass: (classId: string) => `${classResource(classId)}/leave`,
   deleteClass: classResource,
   class: classResource,
 } as const

@@ -6,6 +6,8 @@ export interface AttemptProtectionNoticeProps {
   isFullscreen: boolean
   fullscreenSupported: boolean
   pendingCount: number
+  sendingCount?: number
+  reportError?: string | null
   onEnterFullscreen: () => void
   onRetryPending: () => void
 }
@@ -14,15 +16,18 @@ export const AttemptProtectionNotice: React.FC<AttemptProtectionNoticeProps> = (
   isFullscreen,
   fullscreenSupported,
   pendingCount,
+  sendingCount = 0,
+  reportError,
   onEnterFullscreen,
   onRetryPending,
 }) => {
   return <>
     {pendingCount > 0 && <Alert type="warning" showIcon
-      title={`Có ${pendingCount} sự kiện chưa gửi được`}
+      title={sendingCount > 0 ? `Đang gửi ${sendingCount} sự kiện vi phạm` : `Có ${pendingCount} sự kiện chờ đồng bộ`}
       description="Số vi phạm hiển thị sẽ cập nhật khi máy chủ nhận được sự kiện."
-      action={<Button onClick={onRetryPending}>Gửi lại</Button>}
+      action={<Button disabled={sendingCount > 0} onClick={onRetryPending}>Thử đồng bộ ngay</Button>}
       style={{ marginBottom: 16 }} />}
+    {reportError && <Alert type="warning" showIcon title={reportError} style={{ marginBottom: 16 }} />}
     {!fullscreenSupported ? (
       <Alert
         type="warning"

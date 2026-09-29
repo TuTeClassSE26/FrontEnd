@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { createMockNotifications } from '@/mocks/notifications/notifications.mock-data'
 import { getNotifications, updateNotifications, notificationKey } from '@/mocks/notifications/notifications.mock-store'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter'
+import * as notificationApi from '@/features/notifications/api/notifications.api'
 import { getAppHubStartCount, resetAppHubForTests, startAppHub, subscribeInboxChanged } from '@/shared/services/realtime/appHubConnection'
 
 vi.mock('@/features/profile', () => ({ useProfileDetails: () => ({ data: { userId: 'ui-student', roleName: 'Student' } }) }))
@@ -39,6 +40,11 @@ vi.mock('@/shared/services/realtime/appHubConnection', async () => {
   }
 })
 
+function LocationProbe() {
+  const location = useLocation()
+  return <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+}
+
 function renderWithQuery(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -49,13 +55,13 @@ function renderWithQuery(ui: ReactNode) {
 }
 
 describe('notification mock', () => {
-  it('provides 15 samples and three per group for each role', () => {
+  it('provides 18 samples and three per group for each role', () => {
     for (const role of ['Teacher', 'Student'] as const) {
       const items = createMockNotifications(role)
-      expect(items).toHaveLength(15)
-      expect(new Set(items.map(item => item.id)).size).toBe(15)
+      expect(items).toHaveLength(18)
+      expect(new Set(items.map(item => item.id)).size).toBe(18)
       for (const group of new Set(items.map(item => item.group))) expect(items.filter(item => item.group === group)).toHaveLength(3)
-      expect(items.filter(item => !item.readAt)).toHaveLength(10)
+      expect(items.filter(item => !item.readAt)).toHaveLength(12)
     }
   })
   it('persists read state and isolates users and roles', () => {
@@ -63,12 +69,12 @@ describe('notification mock', () => {
     updateNotifications('store-a', 'Teacher', 'read', first.id)
     expect(getNotifications('store-a', 'Teacher').find(item => item.id === first.id)?.readAt).toBeTruthy()
     expect(JSON.parse(sessionStorage.getItem(notificationKey('store-a', 'Teacher'))!)).toEqual(getNotifications('store-a', 'Teacher'))
-    expect(getNotifications('store-b', 'Teacher').filter(item => !item.readAt)).toHaveLength(10)
-    expect(getNotifications('store-a', 'Student').filter(item => !item.readAt)).toHaveLength(10)
+    expect(getNotifications('store-b', 'Teacher').filter(item => !item.readAt)).toHaveLength(12)
+    expect(getNotifications('store-a', 'Student').filter(item => !item.readAt)).toHaveLength(12)
     updateNotifications('store-a', 'Teacher', 'all')
     expect(getNotifications('store-a', 'Teacher').every(item => item.readAt)).toBe(true)
     updateNotifications('store-a', 'Teacher', 'reset')
-    expect(getNotifications('store-a', 'Teacher').filter(item => !item.readAt)).toHaveLength(10)
+    expect(getNotifications('store-a', 'Teacher').filter(item => !item.readAt)).toHaveLength(12)
   })
 })
 
@@ -88,6 +94,44 @@ describe('notification inbox UI', () => {
     expect(document.querySelectorAll('.notification-center .notification-item').length).toBe(10)
     expect(screen.queryByText('Dữ liệu mẫu')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đặt lại dữ liệu mẫu' })).not.toBeInTheDocument()
+  }, 20000)
+
+  it('navigates to the mentioned chat message from the bell', async () => {
+    const chatItem = {
+      id: 'chat-mention-1',
+      role: 'Student' as const,
+      group: 'chat' as const,
+      title: 'Cô Lan đã nhắc bạn',
+      summary: 'Họp lớp nhé',
+      content: 'Họp lớp nhé',
+      relatedName: 'Toán 9A',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+      classId: 'class-1',
+      conversationId: 'conv-1',
+      relatedEntityId: 'msg-1',
+      relatedEntityType: 'ChatMessage',
+    }
+    vi.mocked(notificationApi.fetchNotifications).mockResolvedValue({
+      items: [chatItem],
+      page: 1,
+      pageSize: 5,
+      totalCount: 1,
+    })
+    renderWithQuery(<><NotificationBell /><LocationProbe /></>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở thông báo, 10 chưa đọc' }))
+    fireEvent.click(await screen.findByText('Cô Lan đã nhắc bạn'))
+    await waitFor(() => {
+      expect(screen.getByTestId('location').textContent).toBe(
+        '/student/chat?classId=class-1&conversationId=conv-1&messageId=msg-1',
+      )
+    })
+    vi.mocked(notificationApi.fetchNotifications).mockImplementation(async ({ pageSize }: { pageSize: number }) => ({
+      items: studentItems.slice(0, pageSize),
+      page: 1,
+      pageSize,
+      totalCount: studentItems.length,
+    }))
   }, 20000)
 })
 

@@ -24,6 +24,7 @@ export function TeacherLayout() {
   const assignmentsPath = teacherAssignmentsPath(classId ?? undefined)
   const isOverview = location.pathname === ROUTES.teacherClasses
   const isStudents = location.pathname === ROUTES.teacherStudents
+  const isChat = location.pathname === ROUTES.teacherChat
 
   return (
     <div className="teacher-workspace">
@@ -48,7 +49,7 @@ export function TeacherLayout() {
           <UserDropdown profile={profile.data} profilePath={ROUTES.teacherProfile} />
         </div>
       </header>
-      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}`}>
+      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}`}>
         <Outlet />
       </div>
       <AssignmentJobTracker />

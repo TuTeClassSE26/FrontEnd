@@ -5,6 +5,17 @@ import { getAccessToken } from '@/services/auth/tokenStorage'
 import type { Rubric } from '@/features/grading'
 
 type InboxListener = (eventId: string) => void
+export type ChatChangedPayload = {
+  schemaVersion?: number
+  eventId?: string
+  conversationId?: string
+  latestSequence?: number | null
+  changeType?: string
+  messageId?: string | null
+}
+type ChatListener = (payload: ChatChangedPayload) => void
+type ChatReadListener = (eventId: string) => void
+type HubStartedListener = (info: { reconnect: boolean }) => void
 
 export interface RubricBatchCompletedPayload {
   eventId?: string
@@ -40,8 +51,9 @@ const reconnectDelays = [
 let connection: HubConnection | null = null
 let startChain: Promise<void> = Promise.resolve()
 let listeners = new Set<InboxListener>()
-let rubricCompletedListeners = new Set<RubricBatchCompletedListener>()
-let essayCompletedListeners = new Set<EssayBatchCompletedListener>()
+let chatListeners = new Set<ChatListener>()
+let chatReadListeners = new Set<ChatReadListener>()
+let hubStartedListeners = new Set<HubStartedListener>()
 let reconnectAttempt = 0
 let stoppedForAuth = false
 let connectionStarts = 0
@@ -70,21 +82,14 @@ async function createConnection() {
     listeners.forEach(listener => listener(eventId))
   })
 
-  const handleCompleted = (payload: RubricBatchCompletedPayload) => {
-    rubricCompletedListeners.forEach(listener => listener(payload))
-  }
+  hub.on('ChatChanged', (payload: ChatChangedPayload) => {
+    chatListeners.forEach(listener => listener(payload ?? {}))
+  })
 
-  hub.on('RubricBatchCompleted', handleCompleted)
-  hub.on('rubricBatchCompleted', handleCompleted)
-
-  const handleEssayBatch = (payload: EssayBatchCompletedPayload) => {
-    essayCompletedListeners.forEach(listener => listener(payload))
-  }
-
-  hub.on('EssayBatchCompleted', handleEssayBatch)
-  hub.on('essayBatchCompleted', handleEssayBatch)
-  hub.on('BatchGradeCompleted', handleEssayBatch)
-  hub.on('batchGradeCompleted', handleEssayBatch)
+  hub.on('ChatReadChanged', (payload: { eventId?: string }) => {
+    const eventId = payload?.eventId ?? ''
+    chatReadListeners.forEach(listener => listener(eventId))
+  })
 
   hub.onclose(async error => {
     if (stoppedForAuth || !getAccessToken()) return
@@ -114,18 +119,29 @@ export function subscribeInboxChanged(listener: InboxListener) {
   }
 }
 
-export function subscribeRubricBatchCompleted(listener: RubricBatchCompletedListener) {
-  rubricCompletedListeners.add(listener)
+export function subscribeChatChanged(listener: ChatListener) {
+  chatListeners.add(listener)
   return () => {
-    rubricCompletedListeners.delete(listener)
+    chatListeners.delete(listener)
   }
 }
 
-export function subscribeEssayBatchCompleted(listener: EssayBatchCompletedListener) {
-  essayCompletedListeners.add(listener)
+export function subscribeChatReadChanged(listener: ChatReadListener) {
+  chatReadListeners.add(listener)
   return () => {
-    essayCompletedListeners.delete(listener)
+    chatReadListeners.delete(listener)
   }
+}
+
+export function subscribeAppHubStarted(listener: HubStartedListener) {
+  hubStartedListeners.add(listener)
+  return () => {
+    hubStartedListeners.delete(listener)
+  }
+}
+
+export function isAppHubConnected() {
+  return connection?.state === HubConnectionState.Connected
 }
 
 export function getAppHubStartCount() {
@@ -136,6 +152,9 @@ export function resetAppHubForTests() {
   connection = null
   startChain = Promise.resolve()
   listeners = new Set()
+  chatListeners = new Set()
+  chatReadListeners = new Set()
+  hubStartedListeners = new Set()
   reconnectAttempt = 0
   stoppedForAuth = false
   connectionStarts = 0
@@ -150,7 +169,9 @@ export function startAppHub() {
     if (connection.state === HubConnectionState.Disconnected) {
       connectionStarts += 1
       reconnectAttempt = 0
+      const reconnect = connectionStarts > 1
       await connection.start()
+      hubStartedListeners.forEach(listener => listener({ reconnect }))
     }
   }).catch(async error => {
     if (stoppedForAuth) return
@@ -173,6 +194,26 @@ export function stopAppHub() {
     }
   }).catch(() => undefined)
   return startChain
+}
+
+export function subscribeRubricBatchCompleted(listener: RubricBatchCompletedListener) {
+  let rubricCompletedListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
+  if (!rubricCompletedListeners) {
+    rubricCompletedListeners = new Set()
+    ;(globalThis as any).__rubricCompletedListeners = rubricCompletedListeners
+  }
+  rubricCompletedListeners.add(listener)
+  return () => rubricCompletedListeners.delete(listener)
+}
+
+export function subscribeEssayBatchCompleted(listener: EssayBatchCompletedListener) {
+  let essayCompletedListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
+  if (!essayCompletedListeners) {
+    essayCompletedListeners = new Set()
+    ;(globalThis as any).__essayCompletedListeners = essayCompletedListeners
+  }
+  essayCompletedListeners.add(listener)
+  return () => essayCompletedListeners.delete(listener)
 }
 
 export function getAppHubConnection() {

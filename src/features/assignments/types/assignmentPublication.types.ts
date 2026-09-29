@@ -2,18 +2,21 @@ export interface PublishAssignmentInput {
   sessionId: string
   deadline: string
   durationMinutes: number | null
+  examName?: string
 }
 
 export interface AssignmentPublicationDraft {
   sessionId: string
   deadline: string | null
   durationMinutes: number | null
+  examName?: string
 }
 
 export interface AssignmentPublicationErrors {
   sessionId?: string
   deadline?: string
   durationMinutes?: string
+  examName?: string
 }
 
 export interface PublishAssignmentResponse {

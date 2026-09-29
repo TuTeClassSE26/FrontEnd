@@ -16,14 +16,17 @@ export const ROUTES = {
   teacherNotifications: '/teacher/notifications',
   studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
+  teacherSubscriptions: '/teacher/subscriptions',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
+  teacherChat: '/teacher/chat',
   teacherMaterials: '/teacher/materials',
   teacherAssignmentImport: '/teacher/assignments/import',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
   studentSchedules: '/student/schedules',
   studentAssignments: '/student/assignments',
+  studentChat: '/student/chat',
   studentAttempt: '/student/assignments/:assignmentId/attempts/:attemptId',
   studentAttemptResult: '/student/attempts/:attemptId/result',
   adminUsers: '/admin/users',
@@ -37,6 +40,31 @@ export function teacherOverviewPath(classId?: string) {
 
 export function teacherAssignmentsPath(classId?: string) {
   return classId ? `${ROUTES.teacherAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherAssignments
+}
+
+export function teacherChatPath(classId?: string) {
+  return classId ? `${ROUTES.teacherChat}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherChat
+}
+
+export function studentChatPath(classId?: string) {
+  return classId ? `${ROUTES.studentChat}?classId=${encodeURIComponent(classId)}` : ROUTES.studentChat
+}
+
+export function chatConversationPath(
+  roleName: string,
+  classId: string,
+  conversationId: string,
+  messageId?: string | null,
+) {
+  const base = roleName === 'Teacher' ? teacherChatPath(classId) : studentChatPath(classId)
+  const joiner = base.includes('?') ? '&' : '?'
+  const path = `${base}${joiner}conversationId=${encodeURIComponent(conversationId)}`
+  if (!messageId) return path
+  return `${path}&messageId=${encodeURIComponent(messageId)}`
+}
+
+export function isStudentAttemptPath(pathname: string) {
+  return /^\/student\/assignments\/[^/]+\/attempts\/[^/]+$/.test(pathname)
 }
 
 export function teacherAssignmentImportPath(classId?: string, sessionId?: string) {

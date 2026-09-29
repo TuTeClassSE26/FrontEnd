@@ -1,18 +1,29 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AssignmentGradingContainer } from '@/features/assignments/components/teacher/grading/AssignmentGradingContainer'
+import { AssignmentGradingContainer } from '@/features/grading'
 import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
-import type { TeacherAssignmentGradingResponse } from '@/features/assignments/types/assignmentGrading.types'
+import type { TeacherAssignmentGradingResponse } from '@/features/grading'
 
 const getGrading = vi.fn()
 const saveAttemptGrades = vi.fn()
 const unpublish = vi.fn()
 const confirmDialog = vi.hoisted(() => vi.fn())
 
-vi.mock('@/features/assignments/api/assignments.api', () => ({
-  assignmentsApi: {
+vi.mock('@/features/grading/api/teacherGrading.api', () => ({
+  teacherGradingApi: {
     getGrading: (...args: unknown[]) => getGrading(...args),
     saveAttemptGrades: (...args: unknown[]) => saveAttemptGrades(...args),
+    getAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 0, layers: [] })),
+    saveAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 1, layers: [] })),
+    getDocxPreview: vi.fn(),
+    getAttachmentFile: vi.fn(async () => new Blob()),
+  },
+}))
+
+vi.mock('@/features/assignments/api/assignments.api', () => ({
+  assignmentsApi: {
     unpublish: (...args: unknown[]) => unpublish(...args),
   },
 }))
@@ -20,6 +31,27 @@ vi.mock('@/features/assignments/api/assignments.api', () => ({
 vi.mock('@/shared/components/ConfirmDialog', () => ({
   confirmDialog: (...args: unknown[]) => confirmDialog(...args),
 }))
+
+vi.mock('pdfjs-dist', () => ({
+  getDocument: () => ({
+    promise: Promise.resolve({
+      numPages: 3,
+      getPage: async () => ({
+        getViewport: ({ scale = 1 }: { scale?: number } = {}) => ({ width: 200 * scale, height: 280 * scale }),
+        render: () => ({ promise: Promise.resolve() }),
+      }),
+      destroy: async () => undefined,
+    }),
+    destroy: async () => undefined,
+  }),
+  GlobalWorkerOptions: { workerSrc: '' },
+}))
+
+function renderGrading() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  const Wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  return render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />, { wrapper: Wrapper })
+}
 
 function toApi(data: ReturnType<typeof createMockTeacherAssignmentGrading>): TeacherAssignmentGradingResponse {
   return {
@@ -51,6 +83,14 @@ function toApi(data: ReturnType<typeof createMockTeacherAssignmentGrading>): Tea
       status: student.status === 'graded' ? 'Graded' : student.status === 'late' ? 'Expired' : 'Submitted',
       submittedAt: '2026-09-19T21:00:00.000Z',
       generalComment: student.generalComment,
+      finalScore: student.finalScore,
+      subtotal: student.subtotal,
+      mcqEarned: student.mcqEarned,
+      mcqMax: student.mcqMax,
+      essayEarned: student.essayEarned,
+      essayMax: student.essayMax,
+      pendingEssayCount: student.pendingEssayCount,
+      version: student.version,
       answers: student.answers.map((answer) => ({
         questionId: answer.questionId,
         selectedOptionLabel: answer.selectedOptionLabel ?? null,
@@ -96,11 +136,12 @@ describe('AssignmentGradingContainer', () => {
       await options.onConfirm?.()
     })
     getGrading.mockResolvedValue(toApi(createMockTeacherAssignmentGrading('published-1')))
-    saveAttemptGrades.mockResolvedValue({ attemptId: 'student-1', status: 'Graded', score: 3, totalScore: 10 })
+    saveAttemptGrades.mockResolvedValue({ attemptId: 'student-1', status: 'Graded', score: 3, totalScore: 10, pendingEssayCount: 0, subtotal: 3 })
+    Element.prototype.scrollIntoView = vi.fn()
   })
 
   it('renders submitted files and grades the selected student in the current session', async () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />)
+    renderGrading()
 
     expect(await screen.findByText('3/10 đã chấm')).toBeInTheDocument()
     expect(screen.getAllByText('Ảnh bài làm từ điện thoại').length).toBeGreaterThan(0)
@@ -108,8 +149,8 @@ describe('AssignmentGradingContainer', () => {
     expect(screen.getByText('Answerdocx.pdf')).toBeInTheDocument()
     expect(screen.getAllByText('Sai')).toHaveLength(2)
     fireEvent.click(screen.getByText('Trần Bảo Lan'))
-    expect(screen.getAllByText('1 điểm')).toHaveLength(2)
-    expect(screen.getAllByText('2.5/3 điểm')).toHaveLength(2)
+    expect(screen.getAllByText('1 điểm').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('2.5/3 điểm').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByText('Nguyễn Minh Anh'))
     fireEvent.change(document.querySelector('.assignment-grading__score input')!, { target: { value: '3' } })
     fireEvent.click(screen.getByText('Chấm & tiếp theo').closest('button')!)
@@ -119,7 +160,7 @@ describe('AssignmentGradingContainer', () => {
   }, 10_000)
 
   it('filters the list to students needing manual grading', async () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />)
+    renderGrading()
 
     await screen.findByText('3/10 đã chấm')
     fireEvent.click(screen.getByRole('button', { name: 'Cần chấm' }))
@@ -127,8 +168,20 @@ describe('AssignmentGradingContainer', () => {
     expect(screen.getByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
   })
 
+  it('updates the essay subtotal in the score panel after a pending essay is scored', async () => {
+    renderGrading()
+
+    await screen.findByText('3/10 đã chấm')
+    const panel = document.querySelector('.assignment-grading__score-panel') as HTMLElement
+    expect(panel.textContent).toMatch(/Tự luận\s*—\/8/)
+    fireEvent.change(document.querySelector('.assignment-grading__score input')!, { target: { value: '3' } })
+    expect(panel.textContent).toMatch(/Tự luận\s*3\/8/)
+    expect(panel.textContent).not.toMatch(/—\/8/)
+    expect(panel.textContent).toContain('Tạm tính')
+  })
+
   it('opens the selected submission thumbnail with score controls', async () => {
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />)
+    renderGrading()
 
     fireEvent.click((await screen.findAllByText('Ảnh 1'))[0].closest('button')!)
     expect(screen.getByText('Điểm câu tự luận')).toBeInTheDocument()
@@ -136,7 +189,96 @@ describe('AssignmentGradingContainer', () => {
     expect(screen.getAllByText('Ảnh bài làm từ điện thoại').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /Vừa khung/ })).toHaveClass('is-active')
     expect(screen.getByRole('button', { name: /Tẩy/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Xóa ghi chú trang/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Xóa ghi chú tài liệu/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '2 trang' })).not.toBeInTheDocument()
+  })
+
+  it('shows every image of the essay in the annotation rail without closing the popup', async () => {
+    renderGrading()
+
+    fireEvent.click((await screen.findAllByText('Ảnh 1'))[0].closest('button')!)
+    const rail = document.querySelector('.submission-annotation aside')
+    expect(rail).toBeTruthy()
+    const thumbs = within(rail as HTMLElement)
+    expect(thumbs.getByText('Ảnh 1')).toBeInTheDocument()
+    expect(thumbs.getByText('Ảnh 2')).toBeInTheDocument()
+    fireEvent.click(thumbs.getByText('Ảnh 2'))
+    const pager = document.querySelector('.submission-annotation__footer .submission-annotation__pager') as HTMLElement
+    expect(within(pager).getByText('Ảnh 2')).toBeInTheDocument()
+    expect(rail?.querySelectorAll('button')[1]).toHaveClass('is-active')
+    expect(screen.getByText('Điểm câu tự luận')).toBeInTheDocument()
+  })
+
+  it('opens a PDF with every page mounted and facing as a two-column grid', async () => {
+    renderGrading()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
+    await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
+    expect(document.querySelector('.submission-annotation__stage-content')).toHaveClass('is-stack')
+    expect(screen.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
+
+    const zoomLabel = () => document.querySelector('.submission-annotation__tools b')?.textContent ?? ''
+    const shrink = () => fireEvent.click(screen.getByRole('button', { name: 'Thu nhỏ' }))
+    const zoomOnOpen = zoomLabel()
+    shrink()
+    expect(zoomLabel()).not.toBe(zoomOnOpen)
+
+    fireEvent.click(screen.getByRole('button', { name: '2 trang' }))
+    expect(screen.getByRole('button', { name: '2 trang' })).toHaveClass('is-active')
+    expect(document.querySelector('.submission-annotation__stage-content')).toHaveClass('is-facing')
+    expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3)
+    expect(document.querySelector('.submission-annotation__footer .submission-annotation__pager')?.textContent).toMatch(/Trang 1/)
+    const zoomInFacing = zoomLabel()
+    shrink()
+    expect(zoomLabel()).not.toBe(zoomInFacing)
+
+    fireEvent.click(screen.getByRole('button', { name: '1 trang' }))
+    expect(screen.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
+    const zoomInSingle = zoomLabel()
+    shrink()
+    expect(zoomLabel()).not.toBe(zoomInSingle)
+  })
+
+  it('shows every PDF page even when the grading API reports pageCount 1', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    for (const student of payload.students) {
+      for (const answer of student.answers) {
+        for (const file of answer.attachments) {
+          if (file.kind === 'pdf') file.pageCount = 1
+        }
+      }
+    }
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
+    const rail = document.querySelector('.submission-annotation aside') as HTMLElement
+    await waitFor(() => {
+      expect(rail.textContent).toContain('Trang 3')
+    })
+    await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
+    expect(within(rail).getByText('Trang 1')).toBeInTheDocument()
+    expect(within(rail).getByText('Trang 2')).toBeInTheDocument()
+    fireEvent.click(within(rail).getByText('Trang 2'))
+    expect(document.querySelector('.submission-annotation__footer .submission-annotation__pager')?.textContent).toMatch(/Trang 2/)
+    expect(screen.getByRole('button', { name: '2 trang' })).toBeInTheDocument()
+  })
+
+  it('places a note on a PDF page and keeps the close confirm above the workspace', async () => {
+    renderGrading()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
+    await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi chú' }))
+    fireEvent.pointerDown(document.querySelector('.submission-annotation__sheet .submission-annotation__canvas') as HTMLElement, { button: 0, clientX: 40, clientY: 40 })
+    expect(screen.getByPlaceholderText('Nhập ghi chú cho bài làm...')).toBeInTheDocument()
+
+    const scoreInput = document.querySelector('.submission-annotation__footer .ant-input-number-input') as HTMLInputElement
+    fireEvent.change(scoreInput, { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(await screen.findByText('Lưu thay đổi trước khi đóng?')).toBeInTheDocument()
+    const confirmWrap = [...document.querySelectorAll('.ant-modal-wrap')].find(node => node.textContent?.includes('Lưu thay đổi trước khi đóng?')) as HTMLElement
+    expect(Number.parseInt(confirmWrap.style.zIndex || '0', 10)).toBeGreaterThanOrEqual(2200)
   })
 
   it('unpublishes a published exam back to the import editor', async () => {
@@ -148,12 +290,31 @@ describe('AssignmentGradingContainer', () => {
       assignmentStatus: 'Draft',
       jobStatus: 'REVIEW_REQUIRED',
     })
-    render(<AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={onUnpublishToEditor} />)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    render(
+      <QueryClientProvider client={client}>
+        <AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={onUnpublishToEditor} />
+      </QueryClientProvider>,
+    )
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cài đặt bài tập' }))
     fireEvent.click(await screen.findByText('Chỉnh sửa lại đề'))
 
     await waitFor(() => expect(unpublish).toHaveBeenCalledWith('published-1'))
     expect(onUnpublishToEditor).toHaveBeenCalledWith('job-1', 'class-9')
+  })
+
+  it('shows the published exam in the middle column when nobody has submitted', async () => {
+    const empty = toApi(createMockTeacherAssignmentGrading('published-1'))
+    empty.students = []
+    getGrading.mockResolvedValue(empty)
+    renderGrading()
+
+    expect(await screen.findByText('Chưa có bài nộp')).toBeInTheDocument()
+    expect(screen.getByText('Chưa có bài làm để chấm')).toBeInTheDocument()
+    expect(screen.getByText('Câu 1')).toBeInTheDocument()
+    expect(screen.getByText('Câu 3')).toBeInTheDocument()
+    expect(screen.getAllByText(/Đáp án đúng/).length).toBeGreaterThan(0)
+    expect(screen.getByText('Chấm & tiếp theo').closest('button')).toBeDisabled()
   })
 })

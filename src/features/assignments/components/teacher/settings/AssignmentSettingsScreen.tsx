@@ -1,5 +1,5 @@
 import { ArrowLeftOutlined, CalendarOutlined, ClockCircleOutlined, SendOutlined } from '@ant-design/icons'
-import { Alert, Button, DatePicker, InputNumber, Select, Skeleton } from 'antd'
+import { Alert, Button, DatePicker, Input, InputNumber, Select, Skeleton } from 'antd'
 import dayjs from 'dayjs'
 import type { ScheduleSessionDto } from '@/features/schedules'
 import type { AssignmentImportStatus } from '../../../types/assignmentImport.types'
@@ -23,6 +23,8 @@ interface AssignmentSettingsScreenProps {
   submitError: boolean
   dialogOpen: boolean
   isSubmitting: boolean
+  examName: string
+  onExamNameChange: (examName: string) => void
   onSessionChange: (sessionId: string) => void
   onDeadlineChange: (deadline: string | null) => void
   onDurationChange: (durationMinutes: number | null) => void
@@ -69,12 +71,21 @@ function sessionLabel(session: ScheduleSessionDto) {
 
 export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
   return <section className="teacher-assignment-workflow__settings-step">
-    <header><span>THIẾT LẬP & XUẤT BẢN</span><h2>Xác nhận thông tin bài kiểm tra</h2><p>Chọn buổi học, hạn làm bài và thời lượng trước khi phát hành cho học sinh.</p></header>
+    <header><h2>Xác nhận thông tin bài kiểm tra</h2></header>
     <div className="teacher-assignment-workflow__settings-layout">
       <section className="teacher-assignment-workflow__settings-summary">
         {props.sessionLoading ? <Skeleton active paragraph={{ rows: 6 }} /> : <dl>
-          <div><dt>Loại bài</dt><dd>Kiểm tra</dd></div>
-          <div><dt>Tiêu đề</dt><dd title={props.review.job.examName}>{props.review.job.examName}</dd></div>
+          <div className="is-editable"><dt>Tiêu đề</dt><dd>
+            <Input
+              aria-label="Tiêu đề"
+              maxLength={255}
+              value={props.examName}
+              status={props.errors.examName ? 'error' : undefined}
+              onChange={(event) => props.onExamNameChange(event.target.value)}
+            />
+            {props.errors.examName && <small className="teacher-assignment-workflow__field-error">{props.errors.examName}</small>}
+          </dd></div>
+          <div><dt>Số câu hỏi</dt><dd>{props.review.questions.length}</dd></div>
           <div><dt>Lớp áp dụng</dt><dd>{props.className}</dd></div>
           <div><dt>Môn học</dt><dd>{props.subjectName}</dd></div>
           <div className="is-editable"><dt><CalendarOutlined /> Buổi học</dt><dd>
@@ -120,9 +131,11 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
         </dl>}
         {props.sessionError && <Alert showIcon type="error" message="Không thể tải danh sách buổi học" description={props.sessionError} />}
       </section>
-      <AssignmentValidationSummary review={props.review} />
+      <div className="teacher-assignment-workflow__validation-slot">
+        <AssignmentValidationSummary review={props.review} />
+      </div>
     </div>
     {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={props.status === 'VERIFIED' ? 'Đề đã được xác nhận. Bạn có thể điều chỉnh thiết lập và thử xuất bản lại.' : 'Vui lòng kiểm tra kết nối và thử lại.'} />}
-    <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.review.job.examName} issueCount={props.issueCount} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
+    <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.examName.trim() || props.review.job.examName} issueCount={props.issueCount} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
   </section>
 }

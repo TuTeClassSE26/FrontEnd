@@ -3,6 +3,7 @@ import { Alert, Button, Spin, message } from 'antd'
 import { confirmDialog } from '@/shared/components/ConfirmDialog'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { assignmentsApi } from '../../../api/assignments.api'
+import { teacherGradingApi } from '@/features/grading/api/teacherGrading.api'
 import {
   restoreMockAssignment,
   softDeleteMockAssignment,
@@ -183,7 +184,7 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
     }
     setError(null)
     try {
-      const response = await assignmentsApi.getGrading(assignmentId)
+      const response = await teacherGradingApi.getGrading(assignmentId)
       console.log('[DEBUG] GET Grading Response from Backend:', response)
       const mapped = mapGradingResponse(response)
       console.log('[DEBUG] Mapped Grading Data:', mapped)
@@ -219,7 +220,7 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
         aiFeedbackJson: answer.aiFeedbackJson ?? (answer.aiResult ? JSON.stringify(answer.aiResult) : null),
       })),
     }
-    const result = await assignmentsApi.saveAttemptGrades(assignmentId, student.attemptId, payload)
+    const result = await teacherGradingApi.saveAttemptGrades(assignmentId, student.attemptId, payload)
     setData((current) => {
       if (!current) return current
       return {

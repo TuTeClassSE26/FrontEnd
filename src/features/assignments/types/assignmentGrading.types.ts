@@ -35,6 +35,14 @@ export interface AssignmentGradingStudent {
   status: AssignmentGradingStudentStatus
   generalComment: string
   answers: AssignmentGradingAnswer[]
+  finalScore?: number | null
+  subtotal?: number | null
+  mcqEarned?: number | null
+  mcqMax?: number | null
+  essayEarned?: number | null
+  essayMax?: number | null
+  pendingEssayCount?: number | null
+  version?: string | null
   violationCount?: number
 }
 

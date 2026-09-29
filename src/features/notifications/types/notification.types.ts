@@ -1,5 +1,7 @@
+import { chatConversationPath } from '@/shared/constants/routes'
+
 export type NotificationRole = 'Teacher' | 'Student'
-export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result'
+export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result' | 'chat'
 
 export interface AppNotification {
   id: string
@@ -11,6 +13,10 @@ export interface AppNotification {
   relatedName: string
   createdAt: string
   readAt: string | null
+  relatedEntityType?: string | null
+  relatedEntityId?: string | null
+  classId?: string | null
+  conversationId?: string | null
 }
 
 /** @deprecated Use AppNotification. Kept for mock-store tests. */
@@ -22,6 +28,16 @@ export const notificationGroups: Record<NotificationGroup, string> = {
   assignment: 'Bài tập mới',
   submission: 'Bài nộp',
   result: 'Kết quả',
+  chat: 'Nhắc trong chat',
+}
+
+export function isNotificationGroup(value: string): value is NotificationGroup {
+  return value in notificationGroups
+}
+
+export function notificationChatPath(roleName: string, item: AppNotification) {
+  if (item.group !== 'chat' || !item.classId || !item.conversationId || !item.relatedEntityId) return null
+  return chatConversationPath(roleName, item.classId, item.conversationId, item.relatedEntityId)
 }
 
 export const notificationQueryKeys = {

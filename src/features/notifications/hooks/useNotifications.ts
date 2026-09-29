@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { startAppHub } from '@/shared/services/realtime/appHubConnection'
@@ -11,7 +12,7 @@ import {
   markNotificationRead,
 } from '../api/notifications.api'
 import type { NotificationRole } from '../types/notification.types'
-import { notificationQueryKeys } from '../types/notification.types'
+import { notificationChatPath, notificationQueryKeys } from '../types/notification.types'
 
 export function useNotifications(options?: {
   page?: number
@@ -27,6 +28,7 @@ export function useNotifications(options?: {
   const group = options?.group ?? 'all'
   const status = options?.status ?? 'all'
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [selectedId, setSelectedId] = useState<string>()
   const [hasNewer, setHasNewer] = useState(false)
   const enabled = Boolean(userId)
@@ -121,8 +123,16 @@ export function useNotifications(options?: {
       void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId) })
     },
     open: (id: string) => {
-      setSelectedId(id)
+      const item = listQuery.data?.items.find(entry => entry.id === id)
+        ?? (detailQuery.data?.id === id ? detailQuery.data : undefined)
+      const path = item ? notificationChatPath(role, item) : null
       readMutation.mutate(id)
+      if (path) {
+        setSelectedId(undefined)
+        navigate(path)
+        return
+      }
+      setSelectedId(id)
     },
     close: () => setSelectedId(undefined),
     readAll: () => readAllMutation.mutate(),

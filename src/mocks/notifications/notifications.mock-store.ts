@@ -15,7 +15,7 @@ export function getNotifications(userId: string | undefined, role: NotificationR
   let items = createMockNotifications(role)
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
-    if (Array.isArray(saved) && saved.length === 15 && saved.every(item =>
+    if (Array.isArray(saved) && saved.length === 18 && saved.every(item =>
       item && item.role === role && typeof item.id === 'string' && typeof item.title === 'string'
       && typeof item.createdAt === 'string' && typeof item.content === 'string'
       && (item.readAt === null || typeof item.readAt === 'string'))) items = saved
