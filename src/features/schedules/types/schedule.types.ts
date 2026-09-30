@@ -28,6 +28,7 @@ export interface ScheduleSessionDto {
   status?: ScheduleSessionStatus | null;
   isFocused?: boolean;
   isMuted?: boolean;
+  myAttendanceStatus?: 'Present' | 'Absent' | null;
   tone?: ClassSwitcherTone;
 }
 

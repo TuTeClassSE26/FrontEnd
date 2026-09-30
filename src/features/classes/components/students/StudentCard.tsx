@@ -13,6 +13,11 @@ export function MetricUnavailable() {
   );
 }
 
+export function AttendanceCount({ student }: { student: TeacherStudentRow }) {
+  const counts = student.metrics.attendanceCounts;
+  return <span>{counts ? `${counts.presentSessions}/${counts.completedSessions}` : '—'}</span>;
+}
+
 export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
   return (
     <div className="teacher-student-list__identity">
@@ -111,7 +116,7 @@ export function StudentCard({
         </div>
         <div className="teacher-student-list__grid-metrics">
           <span>
-            Chuyên cần <MetricUnavailable />
+            Chuyên cần <AttendanceCount student={student} />
           </span>
           <span>
             Điểm TB <MetricUnavailable />

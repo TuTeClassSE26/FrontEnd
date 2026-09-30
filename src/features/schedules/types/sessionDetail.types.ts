@@ -4,7 +4,6 @@ export type SessionStatusDialogMode = 'cancel' | 'restore';
 
 // Future BE fields to wire in Phase C:
 // - sessionNumber -> sessionLabel (`Buổi ${n}`)
-// - attendanceSummary -> attendanceLabel (`Điểm danh: ${present}/${total} học sinh`)
 // - comments, homework, tests, materials -> replace sidebar/main placeholders
 
 export interface SessionDetailViewModel {
@@ -12,7 +11,6 @@ export interface SessionDetailViewModel {
   sessionLabel: string | null;
   title: string;
   subjectLabel: string;
-  attendanceLabel: string;
   scheduleDateLabel: string;
   scheduleTimeLabel: string;
   formatLabel: string;

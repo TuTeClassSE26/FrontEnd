@@ -5,6 +5,8 @@ import { createLogger, createOperationId } from '@/services/logger';
 import { classEndpoints } from '@/features/classes/api/classEndpoints';
 import type {
   AvailabilityStubDto,
+  AttendanceCountsDto,
+  AttendanceCounts,
   ChangeStudentClassResponseDto,
   ClassStudentDetailDto,
   ClassStudentsListResponseDto,
@@ -64,6 +66,17 @@ function mapUnavailableMetric(value: AvailabilityStubDto | undefined, field: str
   return { available: false };
 }
 
+function mapAttendanceCounts(value: AttendanceCountsDto | undefined): AttendanceCounts | null {
+  if (value === undefined) return null;
+  const { presentSessions, completedSessions } = value;
+  if (typeof presentSessions !== 'number' || typeof completedSessions !== 'number'
+    || !Number.isInteger(presentSessions) || !Number.isInteger(completedSessions)
+    || presentSessions < 0 || completedSessions < 0 || presentSessions > completedSessions) {
+    throw new TeacherStudentListApiError('Số buổi chuyên cần không hợp lệ.');
+  }
+  return { presentSessions, completedSessions };
+}
+
 function initials(fullName: string) {
   return fullName.split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]?.toUpperCase()).join('');
 }
@@ -88,6 +101,7 @@ function mapStudent(item: NonNullable<ClassStudentsListResponseDto['items']>[num
     joinedAt: requiredDate(item.joinedAt, `items[${index}].joinedAt`),
     metrics: {
       attendance: mapUnavailableMetric(item.metrics?.attendance, `items[${index}].metrics.attendance`),
+      attendanceCounts: mapAttendanceCounts(item.metrics?.attendanceCounts),
       score: mapUnavailableMetric(item.metrics?.score, `items[${index}].metrics.score`),
       homework: mapUnavailableMetric(item.metrics?.homework, `items[${index}].metrics.homework`),
       fee: mapUnavailableMetric(item.metrics?.fee, `items[${index}].metrics.fee`),

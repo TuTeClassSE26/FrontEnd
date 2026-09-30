@@ -138,7 +138,7 @@ export function ScheduleDetailModal({
 
             <div className="sd-header">
               <h1>{viewModel.title}</h1>
-              <SessionDetailMetaRow viewModel={viewModel} />
+              <SessionDetailMetaRow viewModel={viewModel} sessionId={session.sessionId} isTeacher={isTeacher} />
             </div>
 
             <div className="sd-body">
