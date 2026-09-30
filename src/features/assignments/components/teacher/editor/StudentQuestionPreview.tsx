@@ -155,7 +155,20 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
             <strong>Lời giải</strong>
             <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
           </aside>
-        ) : null}
+        ) : (
+          <aside
+            className="teacher-exam-import__sample-answer teacher-exam-import__sample-answer-placeholder"
+            aria-label="Lời giải"
+            onClick={onStartEdit}
+          >
+            <div className="teacher-exam-import__sample-answer-card">
+              <div className="teacher-exam-import__sample-answer-info">
+                <p className="teacher-exam-import__sample-answer-placeholder">Chưa có lời giải chi tiết</p>
+                <small>Bấm vào để thêm lời giải cho câu hỏi này</small>
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
     </section>
   )
