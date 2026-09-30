@@ -168,6 +168,16 @@
   background: #f1f5f9;
 }
 
+.checklist-title-toggle.is-rubric-barem {
+  background: #faf5ff;
+  border-bottom: 1px solid #ede9fe;
+  color: #5b21b6;
+}
+
+.checklist-title-toggle.is-rubric-barem:hover {
+  background: #f3e8ff;
+}
+
 .checklist-title-left {
   display: flex;
   align-items: center;

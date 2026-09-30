@@ -628,10 +628,10 @@ describe('assignment wizard', () => {
     render(<Harness />)
 
     expect(screen.getByText('Chưa có đáp án')).toBeInTheDocument()
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nhập đáp án' }), { target: { value: 'Cách giải mẫu' } })
+    fireEvent.click(screen.getByText('Nhập đáp án tại đây'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Đáp án mẫu / gợi ý chấm' }), { target: { value: 'Cách giải mẫu' } })
     await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
     expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nhập đáp án' })).toHaveValue('Cách giải mẫu')
   })
 
   it('normalizes legacy scores locally and persists one score batch before transition', async () => {

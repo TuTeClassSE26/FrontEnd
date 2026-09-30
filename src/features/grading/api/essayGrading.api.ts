@@ -10,16 +10,27 @@ import type {
 } from '../types/essayGrading.types'
 
 export async function generateRubricApi(payload: {
-  questionContent: string
-  maxScore: number
-  assignmentId?: string
   questionId?: string
+  questionContent?: string
+  maxScore?: number
+  subject?: string
+  grade?: number
+  topic?: string
+  assignmentId?: string
   sessionInfo?: Record<string, unknown> | null
   currentRubric?: Rubric | null
   teacherFeedback?: string
 }): Promise<Rubric> {
-  const { data } = await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload, { timeout: 60_000 })
-  return data
+  try {
+    const { data } = await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload, { timeout: 60_000 })
+    return data
+  } catch (err: any) {
+    if (err?.response?.status === 404) {
+      const { data } = await apiClient.post<Rubric>('/api/v1/essay-grading/rubrics/generate', payload, { timeout: 60_000 })
+      return data
+    }
+    throw err
+  }
 }
 
 export async function saveRubricApi(payload: {
@@ -44,12 +55,14 @@ export async function getRubricApi(assignmentId: string, questionId?: string | n
   try {
     const { data } = await apiClient.get<Rubric>('/api/v1/rubrics', {
       params: { assignmentId, questionId },
+      validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
     })
-    return data
+    return data && (data as any).id ? data : null
   } catch {
     return null
   }
 }
+
 
 export async function confirmAndRegradeApi(rubricId: string, applyRegrade: boolean): Promise<{
   rubricId: string
@@ -156,6 +169,14 @@ export async function generateRubricsBatchApi(payload: {
   totalQuestions: number
   message: string
 }> {
-  const { data } = await apiClient.post('/api/v1/rubrics/generate-batch', payload)
-  return data
+  try {
+    const { data } = await apiClient.post('/api/v1/rubrics/generate-batch', payload)
+    return data
+  } catch (err: any) {
+    if (err?.response?.status === 404) {
+      const { data } = await apiClient.post('/api/v1/essay-grading/rubrics/generate-batch', payload)
+      return data
+    }
+    throw err
+  }
 }

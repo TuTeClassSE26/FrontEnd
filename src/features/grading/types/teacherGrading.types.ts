@@ -19,6 +19,11 @@ export interface TeacherGradingAnswer {
   attachments?: SubmissionAttachment[]
   score: number | null
   comment: string
+  aiSuggestedScore?: number | null
+  aiFeedbackJson?: string | null
+  gradingStatus?: string | null
+  gradedBy?: string | null
+  aiResult?: SingleQuestionAiEvaluationResult | null
 }
 
 export interface TeacherGradingStudent {
@@ -81,6 +86,11 @@ export interface TeacherGradingAnswerResponse {
   answerText?: string | null
   score?: number | null
   comment?: string | null
+  feedback?: string | null
+  aiSuggestedScore?: number | null
+  aiFeedbackJson?: string | null
+  gradingStatus?: string | null
+  gradedBy?: string | null
   attachments: TeacherGradingAttachmentResponse[]
 }
 
@@ -149,4 +159,59 @@ export interface TeacherAttemptGradeResultResponse {
   version?: string
   generalComment?: string | null
   answers?: TeacherGradingAnswerResponse[] | null
+}
+
+export interface StepEvaluationDto {
+  stepIndex: number
+  matchedKeyStepId: string | null
+  status: string
+  isFirstMeaningfulError: boolean
+  consequentialError: boolean
+  deduction: number
+  feedback: string | null
+  verifierType: string | null
+  evidence: string | null
+  confidence: number | null
+}
+
+export interface SingleQuestionAiEvaluationResult {
+  attemptId: string
+  questionId: string
+  suggestedScore: number
+  maxPossibleScore: number
+  reviewStatus: string
+  detectedMethodName: string | null
+  stepEvaluations: StepEvaluationDto[]
+  teacherReviewReasons: string[] | null
+}
+
+export interface SubmissionAiEvaluationResult {
+  attemptId: string
+  totalQuestions: number
+  questionResults: SingleQuestionAiEvaluationResult[]
+}
+
+export interface BatchClassAiGradingResult {
+  assignmentId: string
+  totalSubmissionsQueued: number
+  totalEssayQuestionsQueued: number
+}
+
+export interface ConfirmGradeAnswerInput {
+  finalScore: number
+  feedbackComment?: string | null
+  gradedBy?: string | null
+}
+
+export interface StudentSavedAnswerResponse {
+  questionId: string
+  selectedOptionId: string | null
+  answerText: string | null
+  score: number | null
+  feedback: string | null
+  aiSuggestedScore: number | null
+  aiFeedbackJson: string | null
+  gradingStatus: string | null
+  gradedBy: string | null
+  attachments: TeacherGradingAttachmentResponse[] | null
 }

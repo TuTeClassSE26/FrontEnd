@@ -2,6 +2,7 @@ import { CheckOutlined, EditOutlined, LeftOutlined, RightOutlined, StarOutlined 
 import { Alert, Button, Splitter, message } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { generateRubricApi, generateRubricsBatchApi, getRubricCacheKey, normalizeRubricPayload } from '@/features/grading'
+import { clearBatchRubricPending, isBatchRubricPending, markBatchRubricPending, subscribeBatchRubricStore } from '../../../utils/batchRubricStore'
 import { subscribeRubricBatchCompleted } from '@/shared/services/realtime/appHubConnection'
 import { useActiveQuestionByScroll } from '../../../hooks/teacher/useActiveQuestionByScroll'
 import { useAssignmentFullscreen } from '../../../hooks/teacher/useAssignmentFullscreen'
@@ -39,10 +40,21 @@ export function AssignmentEditorScreen({ jobId, review, onDirtyChange, onSave, o
   const [activeId, setActiveId] = useState(firstId)
   const [sourceCollapsed, setSourceCollapsed] = useState(false)
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('preview')
-  const [isBatchGenerating, setIsBatchGenerating] = useState(false)
-  const [batchProgress, setBatchProgress] = useState(0)
 
   const effectiveJobId = jobId || review.job?.jobId || (review.job as any)?.assignmentId || 'draft'
+  const effectiveAssignmentId = (review.job as any)?.assignmentId || review.job?.jobId || jobId || ''
+
+  const [isBatchGenerating, setIsBatchGenerating] = useState(() => isBatchRubricPending(effectiveJobId) || isBatchRubricPending(effectiveAssignmentId))
+  const [batchProgress, setBatchProgress] = useState(0)
+
+  useEffect(() => {
+    const checkState = () => {
+      setIsBatchGenerating(isBatchRubricPending(effectiveJobId) || isBatchRubricPending(effectiveAssignmentId))
+    }
+    checkState()
+    return subscribeBatchRubricStore(checkState)
+  }, [effectiveJobId, effectiveAssignmentId])
+
   const draftFlow = useAssignmentQuestionDrafts({ jobId: effectiveJobId, questions: review.questions, onDirtyChange, onSave, onSaveScores })
   const scoreBounds = assignmentScoreBounds(review.questions.length)
   const questionIds = useMemo(() => review.questions.map((question) => question.questionId), [review.questions])
@@ -141,6 +153,9 @@ export function AssignmentEditorScreen({ jobId, review, onDirtyChange, onSave, o
     const effectiveJobId = jobId || review.job?.jobId || (review.job as any)?.jobId || (review.job as any)?.assignmentId || ''
     const effectiveAssignmentId = (review.job as any)?.assignmentId || review.job?.jobId || jobId || ''
     const questionIds = essayDrafts.map((q) => q.questionId)
+
+    markBatchRubricPending(effectiveJobId)
+    if (effectiveAssignmentId) markBatchRubricPending(effectiveAssignmentId)
 
     try {
       const res = await generateRubricsBatchApi({
@@ -382,7 +397,7 @@ export function AssignmentEditorScreen({ jobId, review, onDirtyChange, onSave, o
               }
               loading={isBatchGenerating}
               onClick={handleBatchGenerateRubrics}
-              className={`teacher-exam-import__batch-rubric-btn${isAllRubricsCompleted ? ' is-completed' : ''}`}
+              className={`teacher-exam-import__batch-rubric-btn${isBatchGenerating ? ' is-generating' : ''}${isAllRubricsCompleted ? ' is-completed' : ''}`}
               title={
                 isAllRubricsCompleted
                   ? `Đã tạo Barem AI cho tất cả ${essayCount} câu tự luận. Click để tạo lại hàng loạt.`

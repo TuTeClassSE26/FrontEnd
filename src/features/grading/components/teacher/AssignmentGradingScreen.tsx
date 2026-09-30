@@ -1,12 +1,35 @@
-import { ArrowLeftOutlined, DeleteOutlined, LeftOutlined, RightOutlined, SearchOutlined, SettingOutlined, UndoOutlined } from '@ant-design/icons'
-import { Dropdown, InputNumber, type MenuProps } from 'antd'
-import { FilePdfOutlined, FormOutlined } from '@ant-design/icons'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import {
+  ArrowLeftOutlined,
+  CheckCircleOutlined,
+  DeleteOutlined,
+  LeftOutlined,
+  RightOutlined,
+  SearchOutlined,
+  SettingOutlined,
+  ThunderboltOutlined,
+  UndoOutlined,
+} from '@ant-design/icons'
+import { Button, Dropdown, type MenuProps, message } from 'antd'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { AttemptViolationDetailModal } from '@/features/submissions'
 import type { TeacherGradingAnswer, TeacherGradingStudent, TeacherGradingViewData } from '../../types/teacherGrading.types'
 import { SubmissionAnnotationWorkspace } from '../annotation/SubmissionAnnotationWorkspace'
 import type { SubmissionAttachment } from '../../types/submissionAnnotation.types'
+import { EssayQuestionAiGradingCard } from '../ai-grading/EssayQuestionAiGradingCard'
+import { teacherGradingApi } from '../../api/teacherGrading.api'
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { startAppHub, subscribeEssayBatchCompleted } from '@/shared/services/realtime/appHubConnection'
+import {
+  clearBatchAiGradingPending,
+  failBatchAiGradingPending,
+  getBatchAiGradingAssignmentId,
+  isBatchAiGradingCompleted,
+  isBatchAiGradingPending,
+  markBatchAiGradingPending,
+  subscribeBatchAiGradingStore,
+} from '../../services/batchAiGradingStore'
+import { BatchAiGradingModal } from './BatchAiGradingModal'
 import './assignment-grading.css'
 
 const DocxSubmissionPreview = lazy(async () => {
@@ -34,6 +57,7 @@ interface AssignmentGradingScreenProps {
   onSoftDelete: () => void
   onRestore: () => void
   onUnpublish: () => void
+  onRefreshData?: (silent?: boolean) => void
 }
 
 function formatPoints(value: number) {
@@ -59,29 +83,116 @@ function saveStateLabel(state: TeacherGradingStudent['saveState']) {
   return ''
 }
 
+function isBatchAiResolved(students: TeacherGradingStudent[]) {
+  return students.length > 0 && students.every((student) =>
+    student.status === 'graded' || student.pendingEssayCount === 0
+  )
+}
+
 export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
   const [openedAttachment, setOpenedAttachment] = useState<{ attachment: SubmissionAttachment; questionId: string; pageIndex: number; imageAttachments?: SubmissionAttachment[] } | null>(null)
   const [openedDocx, setOpenedDocx] = useState<{ attachment: SubmissionAttachment; questionId: string } | null>(null)
   const [isViolationModalOpen, setIsViolationModalOpen] = useState(false)
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false)
+  const [isBatchRunning, setIsBatchRunning] = useState(() => isBatchAiGradingPending(props.data.assignmentId))
+  const [isBatchCompleted, setIsBatchCompleted] = useState(() => isBatchAiGradingCompleted(props.data.assignmentId))
+  const [batchProgress, setBatchProgress] = useState(0)
+
   const selectedStudent = props.selectedStudent
   const gradingLocked = !selectedStudent
+
   useEffect(() => {
     setOpenedAttachment(null)
     setOpenedDocx(null)
     setIsViolationModalOpen(false)
   }, [selectedStudent?.studentId])
 
+  // SignalR: listen for batch essay grading completion
+  useEffect(() => {
+    void startAppHub()
+    const unsub = subscribeEssayBatchCompleted((payload) => {
+      const pAssignmentId = getBatchAiGradingAssignmentId(payload)
+      if (pAssignmentId && pAssignmentId !== props.data.assignmentId) return
+      setIsBatchRunning(false)
+      setIsBatchCompleted(true)
+      clearBatchAiGradingPending(props.data.assignmentId)
+      props.onRefreshData?.(true)
+    })
+    return () => { unsub() }
+  }, [props.data.assignmentId, props.onRefreshData])
+
+  useEffect(() => {
+    setIsBatchRunning(isBatchAiGradingPending(props.data.assignmentId))
+    setIsBatchCompleted(isBatchAiGradingCompleted(props.data.assignmentId))
+    return subscribeBatchAiGradingStore(() => {
+      setIsBatchRunning(isBatchAiGradingPending(props.data.assignmentId))
+      setIsBatchCompleted(isBatchAiGradingCompleted(props.data.assignmentId))
+    })
+  }, [props.data.assignmentId])
+
+  useEffect(() => {
+    if (!isBatchRunning) return
+    if (isBatchAiResolved(props.data.students)) {
+      setIsBatchRunning(false)
+      setIsBatchCompleted(true)
+      clearBatchAiGradingPending(props.data.assignmentId)
+      return
+    }
+
+    const timer = window.setInterval(() => {
+      props.onRefreshData?.(true)
+    }, 4000)
+
+    return () => window.clearInterval(timer)
+  }, [isBatchRunning, props.data.assignmentId, props.data.students, props.onRefreshData])
+
   const gradedCount = props.data.students.filter((student) => student.status === 'graded').length
   const completion = props.data.students.length ? Math.round((gradedCount / props.data.students.length) * 100) : 0
   const answerByQuestionId = new Map((selectedStudent?.answers ?? []).map((answer) => [answer.questionId, answer]))
   const mcScore = selectedStudent?.mcqEarned
     ?? props.data.questions.filter((question) => question.type === 'multiple_choice').reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
-  const essayAnswers = props.data.questions.filter((question) => question.type === 'essay')
-  const essayScore = essayAnswers.reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
+  const essayQuestions = props.data.questions.filter((question) => question.type === 'essay')
+  const essayScore = essayQuestions.reduce((sum, question) => sum + (answerByQuestionId.get(question.questionId)?.score ?? 0), 0)
   const mcMax = selectedStudent?.mcqMax || props.data.questions.filter((question) => question.type === 'multiple_choice').reduce((sum, question) => sum + question.score, 0)
-  const essayMax = selectedStudent?.essayMax || essayAnswers.reduce((sum, question) => sum + question.score, 0)
-  const showEssayScore = essayAnswers.some((question) => answerByQuestionId.get(question.questionId)?.score != null)
+  const essayMax = selectedStudent?.essayMax || essayQuestions.reduce((sum, question) => sum + question.score, 0)
+  const showEssayScore = essayQuestions.some((question) => answerByQuestionId.get(question.questionId)?.score != null)
   const displayedTotal = selectedStudent?.finalScore ?? selectedStudent?.subtotal ?? 0
+  const essayCount = essayQuestions.length
+
+  const isAllAiGraded = useMemo(() => {
+    if (!props.data.students.length || !essayQuestions.length) return false
+    return props.data.students.every((student) =>
+      essayQuestions.every((q) => {
+        const answer = student.answers.find((a) => a.questionId === q.questionId)
+        return Boolean(answer && (answer.score != null || (answer as any).aiSuggestedScore != null || (answer as any).aiFeedbackJson))
+      })
+    )
+  }, [props.data, essayQuestions])
+
+  const showBatchCompleted = isBatchCompleted || isAllAiGraded
+
+  const startBatchJob = async () => {
+    setIsBatchRunning(true)
+    setIsBatchCompleted(false)
+    setIsBatchModalOpen(false)
+    setBatchProgress(0)
+    markBatchAiGradingPending(props.data.assignmentId)
+    message.info(`Đã gửi ${props.data.students.length} bài nộp vào hàng đợi chấm bài tự động. Tiến trình đang xử lý...`)
+
+    try {
+      const result = await teacherGradingApi.batchGradeAi(props.data.assignmentId)
+      setBatchProgress(result.totalSubmissionsQueued)
+      setIsBatchRunning(true)
+      setIsBatchCompleted(false)
+      message.success(`Đã đưa ${result.totalSubmissionsQueued} bài nộp (${result.totalEssayQuestionsQueued} câu tự luận) vào hàng đợi chấm AI.`)
+      props.onRefreshData?.(true)
+    } catch (err) {
+      setIsBatchRunning(false)
+      failBatchAiGradingPending(props.data.assignmentId)
+      message.error(getApiErrorMessage(err, 'Không thể khởi tạo tiến trình chấm bài tự động cả lớp.'))
+    }
+  }
+
   const settingsItems: MenuProps['items'] = [
     {
       key: 'unpublish',
@@ -104,7 +215,27 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         <button type="button" className="assignment-grading__back" onClick={props.onBack} aria-label="Quay lại bài tập"><ArrowLeftOutlined /></button>
         <div><h1>{props.data.title}</h1><p>{props.data.className} · Hạn nộp: {formatDeadline(props.data.deadline)}</p></div>
       </div>
-      <div className="assignment-grading__top-actions"><Dropdown trigger={['click']} menu={{ items: settingsItems }}><button type="button" className="assignment-grading__settings" aria-label="Cài đặt bài tập"><SettingOutlined /></button></Dropdown><div className="assignment-grading__progress"><strong>{gradedCount}/{props.data.students.length} đã chấm</strong><div><span style={{ width: `${completion}%` }} /></div><small>{props.data.students.length - gradedCount} bài cần xử lý</small></div></div>
+      <div className="assignment-grading__top-actions">
+        {essayCount > 0 && (() => {
+          const completedBatchCount = props.data.students.filter((student) => student.status === 'graded' || student.pendingEssayCount === 0).length
+          const totalBatchCount = batchProgress > 0 ? batchProgress : props.data.students.length
+          return (
+            <Button
+              type="primary"
+              icon={isBatchRunning ? <ThunderboltOutlined /> : showBatchCompleted ? <CheckCircleOutlined /> : <ThunderboltOutlined />}
+              onClick={() => setIsBatchModalOpen(true)}
+              className={`btn-ai-batch-grade ${!isBatchRunning && showBatchCompleted ? 'is-completed' : ''}`}
+              loading={isBatchRunning}
+            >
+              {isBatchRunning ? `Đang chấm AI... ${completedBatchCount}/${totalBatchCount}` : showBatchCompleted ? 'Đã chấm xong' : `Chấm tự động cả lớp`}
+            </Button>
+          )
+        })()}
+        <Dropdown trigger={['click']} menu={{ items: settingsItems }}>
+          <button type="button" className="assignment-grading__settings" aria-label="Cài đặt bài tập"><SettingOutlined /></button>
+        </Dropdown>
+        <div className="assignment-grading__progress"><strong>{gradedCount}/{props.data.students.length} đã chấm</strong><div><span style={{ width: `${completion}%` }} /></div><small>{props.data.students.length - gradedCount} bài cần xử lý</small></div>
+      </div>
     </header>
 
     <div className="assignment-grading__layout">
@@ -135,20 +266,62 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         </header>
         <div className="assignment-grading__questions">{props.data.questions.map((question, index) => {
           const answer = answerByQuestionId.get(question.questionId)
-          if (question.type === 'multiple_choice') {
+          const qType = String(question.type || '').toLowerCase()
+
+          if (qType === 'multiple_choice') {
             const hasSelection = Boolean(answer?.selectedOptionLabel)
             const correct = hasSelection && answer?.selectedOptionLabel === question.correctOptionLabel
             return <article key={question.questionId}><div className="assignment-grading__question-head"><div><strong>Câu {index + 1}</strong><span>Trắc nghiệm</span></div>{hasSelection ? <em className={correct ? 'is-correct' : 'is-wrong'}>{correct ? `${formatPoints(question.score)} điểm` : 'Sai'}</em> : null}</div><AssignmentRichContent content={question.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /><div className="assignment-grading__options">{question.options?.map((option) => <div key={option.label} className={hasSelection && answer?.selectedOptionLabel === option.label ? (correct ? 'is-correct' : 'is-wrong') : ''}><b>{option.label}</b><AssignmentRichContent content={option.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /></div>)}</div><p className="assignment-grading__correct-answer">Đáp án đúng: <b>{question.correctOptionLabel}</b></p></article>
           }
-          return (() => {
-            const imageAttachments = (answer?.attachments ?? []).filter((item) => item.kind === 'images')
-            const imageNumberById = new Map(imageAttachments.map((item, imageIndex) => [item.attachmentId, imageIndex + 1]))
-            return <article key={question.questionId}><div className="assignment-grading__question-head"><div><strong>Câu {index + 1}</strong><span className="is-essay">Tự luận</span></div>{answer?.score != null && <em className="is-correct">{formatPoints(answer.score)}/{formatPoints(question.score)} điểm</em>}</div><AssignmentRichContent content={question.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /><div className="assignment-grading__essay-answer"><AssignmentRichContent content={answer?.text ?? ''} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} />{answer?.attachments?.length ? <div className="assignment-grading__attachments"><strong>Tệp học sinh đã nộp</strong><div className="assignment-grading__attachment-row">{answer.attachments.map(attachment => attachment.kind === 'docx_preview'
-            ? <button type="button" key={attachment.attachmentId} className="assignment-grading__attachment is-docx" aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedDocx({ attachment, questionId: question.questionId })}><span className="assignment-grading__attachment-thumb is-docx-badge" aria-hidden><FormOutlined /></span><b title={attachment.title}>{attachment.title}</b><small>DOCX hỗn hợp</small></button>
-            : attachment.kind === 'images'
-              ? <button type="button" className="assignment-grading__attachment is-image" key={attachment.attachmentId} aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex: 0, imageAttachments })}><span className="assignment-grading__attachment-thumb" aria-hidden><img src={attachment.imageUrls?.[0]} alt="" /></span><b title={attachment.title}>{`Ảnh ${imageNumberById.get(attachment.attachmentId)}`}</b><small>{attachment.title}</small></button>
-              : <button type="button" className="assignment-grading__attachment is-pdf" key={attachment.attachmentId} aria-label={`Xem ${attachment.title}`} onClick={() => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex: 0 })}><span className="assignment-grading__attachment-thumb" aria-hidden><FilePdfOutlined /></span><b title={attachment.title}>{attachment.title}</b><small>{attachment.description}</small></button>)}</div></div> : null}</div><div className="assignment-grading__score"><label>Điểm</label><InputNumber min={0} max={question.score} step={0.1} disabled={gradingLocked} value={answer?.score ?? undefined} onChange={(value) => props.onAnswerChange(question.questionId, { score: typeof value === 'number' ? value : null })} /><span>/ {formatPoints(question.score)}</span></div><textarea disabled={gradingLocked} value={answer?.comment ?? ''} onChange={(event) => props.onAnswerChange(question.questionId, { comment: event.target.value })} placeholder="Nhận xét cho câu này..." /></article>
-          })()
+
+          // Essay question — render with AI grading card
+          const essayAnswer = answer ?? {
+            questionId: question.questionId,
+            score: null,
+            comment: '',
+            text: '',
+            attachments: [],
+          }
+          const imageAttachments = (essayAnswer.attachments ?? []).filter((item) => item.kind === 'images')
+          return (
+            <EssayQuestionAiGradingCard
+              key={question.questionId}
+              question={{
+                questionId: question.questionId,
+                content: question.content,
+                score: question.score,
+                type: 'essay',
+              }}
+              answer={{
+                questionId: essayAnswer.questionId,
+                score: essayAnswer.score,
+                comment: essayAnswer.comment ?? '',
+                text: essayAnswer.text ?? '',
+                attachments: (essayAnswer.attachments ?? []).map((a) => ({
+                  attachmentId: a.attachmentId,
+                  title: a.title,
+                  kind: a.kind as any,
+                  pageCount: a.pageCount,
+                  imageUrls: a.imageUrls,
+                  pdfUrl: (a as any).pdfUrl,
+                  description: a.description,
+                })),
+                aiResult: (essayAnswer as any).aiResult,
+                aiFeedbackJson: (essayAnswer as any).aiFeedbackJson,
+                aiSuggestedScore: (essayAnswer as any).aiSuggestedScore,
+                gradingStatus: (essayAnswer as any).gradingStatus,
+              }}
+              questionIndex={index}
+              attemptId={selectedStudent?.attemptId}
+              assignmentId={props.data.assignmentId}
+              sessionTitle={props.data.title}
+              onScoreChange={(score) => props.onAnswerChange(question.questionId, { score })}
+              onCommentChange={(comment) => props.onAnswerChange(question.questionId, { comment })}
+              onAnswerChange={(changes) => props.onAnswerChange(question.questionId, changes as any)}
+              onOpenAttachment={(attachment, pageIndex) => setOpenedAttachment({ attachment, questionId: question.questionId, pageIndex, imageAttachments })}
+              onOpenDocx={(attachment) => setOpenedDocx({ attachment, questionId: question.questionId })}
+            />
+          )
         })}</div>
       </section>
 
@@ -162,6 +335,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         <button type="button" disabled={gradingLocked} onClick={props.onGradeAndNext}>Chấm &amp; tiếp theo <RightOutlined /></button>
       </aside>
     </div>
+
     <SubmissionAnnotationWorkspace
       open={openedAttachment !== null}
       attachment={openedAttachment?.attachment ?? null}
@@ -183,5 +357,14 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       attemptId={selectedStudent.attemptId}
       assignmentId={props.data.assignmentId}
     /> : null}
+
+    <BatchAiGradingModal
+      open={isBatchModalOpen}
+      submissionCount={props.data.students.length}
+      essayQuestionCount={essayCount}
+      loading={isBatchRunning}
+      onCancel={() => setIsBatchModalOpen(false)}
+      onStart={() => { void startBatchJob() }}
+    />
   </main>
 }

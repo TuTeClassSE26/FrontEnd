@@ -4,7 +4,6 @@ import {
   DocxSubmissionPreview,
   EssayQuestionAiGradingCard,
   SubmissionAnnotationWorkspace,
-  getBatchJobStatusApi,
   startBatchGradeJobApi,
   type SubmissionAttachment,
 } from '@/features/grading'
@@ -14,6 +13,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type { AssignmentGradingAnswer, AssignmentGradingMockData, AssignmentGradingStudent } from '../../../types/assignmentGrading.types'
 import { startAppHub, subscribeEssayBatchCompleted } from '@/shared/services/realtime/appHubConnection'
+import { getBatchAiGradingAssignmentId } from '@/features/grading/services/batchAiGradingStore'
 import './assignment-grading.css'
 
 interface AssignmentGradingScreenProps {
@@ -69,7 +69,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
   useEffect(() => {
     void startAppHub()
     const unsub = subscribeEssayBatchCompleted((payload) => {
-      const pAssignmentId = payload.assignmentId || (payload as any).assignment_id || (payload as any).AssignmentId
+      const pAssignmentId = getBatchAiGradingAssignmentId(payload)
       if (pAssignmentId && pAssignmentId !== props.data.assignmentId) return
 
       setIsBatchRunning(false)
@@ -118,50 +118,12 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
 
     try {
       const jobRes = await startBatchGradeJobApi(props.data.assignmentId)
-      const jobId = jobRes.jobId
       const total = jobRes.totalCount || props.data.students.length
-
-      let finished = false
-      let attempts = 0
-      const maxAttempts = 120
-
-      while (!finished && attempts < maxAttempts) {
-        attempts++
-        await new Promise((resolve) => setTimeout(resolve, 2000))
-
-        try {
-          const statusRes = await getBatchJobStatusApi(jobId, props.data.assignmentId)
-          const completed = statusRes.completedCount ?? (statusRes as any).CompletedCount ?? 0
-          const statusUpper = String(statusRes.status || (statusRes as any).state || (statusRes as any).Status || '').toUpperCase()
-          setBatchProgress(completed)
-
-          if (completed > 0) {
-            props.onRefreshData?.(true)
-          }
-
-          const isDone = statusUpper === 'COMPLETED' || statusUpper === 'SUCCESS' || statusUpper === 'FINISHED' || statusUpper === 'DONE' || Boolean((statusRes as any).isCompleted) || (completed >= total && total > 0)
-          const isFailed = statusUpper === 'FAILED' || statusUpper === 'ERROR'
-
-          if (isDone) {
-            finished = true
-            setIsBatchRunning(false)
-            setIsBatchCompleted(true)
-            message.success(`Hoàn tất chấm hàng loạt bằng AI cho ${total} bài nộp!`)
-            props.onRefreshData?.(true)
-          } else if (isFailed) {
-            finished = true
-            setIsBatchRunning(false)
-            message.error('Quá trình chấm tự động cả lớp gặp sự cố.')
-          }
-        } catch {
-          // Ignore transient polling error
-        }
-      }
-
-      if (!finished) {
-        setIsBatchRunning(false)
-        message.warning('Tiến trình chấm bài đang tiếp tục chạy ngầm. Bạn có thể tải lại trang sau ít phút.')
-      }
+      setBatchProgress(total)
+      setIsBatchRunning(false)
+      setIsBatchCompleted(false)
+      message.success(`Đã đưa ${total} bài nộp vào hàng đợi chấm AI.`)
+      props.onRefreshData?.(true)
     } catch (err) {
       setIsBatchRunning(false)
       message.error(getApiErrorMessage(err, 'Không thể khởi tạo tiến trình chấm bài tự động cả lớp.'))
@@ -193,9 +155,9 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       <div className="assignment-grading__top-actions">
         <Button
           type="primary"
-          icon={showBatchCompleted ? <CheckCircleOutlined /> : <ThunderboltOutlined />}
+          icon={isBatchRunning ? <ThunderboltOutlined /> : showBatchCompleted ? <CheckCircleOutlined /> : <ThunderboltOutlined />}
           onClick={() => setIsBatchModalOpen(true)}
-          className={`btn-ai-batch-grade ${showBatchCompleted ? 'is-completed' : ''}`}
+          className={`btn-ai-batch-grade ${!isBatchRunning && showBatchCompleted ? 'is-completed' : ''}`}
           loading={isBatchRunning}
         >
           {isBatchRunning ? `Đang chấm... ${batchProgress}/${props.data.students.length}` : showBatchCompleted ? 'Đã chấm xong' : `Chấm tự động cả lớp`}
@@ -230,9 +192,14 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
           <nav><button type="button" disabled={!props.hasPrevious} onClick={() => props.onNavigateStudent(-1)} aria-label="Học sinh trước"><LeftOutlined /></button><button type="button" disabled={!props.hasNext} onClick={() => props.onNavigateStudent(1)} aria-label="Học sinh sau"><RightOutlined /></button></nav>
         </header>
         <div className="assignment-grading__questions">{props.data.questions.map((question, index) => {
-          const answer = answerByQuestionId.get(question.questionId)
-          if (!answer) return null
-          if (question.type === 'multiple_choice') {
+          const answer = answerByQuestionId.get(question.questionId) ?? {
+            questionId: question.questionId,
+            score: null,
+            comment: '',
+            text: '',
+          }
+          const qType = String(question.type || '').toLowerCase()
+          if (qType === 'multiple_choice' || qType === 'single' || qType === 'multiple') {
             const correct = answer.selectedOptionLabel === question.correctOptionLabel
             return <article key={question.questionId}><div className="assignment-grading__question-head"><div><strong>Câu {index + 1}</strong><span>Trắc nghiệm</span></div><em className={correct ? 'is-correct' : 'is-wrong'}>{correct ? `${formatPoints(question.score)} điểm` : 'Sai'}</em></div><AssignmentRichContent content={question.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /><div className="assignment-grading__options">{question.options?.map((option) => <div key={option.label} className={answer.selectedOptionLabel === option.label ? (correct ? 'is-correct' : 'is-wrong') : ''}><b>{option.label}</b><AssignmentRichContent content={option.content} figureUrls={props.data.figureUrls} figurePreviewUrls={props.data.figurePreviewUrls} /></div>)}</div><p className="assignment-grading__correct-answer">Đáp án đúng: <b>{question.correctOptionLabel}</b></p></article>
           }

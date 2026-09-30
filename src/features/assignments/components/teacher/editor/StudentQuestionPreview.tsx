@@ -1,5 +1,6 @@
 import { Input, Radio } from 'antd'
-import type { Ref } from 'react'
+import { useMemo, type Ref } from 'react'
+import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import type {
@@ -37,6 +38,19 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
   const draft = asDraft(question)
   const media = useAssignmentEditorMedia()
   const sampleAnswer = draft.explanation.trim()
+  const effectiveRubric = useMemo(() => {
+    if (draft.rubric) return draft.rubric
+    if (draft.explanation) {
+      return normalizeRubricPayload({
+        rubricId: `rubric-${draft.questionId}`,
+        assignmentId: jobId || '',
+        questionId: draft.questionId,
+        finalAnswer: draft.explanation,
+        steps: [],
+      })
+    }
+    return null
+  }, [draft.rubric, draft.explanation, draft.questionId, jobId])
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange?.({ ...draft, ...patch })
   const changeSelectionMode = (selectionMode: AssignmentQuestionSelectionMode) => change({
     selectionMode,
@@ -96,27 +110,46 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
           onNext={() => undefined}
         />
         {draft.type === 'ESSAY' ? (
-          onChange ? (
-            <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
-              <strong>Đáp án mẫu / gợi ý chấm</strong>
-              <Input.TextArea
-                aria-label="Nhập đáp án"
-                placeholder="Nhập đáp án tại đây"
-                value={draft.explanation}
-                onChange={(e) => change({ explanation: e.target.value, preservedEssayExplanation: e.target.value })}
-                autoSize={{ minRows: 2, maxRows: 6 }}
-              />
-            </aside>
-          ) : sampleAnswer ? (
-            <aside className="teacher-exam-import__sample-answer" aria-label="Đáp án mẫu">
-              <strong>Đáp án mẫu / gợi ý chấm</strong>
-              <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
-            </aside>
-          ) : (
-            <aside className="teacher-exam-import__sample-answer teacher-exam-import__sample-answer-placeholder" aria-label="Đáp án mẫu">
-              <p className="teacher-exam-import__sample-answer-placeholder">Nhập đáp án tại đây</p>
-            </aside>
-          )
+          <aside className="teacher-exam-import__sample-answer">
+            <RubricEditor
+              assignmentId={jobId}
+              questionId={draft.questionId}
+              questionContent={draft.content}
+              maxScore={draft.score}
+              initialRubric={effectiveRubric}
+              onRubricChange={
+                onChange
+                  ? (rubric) =>
+                      change({
+                        rubric,
+                        explanation: rubric.finalAnswer || draft.explanation,
+                        preservedEssayExplanation: rubric.finalAnswer || draft.explanation,
+                      })
+                  : undefined
+              }
+              onFinalAnswerChange={
+                onChange
+                  ? (finalAnswer) =>
+                      change({
+                        explanation: finalAnswer,
+                        preservedEssayExplanation: finalAnswer,
+                        rubric: draft.rubric
+                          ? { ...draft.rubric, finalAnswer }
+                          : normalizeRubricPayload({
+                              rubricId: `rubric-${draft.questionId}`,
+                              assignmentId: jobId || '',
+                              questionId: draft.questionId,
+                              finalAnswer,
+                              steps: [],
+                            }),
+                      })
+                  : undefined
+              }
+              onStartEdit={onStartEdit}
+              isReadOnly={true}
+              finalAnswerLabel="Đáp án mẫu"
+            />
+          </aside>
         ) : sampleAnswer ? (
           <aside className="teacher-exam-import__sample-answer" aria-label="Lời giải">
             <strong>Lời giải</strong>

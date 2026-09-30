@@ -21,6 +21,7 @@ export interface AssignmentGradingAnswer {
   comment: string
   aiSuggestedScore?: number | null
   gradingStatus?: string | null
+  gradedBy?: string | null
   aiFeedbackJson?: string | null
   aiResult?: SingleQuestionEvaluationResult | null
 }
@@ -79,6 +80,7 @@ export interface TeacherGradingAnswerResponse {
   comment?: string | null
   aiSuggestedScore?: number | null
   gradingStatus?: string | null
+  gradedBy?: string | null
   aiFeedbackJson?: string | null
   attachments: TeacherGradingAttachmentResponse[]
 }

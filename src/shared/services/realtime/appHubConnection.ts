@@ -91,6 +91,27 @@ async function createConnection() {
     chatReadListeners.forEach(listener => listener(eventId))
   })
 
+  const notifyRubricBatchCompleted = (payload: RubricBatchCompletedPayload) => {
+    const rubricListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
+    if (rubricListeners) {
+      rubricListeners.forEach(listener => listener(payload ?? { totalCount: 0, successCount: 0, rubrics: [] }))
+    }
+  }
+
+  const notifyEssayBatchCompleted = (payload: EssayBatchCompletedPayload) => {
+    const essayListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
+    if (essayListeners) {
+      essayListeners.forEach(listener => listener(payload ?? {}))
+    }
+  }
+
+  hub.on('RubricBatchCompleted', notifyRubricBatchCompleted)
+  hub.on('EssayBatchCompleted', notifyEssayBatchCompleted)
+  hub.on('EssayBatchGradingCompleted', notifyEssayBatchCompleted)
+  hub.on('BatchEssayGradingCompleted', notifyEssayBatchCompleted)
+  hub.on('AiGradingBatchCompleted', notifyEssayBatchCompleted)
+  hub.on('TeacherBatchGradingCompleted', notifyEssayBatchCompleted)
+
   hub.onclose(async error => {
     if (stoppedForAuth || !getAccessToken()) return
     if (error && /401|403|Unauthorized/i.test(String(error))) {

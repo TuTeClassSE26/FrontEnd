@@ -140,10 +140,20 @@ describe('AssignmentGradingContainer', () => {
     Element.prototype.scrollIntoView = vi.fn()
   })
 
+  async function expandStudentAnswers() {
+    const toggles = await screen.findAllByRole('button', { name: /Bài làm của học sinh/ })
+    toggles.forEach((toggle) => {
+      if (toggle.getAttribute('aria-expanded') !== 'true') {
+        fireEvent.click(toggle)
+      }
+    })
+  }
+
   it('renders submitted files and grades the selected student in the current session', async () => {
     renderGrading()
 
     expect(await screen.findByText('3/10 đã chấm')).toBeInTheDocument()
+    await expandStudentAnswers()
     expect(screen.getAllByText('Ảnh bài làm từ điện thoại').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Ảnh 1').length).toBeGreaterThan(0)
     expect(screen.getByText('Answerdocx.pdf')).toBeInTheDocument()
@@ -183,6 +193,7 @@ describe('AssignmentGradingContainer', () => {
   it('opens the selected submission thumbnail with score controls', async () => {
     renderGrading()
 
+    await expandStudentAnswers()
     fireEvent.click((await screen.findAllByText('Ảnh 1'))[0].closest('button')!)
     expect(screen.getByText('Điểm câu tự luận')).toBeInTheDocument()
     expect(screen.getByText('Lưu')).toBeInTheDocument()
@@ -196,6 +207,7 @@ describe('AssignmentGradingContainer', () => {
   it('shows every image of the essay in the annotation rail without closing the popup', async () => {
     renderGrading()
 
+    await expandStudentAnswers()
     fireEvent.click((await screen.findAllByText('Ảnh 1'))[0].closest('button')!)
     const rail = document.querySelector('.submission-annotation aside')
     expect(rail).toBeTruthy()
@@ -212,6 +224,7 @@ describe('AssignmentGradingContainer', () => {
   it('opens a PDF with every page mounted and facing as a two-column grid', async () => {
     renderGrading()
 
+    await expandStudentAnswers()
     fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
     await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
     expect(document.querySelector('.submission-annotation__stage-content')).toHaveClass('is-stack')
@@ -251,6 +264,7 @@ describe('AssignmentGradingContainer', () => {
     getGrading.mockResolvedValue(payload)
     renderGrading()
 
+    await expandStudentAnswers()
     fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
     const rail = document.querySelector('.submission-annotation aside') as HTMLElement
     await waitFor(() => {
@@ -267,6 +281,7 @@ describe('AssignmentGradingContainer', () => {
   it('places a note on a PDF page and keeps the close confirm above the workspace', async () => {
     renderGrading()
 
+    await expandStudentAnswers()
     fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
     await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
     fireEvent.click(screen.getByRole('button', { name: 'Ghi chú' }))

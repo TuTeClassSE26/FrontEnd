@@ -45,6 +45,7 @@ export interface StepEvaluationResult {
   description: string
   maxScore: number
   awardedScore: number
+  deduction?: number | null
   status: 'passed' | 'correct' | 'partial' | 'failed' | 'incorrect' | string
   feedback: string
   consequentialError: boolean
@@ -182,6 +183,15 @@ export function normalizeRubricPayload(raw: any): Rubric {
       commonPitfalls: [],
       totalScore: 0,
       updatedAt: new Date().toISOString(),
+    }
+  }
+
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw)
+    } catch {
+      // return empty normalized structure if string parse fails
+      return normalizeRubricPayload(null)
     }
   }
 

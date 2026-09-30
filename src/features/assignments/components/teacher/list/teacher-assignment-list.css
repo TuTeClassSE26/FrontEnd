@@ -118,6 +118,34 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 .teacher-assignments__assignment-stats { color: #748499; font-size: 12px; }
 .teacher-assignments__assignment-stats { display: grid; gap: 3px; text-align: right; }
 .teacher-assignments__assignment-stats em { color: var(--ta-orange); font-style: normal; font-weight: 750; }
+.teacher-assignments__ai-grade-btn.ant-btn {
+  min-width: 116px;
+  justify-content: center;
+  border: 1px solid #c084fc !important;
+  border-radius: 999px !important;
+  background: #f3e8ff !important;
+  color: #6b21a8 !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: 0 2px 6px rgba(107, 33, 168, 0.12) !important;
+}
+.teacher-assignments__ai-grade-btn.ant-btn:hover {
+  border-color: #a855f7 !important;
+  background: #e9d5ff !important;
+  color: #581c87 !important;
+  box-shadow: 0 4px 12px rgba(107, 33, 168, 0.22) !important;
+}
+.teacher-assignments__ai-grade-btn.is-completed.ant-btn {
+  border-color: #34d399 !important;
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15) !important;
+}
+.teacher-assignments__ai-grade-btn.is-completed.ant-btn:hover {
+  border-color: #10b981 !important;
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+}
 .teacher-assignments__course-list { overflow: hidden; border: 1px solid var(--ta-line); border-radius: 18px; }
 .teacher-assignments__course-list .teacher-assignments__assignment-row:first-child { border-top: 0; }
 .teacher-assignments__assignment-row.is-deleted { background: #fff8f4; }.teacher-assignments__restore { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid #a7d8bf; border-radius:9px; color:#13734f; background:#effcf4; font:inherit; font-size:12px; font-weight:800; cursor:pointer; }.teacher-assignments__restore:hover { border-color:#13734f; background:#dff7e9; }

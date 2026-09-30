@@ -12,6 +12,7 @@ import type { TeacherGradingStudent, TeacherGradingViewData } from '../../types/
 import { mapTeacherGradingResponse } from '../../services/teacherGradingMapper'
 import { useTeacherGrading } from '../../hooks/useTeacherGrading'
 import { useAttemptGradeAutosave } from '../../hooks/useAttemptGradeAutosave'
+import { teacherGradingApi } from '../../api/teacherGrading.api'
 import { AssignmentGradingScreen } from './AssignmentGradingScreen'
 
 interface AssignmentGradingContainerProps {
@@ -85,6 +86,14 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
       if ((result.pendingEssayCount ?? 0) > 0) {
         void message.warning('Còn câu tự luận chưa chấm.')
         return
+      }
+
+      if (latest.attemptId && latest.status !== 'graded') {
+        try {
+          await teacherGradingApi.finalizeAttempt(latest.attemptId)
+        } catch {
+          // Ignore if already finalized or handled by backend
+        }
       }
       const roster = dataRef.current?.students ?? []
       const currentIndex = roster.findIndex((student) => student.studentId === latest.studentId)
@@ -189,5 +198,6 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
     onGradeAndNext={() => { void handleGradeAndNext() }}
     hasPrevious={selectedIndex > 0}
     hasNext={selectedIndex >= 0 && selectedIndex < students.length - 1}
+    onRefreshData={(silent) => { if (!silent) void gradingQuery.refetch(); else void gradingQuery.refetch() }}
   />
 }

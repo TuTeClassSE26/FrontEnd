@@ -14,6 +14,7 @@ import type { AssignmentGradingAnswer, AssignmentGradingQuestion } from '@/featu
 import type { SubmissionAttachment } from '../../types/submissionAnnotation.types'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { evaluateSingleQuestionApi } from '../../api/essayGrading.api'
+import { teacherGradingApi } from '../../api/teacherGrading.api'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import './essay-ai-grading.css'
 
@@ -21,6 +22,7 @@ interface EssayQuestionAiGradingCardProps {
   question: AssignmentGradingQuestion
   answer: AssignmentGradingAnswer
   questionIndex: number
+  attemptId?: string
   assignmentId?: string
   sessionTitle?: string
   aiResult?: SingleQuestionEvaluationResult | null
@@ -53,6 +55,18 @@ export function extractOverallSummary(feedback: string): string {
   return trimmed
 }
 
+function formatAiPoint(value: number): string {
+  if (!Number.isFinite(value)) return '0'
+  return Number(value.toFixed(2)).toString()
+}
+
+function inferStepMaxScore(totalScore: number, stepCount: number, stepIndex: number): number {
+  if (!Number.isFinite(totalScore) || totalScore <= 0 || stepCount <= 0) return 0
+  const base = Math.floor((totalScore / stepCount) * 100) / 100
+  if (stepIndex < stepCount - 1) return base
+  return Math.round((totalScore - base * (stepCount - 1)) * 100) / 100
+}
+
 function normalizeAiResult(
   source: any,
   defaultMaxScore: number
@@ -73,7 +87,7 @@ function normalizeAiResult(
   if (!parsed || typeof parsed !== 'object') return null
 
   let targetObj = parsed
-  if (!Array.isArray(parsed.stepResults) && !Array.isArray(parsed.step_results) && !Array.isArray(parsed.StepResults) && !Array.isArray(parsed.steps) && !Array.isArray(parsed.Steps)) {
+  if (!Array.isArray(parsed.stepResults) && !Array.isArray(parsed.step_results) && !Array.isArray(parsed.StepResults) && !Array.isArray(parsed.stepEvaluations) && !Array.isArray(parsed.StepEvaluations) && !Array.isArray(parsed.steps) && !Array.isArray(parsed.Steps)) {
     if (parsed.data && typeof parsed.data === 'object') {
       targetObj = parsed.data
     } else if (parsed.result && typeof parsed.result === 'object') {
@@ -87,6 +101,8 @@ function normalizeAiResult(
     ? targetObj
     : Array.isArray(targetObj.stepResults)
     ? targetObj.stepResults
+    : Array.isArray(targetObj.stepEvaluations)
+    ? targetObj.stepEvaluations
     : Array.isArray(targetObj.StepResults)
     ? targetObj.StepResults
     : Array.isArray(targetObj.step_results)
@@ -158,17 +174,28 @@ function normalizeAiResult(
       }
     }
 
-    const maxScore =
+    const explicitMaxScore =
       typeof s.maxScore === 'number' ? s.maxScore
       : typeof s.MaxScore === 'number' ? s.MaxScore
       : typeof s.max_score === 'number' ? s.max_score
-      : typeof s.score === 'number' ? s.score
-      : typeof s.Score === 'number' ? s.Score
+      : typeof s.maxPossibleScore === 'number' ? s.maxPossibleScore
       : typeof s.maxPoints === 'number' ? s.maxPoints
       : typeof s.MaxPoints === 'number' ? s.MaxPoints
-      : 0
+      : null
+    const resultMaxScore =
+      typeof targetObj.maxPossibleScore === 'number' ? targetObj.maxPossibleScore
+      : typeof targetObj.MaxPossibleScore === 'number' ? targetObj.MaxPossibleScore
+      : typeof targetObj.maxScore === 'number' ? targetObj.maxScore
+      : typeof targetObj.MaxScore === 'number' ? targetObj.MaxScore
+      : defaultMaxScore
+    const inferredMaxScore = inferStepMaxScore(resultMaxScore, rawSteps.length, idx)
+    const maxScore = explicitMaxScore ?? inferredMaxScore
+    const deduction =
+      typeof s.deduction === 'number' ? s.deduction
+      : typeof s.Deduction === 'number' ? s.Deduction
+      : null
 
-    let awardedScore = 0
+    let awardedScore: number | null = null
     if (typeof s.awardedScore === 'number') awardedScore = s.awardedScore
     else if (typeof s.AwardedScore === 'number') awardedScore = s.AwardedScore
     else if (typeof s.awarded_score === 'number') awardedScore = s.awarded_score
@@ -176,9 +203,8 @@ function normalizeAiResult(
     else if (typeof s.EarnedScore === 'number') awardedScore = s.EarnedScore
     else if (typeof s.score === 'number') awardedScore = s.score
     else if (typeof s.Score === 'number') awardedScore = s.Score
-    else if (typeof s.deduction === 'number') awardedScore = Math.max(0, maxScore - s.deduction)
-    else if (typeof s.Deduction === 'number') awardedScore = Math.max(0, maxScore - s.Deduction)
-    else awardedScore = maxScore
+    else if (deduction != null) awardedScore = deduction
+    else awardedScore = null
 
     const rawStatus = String(
       s.status ?? s.Status ?? s.gradingStatus ?? s.GradingStatus ?? s.state ?? s.State ?? ''
@@ -190,14 +216,14 @@ function normalizeAiResult(
       rawStatus === 'CORRECT' ||
       rawStatus === 'SUCCESS' ||
       rawStatus === 'TRUE' ||
-      (maxScore > 0 && awardedScore >= maxScore)
+      (maxScore > 0 && (awardedScore ?? 0) >= maxScore)
     ) {
       status = 'passed'
     } else if (
       rawStatus === 'PARTIAL' ||
       rawStatus === 'CALCULATION_ERROR' ||
       rawStatus === 'PARTIAL_CORRECT' ||
-      awardedScore > 0
+      (awardedScore ?? 0) > 0
     ) {
       status = 'partial'
     }
@@ -220,7 +246,8 @@ function normalizeAiResult(
       stepNumber,
       description,
       maxScore,
-      awardedScore,
+      awardedScore: awardedScore ?? 0,
+      deduction,
       status,
       consequentialError,
       isFirstMeaningfulError,
@@ -229,7 +256,9 @@ function normalizeAiResult(
   })
 
   const score =
-    typeof targetObj.score === 'number' ? targetObj.score
+    typeof targetObj.suggestedScore === 'number' ? targetObj.suggestedScore
+    : typeof targetObj.SuggestedScore === 'number' ? targetObj.SuggestedScore
+    : typeof targetObj.score === 'number' ? targetObj.score
     : typeof targetObj.Score === 'number' ? targetObj.Score
     : typeof targetObj.totalAwardedScore === 'number' ? targetObj.totalAwardedScore
     : typeof targetObj.TotalAwardedScore === 'number' ? targetObj.TotalAwardedScore
@@ -242,9 +271,9 @@ function normalizeAiResult(
 
   return {
     score,
-    maxScore: targetObj.maxScore ?? targetObj.MaxScore ?? targetObj.max_score ?? parsed.maxScore ?? defaultMaxScore,
+    maxScore: targetObj.maxPossibleScore ?? targetObj.MaxPossibleScore ?? targetObj.maxScore ?? targetObj.MaxScore ?? targetObj.max_score ?? parsed.maxScore ?? defaultMaxScore,
     hasOfficialRubric: Boolean(targetObj.hasOfficialRubric ?? targetObj.HasOfficialRubric ?? parsed.hasOfficialRubric ?? true),
-    detectedAlternativeMethod: Boolean(targetObj.detectedAlternativeMethod ?? targetObj.DetectedAlternativeMethod ?? targetObj.detected_alternative_method ?? parsed.detectedAlternativeMethod),
+    detectedAlternativeMethod: Boolean(targetObj.detectedAlternativeMethod ?? targetObj.DetectedAlternativeMethod ?? targetObj.detected_alternative_method ?? targetObj.detectedMethodName ?? parsed.detectedAlternativeMethod),
     generalFeedback: extractOverallSummary(typeof rawGenFeedback === 'string' ? rawGenFeedback : ''),
     stepResults,
   }
@@ -254,6 +283,7 @@ export function EssayQuestionAiGradingCard({
   question,
   answer,
   questionIndex,
+  attemptId,
   assignmentId,
   aiResult = null,
   onScoreChange,
@@ -297,30 +327,42 @@ export function EssayQuestionAiGradingCard({
     setLoadingLocal(true)
     const hide = message.loading(`AI đang trích xuất & chấm bài làm cho Câu ${questionIndex + 1}...`, 0)
     try {
-      const result = await evaluateSingleQuestionApi({
-        assignmentId,
-        questionId: question.questionId,
-        questionContent: question.content,
-        studentAnswerText: answerText || undefined,
-        imageUrl: imageUrl || undefined,
-        maxScore: question.score,
-      })
+      const result = attemptId
+        ? await teacherGradingApi.evaluateQuestionAi(attemptId, question.questionId)
+        : await evaluateSingleQuestionApi({
+            assignmentId,
+            questionId: question.questionId,
+            questionContent: question.content,
+            studentAnswerText: answerText || undefined,
+            imageUrl: imageUrl || undefined,
+            maxScore: question.score,
+          })
       hide()
       setLoadingLocal(false)
 
-      const awardedScore = typeof result.score === 'number' ? result.score : (result.totalAwardedScore ?? 0)
-      const rawFeedback = result.generalFeedback?.trim() || `AI Phản hồi: Đã hoàn tất chấm bài (Đạt ${awardedScore}/${question.score}đ)`
+      const awardedScore =
+        typeof (result as any).suggestedScore === 'number'
+          ? (result as any).suggestedScore
+          : typeof (result as any).score === 'number'
+            ? (result as any).score
+            : ((result as any).totalAwardedScore ?? 0)
+      const rawFeedback =
+        (result as any).generalFeedback?.trim?.() ||
+        (result as any).teacherReviewReasons?.join?.('\n') ||
+        `AI Phản hồi: Đã hoàn tất chấm bài (Đạt ${awardedScore}/${question.score}đ)`
       const summaryText = extractOverallSummary(rawFeedback)
       const feedbackJson = JSON.stringify({
+        ...result,
         score: awardedScore,
-        maxScore: question.score,
-        hasOfficialRubric: result.hasOfficialRubric,
-        detectedAlternativeMethod: result.detectedAlternativeMethod,
+        maxScore: (result as any).maxScore ?? (result as any).maxPossibleScore ?? question.score,
+        hasOfficialRubric: (result as any).hasOfficialRubric ?? true,
+        detectedAlternativeMethod: Boolean((result as any).detectedAlternativeMethod ?? (result as any).detectedMethodName),
         generalFeedback: summaryText,
-        stepResults: result.stepResults,
+        stepResults: (result as any).stepResults ?? (result as any).stepEvaluations,
       })
+      const normalizedDisplayResult = normalizeAiResult(feedbackJson, question.score)
 
-      setLocalAiResult(result)
+      setLocalAiResult(normalizedDisplayResult)
       setIsDetailsExpanded(true)
 
       if (onAnswerChange) {
@@ -330,7 +372,7 @@ export function EssayQuestionAiGradingCard({
           aiSuggestedScore: awardedScore,
           gradingStatus: 'AI_SUGGESTED',
           aiFeedbackJson: feedbackJson,
-          aiResult: result,
+          aiResult: normalizedDisplayResult,
         })
       } else {
         onScoreChange(awardedScore)
@@ -354,7 +396,7 @@ export function EssayQuestionAiGradingCard({
   const isLoading = isAiGradingSingle || loadingLocal
   const hasAnswerContent = Boolean(answer.text?.trim() || answer.attachments?.length)
   const passedStepsCount = effectiveAiResult?.stepResults?.filter(
-    (s) => s.status === 'passed' || s.status === 'CORRECT' || s.awardedScore >= s.maxScore,
+    (s) => s.status === 'passed' || s.status === 'CORRECT' || (s.maxScore > 0 && s.awardedScore >= s.maxScore),
   ).length ?? 0
 
   return (
@@ -364,19 +406,13 @@ export function EssayQuestionAiGradingCard({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <strong>Câu {questionIndex + 1}</strong>
           <span className="is-essay">Tự luận</span>
-          {effectiveAiResult?.detectedAlternativeMethod && (
-            <Tag color="purple" className="tag-alt-method">
-              💡 Cách giải sáng tạo / khác Barem
-            </Tag>
-          )}
         </div>
 
         <div className="essay-head-actions" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Tooltip title={hasAnswerContent ? 'Tự động chấm bài theo Barem' : 'Học sinh chưa nộp bài làm cho câu này'}>
+          <Tooltip title={hasAnswerContent ? 'Tự động chấm bài theo Barem' : 'Tự động trích xuất & chấm bài làm cho câu này'}>
             <Button
               size="small"
               loading={isLoading}
-              disabled={!hasAnswerContent}
               onClick={handleSingleGrade}
               className="btn-ai-single-grade"
             >
@@ -453,7 +489,11 @@ export function EssayQuestionAiGradingCard({
                                 type="button"
                                 key={pageIndex}
                                 className={`assignment-grading__attachment is-${attachment.kind === 'pdf' ? 'pdf' : 'image'}`}
-                                aria-label={`Xem ${attachment.title} ${attachment.kind === 'pdf' ? 'Trang' : 'Ảnh'} ${pageIndex + 1}`}
+                                aria-label={
+                                  attachment.kind === 'pdf'
+                                    ? pageIndex === 0 ? `Xem ${attachment.title}` : `Xem ${attachment.title} Trang ${pageIndex + 1}`
+                                    : `Xem ${attachment.title} Ảnh ${pageIndex + 1}`
+                                }
                                 onClick={() => onOpenAttachment?.(attachment, pageIndex)}
                               >
                                 <span className="assignment-grading__attachment-thumb" aria-hidden>
@@ -489,6 +529,11 @@ export function EssayQuestionAiGradingCard({
               <Tag color="cyan" style={{ marginLeft: 6, fontSize: 11, lineHeight: '18px' }}>
                 {passedStepsCount}/{effectiveAiResult.stepResults.length} bước đạt
               </Tag>
+              {effectiveAiResult.detectedAlternativeMethod && (
+                <Tag color="purple" className="tag-alt-method" style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px' }}>
+                  Cách giải sáng tạo / khác Barem
+                </Tag>
+              )}
             </div>
             <span className="checklist-toggle-hint">
               {isDetailsExpanded ? 'Thu gọn ▲' : 'Xem chi tiết Barem ▼'}
@@ -528,9 +573,15 @@ export function EssayQuestionAiGradingCard({
                             </Tag>
                           )}
                         </div>
-                        <span className={`step-score is-${displayStatusClass}`} style={{ marginTop: 2 }}>
-                          {step.awardedScore}/{step.maxScore} đ
-                        </span>
+                        {step.maxScore > 0 ? (
+                          <span className={`step-score is-${displayStatusClass}`} style={{ marginTop: 2 }}>
+                            {formatAiPoint(step.awardedScore)}/{formatAiPoint(step.maxScore)} đ
+                          </span>
+                        ) : typeof step.awardedScore === 'number' && step.awardedScore > 0 ? (
+                          <span className={`step-score is-${displayStatusClass}`} style={{ marginTop: 2 }}>
+                            {formatAiPoint(step.awardedScore)} đ
+                          </span>
+                        ) : null}
                       </div>
                       {step.feedback && (
                         <div className="step-feedback ai-step-rich-text">

@@ -1,9 +1,15 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
+  BatchClassAiGradingResult,
+  ConfirmGradeAnswerInput,
   SaveTeacherAttemptGradesRequest,
+  SingleQuestionAiEvaluationResult,
+  StudentSavedAnswerResponse,
+  SubmissionAiEvaluationResult,
   TeacherAssignmentGradingResponse,
   TeacherAttemptGradeResultResponse,
 } from '../types/teacherGrading.types'
+import type { StudentAttemptResultResponse } from '@/features/submissions/types/studentAttemptApi.types'
 import type { DocxStructuredPreviewDto } from '../types/docxPreview.types'
 import type { SubmissionAnnotation } from '../types/submissionAnnotation.types'
 import { teacherGradingEndpoints } from './teacherGradingEndpoints'
@@ -36,6 +42,43 @@ export const teacherGradingApi = {
     return (await apiClient.put<TeacherAttemptGradeResultResponse>(
       teacherGradingEndpoints.attemptGrades(assignmentId, attemptId),
       body,
+    )).data
+  },
+
+  async evaluateQuestionAi(attemptId: string, questionId: string) {
+    return (await apiClient.post<SingleQuestionAiEvaluationResult>(
+      teacherGradingEndpoints.evaluateQuestionAi(attemptId, questionId),
+      undefined,
+      { timeout: 120_000 },
+    )).data
+  },
+
+  async evaluateAttemptAi(attemptId: string) {
+    return (await apiClient.post<SubmissionAiEvaluationResult>(
+      teacherGradingEndpoints.evaluateAttemptAi(attemptId),
+      undefined,
+      { timeout: 120_000 },
+    )).data
+  },
+
+  async batchGradeAi(assignmentId: string) {
+    return (await apiClient.post<BatchClassAiGradingResult>(
+      teacherGradingEndpoints.batchGradeAi(assignmentId),
+      undefined,
+      { timeout: 120_000 },
+    )).data
+  },
+
+  async confirmQuestion(attemptId: string, questionId: string, body: ConfirmGradeAnswerInput) {
+    return (await apiClient.put<StudentSavedAnswerResponse>(
+      teacherGradingEndpoints.confirmQuestion(attemptId, questionId),
+      body,
+    )).data
+  },
+
+  async finalizeAttempt(attemptId: string) {
+    return (await apiClient.put<StudentAttemptResultResponse>(
+      teacherGradingEndpoints.finalizeAttempt(attemptId),
     )).data
   },
 

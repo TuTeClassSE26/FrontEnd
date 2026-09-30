@@ -1,6 +1,20 @@
-import { CalendarOutlined, FileTextOutlined, FormOutlined, UndoOutlined } from '@ant-design/icons'
+import { CalendarOutlined, CheckCircleOutlined, FileTextOutlined, FormOutlined, SyncOutlined, ThunderboltOutlined, UndoOutlined } from '@ant-design/icons'
+import { Button, Tag, message } from 'antd'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { teacherAssignmentGradingPath, teacherAssignmentWorkflowPath, teacherRestoredAssignmentEditorPath } from '@/shared/constants/routes'
+import { isBatchRubricCompleted, isBatchRubricPending, subscribeBatchRubricStore } from '../../../utils/batchRubricStore'
+import { teacherGradingApi } from '@/features/grading/api/teacherGrading.api'
+import { BatchAiGradingModal } from '@/features/grading/components/teacher/BatchAiGradingModal'
+import {
+  clearBatchAiGradingPending,
+  failBatchAiGradingPending,
+  isBatchAiGradingCompleted,
+  isBatchAiGradingPending,
+  markBatchAiGradingPending,
+  subscribeBatchAiGradingStore,
+} from '@/features/grading/services/batchAiGradingStore'
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
@@ -21,7 +35,88 @@ function assignmentMeta(assignment: TeacherAssignmentSummary) {
   return parts.join(' · ')
 }
 
+function isBatchAiResolved(data: Awaited<ReturnType<typeof teacherGradingApi.getGrading>>) {
+  return data.students.length > 0 && data.students.every((student) =>
+    String(student.status).toLowerCase() === 'graded' || (student.pendingEssayCount ?? 0) === 0
+  )
+}
+
 function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary }) {
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false)
+  const [isAiPending, setIsAiPending] = useState(() => isBatchAiGradingPending(assignment.assignmentId))
+  const [isAiCompleted, setIsAiCompleted] = useState(() => isBatchAiGradingCompleted(assignment.assignmentId))
+  const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null)
+  const [essayQuestionCount, setEssayQuestionCount] = useState<number | null>(null)
+  const canBatchGradeAi = assignment.status === 'PUBLISHED' && assignment.submittedCount > 0
+  const showCompleted = isAiCompleted || (assignment.status === 'PUBLISHED' && assignment.submittedCount > 0 && assignment.needsGradingCount === 0)
+
+  useEffect(() => {
+    setIsAiPending(isBatchAiGradingPending(assignment.assignmentId))
+    setIsAiCompleted(isBatchAiGradingCompleted(assignment.assignmentId))
+    return subscribeBatchAiGradingStore(() => {
+      setIsAiPending(isBatchAiGradingPending(assignment.assignmentId))
+      setIsAiCompleted(isBatchAiGradingCompleted(assignment.assignmentId))
+    })
+  }, [assignment.assignmentId])
+
+  useEffect(() => {
+    if (!isAiPending) return
+
+    const poll = () => {
+      void teacherGradingApi.getGrading(assignment.assignmentId)
+        .then((grading) => {
+          const completed = grading.students.filter((student) =>
+            String(student.status).toLowerCase() === 'graded' || (student.pendingEssayCount ?? 0) === 0
+          ).length
+          const total = grading.students.length
+          setProgress({ completed, total })
+
+          if (isBatchAiResolved(grading)) {
+            setIsAiPending(false)
+            setIsAiCompleted(true)
+            clearBatchAiGradingPending(assignment.assignmentId)
+          }
+        })
+        .catch(() => {
+          // Keep polling on transient network/API errors.
+        })
+    }
+
+    poll()
+    const timer = window.setInterval(poll, 4000)
+
+    return () => window.clearInterval(timer)
+  }, [assignment.assignmentId, isAiPending])
+
+  const startBatchAiGrade = async () => {
+    setIsAiModalOpen(false)
+    setIsAiPending(true)
+    setIsAiCompleted(false)
+    markBatchAiGradingPending(assignment.assignmentId)
+    try {
+      const result = await teacherGradingApi.batchGradeAi(assignment.assignmentId)
+      setIsAiCompleted(false)
+      void message.success(`Đã đưa ${result.totalSubmissionsQueued} bài nộp (${result.totalEssayQuestionsQueued} câu tự luận) vào hàng đợi chấm AI.`)
+    } catch (error) {
+      setIsAiPending(false)
+      failBatchAiGradingPending(assignment.assignmentId)
+      void message.error(getApiErrorMessage(error, 'Không thể khởi tạo chấm tự động bằng AI.'))
+    }
+  }
+
+  const openBatchAiModal = async () => {
+    setIsAiModalOpen(true)
+    if (essayQuestionCount != null) return
+    try {
+      const grading = await teacherGradingApi.getGrading(assignment.assignmentId)
+      const count = grading.questions.filter((question) => String(question.questionType).toUpperCase() === 'ESSAY').length
+      setEssayQuestionCount(count)
+    } catch (error) {
+      setEssayQuestionCount(0)
+      void message.error(getApiErrorMessage(error, 'Không tải được số câu tự luận.'))
+    }
+  }
+
   const draftHref = assignment.status === 'DRAFT'
     ? assignment.mockLifecycle === 'restored_draft'
       ? teacherRestoredAssignmentEditorPath(assignment.assignmentId, assignment.classId)
@@ -44,6 +139,32 @@ function AssignmentRow({ assignment }: { assignment: TeacherAssignmentSummary })
       <span>{assignment.submittedCount}/{assignment.totalStudentCount} đã nộp</span>
       {assignment.needsGradingCount > 0 && <em>{assignment.needsGradingCount} cần chấm</em>}
     </div>
+    {canBatchGradeAi ? (
+      <Button
+        htmlType="button"
+        size="small"
+        className={`teacher-assignments__ai-grade-btn${showCompleted ? ' is-completed' : ''}`}
+        icon={isAiPending ? <SyncOutlined spin /> : showCompleted ? <CheckCircleOutlined /> : <ThunderboltOutlined />}
+        loading={isAiPending}
+        onClick={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void openBatchAiModal()
+        }}
+      >
+        {isAiPending
+          ? (progress ? `Đang chấm... ${progress.completed}/${progress.total}` : 'Đang chấm...')
+          : showCompleted ? 'Đã chấm xong' : 'Chấm tự động'}
+      </Button>
+    ) : null}
+    <BatchAiGradingModal
+      open={isAiModalOpen}
+      submissionCount={assignment.submittedCount}
+      essayQuestionCount={essayQuestionCount}
+      loading={isAiPending}
+      onCancel={() => setIsAiModalOpen(false)}
+      onStart={() => { void startBatchAiGrade() }}
+    />
   </>
 
   if (draftHref) {
@@ -71,6 +192,34 @@ export function DeletedAssignmentRow({ assignment, onRestore }: { assignment: Te
 }
 
 function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImportDraft; opening: boolean; onOpen?: (draft: TeacherExamImportDraft) => void }) {
+  const [isPending, setIsPending] = useState(() => isBatchRubricPending(draft.jobId))
+  const [isCompleted, setIsCompleted] = useState(() => isBatchRubricCompleted(draft.jobId))
+
+  useEffect(() => {
+    setIsPending(isBatchRubricPending(draft.jobId))
+    setIsCompleted(isBatchRubricCompleted(draft.jobId))
+    return subscribeBatchRubricStore(() => {
+      setIsPending(isBatchRubricPending(draft.jobId))
+      setIsCompleted(isBatchRubricCompleted(draft.jobId))
+    })
+  }, [draft.jobId])
+
+  const stats = (
+    <div className="teacher-assignments__assignment-stats">
+      <AssignmentStatusBadge status="DRAFT" />
+      {isPending ? (
+        <Tag color="purple" icon={<SyncOutlined spin />}>
+          Đang tạo Barem AI...
+        </Tag>
+      ) : isCompleted ? (
+        <Tag color="green" icon={<CheckCircleOutlined />}>
+          Đã có Barem AI
+        </Tag>
+      ) : null}
+      <span>Chưa xuất bản</span>
+    </div>
+  )
+
   if (onOpen) return <button
     type="button"
     className="teacher-assignments__assignment-row is-clickable is-import-draft"
@@ -82,10 +231,7 @@ function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImpo
       <strong title={draft.examName}>{draft.examName}</strong>
       <span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span>
     </div>
-    <div className="teacher-assignments__assignment-stats">
-      <AssignmentStatusBadge status="DRAFT" />
-      <span>Chưa xuất bản</span>
-    </div>
+    {stats}
   </button>
   return <Link
     className="teacher-assignments__assignment-row is-clickable is-import-draft"
@@ -93,7 +239,7 @@ function ExamImportDraftRow({ draft, opening, onOpen }: { draft: TeacherExamImpo
   >
     <span className="teacher-assignments__file-type is-exam"><FormOutlined /></span>
     <div className="teacher-assignments__assignment-copy"><strong title={draft.examName}>{draft.examName}</strong><span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span></div>
-    <div className="teacher-assignments__assignment-stats"><AssignmentStatusBadge status="DRAFT" /><span>Chưa xuất bản</span></div>
+    {stats}
   </Link>
 }
 

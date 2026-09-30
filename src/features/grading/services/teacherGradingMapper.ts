@@ -1,5 +1,6 @@
 import type { SubmissionAttachment } from '../types/submissionAnnotation.types'
 import type {
+  SingleQuestionAiEvaluationResult,
   TeacherAssignmentGradingResponse,
   TeacherAttemptGradeResultResponse,
   TeacherGradingAnswer,
@@ -7,6 +8,7 @@ import type {
   TeacherGradingStudentResponse,
   TeacherGradingViewData,
 } from '../types/teacherGrading.types'
+import { extractOverallSummary } from '../components/ai-grading/EssayQuestionAiGradingCard'
 
 const AVATAR_COLORS = ['#6c8cff', '#e85d75', '#2f8f6b', '#7d5fd1', '#d98a2b', '#3b82f6', '#ec4899', '#14b8a6', '#f97316', '#6366f1']
 
@@ -64,6 +66,32 @@ function mapAttachment(file: TeacherAssignmentGradingResponse['students'][number
   }
 }
 
+function stringifyAiFeedback(value: unknown): string | null {
+  if (value == null || value === '') return null
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+function parseAiFeedback(value: string | null): SingleQuestionAiEvaluationResult | null {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed as SingleQuestionAiEvaluationResult : null
+  } catch {
+    return null
+  }
+}
+
+function extractFeedbackSummary(value: string | null): string {
+  if (!value) return ''
+  const parsed = parseAiFeedback(value)
+  const feedback =
+    (parsed as any)?.generalFeedback ??
+    (parsed as any)?.feedback ??
+    (parsed as any)?.teacherReviewReasons?.join?.('\n') ??
+    ''
+  return typeof feedback === 'string' ? extractOverallSummary(feedback) : ''
+}
+
 function mapStudent(student: TeacherGradingStudentResponse, index: number): TeacherGradingStudent {
   return {
     studentId: student.studentId,
@@ -76,16 +104,27 @@ function mapStudent(student: TeacherGradingStudentResponse, index: number): Teac
       : '—',
     status: mapTeacherGradingStatus(student.status),
     generalComment: student.generalComment ?? '',
-    answers: student.answers.map((answer) => ({
-      questionId: answer.questionId,
-      selectedOptionLabel: answer.selectedOptionLabel ?? undefined,
-      text: answer.answerText ?? '',
-      score: answer.score ?? null,
-      comment: answer.comment ?? '',
-      attachments: (answer.attachments ?? [])
-        .filter((file) => Boolean(file.previewUrl || file.url) || isDocxAttachment(file))
-        .map(mapAttachment),
-    })),
+    answers: student.answers.map((answer) => {
+      const aiFeedbackJson = stringifyAiFeedback(answer.aiFeedbackJson ?? (answer as any).aiFeedback ?? (answer as any).aiResult)
+      const aiSuggestedScore = answer.aiSuggestedScore ?? (answer as any).AiSuggestedScore ?? null
+      const score = answer.score ?? aiSuggestedScore ?? null
+      const comment = answer.comment ?? answer.feedback ?? extractFeedbackSummary(aiFeedbackJson)
+      return {
+        questionId: answer.questionId,
+        selectedOptionLabel: answer.selectedOptionLabel ?? undefined,
+        text: answer.answerText ?? '',
+        score,
+        comment: comment ?? '',
+        aiSuggestedScore,
+        aiFeedbackJson,
+        gradingStatus: answer.gradingStatus ?? (aiSuggestedScore != null ? 'AI_SUGGESTED' : null),
+        gradedBy: answer.gradedBy ?? null,
+        aiResult: parseAiFeedback(aiFeedbackJson),
+        attachments: (answer.attachments ?? [])
+          .filter((file) => Boolean(file.previewUrl || file.url) || isDocxAttachment(file))
+          .map(mapAttachment),
+      }
+    }),
     finalScore: student.finalScore ?? null,
     subtotal: student.subtotal ?? 0,
     mcqEarned: student.mcqEarned ?? 0,
@@ -140,7 +179,11 @@ export function applyGradeSnapshot(
       return {
         ...answer,
         score: next.score ?? null,
-        comment: next.comment ?? '',
+        comment: next.comment ?? next.feedback ?? '',
+        aiSuggestedScore: next.aiSuggestedScore ?? answer.aiSuggestedScore,
+        aiFeedbackJson: stringifyAiFeedback(next.aiFeedbackJson) ?? answer.aiFeedbackJson,
+        gradingStatus: next.gradingStatus ?? answer.gradingStatus,
+        gradedBy: next.gradedBy ?? answer.gradedBy,
       } satisfies TeacherGradingAnswer
     }),
   }

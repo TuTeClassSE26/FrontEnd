@@ -29,6 +29,7 @@ interface RubricEditorProps {
   onFinalAnswerChange?: (finalAnswer: string) => void
   onStartEdit?: () => void
   isReadOnly?: boolean
+  finalAnswerLabel?: string
 }
 
 function isValidPersistedUuid(id?: string): boolean {
@@ -75,6 +76,7 @@ export function RubricEditor({
   onFinalAnswerChange,
   onStartEdit,
   isReadOnly = false,
+  finalAnswerLabel = 'Đáp án chuẩn',
 }: RubricEditorProps) {
   const isPersisted = isValidPersistedUuid(assignmentId)
   const [isEditing, setIsEditing] = useState(!isReadOnly)
@@ -166,7 +168,13 @@ export function RubricEditor({
   useEffect(() => {
     let active = true
     const isQuestionChanged = prevQuestionIdRef.current !== questionId
-    const isRubricUpdated = prevInitialRubricRef.current !== initialRubric
+    const isRubricUpdated =
+      prevInitialRubricRef.current !== initialRubric &&
+      (prevInitialRubricRef.current?.rubricId !== initialRubric?.rubricId ||
+        prevInitialRubricRef.current?.finalAnswer !== initialRubric?.finalAnswer ||
+        prevInitialRubricRef.current?.updatedAt !== initialRubric?.updatedAt ||
+        (prevInitialRubricRef.current?.steps?.length ?? 0) !== (initialRubric?.steps?.length ?? 0) ||
+        (prevInitialRubricRef.current?.methods?.length ?? 0) !== (initialRubric?.methods?.length ?? 0))
     prevQuestionIdRef.current = questionId
     prevInitialRubricRef.current = initialRubric
 
@@ -208,49 +216,46 @@ export function RubricEditor({
       const steps = rawObj?.steps || rawObj?.RubricSteps || []
       const methodsList = rawObj?.methods
 
-      if (steps?.length || methodsList?.length) {
-        setIsOfficial(rawObj.isOfficial ?? false)
-        setRubricId(rawObj.rubricId ?? '')
-        setCoreConcept(rawObj.coreConcept ?? '')
-        setSolutionMethodName(rawObj.solutionMethodName ?? '')
-        setStrategySteps(rawObj.strategySteps ?? rawObj.strategy_steps ?? [])
-        setCommonPitfalls(rawObj.commonPitfalls ?? [])
-        setFinalAnswer(rawObj.finalAnswer ?? '')
-        setFinalAnswerSource(rawObj.finalAnswerSource ?? (rawObj.finalAnswer ? 'AI' : 'TEACHER'))
+      setIsOfficial(rawObj?.isOfficial ?? false)
+      setRubricId(rawObj?.rubricId ?? '')
+      setCoreConcept(rawObj?.coreConcept ?? '')
+      setSolutionMethodName(rawObj?.solutionMethodName ?? '')
+      setStrategySteps(rawObj?.strategySteps ?? rawObj?.strategy_steps ?? [])
+      setCommonPitfalls(rawObj?.commonPitfalls ?? [])
+      setFinalAnswer(rawObj?.finalAnswer ?? '')
+      setFinalAnswerSource(rawObj?.finalAnswerSource ?? (rawObj?.finalAnswer ? 'AI' : 'TEACHER'))
 
-        if (methodsList?.length) {
-          const normMethods = methodsList.map((m: any) => ({
-            ...m,
-            methodName: cleanMethodName(m.methodName),
-            steps: normalizeSteps(m.steps, maxScore),
-          }))
-          setMethods(normMethods)
-          const primaryIdx = normMethods.findIndex((m: any) => m.isPrimary)
-          setActiveMethodIndex(primaryIdx >= 0 ? primaryIdx : 0)
-        } else {
-          setMethods([
-            {
-              methodName: cleanMethodName(rawObj.solutionMethodName),
-              isPrimary: true,
-              steps: normalizeSteps(steps, maxScore),
-            },
-          ])
-          setActiveMethodIndex(0)
-        }
-        return
-      }
-
-      if (isQuestionChanged) {
+      if (methodsList?.length) {
+        const normMethods = methodsList.map((m: any) => ({
+          ...m,
+          methodName: cleanMethodName(m.methodName),
+          steps: normalizeSteps(m.steps, maxScore),
+        }))
+        setMethods(normMethods)
+        const primaryIdx = normMethods.findIndex((m: any) => m.isPrimary)
+        setActiveMethodIndex(primaryIdx >= 0 ? primaryIdx : 0)
+      } else if (steps?.length) {
+        setMethods([
+          {
+            methodName: cleanMethodName(rawObj?.solutionMethodName),
+            isPrimary: true,
+            steps: normalizeSteps(steps, maxScore),
+          },
+        ])
+        setActiveMethodIndex(0)
+      } else {
         setMethods([])
         setActiveMethodIndex(0)
-        setIsOfficial(false)
-        setRubricId('')
-        setCoreConcept('')
-        setSolutionMethodName('')
-        setStrategySteps([])
-        setCommonPitfalls([])
-        setFinalAnswer(initialRubric?.finalAnswer ?? '')
-        setFinalAnswerSource('TEACHER')
+        if (isQuestionChanged) {
+          setIsOfficial(false)
+          setRubricId('')
+          setCoreConcept('')
+          setSolutionMethodName('')
+          setStrategySteps([])
+          setCommonPitfalls([])
+          setFinalAnswer(initialRubric?.finalAnswer ?? '')
+          setFinalAnswerSource('TEACHER')
+        }
       }
     }
 
@@ -664,7 +669,8 @@ export function RubricEditor({
           items={[
             {
               key: 'rubric-main',
-            label: (
+              forceRender: true,
+              label: (
               <div className="rubric-editor-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <h4 style={{ margin: 0 }}>
@@ -749,20 +755,38 @@ export function RubricEditor({
 
                   {isEditing ? (
                     <AssignmentRichTextEditor
-                      label="Đáp án chuẩn"
+                      label={finalAnswerLabel}
                       value={finalAnswer}
                       onChange={(val) => handleFinalAnswerEdit(val)}
-                      enableAttachments={false}
+                      enableAttachments={true}
                       compact
                     />
-                  ) : finalAnswer?.trim() ? (
-                    <div className="rubric-view-content" aria-label="Đáp án chuẩn">
-                      <AssignmentRichContent content={finalAnswer} />
-                    </div>
                   ) : (
-                    <span style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: 13 }}>
-                      Chưa có đáp án chuẩn
-                    </span>
+                    <div
+                      className="rubric-view-editor-wrapper"
+                      onClick={startEditingMode}
+                      style={{ cursor: 'pointer', position: 'relative' }}
+                      title="Nhấp vào đây để nhập đáp án chuẩn"
+                    >
+                      <AssignmentRichTextEditor
+                        label={finalAnswerLabel}
+                        value={finalAnswer?.trim() ? finalAnswer : 'Nhập đáp án tại đây'}
+                        onChange={() => {}}
+                        enableAttachments={true}
+                        compact
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          zIndex: 10,
+                          cursor: 'pointer',
+                        }}
+                      />
+                    </div>
                   )}
 
                   {commonPitfalls.length > 0 && (
@@ -887,27 +911,45 @@ export function RubricEditor({
                 {/* Bảng Barem chi tiết */}
                 <div className="rubric-steps-list">
                   {!hasExistingSteps ? (
-                    isEditing ? (
+                    <div style={{ padding: '20px 16px', background: '#fafafa', borderRadius: 12, border: '1px dashed #cbd5e1', textAlign: 'center', margin: '12px 0' }}>
                       <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="Chưa có Barem cho câu hỏi này"
+                        description={
+                          <div>
+                            <strong style={{ color: '#334155', fontSize: 14, display: 'block', marginBottom: 4 }}>
+                              Chưa tạo Barem chi tiết cho câu hỏi này
+                            </strong>
+                            <span style={{ color: '#64748b', fontSize: 12.5 }}>
+                              Bạn có thể tự động tạo Barem bằng AI hoặc tự định nghĩa từng bước chấm thủ công.
+                            </span>
+                          </div>
+                        }
                       >
-                        <Space size="middle">
+                        <Space size="middle" style={{ marginTop: 12 }}>
                           <Button
                             type="primary"
                             icon={<StarOutlined />}
                             loading={isGenerating}
-                            onClick={() => handleTriggerAiGeneration()}
+                            onClick={() => {
+                              if (!isEditing) setIsEditing(true)
+                              void handleTriggerAiGeneration()
+                            }}
                             className="btn-ai-suggest-primary"
                           >
                             Gợi ý bằng AI
                           </Button>
-                          <Button icon={<PlusOutlined />} onClick={handleAddStep}>
+                          <Button
+                            icon={<PlusOutlined />}
+                            onClick={() => {
+                              if (!isEditing) setIsEditing(true)
+                              handleAddStep()
+                            }}
+                          >
                             Thêm bước thủ công
                           </Button>
                         </Space>
                       </Empty>
-                    ) : null
+                    </div>
                   ) : (
                     currentSteps.map((step, idx) => {
                       const stepNum = idx + 1
@@ -1006,16 +1048,19 @@ export function RubricEditor({
         ]}
       />
 
-      {/* Modal: Giáo viên gửi Feedback/Lời sửa để AI tạo lại Barem */}
+      {/* Modal: Giáo viên gửi Feedback/Gợi ý chỉnh sửa để AI tạo lại Barem */}
       <Modal
         open={isFeedbackModalOpen}
+        centered
         closable={!isGenerating}
         maskClosable={!isGenerating}
         title={
-          <Space>
-            <ReloadOutlined style={{ color: '#0284c7' }} />
-            <span>Tạo lại</span>
-          </Space>
+          <div style={{ textAlign: 'center', width: '100%', fontSize: 16, fontWeight: 700, color: '#073d7b' }}>
+            <Space align="center" style={{ justifyContent: 'center' }}>
+              <ReloadOutlined style={{ color: '#0284c7' }} />
+              <span>Yêu cầu AI chỉnh Barem</span>
+            </Space>
+          </div>
         }
         onCancel={() => !isGenerating && setIsFeedbackModalOpen(false)}
         footer={[
@@ -1033,27 +1078,19 @@ export function RubricEditor({
               handleTriggerAiGeneration(currentFeedback)
             }}
           >
-            Tạo lại
+            Tạo lại Barem
           </Button>,
         ]}
       >
-        <Alert
-          type="info"
-          showIcon
-          icon={<InfoCircleOutlined />}
-          style={{ marginBottom: 16 }}
-          description="Nêu rõ nội dung cần sửa đổi để AI tạo lại barem chính xác."
-        />
-
-        <div style={{ marginBottom: 8, fontWeight: 500, color: '#334155' }}>
-          Yêu cầu điều chỉnh:
+        <div style={{ marginTop: 12, marginBottom: 8, fontWeight: 600, color: '#334155', fontSize: 13.5 }}>
+          Gợi ý điều chỉnh:
         </div>
-        <Input.TextArea
-          rows={4}
-          disabled={isGenerating}
+        <AssignmentRichTextEditor
+          label="Gợi ý điều chỉnh"
           value={teacherFeedback}
-          onChange={(e) => setTeacherFeedback(e.target.value)}
-          placeholder="Ví dụ: Đặt điều kiện x >= 0 trước rồi mới giải phương trình..."
+          onChange={(val) => setTeacherFeedback(val)}
+          enableAttachments={true}
+          compact
         />
       </Modal>
 
