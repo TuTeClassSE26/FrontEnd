@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { message } from 'antd'
 import type { PropsWithChildren } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssignmentGradingContainer } from '@/features/grading'
 import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
 import type { TeacherAssignmentGradingResponse } from '@/features/grading'
@@ -127,7 +128,19 @@ function toApi(data: ReturnType<typeof createMockTeacherAssignmentGrading>): Tea
 }
 
 describe('AssignmentGradingContainer', () => {
+  afterEach(async () => {
+    // Unmount the grading workspace while jsdom is still alive, then let
+    // React's scheduled passive effects finish before the test file ends.
+    cleanup()
+    await new Promise<void>((resolve) => setImmediate(resolve))
+  })
+
   beforeEach(() => {
+    // These tests do not inspect toast content. Avoid a second, long-lived
+    // React root from Ant Design's static message API during teardown.
+    vi.spyOn(message, 'success').mockImplementation(() => undefined as never)
+    vi.spyOn(message, 'warning').mockImplementation(() => undefined as never)
+    vi.spyOn(message, 'error').mockImplementation(() => undefined as never)
     getGrading.mockReset()
     saveAttemptGrades.mockReset()
     unpublish.mockReset()
