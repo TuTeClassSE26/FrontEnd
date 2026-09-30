@@ -274,7 +274,7 @@ describe('cancelled schedule session', () => {
     expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
   })
 
-  it('shows Vắng on the student calendar when the completed session is not Present', () => {
+  it('styles an absent student session yellow without a check or Vắng badge', () => {
     const completedSession: ScheduleSessionDto = {
       sessionId: 'session-completed',
       classId: scheduledDetail.classId,
@@ -293,8 +293,9 @@ describe('cancelled schedule session', () => {
         isTeacher={false}
       />
     )
-    expect(container.querySelector('.teacher-schedule-card__absent-badge')).toHaveTextContent('Vắng')
-    expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).not.toBeInTheDocument()
 
     rerender(
       <ScheduleGrid
@@ -304,7 +305,8 @@ describe('cancelled schedule session', () => {
         isTeacher={false}
       />
     )
-    expect(container.querySelector('.teacher-schedule-card__absent-badge')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).not.toBeInTheDocument()
 
     rerender(
       <ScheduleGrid
@@ -314,7 +316,8 @@ describe('cancelled schedule session', () => {
         isTeacher={false}
       />
     )
-    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
   })
 
   it('offers cancel and restore actions from the calendar menu', async () => {
