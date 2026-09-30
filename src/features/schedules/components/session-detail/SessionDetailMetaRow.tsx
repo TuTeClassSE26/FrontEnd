@@ -1,9 +1,12 @@
 import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
 import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
+import { SessionAttendanceMetaCard } from '@/features/attendance';
 
 interface SessionDetailMetaRowProps {
   viewModel: SessionDetailViewModel;
+  sessionId: string;
+  isTeacher: boolean;
 }
 
 function EditMetaButton() {
@@ -17,7 +20,7 @@ function EditMetaButton() {
   );
 }
 
-export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
+export function SessionDetailMetaRow({ viewModel, sessionId, isTeacher }: SessionDetailMetaRowProps) {
   return (
     <div className="sd-meta-row">
       <div className="sd-meta-chip">
@@ -30,22 +33,8 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
         <span>{viewModel.subjectLabel}</span>
       </div>
 
-      <div className="sd-meta-chip sd-meta-chip--attend">
-        <div className="sd-ic sd-ic-violet">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-            <rect x="8" y="2" width="8" height="4" rx="1" />
-          </svg>
-        </div>
-        <span>{viewModel.attendanceLabel}</span>
-        <SessionDetailUnavailableAction className="sd-attend-icon-btn" tooltip={UNAVAILABLE_LABEL}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-            <rect x="8" y="2" width="8" height="4" rx="1" />
-            <path d="m9 14 2 2 4-4" />
-          </svg>
-        </SessionDetailUnavailableAction>
-      </div>
+      <SessionAttendanceMetaCard key={sessionId} sessionId={sessionId}
+        className={viewModel.className} isTeacher={isTeacher} />
 
       <div className="sd-meta-chip sd-meta-chip--time">
         <div className="sd-ic sd-ic-blue">
@@ -58,7 +47,7 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
           <span>{viewModel.scheduleDateLabel}</span>
           <small className="sd-meta-sub">{viewModel.scheduleTimeLabel}</small>
         </div>
-        <EditMetaButton />
+        {isTeacher && <EditMetaButton />}
       </div>
 
       <div className="sd-meta-chip sd-meta-chip--format">
@@ -86,7 +75,7 @@ export function SessionDetailMetaRow({ viewModel }: SessionDetailMetaRowProps) {
             )}
           </small>
         </div>
-        <EditMetaButton />
+        {isTeacher && <EditMetaButton />}
       </div>
     </div>
   );

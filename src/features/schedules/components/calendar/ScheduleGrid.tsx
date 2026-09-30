@@ -359,6 +359,7 @@ export function ScheduleGrid({
 
                     const isCompact = heightPx < 76;
                     const isExtraCompact = heightPx <= 48;
+                    const showAbsent = !isTeacher && isCompleted && session.myAttendanceStatus !== 'Present';
 
                     return (
                       <div
@@ -367,7 +368,7 @@ export function ScheduleGrid({
                         tabIndex={0}
                         className={`teacher-schedule-card teacher-schedule-card--${tone}${isFocus ? ' is-focused' : ''
                           }${isMuted ? ' is-muted' : ''}${isCompleted ? ' is-completed' : ''}${isCancelled ? ' is-cancelled' : ''}${isCompact ? ' is-compact' : ''
-                          }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}`}
+                          }${isExtraCompact ? ' is-extra-compact' : ''}${isMovingSingleSource || isMovingPatternSource ? ' is-moving-source' : ''}${showAbsent ? ' has-absent-badge' : ''}`}
                         style={{
                           top: `${topPx}px`,
                           height: `${heightPx - 4}px`,
@@ -402,17 +403,24 @@ export function ScheduleGrid({
                           </div>
                         )}
                         {isCompleted && (
-                          <div className="teacher-schedule-card__completed-circle" title="Buổi học đã hoàn thành">
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
+                          <div className="teacher-schedule-card__status">
+                            {showAbsent && (
+                              <span className="teacher-schedule-card__absent-badge" title="Vắng hoặc chưa điểm danh">
+                                Vắng
+                              </span>
+                            )}
+                            <div className="teacher-schedule-card__completed-circle" title="Buổi học đã hoàn thành">
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            </div>
                           </div>
                         )}
                         {isCancelled && (
