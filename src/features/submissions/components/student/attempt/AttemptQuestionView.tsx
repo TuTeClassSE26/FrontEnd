@@ -14,6 +14,8 @@ interface Props {
   disabled?: boolean
   onAnswer: (optionId: string) => void
   onAnswerTextChange: (answerText: string) => void
+  onFilePickerOpen?: () => void
+  onFilePickerClose?: () => void
   onUploadEssayFile?: (file: File) => void
   onDeleteEssayFile?: (attachmentId: string) => void
   onFlag: () => void
@@ -34,6 +36,8 @@ export function AttemptQuestionView({
   disabled,
   onAnswer,
   onAnswerTextChange,
+  onFilePickerOpen,
+  onFilePickerClose,
   onUploadEssayFile,
   onDeleteEssayFile,
   onFlag,
@@ -67,6 +71,8 @@ export function AttemptQuestionView({
       isLast={isLast}
       onSelectOption={onAnswer}
       onAnswerTextChange={onAnswerTextChange}
+      onFilePickerOpen={onFilePickerOpen}
+      onFilePickerClose={onFilePickerClose}
       onUploadEssayFile={onUploadEssayFile}
       onDeleteEssayFile={onDeleteEssayFile}
       onToggleFlag={onFlag}

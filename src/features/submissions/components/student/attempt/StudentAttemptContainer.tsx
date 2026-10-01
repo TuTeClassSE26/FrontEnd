@@ -1,6 +1,6 @@
 import type { SessionStatus, SubmitReason } from '../../../types/antiCheat.types'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Spin } from 'antd'
+import { Alert, Button, Modal, Spin } from 'antd'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { studentAssignmentPath, studentAttemptResultPath } from '@/shared/constants/routes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -114,6 +114,7 @@ export function StudentAttemptContainer() {
 
   const browserEvents = useAttemptBrowserEvents({
     enabled: isProtectionActive,
+    sessionKey: attemptId,
     onViolationSignal: (type, incidentId) => {
       void antiCheat.reportViolation(type, incidentId)
     },
@@ -249,6 +250,14 @@ export function StudentAttemptContainer() {
   }
 
   return (
+    <>
+    <Modal open={browserEvents.resumeRequired} centered title="Tiếp tục làm bài" closable={false} keyboard={false} mask={{ closable: false }}
+      footer={<Button type="primary" onClick={() => { antiCheat.clearWarning(); void browserEvents.enterFullscreen() }}>Tiếp tục làm bài</Button>}>
+      <p>Bấm Tiếp tục làm bài để quay lại toàn màn hình. Thời gian làm bài vẫn đang chạy.</p>
+      <p>Số vi phạm đã ghi nhận: {antiCheat.violationCount}. Thao tác chọn tệp hợp lệ được miễn ghi nhận.</p>
+      {browserEvents.resumeError && <Alert type="error" title={browserEvents.resumeError} />}
+    </Modal>
+    <div inert={browserEvents.resumeRequired}>
     <StudentAttemptScreen
       assignment={assignment}
       questions={questions}
@@ -260,7 +269,7 @@ export function StudentAttemptContainer() {
       submitting={submitHook.submitting}
       violationCount={antiCheat.violationCount}
       reportError={antiCheat.reportError}
-      warningOpen={Boolean(antiCheat.warningIncidentId)}
+      warningOpen={!browserEvents.resumeRequired && Boolean(antiCheat.warningIncidentId)}
       isFullscreen={browserEvents.isFullscreen}
       fullscreenSupported={browserEvents.fullscreenSupported}
       pendingViolationCount={antiCheat.pendingCount}
@@ -276,6 +285,8 @@ export function StudentAttemptContainer() {
       onNext={() => goTo(flow.currentIndex + 1)}
       onAnswer={handleAnswerMCQ}
       onAnswerTextChange={handleAnswerTextChange}
+      onFilePickerOpen={browserEvents.beginFilePicker}
+      onFilePickerClose={browserEvents.endFilePicker}
       onUploadEssayFile={handleUploadEssayFile}
       onDeleteEssayFile={handleDeleteEssayFile}
       essayFiles={(currentQuestionId ? filesByQuestionId[currentQuestionId] : undefined)?.map((file) => ({
@@ -291,5 +302,7 @@ export function StudentAttemptContainer() {
       onCloseSubmit={submitHook.closeSubmitModal}
       onSubmit={() => void submitHook.submit()}
     />
+    </div>
+    </>
   )
 }

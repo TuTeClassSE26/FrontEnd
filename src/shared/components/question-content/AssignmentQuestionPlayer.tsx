@@ -51,6 +51,8 @@ interface AssignmentQuestionPlayerProps {
   onSelectOption?: (optionId: string) => void
   onToggleCorrect?: (optionId: string) => void
   onAnswerTextChange?: (answerText: string) => void
+  onFilePickerOpen?: () => void
+  onFilePickerClose?: () => void
   onUploadEssayFile?: (file: File) => void
   onDeleteEssayFile?: (attachmentId: string) => void
   onToggleFlag?: () => void
@@ -205,17 +207,21 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
                           type="button"
                           className="assignment-question-player__file is-add"
                           disabled={props.uploadingEssayFile}
-                          onClick={() => fileInput.current?.click()}
+                          onClick={() => {
+                            props.onFilePickerOpen?.()
+                            try { fileInput.current?.click() } catch { props.onFilePickerClose?.() }
+                          }}
                         >
                           <PlusOutlined />
                           <em>{props.uploadingEssayFile ? 'Đang tải…' : 'Thêm tệp'}</em>
                         </button>
                         <input
-                          ref={fileInput}
+                          ref={(node) => { fileInput.current = node; if (node) node.oncancel = () => props.onFilePickerClose?.() }}
                           type="file"
                           accept={ESSAY_FILE_ACCEPT}
                           hidden
                           onChange={(event) => {
+                            props.onFilePickerClose?.()
                             const file = event.target.files?.[0]
                             event.target.value = ''
                             if (file) props.onUploadEssayFile?.(file)
