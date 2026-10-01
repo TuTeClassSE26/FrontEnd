@@ -37,6 +37,7 @@ export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: 
 
   return (
     <Modal
+      centered
       open={open}
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f172a' }}>

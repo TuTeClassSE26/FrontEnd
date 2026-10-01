@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Button, Empty, Input, Modal, Pagination, Popconfirm, Progress, Spin } from 'antd'
-import { DeleteOutlined, DownloadOutlined, FileOutlined, FolderOpenOutlined, LinkOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
+import { Alert, Button, Empty, Input, Modal, Pagination, Popconfirm, Progress, Spin, Tree } from 'antd'
+import type { DataNode } from 'antd/es/tree'
+import { DeleteOutlined, DownloadOutlined, FileOutlined, FolderFilled, FolderOpenOutlined, LinkOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { materialFormats, materialsApi, validateMaterialFile } from './materials.api'
-import type { LearningMaterial, MaterialKind } from './materials.api'
+import type { LearningMaterial, MaterialFolder, MaterialKind } from './materials.api'
 import './materials.css'
 
 interface Props {
@@ -31,13 +32,26 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [renaming, setRenaming] = useState<LearningMaterial | null>(null)
+  const [selectedFolder, setSelectedFolder] = useState<string | null>(null)
+  const [expandedFolders, setExpandedFolders] = useState<React.Key[]>(['root'])
   const query = useQuery({
     enabled: !uploadOnly,
-    queryKey: ['learning-materials', sessionId || 'library', kind, search, page],
-    queryFn: async () => sessionId
-      ? { items: await materialsApi.session(sessionId), totalCount: 0 }
-      : materialsApi.list(kind, search, page),
+    queryKey: ['learning-materials', sessionId || (onChoose ? 'picker' : 'library'), kind, search, page, selectedFolder],
+    queryFn: async () => {
+      if (sessionId) return { items: await materialsApi.session(sessionId), totalCount: 0, folders: [] as MaterialFolder[] }
+      if (onChoose) {
+        const library = await materialsApi.library(selectedFolder, kind, search, page)
+        return { ...library.files, folders: library.folders }
+      }
+      return { ...await materialsApi.list(kind, search, page), folders: [] as MaterialFolder[] }
+    },
   })
+  const folders = query.data?.folders ?? []
+  const folderNodes = (parent: string | null, ancestors = new Set<string>()): DataNode[] =>
+    folders.filter(folder => folder.parentFolderId === parent && !ancestors.has(folder.folderId)).map(folder => ({
+      key: folder.folderId, title: folder.name, icon: <FolderFilled className="material-picker-folder-icon" />,
+      children: folderNodes(folder.folderId, new Set([...ancestors, folder.folderId])),
+    }))
   const items = (query.data?.items || []).filter(item => item.kind === kind)
   const refresh = () => client.invalidateQueries({ queryKey: ['learning-materials'] })
   const run = async (action: () => Promise<unknown>, mutation = true) => {
@@ -58,7 +72,7 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
     })
   }
   const icons = { media: <PictureOutlined />, docs: <FileOutlined />, links: <LinkOutlined aria-hidden="true" /> }
-  return <div className="learning-materials">
+  return <div className={'learning-materials' + (sessionId ? ' learning-materials--session' : '')}>
     <div className="sd-mat-filters" role="group" aria-label="Loại tài liệu">
       {(Object.keys(materialFormats) as MaterialKind[]).map(value => <button type="button" key={value}
         className={'sd-mat-btn' + (kind === value ? ' active' : '')} aria-pressed={kind === value} disabled={busy}
@@ -68,13 +82,27 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
     </div>
     {!sessionId && !uploadOnly && <Input.Search aria-label="Tìm tài liệu" placeholder="Tìm theo tên tài liệu…" allowClear
       onSearch={value => { setSearch(value); setPage(1) }} />}
+    {onChoose && <nav className="material-picker-tree" aria-label="Thư mục trong kho tài liệu">
+      <Tree blockNode showIcon disabled={busy} selectedKeys={[selectedFolder ?? 'root']}
+        expandedKeys={expandedFolders} onExpand={keys => setExpandedFolders(keys)}
+        treeData={[{ key: 'root', title: 'Kho tài liệu', icon: <FolderFilled className="material-picker-folder-icon" />, children: folderNodes(null) }]}
+        onSelect={keys => { if (keys.length) { setSelectedFolder(keys[0] === 'root' ? null : String(keys[0])); setPage(1) } }} />
+      <p className="material-picker-location">{selectedFolder ? folders.find(folder => folder.folderId === selectedFolder)?.name : 'Thư mục gốc'} · {materialFormats[kind].label}</p>
+    </nav>}
     {(error || query.isError) && <Alert type="error" showIcon title={error || getApiErrorMessage(query.error, 'Không tải được tài liệu.')}
       action={query.isError ? <Button onClick={() => void query.refetch()}>Thử lại</Button> : undefined} />}
     {!uploadOnly && (query.isPending ? <div className="learning-materials__loading"><Spin /></div> : !query.isError && <>
       {!items.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={sessionId ? 'Buổi học chưa có tài liệu thuộc nhóm này.' : 'Chưa có tài liệu phù hợp.'} /> :
         <div className="learning-materials__list">
           {items.map(item => <article className="learning-materials__row" key={item.materialId}>
-            <span className="learning-materials__name" title={item.title}>{item.title}</span>
+            {sessionId && <span className={'learning-materials__file-icon learning-materials__file-icon--' + item.kind} aria-hidden="true">{icons[item.kind]}</span>}
+            <div className="learning-materials__name" title={item.title}>
+              <span>{item.title}</span>
+              {sessionId && <div className="learning-materials__metadata">
+                <span className="learning-materials__format">{item.kind === 'links' ? 'LINK' : (item.fileName?.split('.').pop()?.toUpperCase() || materialFormats[item.kind].label)}</span>
+                <span>{item.kind === 'links' ? 'Liên kết đính kèm' : item.fileSize > 0 ? (item.fileSize >= 1048576 ? (item.fileSize / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.ceil(item.fileSize / 1024)) + ' KB') : 'Tệp đính kèm'}</span>
+              </div>}
+            </div>
             <div className="learning-materials__actions">
               {onChoose ? <Button size="small" disabled={busy || excludedIds.includes(item.materialId)}
                 onClick={() => void run(() => onChoose(item))}>{excludedIds.includes(item.materialId) ? 'Đã thêm' : 'Chọn'}</Button> :

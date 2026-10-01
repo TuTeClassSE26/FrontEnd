@@ -12,6 +12,22 @@
 .learning-materials__upload small { color: #73839a; }
 .learning-materials__loading { padding: 30px; text-align: center; }
 .learning-materials__list { max-height: 50vh; overflow-y: auto; }
+.material-picker-tree { padding: 10px; border: 1px solid #dce5f0; border-radius: 10px; background: #fafcff; }
+.material-picker-tree .ant-tree { max-height: 220px; overflow: auto; background: transparent; }
+.material-picker-tree .ant-tree-node-content-wrapper { overflow-wrap: anywhere; min-width: 0; }
+.material-picker-tree .ant-tree-node-selected { background: #e3f2ff !important; }
+.material-picker-folder-icon { color: #efb326; }
+.material-picker-location { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #e4ebf3; color: #526984; font-size: 12px; overflow-wrap: anywhere; }
+.learning-materials--session .learning-materials__list { display: flex; flex-direction: column; gap: 12px; padding: 3px; }
+.learning-materials--session .learning-materials__row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid #dce5f0; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px #153c6908; }
+.learning-materials--session .learning-materials__name { font-weight: 600; line-height: 1.5; }
+.learning-materials__file-icon { display: grid; place-items: center; width: 48px; height: 52px; border-radius: 10px; background: #eaf2ff; color: #2262bf; font-size: 25px; }
+.learning-materials__file-icon--media { background: #fff0df; color: #c45a09; }
+.learning-materials__file-icon--links { background: #f1eaff; color: #7043af; }
+.learning-materials__metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 7px; color: #697b91; font-size: 12px; font-weight: 400; }
+.learning-materials__format { padding: 2px 7px; border-radius: 5px; background: #edf2f8; color: #385575; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+.learning-materials--session .learning-materials__actions { grid-column: 1 / -1; border-top: 1px solid #edf0f5; padding-top: 10px; }
+.learning-materials--session .learning-materials__actions .ant-btn { height: 30px; padding-inline: 12px; }
 .material-library-switch { display: flex; gap: 8px; margin: 0; padding: 0; }
 .material-library-panel { max-width: 1100px; margin: 20px auto; padding: 20px; border: 1px solid #eaded4; border-radius: 18px; background: #fff; }
 .material-library-panel h1 { margin: 0 16px; font-size: 26px; color: #153c69; }
