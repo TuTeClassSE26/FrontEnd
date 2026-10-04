@@ -1,6 +1,6 @@
 import { Alert, Button, Spin, message } from 'antd'
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import axios from 'axios'
 import { useStudentClassSelection } from '@/features/enrollments'
@@ -13,8 +13,10 @@ import '../../../assignments.css'
 
 export function StudentAssignmentListContainer() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const highlightedAssignmentId = searchParams.get('assignmentId')
   const classFlow = useStudentClassSelection()
-  const assignmentFlow = useStudentAssignmentList(classFlow.selectedClassId)
+  const assignmentFlow = useStudentAssignmentList(classFlow.selectedClassId, highlightedAssignmentId)
   const startMutation = useMutation({ mutationFn: startStudentAttempt })
   const startingExamsRef = useRef(new Set<string>())
   const [busyAssignmentId, setBusyAssignmentId] = useState<string | null>(null)
@@ -38,6 +40,7 @@ export function StudentAssignmentListContainer() {
       onCycleClassFilter={classFlow.cycleFilter}
       assignmentFlow={assignmentFlow}
       busyAssignmentId={busyAssignmentId}
+      highlightedAssignmentId={highlightedAssignmentId}
       onOpenAttempt={async (assignment) => {
         if (assignment.primaryAction === 'result' || assignment.primaryAction === 'score') {
           if (assignment.attemptId) navigate(studentAttemptResultPath(assignment.attemptId, assignment.classId))

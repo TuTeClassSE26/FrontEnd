@@ -12,7 +12,7 @@ import {
   markNotificationRead,
 } from '../api/notifications.api'
 import type { NotificationRole } from '../types/notification.types'
-import { notificationChatPath, notificationQueryKeys } from '../types/notification.types'
+import { notificationQueryKeys, notificationTargetPath } from '../types/notification.types'
 
 export function useNotifications(options?: {
   page?: number
@@ -125,7 +125,7 @@ export function useNotifications(options?: {
     open: (id: string) => {
       const item = listQuery.data?.items.find(entry => entry.id === id)
         ?? (detailQuery.data?.id === id ? detailQuery.data : undefined)
-      const path = item ? notificationChatPath(role, item) : null
+      const path = item ? notificationTargetPath(role, item) : null
       readMutation.mutate(id)
       if (path) {
         setSelectedId(undefined)

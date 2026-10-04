@@ -8,6 +8,7 @@ import { getNotifications, updateNotifications, notificationKey } from '@/mocks/
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter'
 import * as notificationApi from '@/features/notifications/api/notifications.api'
+import { notificationTargetPath } from '@/features/notifications/types/notification.types'
 import { getAppHubStartCount, resetAppHubForTests, startAppHub, subscribeInboxChanged } from '@/shared/services/realtime/appHubConnection'
 
 vi.mock('@/features/profile', () => ({ useProfileDetails: () => ({ data: { userId: 'ui-student', roleName: 'Student' } }) }))
@@ -133,6 +134,93 @@ describe('notification inbox UI', () => {
       totalCount: studentItems.length,
     }))
   }, 20000)
+
+  it('navigates to the updated session from the bell', async () => {
+    const scheduleItem = {
+      id: 'schedule-1',
+      role: 'Student' as const,
+      group: 'schedule' as const,
+      title: 'Lịch học đã thay đổi',
+      summary: 'Buổi học chuyển giờ',
+      content: 'Buổi học chuyển giờ',
+      relatedName: 'Toán 9A',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+      classId: 'class-1',
+      relatedEntityId: 'session-9',
+      relatedEntityType: 'ClassSession',
+    }
+    vi.mocked(notificationApi.fetchNotifications).mockResolvedValue({
+      items: [scheduleItem],
+      page: 1,
+      pageSize: 5,
+      totalCount: 1,
+    })
+    renderWithQuery(<><NotificationBell /><LocationProbe /></>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở thông báo, 10 chưa đọc' }))
+    fireEvent.click(await screen.findByText('Lịch học đã thay đổi'))
+    await waitFor(() => {
+      expect(screen.getByTestId('location').textContent).toBe('/student/schedules?classId=class-1&sessionId=session-9')
+    })
+    vi.mocked(notificationApi.fetchNotifications).mockImplementation(async ({ pageSize }: { pageSize: number }) => ({
+      items: studentItems.slice(0, pageSize),
+      page: 1,
+      pageSize,
+      totalCount: studentItems.length,
+    }))
+  }, 20000)
+})
+
+describe('notification target path', () => {
+  const base = {
+    id: 'n',
+    title: 't',
+    summary: 's',
+    content: 'c',
+    relatedName: 'r',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    classId: 'class-1',
+  }
+
+  it('opens the changed session on the student schedule', () => {
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'schedule', relatedEntityType: 'ClassSession', relatedEntityId: 'session-1',
+    })).toBe('/student/schedules?classId=class-1&sessionId=session-1')
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'schedule', relatedEntityType: 'Class', relatedEntityId: 'class-1',
+    })).toBe('/student/schedules?classId=class-1')
+  })
+
+  it('opens the class assignment list for students instead of starting the attempt', () => {
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'assignment', relatedEntityType: 'Assignment', relatedEntityId: 'a-1',
+    })).toBe('/student/assignments?classId=class-1&assignmentId=a-1')
+  })
+
+  it('opens grading for teachers and the attempt result for students', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'submission', relatedEntityType: 'Assignment', relatedEntityId: 'a-1',
+    })).toBe('/teacher/assignments/a-1/grading?classId=class-1')
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'result', relatedEntityType: 'AssignmentAttempt', relatedEntityId: 'att-1',
+    })).toBe('/student/attempts/att-1/result?classId=class-1')
+  })
+
+  it('opens attendance targets for both roles', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'attendance', relatedEntityType: 'Student', relatedEntityId: 'stu-1',
+    })).toBe('/classes/students?classId=class-1&studentId=stu-1')
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'attendance', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
+    })).toBe('/student/classes?classId=class-1')
+  })
+
+  it('keeps the detail drawer for membership notifications', () => {
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'membership', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
+    })).toBeNull()
+  })
 })
 
 describe('app hub connection manager', () => {

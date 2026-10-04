@@ -1,7 +1,14 @@
-import { chatConversationPath } from '@/shared/constants/routes'
+import {
+  ROUTES,
+  chatConversationPath,
+  studentAssignmentPath,
+  studentAttemptResultPath,
+  studentSchedulePath,
+  teacherAssignmentGradingPath,
+} from '@/shared/constants/routes'
 
 export type NotificationRole = 'Teacher' | 'Student'
-export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result' | 'chat'
+export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result' | 'chat' | 'attendance'
 
 export interface AppNotification {
   id: string
@@ -25,10 +32,11 @@ export type MockNotification = AppNotification
 export const notificationGroups: Record<NotificationGroup, string> = {
   membership: 'Tham gia lớp',
   schedule: 'Lịch học',
-  assignment: 'Bài tập mới',
+  assignment: 'Bài tập',
   submission: 'Bài nộp',
   result: 'Kết quả',
   chat: 'Nhắc trong chat',
+  attendance: 'Điểm danh',
 }
 
 export function isNotificationGroup(value: string): value is NotificationGroup {
@@ -38,6 +46,44 @@ export function isNotificationGroup(value: string): value is NotificationGroup {
 export function notificationChatPath(roleName: string, item: AppNotification) {
   if (item.group !== 'chat' || !item.classId || !item.conversationId || !item.relatedEntityId) return null
   return chatConversationPath(roleName, item.classId, item.conversationId, item.relatedEntityId)
+}
+
+function withParam(path: string, key: string, value: string) {
+  return `${path}${path.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(value)}`
+}
+
+/** Page opened when a notification is clicked; null keeps the detail drawer. */
+export function notificationTargetPath(roleName: string, item: AppNotification): string | null {
+  const chatPath = notificationChatPath(roleName, item)
+  if (chatPath) return chatPath
+
+  const classId = item.classId ?? undefined
+  const entityId = item.relatedEntityId ?? undefined
+  const isTeacher = roleName === 'Teacher'
+
+  switch (item.relatedEntityType) {
+    case 'ClassSession':
+      if (isTeacher || !entityId) return null
+      return withParam(studentSchedulePath(classId), 'sessionId', entityId)
+    case 'Class':
+      return !isTeacher && item.group === 'schedule' ? studentSchedulePath(classId) : null
+    case 'Assignment':
+      if (!entityId) return null
+      return isTeacher
+        ? teacherAssignmentGradingPath(entityId, classId)
+        : withParam(studentAssignmentPath(classId), 'assignmentId', entityId)
+    case 'AssignmentAttempt':
+      return !isTeacher && entityId ? studentAttemptResultPath(entityId, classId) : null
+    case 'Student':
+      if (!isTeacher || !entityId || !classId) return null
+      return withParam(withParam(ROUTES.teacherStudents, 'classId', classId), 'studentId', entityId)
+    case 'ClassStudent':
+      return !isTeacher && item.group === 'attendance' && classId
+        ? withParam(ROUTES.studentClasses, 'classId', classId)
+        : null
+    default:
+      return null
+  }
 }
 
 export const notificationQueryKeys = {
