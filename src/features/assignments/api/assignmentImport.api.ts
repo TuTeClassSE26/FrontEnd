@@ -3,6 +3,8 @@ import { assignmentEndpoints } from './assignmentEndpoints'
 import type {
   AssignmentImportJob,
   AssignmentImportJobStatusResponseDto,
+  CreateAssignmentAiGenerateInput,
+  CreateAssignmentAiGenerateResponse,
   CreateAssignmentImportInput,
   CreateAssignmentImportResponse,
   TrackedAssignmentImportJob,
@@ -34,6 +36,22 @@ export const assignmentImportApi = {
     const response = await apiClient.post<CreateAssignmentImportResponse>(assignmentEndpoints.imports, body, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 60_000,
+    })
+    return response.data
+  },
+
+  async createAiGenerate(input: CreateAssignmentAiGenerateInput): Promise<CreateAssignmentAiGenerateResponse> {
+    const response = await apiClient.post<CreateAssignmentAiGenerateResponse>(assignmentEndpoints.aiGenerate, {
+      examName: input.examName,
+      subjectId: input.subjectId,
+      gradeId: input.gradeId,
+      sessionId: input.sessionId,
+      chapter: input.chapter,
+      topics: input.topics,
+      mcqCount: input.mcqCount,
+      essayCount: input.essayCount,
+      totalScore: input.totalScore,
+      difficultyDistribution: input.difficultyDistribution,
     })
     return response.data
   },

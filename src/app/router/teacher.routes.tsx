@@ -18,6 +18,7 @@ import {
   TeacherMockPrePublishAssignmentPage,
   TeacherAntiCheatReportPage,
   AssignmentUploadPage,
+  AssignmentAiGeneratePage,
   AssignmentWorkflowPage,
   TeacherMaterialRepositoryPage,
 } from '@/app/router/lazy.pages'
@@ -53,6 +54,7 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/teacher/assignments/mock-drafts/pre-publish/editor', element: <TeacherMockPrePublishAssignmentPage /> },
       { path: '/teacher/materials', element: <TeacherMaterialRepositoryPage /> },
       { path: '/teacher/assignments/import', element: <AssignmentUploadPage /> },
+      { path: '/teacher/assignments/ai-generate', element: <AssignmentAiGeneratePage /> },
       { path: '/teacher/assignments/imports/:jobId', element: <AssignmentWorkflowPage /> },
       { path: '/teacher/profile', element: <ProfilePage /> },
     ],
