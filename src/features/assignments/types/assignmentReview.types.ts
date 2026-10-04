@@ -91,6 +91,7 @@ export interface ExamImportReviewQuestionResponseDto {
   pageNumber?: number | null
   score: number
   explanation: string | null
+  rubric?: string | object | null
   choices: Array<{ optionId: string; label?: string; content: string; isCorrect?: boolean; orderIndex: number }>
   reviewIssues: ExamImportReviewIssueResponseDto[]
 }

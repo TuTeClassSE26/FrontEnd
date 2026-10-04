@@ -14,6 +14,7 @@ import { confirmDialog } from '@/shared/components/ConfirmDialog'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { excludeMirroredAssignmentDrafts } from '../../../utils/assignmentDraftVisibility'
 import { TeacherAssignmentListScreen } from './TeacherAssignmentListScreen'
+import { subscribeBatchAiGradingStore } from '@/features/grading/services/batchAiGradingStore'
 
 interface TeacherAssignmentListContainerProps {
   requestedClassId: string | null
@@ -58,6 +59,12 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   useEffect(() => {
     if (selectedClassId && requestedClassId !== selectedClassId) onClassChange(selectedClassId, true)
   }, [onClassChange, requestedClassId, selectedClassId])
+
+  useEffect(() => {
+    return subscribeBatchAiGradingStore(() => {
+      void assignmentsQuery.refetch()
+    })
+  }, [assignmentsQuery])
 
   const openDraft = async (draft: TeacherExamImportDraft) => {
     setDraftOpenError(null)

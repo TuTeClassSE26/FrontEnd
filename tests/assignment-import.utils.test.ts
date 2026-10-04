@@ -44,7 +44,7 @@ describe('assignment validation and Backend mapping', () => {
     expect(getAssignmentQuestionCompleteness({ ...base, type: 'ESSAY', options: [] })).toEqual({
       ready: false,
       label: 'Chưa có đáp án',
-      issues: ['Chưa có đáp án / cách giải mẫu'],
+      issues: ['Chưa có đáp án'],
     })
     expect(getAssignmentQuestionCompleteness({ ...base, type: 'ESSAY', options: [], explanation: 'Cách giải' }).ready).toBe(true)
     expect(getAssignmentQuestionCompleteness({

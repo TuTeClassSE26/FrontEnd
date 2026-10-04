@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { startAppHub } from '@/shared/services/realtime/appHubConnection'
+import { startAppHub } from '@/services/realtime/appHubConnection'
 import {
   fetchNotification,
   fetchNotifications,

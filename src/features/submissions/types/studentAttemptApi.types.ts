@@ -1,5 +1,5 @@
 type StudentExamAttemptStatus = 'InProgress' | 'Submitted' | 'Graded' | 'Expired'
-import type { SessionStatus, SubmitReason } from './antiCheat.types'
+import type { SessionStatus,SubmitReason } from './antiCheat.types'
 
 export interface StudentAttemptStartResponse {
   attemptId: string
@@ -109,4 +109,11 @@ export interface StudentAttemptResultResponse {
   savedAnswers?: StudentSavedAnswerResponse[]
 }
 
+
+
+export interface StudentAttachmentOcrResult {
+  extractedText: string
+  studentSteps?: Array<{ stepNumber: number; text: string; formulaLatex?: string | null }>
+  confidence?: number | null
+}
 

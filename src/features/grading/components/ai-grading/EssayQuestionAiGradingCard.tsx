@@ -1,0 +1,327 @@
+import { QueryBoundary } from '@/shared/components/QueryBoundary'
+import {
+  CheckCircleFilled,
+  CloseCircleFilled,
+  DownOutlined,
+  ExclamationCircleFilled,
+  FilePdfOutlined,
+  FormOutlined,
+  ThunderboltOutlined,
+  UpOutlined,
+} from '@ant-design/icons'
+import { Button, Input, InputNumber, Popover, Spin, Tag, Timeline, Tooltip } from 'antd'
+import { useEssayAiGrading } from '../../hooks/useEssayAiGrading'
+import type { StepEvaluationResult } from '../../types/essayGrading.types'
+
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+
+
+
+import { prepareAiFeedbackMarkdown } from '../../utils/prepareAiFeedbackMarkdown'
+import './essay-ai-grading.css'
+
+import { formatAiPoint, normalizeAiResult } from '../../services/normalizeAiResult'
+import type { EssayQuestionAiGradingCardProps } from '../../types/essayAiCard.types'
+
+export { extractOverallSummary, normalizeAiResult } from '../../services/normalizeAiResult'
+
+function EssayQuestionAiGradingCardView({
+  question,
+  answer,
+  questionIndex,
+  attemptId,
+  assignmentId,
+  aiResult=null,
+  onScoreChange,
+  onCommentChange,
+  onAnswerChange,
+  onOpenAttachment,
+  onOpenDocx,
+  onAiGradeSingle,
+  isAiGradingSingle=false,
+  gradingBusy=false,
+}: EssayQuestionAiGradingCardProps) {
+  const { loadingLocal, localAiResult, isDetailsExpanded, setIsDetailsExpanded,
+    isStudentAnswerExpanded, setIsStudentAnswerExpanded, handleSingleGrade }=useEssayAiGrading({
+      question, answer, questionIndex, attemptId, assignmentId, onAnswerChange, onCommentChange, onAiGradeSingle, onScoreChange,
+    })
+  const effectiveAiResult=
+    normalizeAiResult(localAiResult, question.score)??
+    normalizeAiResult(aiResult, question.score)??
+    normalizeAiResult(answer.aiResult, question.score)??
+    normalizeAiResult(answer.aiFeedbackJson, question.score)
+
+  const isLoading=isAiGradingSingle||loadingLocal
+  const needsReview=['NEEDS_REVIEW', 'HIGH_RISK_MANDATORY_REVIEW', 'MEDIUM_RISK_REVIEW_RECOMMENDED'].includes(effectiveAiResult?.reviewStatus?.toUpperCase()??'')
+  const reviewTitle=effectiveAiResult?.reviewStatus?.toUpperCase()==='HIGH_RISK_MANDATORY_REVIEW'
+    ? 'Bắt buộc giáo viên duyệt':'Khuyến nghị giáo viên duyệt'
+  const hasAnswerContent=Boolean(answer.text?.trim()||answer.attachments?.length)
+  const passedStepsCount=effectiveAiResult?.stepResults?.filter(
+    (s) => s.status==='passed',
+  ).length??0
+
+  return (
+    <Spin className="essay-ai-question" spinning={isLoading} tip={`AI đang chấm Câu ${questionIndex+1}...`}>
+      <article className="assignment-grading__essay-card essay-ai-card">
+        <div className="assignment-grading__question-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong>Câu {questionIndex+1}</strong>
+            <span className="is-essay">Tự luận</span>
+            {needsReview&&(
+              <Popover
+                title={reviewTitle}
+                trigger="click"
+                content={effectiveAiResult?.teacherReviewReasons?.length? (
+                  <ul style={{ margin: 0, paddingLeft: 18, maxWidth: 320 }}>
+                    {effectiveAiResult.teacherReviewReasons.map((reason, index) => <li key={index}>{reason}</li>)}
+                  </ul>
+                ):'Vui lòng kiểm tra kết quả chấm AI.'}
+              >
+                <button type="button" className="essay-ai-review-icon" aria-label={reviewTitle} title={reviewTitle}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M10.3 3.9a2 2 0 0 1 3.4 0l8 14.1a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3l8-14.1Z" fill="#facc15" stroke="#ea580c" strokeWidth="1.7" strokeLinejoin="round" />
+                    <path d="M12 8v6" stroke="#7c2d12" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="12" cy="17" r="1" fill="#7c2d12" />
+                  </svg>
+                </button>
+              </Popover>
+            )}
+          </div>
+
+          <div className="essay-head-actions" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Tooltip title={hasAnswerContent? 'Tự động chấm bài theo Barem':'Tự động trích xuất & chấm bài làm cho câu này'}>
+              <Button
+                size="small"
+                loading={isLoading}
+                disabled={gradingBusy}
+                onClick={handleSingleGrade}
+                className="btn-ai-single-grade"
+                icon={<ThunderboltOutlined />}
+              >
+                Chấm
+              </Button>
+            </Tooltip>
+
+            {answer.score!==null&&(
+              <em className="is-correct">
+                {answer.score} điểm
+              </em>
+            )}
+          </div>
+        </div>
+
+        <AssignmentRichContent content={question.content} />
+
+        {/* Student Answer Dropdown */}
+        <div className="ai-step-checklist" style={{ marginTop: 24, border: '1px solid #e2e8f0', background: '#ffffff' }}>
+          <button
+            type="button"
+            className="checklist-title-toggle is-student-answer"
+            onClick={() => setIsStudentAnswerExpanded((prev) => !prev)}
+            aria-expanded={isStudentAnswerExpanded}
+          >
+            <div className="checklist-title-left">
+              {isStudentAnswerExpanded? <UpOutlined style={{ fontSize: 12, color: '#64748b' }} />:<DownOutlined style={{ fontSize: 12, color: '#64748b' }} />}
+              <strong style={{ color: '#0f172a' }}>Bài làm của học sinh</strong>
+              {answer.attachments?.length? (
+                <Tag color="blue" style={{ marginLeft: 8, fontSize: 11, border: 'none', background: '#e0f2fe', color: '#0369a1' }}>
+                  📎 {answer.attachments.length} tệp
+                </Tag>
+              ):null}
+            </div>
+            <span className="checklist-toggle-hint">
+              {isStudentAnswerExpanded? 'Thu gọn ▲':'Xem chi tiết ▼'}
+            </span>
+          </button>
+
+          {isStudentAnswerExpanded&&(
+            <div className="checklist-items" style={{ padding: '16px 14px', borderTop: '1px solid #e2e8f0', background: '#ffffff' }}>
+              <div className="assignment-grading__essay-answer" style={{ margin: 0, padding: 0, border: 'none', background: 'transparent' }}>
+                {answer.text?.trim()? (
+                  <AssignmentRichContent content={answer.text} />
+                ):(
+                  <em style={{ color: '#94a3b8', fontSize: 13 }}>(Học sinh chưa nhập văn bản bài làm)</em>
+                )}
+
+                {answer.attachments?.length? (
+                  <div className="assignment-grading__attachments" style={{ marginTop: 20 }}>
+                    <strong style={{ color: '#334155', fontSize: 13 }}>Tệp đính kèm:</strong>
+                    <div className="assignment-grading__attachment-row" style={{ marginTop: 8 }}>
+                      {answer.attachments.map((attachment) =>
+                        attachment.kind==='docx_preview'? (
+                          <button
+                            type="button"
+                            key={attachment.attachmentId}
+                            className="assignment-grading__attachment is-docx"
+                            aria-label={`Xem ${attachment.title}`}
+                            onClick={() => onOpenDocx?.(attachment)}
+                          >
+                            <span className="assignment-grading__attachment-thumb is-docx-badge" aria-hidden>
+                              <FormOutlined />
+                            </span>
+                            <b title={attachment.title}>{attachment.title}</b>
+                            <small>DOCX hỗn hợp</small>
+                          </button>
+                        ):(
+                          <div className="assignment-grading__attachment-group" key={attachment.attachmentId}>
+                            <b title={attachment.title}>{attachment.title}</b>
+                            <div className="assignment-grading__attachment-pages">
+                              {Array.from({ length: attachment.pageCount||1 }, (_, pageIndex) => (
+                                <button
+                                  type="button"
+                                  key={pageIndex}
+                                  className={`assignment-grading__attachment is-${attachment.kind==='pdf'? 'pdf':'image'}`}
+                                  aria-label={
+                                    attachment.kind==='pdf'
+                                      ? pageIndex===0? `Xem ${attachment.title}`:`Xem ${attachment.title} Trang ${pageIndex+1}`
+                                      :`Xem ${attachment.title} Ảnh ${pageIndex+1}`
+                                  }
+                                  onClick={() => onOpenAttachment?.(attachment, pageIndex)}
+                                >
+                                  <span className="assignment-grading__attachment-thumb" aria-hidden>
+                                    {attachment.kind==='pdf'? <FilePdfOutlined />:<img src={attachment.imageUrls?.[pageIndex]} alt="" />}
+                                  </span>
+                                  <small>{attachment.kind==='pdf'? `Trang ${pageIndex+1}`:`Ảnh ${pageIndex+1}`}</small>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                ):null}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* {effectiveAiResult?.generalFeedback && <div className="step-feedback"><AssignmentRichContent content={prepareAiFeedbackMarkdown(effectiveAiResult.generalFeedback)} /></div>} */}
+        {effectiveAiResult?.warning&&<Tag color="orange">{effectiveAiResult.warning}</Tag>}
+        {effectiveAiResult?.detectedMethodName&&!effectiveAiResult.stepResults.length&&<Tag>{effectiveAiResult.detectedMethodName}</Tag>}
+        {effectiveAiResult?.detectedAlternativeMethod&&!effectiveAiResult.stepResults.length&&<Tag color="purple">Cách giải khác — cần giáo viên kiểm tra</Tag>}
+
+        {/* AI Evaluation Checklist breakdown (Collapsible Dropdown) */}
+        {effectiveAiResult?.stepResults?.length? (
+          <div className="ai-step-checklist">
+            <button
+              type="button"
+              className="checklist-title-toggle is-ai-grading"
+              onClick={() => setIsDetailsExpanded((prev) => !prev)}
+              aria-expanded={isDetailsExpanded}
+            >
+              <div className="checklist-title-left">
+                {isDetailsExpanded? <UpOutlined style={{ fontSize: 12 }} />:<DownOutlined style={{ fontSize: 12 }} />}
+                <strong>{effectiveAiResult.detectedMethodName||'Chi tiết'}</strong>
+                <Tag color="cyan" style={{ marginLeft: 6, fontSize: 11, lineHeight: '18px' }}>
+                  {passedStepsCount}/{effectiveAiResult.stepResults.length} bước đạt
+                </Tag>
+                {effectiveAiResult.detectedAlternativeMethod&&(
+                  <Tag color="purple" className="tag-alt-method" style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px' }}>
+                    Cách giải sáng tạo
+                  </Tag>
+                )}
+              </div>
+              <span className="checklist-toggle-hint">
+                {isDetailsExpanded? 'Thu gọn ▲':'Xem chi tiết Barem ▼'}
+              </span>
+            </button>
+
+            {isDetailsExpanded&&(
+              <div className="checklist-items" style={{ marginTop: 20 }}>
+                <Timeline
+                  items={effectiveAiResult.stepResults.map((step: StepEvaluationResult) => {
+                    const isPassed=step.status==='passed'
+                    const isPartial=step.status==='partial'
+                    const stepTitle=`Bước ${step.stepNumber}${step.stepName? `: ${step.stepName}`:''}`
+
+                    return {
+                      dot: isPassed? (
+                        <CheckCircleFilled style={{ color: '#10b981', fontSize: 16 }} />
+                      ):isPartial? (
+                        <ExclamationCircleFilled style={{ color: '#f59e0b', fontSize: 16 }} />
+                      ):(
+                        <CloseCircleFilled style={{ color: '#ef4444', fontSize: 16 }} />
+                      ),
+                      children: (
+                        <div className="step-info" style={{ paddingBottom: 12 }}>
+                          <div className="step-info-top" style={{ alignItems: 'flex-start' }}>
+                            <div style={{ flex: 1, marginRight: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                                <div className="ai-step-rich-text" style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ fontWeight: 600 }}><AssignmentRichContent content={prepareAiFeedbackMarkdown(stepTitle)} /></div>
+                                  {step.description&&step.description!==step.stepName&&step.description!==stepTitle&&<AssignmentRichContent content={prepareAiFeedbackMarkdown(step.description)} />}
+                                </div>
+                              </div>
+                              {step.consequentialError&&(
+                                <Tag color="orange" style={{ alignSelf: 'flex-start', margin: 0, fontSize: 10, lineHeight: '16px', fontWeight: 600 }}>
+                                  ⚠️ Lỗi dây chuyền
+                                </Tag>
+                              )}
+                            </div>
+                            {step.awardedScore!=null&&step.maxScore!=null? (
+                              <span className="step-score">
+                                {step.maxScore===0? 'Không tính điểm':`${formatAiPoint(step.awardedScore)}/${formatAiPoint(step.maxScore)} đ`}
+                              </span>
+                            ):step.deduction!=null&&(
+                              <span className="step-score" style={{ marginTop: 2, color: step.deduction>0? '#b45309':'#64748b' }}>
+                                {step.deduction>0? `Trừ ${formatAiPoint(step.deduction)} đ`:'Không trừ điểm'}
+                              </span>
+                            )}
+                          </div>
+                          {(step.feedback||step.evidence)&&(
+                            <div className="step-feedback ai-step-rich-text">
+                              <AssignmentRichContent content={prepareAiFeedbackMarkdown([
+                                step.feedback,
+                                step.evidence,
+                              ].filter(Boolean).join('\n\n'))} />
+                            </div>
+                          )}
+                          {/* {step.confidence != null && <small>Độ tin cậy: {formatAiPoint(step.confidence * 100)}%</small>} */}
+                        </div>
+                      )
+                    }
+                  })}
+                />
+              </div>
+            )}
+          </div>
+        ):null}
+
+        {/* Teacher actual score override & feedback */}
+        <div className="assignment-grading__score">
+          <label>Điểm</label>
+          <InputNumber
+            style={{ borderRadius: 8 }}
+            min={0}
+            max={question.score}
+            step={0.25}
+            value={answer.score??undefined}
+            disabled={gradingBusy}
+            onChange={(value) => onScoreChange(typeof value==='number'? value:null)}
+          />
+          <span>/ {question.score} điểm</span>
+          {answer.aiSuggestedScore!=null&&(
+            <span style={{ marginLeft: 'auto', textAlign: 'right' }}>
+              Điểm AI: {formatAiPoint(answer.aiSuggestedScore)}/{formatAiPoint(question.score)} điểm
+            </span>
+          )}
+        </div>
+
+        <Input.TextArea
+          style={{ borderRadius: 8 }}
+          autoSize={{ minRows: 2 }}
+          value={answer.comment??''}
+          disabled={gradingBusy}
+          onChange={(event) => onCommentChange(event.target.value)}
+          placeholder="Nhận xét hoặc chỉnh sửa góp ý cho học sinh..."
+          className="essay-grading-comment-input"
+        />
+      </article>
+    </Spin>
+  )
+}
+
+export function EssayQuestionAiGradingCard(props: EssayQuestionAiGradingCardProps) {
+  return <QueryBoundary><EssayQuestionAiGradingCardView {...props} /></QueryBoundary>
+}

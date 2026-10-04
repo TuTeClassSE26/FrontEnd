@@ -4,7 +4,7 @@ import { mergeMessageDtos } from './chatMapper'
 import type { ChatMessageListDto } from '../types/chat.api'
 import { chatQueryKeys } from '../hooks/chatQueryKeys'
 import { markChatCatchUp } from './chatAlertDispatcher'
-import type { ChatChangedPayload } from '@/shared/services/realtime/appHubConnection'
+import type { ChatChangedPayload } from '@/services/realtime/appHubConnection'
 
 const DEBOUNCE_MS = 400
 

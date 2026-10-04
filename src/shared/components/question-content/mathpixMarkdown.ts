@@ -89,7 +89,9 @@ function modelFromModule(mod: { MathpixMarkdownModel?: MathpixMarkdownModelApi; 
 }
 
 function activateModel(model: MathpixMarkdownModelApi) {
-  model.loadMathJax?.(true)
+  if (typeof window !== 'undefined' && import.meta.env.MODE !== 'test') {
+    model.loadMathJax?.(true)
+  }
   if (!document.getElementById(MATHPIX_STYLE_ID) && model.getMathpixStyle) {
     const style = document.createElement('style')
     style.id = MATHPIX_STYLE_ID

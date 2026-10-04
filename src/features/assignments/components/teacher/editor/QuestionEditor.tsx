@@ -1,6 +1,7 @@
 import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
 import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
 import type {
   AssignmentQuestionDraft,
   AssignmentQuestionDraftOption,
@@ -31,6 +32,7 @@ interface QuestionEditorProps {
   showSaveIndicator?: boolean
   showAiAssist?: boolean
   jobId?: string
+  onRubricGeneratingChange?: (generating: boolean) => void
 }
 
 const AI_CHIPS = [
@@ -227,6 +229,7 @@ export function QuestionEditor({
   showSaveIndicator = false,
   showAiAssist = false,
   jobId,
+  onRubricGeneratingChange,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const [aiPrompt, setAiPrompt] = useState('')
@@ -237,6 +240,20 @@ export function QuestionEditor({
   resetAiEditRef.current = resetAiEdit
   const questionRef = useRef(question)
   questionRef.current = question
+
+  const effectiveRubric = useMemo(() => {
+    if (question.rubric) return question.rubric
+    if (question.explanation) {
+      return normalizeRubricPayload({
+        rubricId: `rubric-${question.questionId}`,
+        assignmentId: jobId || '',
+        questionId: question.questionId,
+        finalAnswer: question.explanation,
+        steps: [],
+      })
+    }
+    return null
+  }, [question.rubric, question.explanation, question.questionId, jobId])
   useEffect(() => {
     setAiPrompt('')
     setProposalDraft(null)
@@ -366,13 +383,50 @@ export function QuestionEditor({
         </>
       ) : null}
 
-      {labeled(
-        isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm',
-        <RichField
-          label={isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}
-          value={question.explanation ?? ''}
-          onChange={setExplanation}
-        />,
+      {isMultipleChoice ? (
+        labeled(
+          'Lời giải',
+          <RichField
+            label="Lời giải"
+            value={question.explanation ?? ''}
+            onChange={setExplanation}
+          />,
+        )
+      ) : (
+        <div className="teacher-exam-import__rubric-section">
+          <RubricEditor
+            onGenerationStateChange={onRubricGeneratingChange}
+            assignmentId=""
+            questionId={question.questionId}
+            questionContent={question.content}
+            maxScore={question.score}
+            initialRubric={effectiveRubric}
+            onRubricChange={(rubric) =>
+              change({
+                rubric,
+                explanation: rubric.finalAnswer || question.explanation,
+                preservedEssayExplanation: rubric.finalAnswer || question.explanation,
+              })
+            }
+            onFinalAnswerChange={(finalAnswer) =>
+              change({
+                explanation: finalAnswer,
+                preservedEssayExplanation: finalAnswer,
+                rubric: question.rubric
+                  ? { ...question.rubric, finalAnswer }
+                  : normalizeRubricPayload({
+                      rubricId: `rubric-${question.questionId}`,
+                      assignmentId: jobId || '',
+                      questionId: question.questionId,
+                      finalAnswer,
+                      steps: [],
+                    }),
+              })
+            }
+            isReadOnly={false}
+            finalAnswerLabel="Đáp án mẫu / gợi ý chấm"
+          />
+        </div>
       )}
 
       {showAiAssist ? (
