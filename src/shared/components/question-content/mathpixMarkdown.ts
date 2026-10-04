@@ -201,6 +201,8 @@ export function resolveImageSource(
   if (!source) return imageUrl ?? ''
   const mapped = lookupFigureUrl(source, figureUrls)
   if (mapped) return mapped
+  // Teacher-reference markers identify private attachments, not public asset URLs.
+  if (/^teacher-reference-(?:local-)?[0-9a-f-]{36}\.[a-z0-9]+$/i.test(fileNameOf(source))) return ''
   if (isAbsoluteAsset(source) && !isSameOriginAppUrl(source)) return source
   const name = fileNameOf(source)
   if (imageUrl && (!imageKey || name === fileNameOf(imageKey))) return imageUrl
@@ -266,13 +268,13 @@ export function rewriteMarkdownImages(
   imageUrl?: string | null,
   figureUrls?: Record<string, string> | null,
 ) {
-  return decorateDocumentLinks(html.replace(/<img\b([^>]*?)src=(["'])([^"']+)\2/gi, (full, attrs, quote, src) => {
+  return decorateDocumentLinks(html.replace(/<img\b([^>]*?)src=(["'])([^"']+)\2([^>]*)>/gi, (full, attrs, quote, src, after) => {
     const resolved = resolveImageSource(src, imageKey, imageUrl, figureUrls)
-    if (!resolved) return full
-    return `<img${attrs}src=${quote}${resolved}${quote}`
+    if (!resolved) return `<span>${escapeAssignmentHtml(fileNameOf(src))}</span>`
+    return `<img${attrs}src=${quote}${resolved}${quote}${after}>`
   }).replace(/<a\b([^>]*?)href=(["'])([^"']+)\2/gi, (full, attrs, quote, href) => {
     const resolved = resolveImageSource(href, imageKey, imageUrl, figureUrls)
-    if (!resolved) return full
+    if (!resolved) return `<a${attrs}`
     return `<a${attrs}href=${quote}${resolved}${quote}`
   }), figureUrls)
 }

@@ -37,12 +37,16 @@ vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEdit
     value,
     onChange,
     label,
+    readOnly,
+    onRequestEdit,
   }: {
     value: string
     onChange: (value: string) => void
     label: string
+    readOnly?: boolean
+    onRequestEdit?: () => void
   }) => (
-    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+    <textarea aria-label={label} value={value} readOnly={readOnly} onClick={readOnly ? onRequestEdit : undefined} onChange={(event) => onChange(event.target.value)} />
   ),
 }))
 
@@ -629,7 +633,8 @@ describe('assignment wizard', () => {
 
     expect(screen.getByText('Chưa có đáp án')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Nhập đáp án tại đây'))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Đáp án mẫu / gợi ý chấm' }), { target: { value: 'Cách giải mẫu' } })
+    const answerEditor = await screen.findByRole('textbox', { name: /^Đáp án mẫu/ })
+    fireEvent.change(answerEditor, { target: { value: 'Cách giải mẫu' } })
     await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
     expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
   })

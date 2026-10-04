@@ -13,6 +13,10 @@
 .assignment-source-editor .teacher-exam-import__question-editor-list { scroll-snap-type:none; }
 .assignment-source-editor .teacher-exam-import__option-row { grid-template-columns:20px 34px minmax(0,1fr) 32px; }
 .assignment-source-editor .teacher-exam-import__review-workspace { display:flex; flex-direction:column; min-height:0; min-width:0; }
+.teacher-exam-import__review-workspace > .assignment-essay-batch-guard { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.assignment-question-workspace { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.assignment-question-workspace[hidden] { display:none; }
+.assignment-question-workspace > .assignment-essay-batch-guard { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
 .assignment-source-editor__navigator { display:flex; gap:5px; padding:10px; flex-wrap:wrap; flex:none; border-bottom:1px solid #dfcfb9; }
 .assignment-source-editor__navigator button[aria-current=true] { color:white; background:#0b2f66; }
 .assignment-source { display:flex; flex-direction:column; min-height:0; min-width:0; background:white; border-right:1px solid #dfcfb9; }
@@ -31,7 +35,7 @@
 .assignment-prose-shell { position:relative; min-width:0; }
 .assignment-rich-editor__tools {
   position:absolute;
-  top:6px;
+  bottom:6px;
   right:6px;
   z-index:1;
   display:flex;
@@ -57,7 +61,7 @@
 .assignment-source-editor .assignment-prose-shell__formula:hover,
 .assignment-source-editor .assignment-prose-shell__image:hover { color:#0b2f66; background:hsla(0, 0%, 70%, .3); }
 .assignment-prose-shell__image { font-size:18px; font-weight:400; }
-.assignment-math-editor.is-compact .assignment-rich-editor__tools { top:50%; right:2px; transform:translateY(-50%); }
+.assignment-math-editor.is-compact .assignment-rich-editor__tools { bottom:2px; right:2px; }
 .assignment-math-editor.is-compact .assignment-prose-shell__formula,
 .assignment-math-editor.is-compact .assignment-prose-shell__image,
 .teacher-exam-import__option-row .assignment-prose-shell__formula,

@@ -1,15 +1,16 @@
-import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
+import type { TeacherReferenceContext } from '@/features/grading'
+import { RubricEditor,normalizeRubricPayload } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { Radio } from 'antd'
-import { useMemo, type Ref } from 'react'
+import { useMemo,type Ref } from 'react'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import type {
-  AssignmentQuestion,
-  AssignmentQuestionDraft,
-  AssignmentQuestionSelectionMode,
+AssignmentQuestion,
+AssignmentQuestionDraft,
+AssignmentQuestionSelectionMode,
 } from '../../../types/assignmentQuestion.types'
-import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
+import { getAssignmentQuestionLabel,getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
 import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 
 interface StudentQuestionPreviewProps {
@@ -19,13 +20,15 @@ interface StudentQuestionPreviewProps {
   onStartEdit?: () => void
   jobId?: string
   onRubricGeneratingChange?: (generating: boolean) => void
+  teacherReferenceContext?: TeacherReferenceContext
+  prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
 }
 
 function asDraft(question: AssignmentQuestionDraft|AssignmentQuestion): AssignmentQuestionDraft {
   return 'preservedMcqOptions' in question? question:assignmentQuestionToDraft(question)
 }
 
-export function StudentQuestionPreview({ question, onChange, scrollRef, onStartEdit, jobId, onRubricGeneratingChange }: StudentQuestionPreviewProps) {
+export function StudentQuestionPreview({ question, onChange, scrollRef, onStartEdit, jobId, onRubricGeneratingChange, teacherReferenceContext, prepareTeacherReferenceContext }: StudentQuestionPreviewProps) {
   if(!question) {
     return (
       <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
@@ -113,7 +116,9 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
         {draft.type==='ESSAY'? (
           <aside className="teacher-exam-import__sample-answer">
             <RubricEditor
-              onGenerationStateChange={onRubricGeneratingChange}
+              teacherReferenceContext={teacherReferenceContext}
+              prepareTeacherReferenceContext={prepareTeacherReferenceContext}
+                onGenerationStateChange={onRubricGeneratingChange}
               assignmentId=""
               questionId={draft.questionId}
               questionContent={draft.content}

@@ -2,10 +2,13 @@ import { AssignmentRichTextEditor } from '@/features/assignments'
 import { ReloadOutlined,StarOutlined } from '@ant-design/icons'
 import { Alert,Button,Modal,Space } from 'antd'
 import type { useRubricEditor } from '../../hooks/useRubricEditor'
+import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
+import { attachRubricReference } from '../../services/rubricTeacherReference'
 
 type Props = Pick<ReturnType<typeof useRubricEditor>, 'isFeedbackModalOpen' | 'isGenerating' | 'setIsFeedbackModalOpen' | 'teacherFeedback' | 'handleTriggerAiGeneration' | 'setTeacherFeedback' | 'isRegradeModalOpen' | 'savingRef' | 'setIsRegradeModalOpen' | 'confirmRetryRef' | 'isSaving' | 'pendingRubricToSave' | 'executeSave'>
 
 export function RubricEditorDialogs({ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }: Props) {
+  const resolveReferencePreview = useTeacherReferencePreviews(teacherFeedback)
   return <>
         {/* Modal: Giáo viên gửi Feedback/Gợi ý chỉnh sửa để AI tạo lại Barem */}
         <Modal
@@ -49,6 +52,9 @@ export function RubricEditorDialogs({ isFeedbackModalOpen, isGenerating, setIsFe
             value={teacherFeedback}
             onChange={(val) => setTeacherFeedback(val)}
             enableAttachments={true}
+            attachmentsBelow
+            onUploadAttachment={attachRubricReference}
+            resolveAttachment={resolveReferencePreview}
             compact
           />
         </Modal>

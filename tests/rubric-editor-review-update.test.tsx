@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { AssignmentEditorScreen } from '@/features/assignments/components/teacher/editor/AssignmentEditorScreen'
 import type { AssignmentReview } from '@/features/assignments/types/assignmentReview.types'
+import { QueryBoundary } from '@/shared/components/QueryBoundary'
 
 vi.mock('@/features/assignments/components/teacher/editor/QuestionEditor', () => ({ QuestionEditor: () => null }))
 vi.mock('@/features/assignments/components/teacher/editor/StudentQuestionPreview', () => ({
@@ -18,7 +19,7 @@ it('updates the visible draft and batch button when HTTP review receives a rubri
     jobId: review.job.jobId, onDirtyChange: vi.fn(), onRegisterSaveAll: vi.fn(),
     onSave: vi.fn(), onSaveScores: vi.fn(), onRefreshReview: vi.fn(async () => undefined),
   }
-  const { rerender } = render(<AssignmentEditorScreen {...props} review={review} />)
+  const { rerender } = render(<QueryBoundary><AssignmentEditorScreen {...props} review={review} /></QueryBoundary>)
   expect(screen.getByText('No rubric in draft')).toBeInTheDocument()
   const rubric = {
     rubricId: 'backend-rubric', questionId: 'q', assignmentId: '', isOfficial: false,
@@ -26,7 +27,7 @@ it('updates the visible draft and batch button when HTTP review receives a rubri
     steps: [{ stepNumber: 1, description: 'Backend generated step', maxScore: 10 }],
   }
   const updated = { ...review, questions: [{ ...review.questions[0], rubric }] }
-  rerender(<AssignmentEditorScreen {...props} review={updated} />)
+  rerender(<QueryBoundary><AssignmentEditorScreen {...props} review={updated} /></QueryBoundary>)
   await waitFor(() => expect(screen.getByText('Backend generated step')).toBeInTheDocument())
   expect(screen.getByRole('button', { name: /Đã tạo Barem \(1\/1\)/ })).toBeInTheDocument()
 })

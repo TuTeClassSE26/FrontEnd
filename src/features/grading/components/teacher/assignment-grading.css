@@ -4,7 +4,7 @@
 .assignment-grading__top,.assignment-grading__title-wrap,.assignment-grading__work>header,.assignment-grading__question-head,.assignment-grading__score,.assignment-grading__students-head label { display:flex; align-items:center; }
 .assignment-grading__top { justify-content:space-between; gap:20px; max-width:1480px; margin:0 auto 16px; }
 .assignment-grading__top-actions { display:flex; align-items:center; gap:12px; }
-.btn-ai-batch-grade {
+.assignment-grading .btn-ai-batch-grade {
   background: #f3e8ff !important;
   border: 1px solid #c084fc !important;
   color: #6b21a8 !important;
@@ -19,34 +19,34 @@
   align-items: center !important;
   gap: 7px !important;
 }
-.btn-ai-batch-grade:hover {
+.assignment-grading .btn-ai-batch-grade:hover {
   background: #e9d5ff !important;
   border-color: #a855f7 !important;
   color: #581c87 !important;
   box-shadow: 0 4px 12px rgba(107, 33, 168, 0.22) !important;
   transform: translateY(-1px);
 }
-.btn-ai-batch-grade:active { transform: translateY(0); }
-.btn-ai-batch-grade .anticon {
+.assignment-grading .btn-ai-batch-grade:active { transform: translateY(0); }
+.assignment-grading .btn-ai-batch-grade .anticon {
   font-size: 15px;
   color: #6366f1;
   transition: color 0.2s ease;
 }
-.btn-ai-batch-grade:hover .anticon { color: #4f46e5; }
-.btn-ai-batch-grade.is-completed {
+.assignment-grading .btn-ai-batch-grade:hover .anticon { color: #4f46e5; }
+.assignment-grading .btn-ai-batch-grade.is-completed {
   background: #ecfdf5 !important;
   border: 1px solid #34d399 !important;
   color: #047857 !important;
   box-shadow: 0 2px 6px rgba(16, 185, 129, 0.15) !important;
 }
-.btn-ai-batch-grade.is-completed:hover {
+.assignment-grading .btn-ai-batch-grade.is-completed:hover {
   background: #d1fae5 !important;
   border-color: #10b981 !important;
   color: #065f46 !important;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25) !important;
 }
-.btn-ai-batch-grade.is-completed .anticon { color: #10b981 !important; }
-.btn-ai-batch-grade.is-completed:hover .anticon { color: #059669 !important; }
+.assignment-grading .btn-ai-batch-grade.is-completed .anticon { color: #10b981 !important; }
+.assignment-grading .btn-ai-batch-grade.is-completed:hover .anticon { color: #059669 !important; }
 .assignment-grading__settings { display:grid; width:38px; height:38px; place-items:center; border:1px solid var(--ag-line); border-radius:10px; color:#50647c; background:#fff; cursor:pointer; }.assignment-grading__settings:hover { color:var(--ag-orange); border-color:var(--ag-orange); }
 .assignment-grading__title-wrap { gap:12px; min-width:0; }.assignment-grading__title-wrap h1 { margin:0; font-size:23px; }.assignment-grading__title-wrap p { margin:5px 0 0; color:#718198; font-weight:600; }
 .assignment-grading__back { display:grid; width:40px; height:40px; flex:none; place-items:center; border:1px solid var(--ag-line); border-radius:12px; color:#50647c; background:#fff; cursor:pointer; }.assignment-grading__back:hover { color:var(--ag-orange); border-color:var(--ag-orange); }

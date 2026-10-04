@@ -1,17 +1,12 @@
-import {
-  restoreMockAssignment,
-  softDeleteMockAssignment,
-  useMockAssignmentLifecycles,
-} from '@/mocks/assignments/assignmentSoftDelete.mock-store'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { confirmDialog } from '@/shared/components/ConfirmDialog'
-import { Alert, Button, Spin, message } from 'antd'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert,Button,Spin,message } from 'antd'
+import { useCallback,useEffect,useRef,useState } from 'react'
 import { useAttemptGradeAutosave } from '../../hooks/useAttemptGradeAutosave'
 import { useTeacherGrading } from '../../hooks/useTeacherGrading'
 import { useTeacherGradingActions } from '../../hooks/useTeacherGradingActions'
 import { mapTeacherGradingResponse } from '../../services/teacherGradingMapper'
-import type { TeacherGradingStudent, TeacherGradingViewData } from '../../types/teacherGrading.types'
+import type { TeacherGradingStudent,TeacherGradingViewData } from '../../types/teacherGrading.types'
 import { AssignmentGradingScreen } from './AssignmentGradingScreen'
 
 interface AssignmentGradingContainerProps {
@@ -21,8 +16,7 @@ interface AssignmentGradingContainerProps {
   onUnpublishToEditor: (jobId: string, classId: string) => void
 }
 
-export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEditor, onUnpublishToEditor }: AssignmentGradingContainerProps) {
-  const assignmentLifecycles=useMockAssignmentLifecycles()
+export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishToEditor }: AssignmentGradingContainerProps) {
   const actions=useTeacherGradingActions(assignmentId)
   const gradingQuery=useTeacherGrading(assignmentId)
   const [data, setData]=useState<TeacherGradingViewData|null>(null)
@@ -169,7 +163,7 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
     gradingBusy={gradingBusy}
     onPublishGrades={() => { void handlePublishGrades() }}
     data={data}
-    isSoftDeleted={assignmentLifecycles.get(assignmentId)==='deleted'}
+    isSoftDeleted={false}
     selectedStudent={selectedStudent}
     visibleStudents={visibleStudents}
     filter={filter}
@@ -198,31 +192,6 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onRestoreToEd
     onGeneralCommentChange={(generalComment) => {
       if(!selectedStudent||actionRef.current) return
       updateStudent(selectedStudent.studentId, (student) => ({ ...student, generalComment }))
-    }}
-    onSoftDelete={() => {
-      void confirmDialog({
-        type: 'danger',
-        title: 'Xóa bài tập',
-        content: 'Bài tập sẽ bị ẩn khỏi danh sách và chi tiết buổi học. Bạn có thể khôi phục lại sau.',
-        confirmText: 'Xóa bài tập',
-        onConfirm: () => {
-          softDeleteMockAssignment(assignmentId)
-          void message.success('Đã xóa bài tập thành công.')
-        },
-      })
-    }}
-    onRestore={() => {
-      void confirmDialog({
-        type: 'primary',
-        title: 'Khôi phục bài tập',
-        content: 'Bài tập sẽ trở thành bản nháp để bạn chỉnh sửa trước khi xuất bản lại.',
-        confirmText: 'Khôi phục bài tập',
-        onConfirm: () => {
-          restoreMockAssignment(assignmentId)
-          void message.success('Đã khôi phục bài tập thành công.')
-          onRestoreToEditor()
-        },
-      })
     }}
     onUnpublish={() => {
       void confirmDialog({

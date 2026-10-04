@@ -1,5 +1,5 @@
 import type { RubricStep } from '../types/essayGrading.types'
-import { normalizeSingleRubricStep } from '../types/essayGrading.types'
+import { normalizeSingleRubricStep } from '../utils/normalizeRubricPayload'
 export function isValidPersistedUuid(id?: string): boolean {
   if(!id) return false
   const trimmed=id.trim()

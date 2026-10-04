@@ -1,0 +1,171 @@
+import { WarningOutlined } from '@ant-design/icons'
+import { Button, Input } from 'antd'
+import type { RefObject } from 'react'
+import { normalizeAiResult } from '../../services/normalizeAiResult'
+import type { AssignmentGradingScreenProps } from '../../types/assignmentGradingScreen.types'
+import { formatPoints, saveStateLabel } from '../../utils/teacherGradingDisplay'
+
+export function GradingScorePanel({
+  props,
+  questionsRef,
+}: {
+  props: AssignmentGradingScreenProps
+  questionsRef: RefObject<HTMLDivElement | null>
+}) {
+  const selectedStudent = props.selectedStudent
+  const gradingLocked = !selectedStudent || props.gradingBusy
+  const answerByQuestionId = new Map(
+    (selectedStudent?.answers ?? []).map((answer) => [
+      answer.questionId,
+      answer,
+    ]),
+  )
+  const mcScore =
+    selectedStudent?.mcqEarned ??
+    props.data.questions
+      .filter((question) => question.type === 'multiple_choice')
+      .reduce(
+        (sum, question) =>
+          sum + (answerByQuestionId.get(question.questionId)?.score ?? 0),
+        0,
+      )
+  const essayQuestions = props.data.questions.filter(
+    (question) => question.type === 'essay',
+  )
+  const essayScore = essayQuestions.reduce(
+    (sum, question) =>
+      sum + (answerByQuestionId.get(question.questionId)?.score ?? 0),
+    0,
+  )
+  const mcMax =
+    selectedStudent?.mcqMax ||
+    props.data.questions
+      .filter((question) => question.type === 'multiple_choice')
+      .reduce((sum, question) => sum + question.score, 0)
+  const essayMax =
+    selectedStudent?.essayMax ||
+    essayQuestions.reduce((sum, question) => sum + question.score, 0)
+  const showEssayScore = essayQuestions.some(
+    (question) => answerByQuestionId.get(question.questionId)?.score != null,
+  )
+  const displayedTotal = mcScore + essayScore
+
+  return (
+    <aside className="assignment-grading__score-panel">
+      {selectedStudent?.saveState && selectedStudent.saveState !== 'idle' ? (
+        <p
+          className={`assignment-grading__save-state is-${selectedStudent.saveState}`}
+        >
+          {saveStateLabel(selectedStudent.saveState)}
+        </p>
+      ) : null}
+      <nav
+        className="assignment-grading__question-map"
+        aria-label="Đi đến câu hỏi"
+      >
+        <strong>Câu hỏi</strong>
+        <div>
+          {props.data.questions.map((question, index) => {
+            const answer = answerByQuestionId.get(question.questionId)
+            const hasScore = answer?.score != null
+            const result =
+              normalizeAiResult(answer?.aiResult, question.score) ??
+              normalizeAiResult(answer?.aiFeedbackJson, question.score)
+            const needsReview =
+              question.type === 'essay' &&
+              [
+                'NEEDS_REVIEW',
+                'HIGH_RISK_MANDATORY_REVIEW',
+                'MEDIUM_RISK_REVIEW_RECOMMENDED',
+              ].includes(result?.reviewStatus?.toUpperCase() ?? '')
+            const reviewTitle =
+              result?.reviewStatus?.toUpperCase() ===
+              'HIGH_RISK_MANDATORY_REVIEW'
+                ? 'Bắt buộc giáo viên duyệt'
+                : 'Khuyến nghị giáo viên duyệt'
+            const label = `Đi đến câu ${index + 1} · ${hasScore ? 'Đã có điểm' : 'Chưa có điểm'}${needsReview ? ` · ${reviewTitle}` : ''}`
+            return (
+              <button
+                type="button"
+                key={question.questionId}
+                className={hasScore ? 'is-scored' : undefined}
+                aria-label={label}
+                title={label}
+                onClick={() =>
+                  questionsRef.current?.children[index]?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  })
+                }
+              >
+                {index + 1}
+                {needsReview && (
+                  <WarningOutlined
+                    className="assignment-grading__question-warning"
+                    aria-hidden
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </nav>
+
+      {selectedStudent && selectedStudent.finalScore == null ? (
+        <p className="assignment-grading__pending-hint">Tạm tính</p>
+      ) : null}
+      <div className="assignment-grading__total">
+        <span>{formatPoints(displayedTotal)}</span>
+        <small>/ {formatPoints(props.data.totalScore)} điểm</small>
+      </div>
+      <dl>
+        <div>
+          <dt>Trắc nghiệm</dt>
+          <dd>
+            {formatPoints(mcScore)}/{formatPoints(mcMax || 0)}
+          </dd>
+        </div>
+        <div>
+          <dt>Tự luận</dt>
+          <dd>
+            {showEssayScore ? formatPoints(essayScore) : '—'}/
+            {formatPoints(essayMax || 0)}
+          </dd>
+        </div>
+      </dl>
+      <label>
+        Nhận xét chung
+        <Input.TextArea
+          autoSize={{ minRows: 2 }}
+          disabled={gradingLocked}
+          value={selectedStudent?.generalComment ?? ''}
+          onChange={(event) => props.onGeneralCommentChange(event.target.value)}
+          placeholder="Nhận xét cho học sinh..."
+        />
+      </label>
+
+      {props.onPublishGrades && (
+        <Button
+          loading={props.gradingBusy}
+          disabled={
+            props.gradingBusy ||
+            !props.data.students.some(
+              (student) =>
+                student.status === 'graded' ||
+                (student.attemptId &&
+                  essayQuestions.every(
+                    (question) =>
+                      student.answers.find(
+                        (answer) => answer.questionId === question.questionId,
+                      )?.score != null,
+                  )),
+            )
+          }
+          onClick={props.onPublishGrades}
+        >
+          Công bố điểm
+        </Button>
+      )}
+    </aside>
+  )
+}

@@ -9,14 +9,17 @@ const mocks = vi.hoisted(() => ({
   listener: null as ((payload: any) => void) | null,
   hubStarted: null as (() => void) | null,
   singleGenerating: null as ((generating: boolean) => void) | null,
+  prepareReference: undefined as (() => Promise<{ assignmentId: string; questionId: string }>) | undefined,
+  prepareTeacher: vi.fn(),
 }))
-vi.mock('@/features/grading', () => ({ generateRubricsBatchApi: mocks.generate }))
+vi.mock('@/features/grading/rubric.contract', async (importOriginal) => ({ ...await importOriginal<typeof import('@/features/grading/rubric.contract')>(), useGenerateRubricsBatch: () => ({ mutateAsync: mocks.generate }) }))
+vi.mock('@/features/grading/services/rubricTeacherReference', () => ({ prepareRubricTeacherReference: mocks.prepareTeacher }))
 vi.mock('@/services/realtime/appHubConnection', () => ({
   subscribeAppHubStarted: (listener: () => void) => { mocks.hubStarted = listener; return () => { mocks.hubStarted = null } },
   subscribeRubricBatchCompleted: (listener: (payload: any) => void) => { mocks.listener = listener; return () => { mocks.listener = null } },
 }))
 vi.mock('@/features/assignments/components/teacher/editor/QuestionEditor', () => ({ QuestionEditor: () => <div>Question editor</div> }))
-vi.mock('@/features/assignments/components/teacher/editor/StudentQuestionPreview', () => ({ StudentQuestionPreview: ({ onRubricGeneratingChange }: any) => { mocks.singleGenerating = onRubricGeneratingChange; return <div>Student preview</div> } }))
+vi.mock('@/features/assignments/components/teacher/editor/StudentQuestionPreview', () => ({ StudentQuestionPreview: ({ onRubricGeneratingChange, prepareTeacherReferenceContext }: any) => { mocks.singleGenerating = onRubricGeneratingChange; mocks.prepareReference = prepareTeacherReferenceContext; return <div>Student preview</div> } }))
 vi.mock('@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts', () => ({
   useAssignmentQuestionDrafts: ({ questions }: any) => ({
     drafts: questions, records: Object.fromEntries(questions.map((q: any) => [q.questionId, { draft: q, dirty: false, saving: false }])),
@@ -37,9 +40,56 @@ beforeEach(() => {
   mocks.generate.mockReset().mockResolvedValue({ batchJobId: 'batch-id', status: 'QUEUED' })
   mocks.saveAll.mockReset().mockResolvedValue({ success: true })
   mocks.updateDraft.mockReset(); mocks.queued.mockReset()
+  mocks.prepareTeacher.mockReset().mockImplementation(async ({ answer }: { answer: string }) => ({ answer, rawSolution: answer }))
 })
 
 describe('rubric batch editor HTTP/realtime contract', () => {
+  it('resolves canonical context automatically without adding draft/OCR buttons', async () => {
+    const saveDraft = vi.fn(async () => ({ jobId: 'import-id', assignmentId: 'canonical-assignment', status: 'draft', savedAt: '',
+      questions: [{ sourceQuestionId: 'q', questionId: 'canonical-question', orderIndex: 1, contentVersion: 1 }] }))
+    render(<AssignmentEditorScreen jobId="import-id" review={review} onSaveReferenceDraft={saveDraft}
+      onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Lưu draft.*OCR|Đồng bộ draft.*OCR/ })).not.toBeInTheDocument()
+    expect(await mocks.prepareReference!()).toEqual({ assignmentId: 'canonical-assignment', questionId: 'canonical-question' })
+    expect(mocks.saveAll.mock.invocationCallOrder[0]).toBeLessThan(saveDraft.mock.invocationCallOrder[0])
+  })
+  it('prepares each selected reference automatically before queueing import batch', async () => {
+    const saveDraft = vi.fn(async () => ({ jobId: 'import-id', assignmentId: 'canonical-assignment', status: 'draft', savedAt: '',
+      questions: [{ sourceQuestionId: 'q', questionId: 'canonical-question', orderIndex: 1, contentVersion: 1 }] }))
+    render(<AssignmentEditorScreen jobId="import-id" review={review} onSaveReferenceDraft={saveDraft}
+      onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu/ }))
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalledWith({ jobId: 'import-id', assignmentId: null, questionIds: ['q'] }))
+    expect(mocks.prepareTeacher).toHaveBeenCalledWith(expect.objectContaining({ context: { assignmentId: 'canonical-assignment', questionId: 'canonical-question' } }))
+    expect(mocks.prepareTeacher.mock.invocationCallOrder[0]).toBeLessThan(mocks.generate.mock.invocationCallOrder[0])
+  })
+  it('counts checkpoint and alternative-method rubrics as already created', () => {
+    const normalizedReview = { ...review, questions: [
+      { ...review.questions[0], rubric: { checkpoints: [{ description: 'Step', max_score: 1 }] } },
+      { ...review.questions[0], questionId: 'q2', rubric: { alternative_methods: [{ checkpoints: [{ description: 'Method step', max_score: 1 }] }] } },
+      { ...review.questions[0], questionId: 'q3', rubric: null },
+    ] } as unknown as AssignmentReview
+    render(<AssignmentEditorScreen jobId="count-import" review={normalizedReview} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Đã tạo 2\/3 Barem/ }))
+    expect(screen.getByText('Câu chưa có Barem (1)')).toBeInTheDocument()
+  })
+
+  it('keeps the originating question mounted while navigating during single generation', () => {
+    const multiReview = { ...review, questions: [review.questions[0], { ...review.questions[0], questionId: 'q2', orderIndex: 2 }] }
+    render(<AssignmentEditorScreen jobId="navigation-import" review={multiReview} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    const original = screen.getByText('Student preview')
+    const complete = mocks.singleGenerating!
+    act(() => complete(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    expect(original.isConnected).toBe(true)
+    expect(original.closest('.assignment-question-workspace')).toHaveAttribute('hidden')
+    expect(screen.getAllByText('Student preview')).toHaveLength(2)
+    act(() => complete(false))
+    expect(original.isConnected).toBe(false)
+    expect(screen.getAllByText('Student preview')).toHaveLength(1)
+  })
+
   it('locks and unlocks an essay card when its single rubric generator reports activity', () => {
     render(editor(vi.fn(async () => undefined)))
     act(() => { mocks.singleGenerating?.(true) })

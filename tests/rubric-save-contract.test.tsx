@@ -7,6 +7,11 @@ import { getRubricApi } from '@/features/grading/api/essayGrading.api'
 import { markRubricReconciled, withRubricSource } from '@/features/grading/services/rubricProvenance'
 import type { Rubric } from '@/features/grading/types/essayGrading.types'
 
+vi.mock('@/features/grading/services/rubricTeacherReference', () => ({
+  attachRubricReference: vi.fn(),
+  getRubricReferencePreview: vi.fn(),
+  prepareRubricTeacherReference: vi.fn(async ({ answer, feedback }: { answer: string; feedback?: string }) => ({ answer, feedback, rawSolution: answer || undefined })),
+}))
 vi.mock('@/services/api/apiClient', () => ({ apiClient: { post: vi.fn(), put: vi.fn(), get: vi.fn() } }))
 vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEditor', () => ({
   AssignmentRichTextEditor: ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) =>
@@ -49,6 +54,24 @@ beforeEach(() => {
 })
 
 describe('rubric HTTP and editor contract', () => {
+  it('uses the mapped assignment/question for single regeneration and retains its existing rubric save target', async () => {
+    const context = { assignmentId, questionId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee' }
+    const jobId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+    get.mockImplementation(async (url) => String(url).endsWith('/teacher-reference') ? { data: {
+      referenceVersion: 2, jobId, text: 'Teacher reference', attachments: [], status: 'approved', approvedSolution: 'Reviewed teacher solution',
+      extraction: { schemaVersion: 1, ...context, jobId, referenceVersion: 2, status: 'ready', rawSolution: 'OCR solution', teacherReference: {}, processed: {} },
+    } } : { data: initial, status: 200 })
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" teacherReferenceContext={context}
+      questionContent="Question" maxScore={1.2345} initialRubric={initial} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(?:star |loading )?Tạo lại bằng AI$/ })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star |loading )?Tạo lại bằng AI$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^(?:star |loading )?Tạo lại Barem$/ }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/api/v1/essay_grading/generate-rubric', expect.objectContaining({
+      ...context, currentRubric: expect.objectContaining({ rubricId: existingId }),
+    }), expect.anything()))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(`/api/v1/rubrics/${existingId}`, expect.anything()))
+  })
   it('uses PUT on the first edit of initial backend data, preserving decimal scores and metadata', async () => {
     render(<Harness />)
     fireEvent.change(screen.getByLabelText('Bước giải 1'), { target: { value: 'Edited step' } })
@@ -156,6 +179,34 @@ describe('rubric HTTP and editor contract', () => {
     markRubricReconciled(accepted)
     view.rerender(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={accepted} />)
     expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Accepted backend step')
+  })
+
+  it('keeps reference files separate and displays the backend final answer after generation', async () => {
+    const onRubricChange = vi.fn()
+    render(<RubricEditor assignmentId={assignmentId} questionId="separate-reference-question" questionContent="Question" maxScore={2} initialRubric={{ ...initial, finalAnswerSource: 'TEACHER' }} onRubricChange={onRubricChange} />)
+    expect(screen.queryByLabelText('Lời giải tham chiếu')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Đáp án chuẩn'), { target: { value: 'Teacher notes\n\n![Reference](teacher-reference-local-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.png)' } })
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    await waitFor(() => expect(onRubricChange.mock.calls.at(-1)?.[0].finalAnswer).toBe('Generated answer'))
+    expect(onRubricChange.mock.calls.at(-1)?.[0].finalAnswer).toBe('Generated answer')
+  })
+
+  it('keeps one spinner and locks the editor throughout reference preparation and generation', async () => {
+    let resolveContext!: (value: { assignmentId: string; questionId: string }) => void
+    const prepareContext = vi.fn(() => new Promise<{ assignmentId: string; questionId: string }>(done => { resolveContext = done }))
+    const onStartEdit = vi.fn()
+    const view = render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} onStartEdit={onStartEdit} prepareTeacherReferenceContext={prepareContext} />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    await waitFor(() => expect(prepareContext).toHaveBeenCalled())
+    expect(view.container.querySelector('.rubric-editor-container')).toHaveAttribute('inert')
+    await waitFor(() => expect(view.container.querySelectorAll('.ant-spin-spinning')).toHaveLength(1))
+    expect(onStartEdit).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
+    await act(async () => { resolveContext({ assignmentId, questionId: canonicalId }) })
+    await waitFor(() => expect(view.container.querySelector('.rubric-editor-container')).not.toHaveAttribute('inert'))
+    expect(post).toHaveBeenCalled()
   })
 
   it('ignores a generate response after switching scope', async () => {

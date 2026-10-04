@@ -1,15 +1,23 @@
-import { QueryClientContext } from '@tanstack/react-query'
+import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { joinEditorSegments,splitEditorSegments } from '@/shared/utils/mathliveContent'
+import { QueryClientContext,useQuery } from '@tanstack/react-query'
 import { message } from 'antd'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext,useEffect,useRef,useState } from 'react'
 import { getBatchJobStatusApi } from '../api/essayGrading.api'
+import { teacherReferenceApi } from '../api/teacherReference.api'
 import { startRegradePolling } from '../services/regradePolling'
-import { isRubricReconciled, persistedRubricId, withRubricSource } from '../services/rubricProvenance'
-import type { Rubric, RubricMethod, RubricStep } from '../types/essayGrading.types'
-import { normalizeRubricPayload } from '../types/essayGrading.types'
+import { isRubricReconciled,persistedRubricId,withRubricSource } from '../services/rubricProvenance'
+import { getRubricReferenceDraft,setRubricReferenceDraft } from '../services/rubricReferenceDrafts'
+import { prepareRubricTeacherReference } from '../services/rubricTeacherReference'
+import type { Rubric,RubricMethod,RubricStep } from '../types/essayGrading.types'
 import type { RubricEditorProps } from '../types/rubricEditor.types'
-import { cleanMethodName, getRubricCacheKey, isValidPersistedUuid, normalizeSteps } from '../utils/rubricEditor'
+import { normalizeRubricPayload } from '../utils/normalizeRubricPayload'
+import { cleanMethodName,getRubricCacheKey,isValidPersistedUuid,normalizeSteps } from '../utils/rubricEditor'
 import { teacherGradingQueryKeys } from './teacherGradingQueryKeys'
 import { useRubricRequests } from './useRubricRequests'
+
+const answerText = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'text' || segment.block.kind === 'table'))
+const answerFiles = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'media' && segment.block.kind !== 'table'))
 
 export function useRubricEditor({
   assignmentId='',
@@ -24,6 +32,8 @@ export function useRubricEditor({
   onGenerationStateChange,
   isReadOnly=false,
   finalAnswerLabel='Đáp án chuẩn',
+  teacherReferenceContext,
+  prepareTeacherReferenceContext,
 }: RubricEditorProps) {
   const requests=useRubricRequests()
   const isPersisted=isValidPersistedUuid(assignmentId)
@@ -89,8 +99,13 @@ export function useRubricEditor({
   // Feedback Modal state for Regeneration
   const [isFeedbackModalOpen, setIsFeedbackModalOpen]=useState(false)
   const [teacherFeedback, setTeacherFeedback]=useState('')
+  const [referenceContent, updateReferenceContent]=useState<string | null>(() => getRubricReferenceDraft(questionId) ?? (answerFiles(initialRubric?.finalAnswer ?? '') || null))
+  const setReferenceContent = (content: string) => {
+    setRubricReferenceDraft(questionId, content)
+    updateReferenceContent(content)
+  }
   const queryClient=useContext(QueryClientContext)
-  const scopeKey=`${assignmentId.trim().toLowerCase()}:${questionId.trim().toLowerCase()}`
+  const scopeKey=`${assignmentId.trim().toLowerCase()}:${questionId.trim().toLowerCase()}:${teacherReferenceContext?.assignmentId.toLowerCase() ?? ''}:${teacherReferenceContext?.questionId.toLowerCase() ?? ''}`
   const scopeRef=useRef({ key: scopeKey, epoch: 0 })
   if(scopeRef.current.key!==scopeKey) {
     scopeRef.current={ key: scopeKey, epoch: scopeRef.current.epoch+1 }
@@ -111,6 +126,7 @@ export function useRubricEditor({
     generatingRef.current=false
     setIsSaving(false)
     setIsGenerating(false)
+    updateReferenceContent(getRubricReferenceDraft(questionId) ?? (answerFiles(initialRubric?.finalAnswer ?? '') || null))
     setIsRegradeModalOpen(false)
     setPendingRubricToSave(null)
     setRegradeState('')
@@ -128,6 +144,25 @@ export function useRubricEditor({
     // Scope ownership must not restart when a parent echoes our own edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopeKey])
+
+  const referenceContext = teacherReferenceContext ?? (isValidPersistedUuid(assignmentId) && isValidPersistedUuid(questionId) ? { assignmentId, questionId } : undefined)
+  const referenceQuery = useQuery({
+    queryKey: teacherGradingQueryKeys.reference(referenceContext?.assignmentId ?? '', referenceContext?.questionId ?? ''),
+    queryFn: () => teacherReferenceApi.get(referenceContext!),
+    enabled: Boolean(referenceContext) && getRubricReferenceDraft(questionId) === undefined,
+    retry: false,
+  })
+  useEffect(() => {
+    const state = referenceQuery.data
+    if (!state || getRubricReferenceDraft(questionId) !== undefined || !state.attachments.length) return
+      const files = state.attachments.map(file => {
+        const marker = `teacher-reference-${file.attachmentId}${file.fileName.match(/\.[^.]+$/)?.[0] ?? '.png'}`
+        const title = file.fileName.replace(/[\u005b\u005d]/g, '')
+        return file.kind === 'image' ? `![${title}](${marker})` : `[${title}](${marker})`
+      }).join('\n\n')
+      setRubricReferenceDraft(questionId, files)
+      updateReferenceContent(files)
+  }, [scopeKey, questionId, referenceQuery.data])
   const isCurrent=(epoch: number) => mountedRef.current&&scopeRef.current.epoch===epoch
 
   const beginRegradePolling=(jobId: string, epoch: number) => {
@@ -335,6 +370,11 @@ export function useRubricEditor({
     }, persistedTargetRef.current? 'persisted':'local'))
   }
 
+  const handleAnswerWithAttachmentsEdit = (value: string) => {
+    setReferenceContent(answerFiles(value))
+    handleFinalAnswerEdit(answerText(value))
+  }
+
   const handleUpdateMethodName=(index: number, newName: string) => {
     const updated=methods.map((m, idx) =>
       idx===index? { ...m, methodName: newName }:m
@@ -471,7 +511,6 @@ export function useRubricEditor({
   const handleTriggerAiGeneration=async (feedbackText?: string) => {
     if(generatingRef.current||savingRef.current) return
     const requestEpoch=scopeRef.current.epoch
-    onStartEdit?.()
     if(!questionContent?.trim()) {
       message.warning('Vui lòng nhập nội dung câu hỏi trước khi nhờ AI gợi ý Barem.')
       return
@@ -480,6 +519,14 @@ export function useRubricEditor({
     setIsGenerating(true)
     onGenerationStateChange?.(true)
     try {
+      const generationContext=prepareTeacherReferenceContext ? await prepareTeacherReferenceContext() : teacherReferenceContext ??
+        (isValidPersistedUuid(assignmentId) && isValidPersistedUuid(questionId) ? { assignmentId, questionId } : undefined)
+      if(!isCurrent(requestEpoch)) return
+      const prepared=await prepareRubricTeacherReference({ context: generationContext, answer: [answerText(finalAnswer), referenceContent ?? answerFiles(finalAnswer)].filter(Boolean).join('\n\n'), feedback: feedbackText,
+        retainExistingAttachments: referenceContent === null,
+        isActive: () => isCurrent(requestEpoch) })
+      if(!isCurrent(requestEpoch)) return
+      if (prepared.attachmentContent !== undefined) setReferenceContent([answerText(referenceContent ?? ''), prepared.attachmentContent].filter(Boolean).join('\n\n'))
       const primaryMethod=methods.find((m) => m.isPrimary)||methods[0]
       const currentRubricPayload: Rubric|null=currentSteps.length>0? {
         rubricId: rubricId||`rubric-${Date.now()}`,
@@ -489,7 +536,7 @@ export function useRubricEditor({
         sessionInfo: sessionInfo||initialRubric?.sessionInfo? { ...(sessionInfo??initialRubric?.sessionInfo) }:null,
         steps: primaryMethod?.steps??currentSteps,
         methods,
-        finalAnswer,
+        finalAnswer: answerText(finalAnswer),
         finalAnswerSource,
         coreConcept,
         solutionMethodName,
@@ -501,11 +548,12 @@ export function useRubricEditor({
       const generated=await requests.generateRubric({
         questionContent,
         maxScore,
-        assignmentId: isValidPersistedUuid(assignmentId)? assignmentId:undefined,
-        questionId: questionId||undefined,
+        assignmentId: generationContext?.assignmentId ?? (isValidPersistedUuid(assignmentId)? assignmentId:undefined),
+        questionId: generationContext?.questionId ?? (questionId||undefined),
         sessionInfo: sessionInfo||initialRubric?.sessionInfo? { ...(sessionInfo??initialRubric?.sessionInfo) }:null,
         currentRubric: currentRubricPayload,
-        teacherFeedback: feedbackText?.trim()||undefined,
+        teacherFeedback: prepared.feedback?.trim()||undefined,
+        rawSolution: prepared.rawSolution,
       })
 
       if(!isCurrent(requestEpoch)) return
@@ -556,8 +604,8 @@ export function useRubricEditor({
 
         let newSource: 'AI'|'TEACHER'='AI'
         let nextFinalAnswer=extractedFinalAnswer
-        if(finalAnswerSource==='TEACHER'&&finalAnswer&&!feedbackText) {
-          nextFinalAnswer=finalAnswer
+        if(finalAnswerSource==='TEACHER'&&finalAnswer&&!feedbackText&&!referenceContent&&!answerFiles(finalAnswer)&&!prepared.hasSources) {
+          nextFinalAnswer=answerText(prepared.answer)
           newSource='TEACHER'
         }
 
@@ -604,7 +652,6 @@ export function useRubricEditor({
           }
         }
 
-        onGenerationStateChange?.(false)
         publishRubric(withRubricSource(generatedRubricObj, persistedTargetRef.current? 'persisted':'generated'))
 
         setTeacherFeedback('')
@@ -620,7 +667,7 @@ export function useRubricEditor({
     } catch(err: unknown) {
       if(!isCurrent(requestEpoch)) return
       console.error('Error generating rubric from AI:', err)
-      message.error('Lỗi khi lấy Barem từ AI.')
+      message.error(getApiErrorMessage(err, 'Lỗi khi lấy Barem từ AI.'))
     } finally {
       if(isCurrent(requestEpoch)) { generatingRef.current=false; setIsGenerating(false); onGenerationStateChange?.(false) }
     }
@@ -759,5 +806,5 @@ export function useRubricEditor({
   const hasExistingSteps=currentSteps.length>0||methods.length>0
 
 
-  return { maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer, finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
+  return { referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
 }

@@ -2,15 +2,15 @@ import { apiClient } from '@/services/api/apiClient'
 import { isAxiosError } from 'axios'
 import { withRubricSource } from '../services/rubricProvenance'
 import type {
-  BatchGradeJobStatus,
-  Rubric,
-  RubricMethod,
-  SingleQuestionEvaluationResult,
-  StudentOcrResult,
-  StudentSubmissionPayload,
-  SubmissionEvaluationResult,
+BatchGradeJobStatus,
+Rubric,
+RubricMethod,
+SingleQuestionEvaluationResult,
+StudentOcrResult,
+StudentSubmissionPayload,
+SubmissionEvaluationResult,
 } from '../types/essayGrading.types'
-import { normalizeRubricPayload } from '../types/essayGrading.types'
+import { normalizeRubricPayload } from '../utils/normalizeRubricPayload'
 
 export async function generateRubricApi(payload: {
   questionId?: string
@@ -23,6 +23,8 @@ export async function generateRubricApi(payload: {
   sessionInfo?: Record<string, unknown>|null
   currentRubric?: Rubric|null
   teacherFeedback?: string
+  rawSolution?: string|null
+  existingSolutionKey?: string|null
 }): Promise<Rubric> {
   try {
     const { data }=await apiClient.post<Rubric>('/api/v1/essay_grading/generate-rubric', payload, { timeout: 60_000 })

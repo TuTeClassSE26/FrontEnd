@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeRubricPayload } from '@/features/grading/types/essayGrading.types'
+import { normalizeRubricPayload } from '@/features/grading/utils/normalizeRubricPayload'
 
 describe('Batch Rubric Generation Contract & Payload Normalization', () => {
   it('correctly maps snake_case fields from Python AI Worker payload', () => {

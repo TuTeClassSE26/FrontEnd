@@ -24,6 +24,7 @@ export interface AssignmentPreviewPage {
 }
 
 export interface AssignmentImportJob {
+  assignmentId?: string | null
   jobId: string
   status: AssignmentImportStatus
   progress: number
@@ -119,3 +120,10 @@ export interface TeacherExamImportDraftResponseDto {
 }
 
 export type TeacherExamImportDraft = TeacherExamImportDraftResponseDto
+export interface SavedImportReferenceDraft {
+  jobId: string
+  assignmentId: string
+  status: string
+  savedAt: string
+  questions: Array<{ sourceQuestionId: string; questionId: string; orderIndex: number; contentVersion: number }>
+}

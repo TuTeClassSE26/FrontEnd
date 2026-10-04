@@ -12,6 +12,8 @@ StarOutlined
 } from '@ant-design/icons'
 import { Alert,Button,Collapse,Empty,InputNumber,Segmented,Space,Spin,Switch,Tag } from 'antd'
 import { useRubricEditor } from '../../hooks/useRubricEditor'
+import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
+import { attachRubricReference } from '../../services/rubricTeacherReference'
 import type { RubricEditorProps } from '../../types/rubricEditor.types'
 import './rubric-editor.css'
 import { RubricEditorDialogs } from './RubricEditorDialogs'
@@ -19,6 +21,8 @@ export { getRubricCacheKey } from '../../utils/rubricEditor'
 
 function RubricEditorView(props: RubricEditorProps) {
   const {
+    referenceContent,
+    handleAnswerWithAttachmentsEdit,
     maxScore,
     sessionInfo,
     finalAnswerLabel,
@@ -53,7 +57,6 @@ function RubricEditorView(props: RubricEditorProps) {
     beginRegradePolling,
     currentSteps,
     currentTotal,
-    handleFinalAnswerEdit,
     handleUpdateMethodName,
     handleSetPrimaryMethod,
     handleAddMethod,
@@ -66,9 +69,10 @@ function RubricEditorView(props: RubricEditorProps) {
     executeSave,
     hasExistingSteps,
   }=useRubricEditor(props)
+  const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
   return (
-    <Spin spinning={isGenerating} tip="AI đang tạo Barem..." size="large">
-      <div className="rubric-editor-container">
+    <Spin spinning={isGenerating} tip="Đang xử lý lời giải và tạo Barem..." size="large">
+      <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
         {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại." action={<Button onClick={() => { dirtyRef.current=false; setHasBackendConflict(false); setSyncVersion(value => value+1) }}>Tải bản máy chủ</Button>} />}
         {regradeState&&<Alert showIcon type={regradeState==='failed'||regradeState==='unauthorized'? 'error':regradeState==='completed'? 'success':'info'}
           title={{ processing: 'Đang chấm lại bài nộp...', retrying: 'Đang thử đồng bộ kết quả chấm lại...', completed: 'Đã đồng bộ kết quả chấm lại.', failed: 'Chấm lại thất bại. Kết quả hiện có đã được tải lại.', unknown: 'Chưa xác định được kết quả chấm lại. Vui lòng thử đồng bộ lại.', unauthorized: 'Không có quyền tải tiến trình chấm lại. Vui lòng kiểm tra đăng nhập.' }[regradeState]}
@@ -114,7 +118,6 @@ function RubricEditorView(props: RubricEditorProps) {
                         type="primary"
                         ghost
                         icon={<EditOutlined />}
-                        onClick={startEditingMode}
                       >
                         {hasExistingSteps? 'Sửa Barem':'Tạo Barem'}
                       </Button>
@@ -169,36 +172,33 @@ function RubricEditorView(props: RubricEditorProps) {
                     {isEditing? (
                       <AssignmentRichTextEditor
                         label={finalAnswerLabel}
-                        value={finalAnswer}
-                        onChange={(val) => handleFinalAnswerEdit(val)}
+                        value={[finalAnswer, referenceContent ?? ''].filter(Boolean).join('\n\n')}
+                        onChange={(val) => handleAnswerWithAttachmentsEdit(val)}
                         enableAttachments={true}
+                        attachmentsBelow
+                        onUploadAttachment={attachRubricReference}
+                        resolveAttachment={resolveReferencePreview}
                         compact
                       />
                     ):(
                       <div
                         className="rubric-view-editor-wrapper"
-                        onClick={startEditingMode}
                         style={{ cursor: 'pointer', position: 'relative' }}
                         title="Nhấp vào đây để nhập đáp án chuẩn"
                       >
                         <AssignmentRichTextEditor
                           label={finalAnswerLabel}
-                          value={finalAnswer?.trim()? finalAnswer:'Nhập đáp án tại đây'}
+                          value={[finalAnswer, referenceContent ?? ''].filter(Boolean).join('\n\n') || 'Nhập đáp án tại đây'}
                           onChange={() => { }}
+                          readOnly
+                          onRequestEdit={startEditingMode}
                           enableAttachments={true}
+                          attachmentsBelow
+                          onUploadAttachment={attachRubricReference}
+                          resolveAttachment={resolveReferencePreview}
                           compact
                         />
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            zIndex: 10,
-                            cursor: 'pointer',
-                          }}
-                        />
+
                       </div>
                     )}
 
@@ -306,7 +306,8 @@ function RubricEditorView(props: RubricEditorProps) {
                               label="Mô tả phương pháp giải"
                               value={methods[activeMethodIndex]?.methodName??''}
                               onChange={(val) => handleUpdateMethodName(activeMethodIndex, val)}
-                              enableAttachments={false}
+                              enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
                               compact
                             />
                           </div>
@@ -329,9 +330,9 @@ function RubricEditorView(props: RubricEditorProps) {
                           image={Empty.PRESENTED_IMAGE_SIMPLE}
                           description={
                             <div>
-                              <strong style={{ color: '#334155', fontSize: 14, display: 'block', marginBottom: 4 }}>
+                              {/* <strong style={{ color: '#334155', fontSize: 14, display: 'block', marginBottom: 4 }}>
                                 Chưa tạo Barem chi tiết cho câu hỏi này
-                              </strong>
+                              </strong> */}
                               <span style={{ color: '#64748b', fontSize: 12.5 }}>
                                 Bạn có thể tự động tạo Barem bằng AI hoặc tự định nghĩa từng bước chấm thủ công.
                               </span>
@@ -343,6 +344,7 @@ function RubricEditorView(props: RubricEditorProps) {
                               type="primary"
                               icon={<StarOutlined />}
                               loading={isGenerating}
+                              disabled={isSaving}
                               onClick={() => {
                                 if(!isEditing) setIsEditing(true)
                                 void handleTriggerAiGeneration()
@@ -378,7 +380,8 @@ function RubricEditorView(props: RubricEditorProps) {
                                       label={`Bước giải ${stepNum}`}
                                       value={step.description}
                                       onChange={(val) => handleUpdateStep(idx, { description: val })}
-                                      enableAttachments={false}
+                                      enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
                                       compact
                                     />
                                   ):(
@@ -423,7 +426,8 @@ function RubricEditorView(props: RubricEditorProps) {
                                     label={`Cách làm bước ${stepNum}`}
                                     value={step.solutionKey||''}
                                     onChange={(val) => handleUpdateStep(idx, { solutionKey: val })}
-                                    enableAttachments={false}
+                                    enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
                                     compact
                                   />
                                 ):step.solutionKey?.trim()? (
@@ -461,8 +465,8 @@ function RubricEditorView(props: RubricEditorProps) {
           ]}
         />
 
-        <RubricEditorDialogs {...{ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }} />
       </div>
+      <RubricEditorDialogs {...{ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }} />
     </Spin>
   )
 }
