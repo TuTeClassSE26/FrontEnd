@@ -53,7 +53,7 @@ export function getAssignmentQuestionIssues(question: AssignmentQuestion | Updat
 
 export function getAssignmentQuestionCompleteness(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
   const issues = [...getAssignmentQuestionIssues(question)]
-  if (isEssayAssignmentQuestion(question) && !question.explanation?.trim()) {
+  if (isEssayAssignmentQuestion(question) && !question.explanation?.trim() && !question.rubric?.finalAnswer?.trim()) {
     issues.push('Chưa có đáp án')
   }
   if (!issues.length) return { ready: true, label: 'Đã có đáp án', issues }

@@ -32,6 +32,7 @@ interface QuestionEditorProps {
   showSaveIndicator?: boolean
   showAiAssist?: boolean
   jobId?: string
+  onRubricGeneratingChange?: (generating: boolean) => void
 }
 
 const AI_CHIPS = [
@@ -228,6 +229,7 @@ export function QuestionEditor({
   showSaveIndicator = false,
   showAiAssist = false,
   jobId,
+  onRubricGeneratingChange,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const [aiPrompt, setAiPrompt] = useState('')
@@ -393,7 +395,8 @@ export function QuestionEditor({
       ) : (
         <div className="teacher-exam-import__rubric-section">
           <RubricEditor
-            assignmentId={jobId}
+            onGenerationStateChange={onRubricGeneratingChange}
+            assignmentId=""
             questionId={question.questionId}
             questionContent={question.content}
             maxScore={question.score}

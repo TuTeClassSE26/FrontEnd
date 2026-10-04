@@ -1,4 +1,7 @@
 export { AssignmentJobTracker } from './components/teacher/processing/AssignmentJobTracker'
+export { assignmentsApi } from './api/assignments.api'
+export { AssignmentRichTextEditor } from './components/teacher/editor/AssignmentRichTextEditor'
+export type { AssignmentGradingAnswer, AssignmentGradingQuestion } from './types/assignmentGrading.types'
 export { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 export { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 export type { AssignmentQuestionPlayerOption } from '@/shared/components/question-content/AssignmentQuestionPlayer'

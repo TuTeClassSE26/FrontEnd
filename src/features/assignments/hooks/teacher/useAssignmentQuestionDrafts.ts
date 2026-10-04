@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { markRubricReconciled } from '@/features/grading'
 import type {
   AssignmentQuestion,
   AssignmentQuestionDraft,
@@ -129,13 +130,20 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
       return Object.fromEntries(questions.map((q) => {
         const defaultRecord = initialRecords[q.questionId]
         const savedRecord = parsed[q.questionId]
-        if (!savedRecord || !savedRecord.draft) return [q.questionId, defaultRecord]
+        // A clean cache is an old backend snapshot, not an unsaved teacher edit.
+        // Restoring it over a newer HTTP rubric would make stale content dirty
+        // and prevent subsequent reconciliation (or autosave it back).
+        if (!savedRecord?.draft || !savedRecord.dirty) return [q.questionId, defaultRecord]
+        const cachedBaseline = savedRecord.baseline ? JSON.parse(savedRecord.baseline) as UpdateAssignmentQuestionInput : null
+        const cachedInput = assignmentDraftToUpdateInput(savedRecord.draft)
         const mergedDraft = {
           ...defaultRecord.draft,
           ...savedRecord.draft,
           score: savedRecord.draft.score ?? defaultRecord.draft.score,
-          rubric: savedRecord.draft.rubric ?? defaultRecord.draft.rubric,
-          explanation: savedRecord.draft.explanation ?? defaultRecord.draft.explanation,
+          rubric: cachedBaseline && JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
+            ? defaultRecord.draft.rubric : savedRecord.draft.rubric ?? defaultRecord.draft.rubric,
+          explanation: cachedBaseline && cachedInput.explanation === cachedBaseline.explanation
+            ? defaultRecord.draft.explanation : savedRecord.draft.explanation ?? defaultRecord.draft.explanation,
         }
         const isDirty = serializeDraft(mergedDraft) !== defaultRecord.baseline
         return [
@@ -143,6 +151,13 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
           {
             ...defaultRecord,
             draft: mergedDraft,
+            baseline: cachedBaseline ? JSON.stringify({
+              ...cachedBaseline,
+              rubric: JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
+                ? defaultRecord.draft.rubric : cachedBaseline.rubric,
+              explanation: cachedInput.explanation === cachedBaseline.explanation
+                ? assignmentDraftToUpdateInput(defaultRecord.draft).explanation : cachedBaseline.explanation,
+            }) : defaultRecord.baseline,
             dirty: isDirty,
           },
         ]
@@ -152,6 +167,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     }
   })
 
+  const generationQueuedRef = useRef(new Set<string>())
+  const editedAfterQueueRef = useRef(new Set<string>())
+  const [backendConflicts, setBackendConflicts] = useState<Record<string, AssignmentQuestion>>({})
   const recordsRef = useRef(records)
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
   const inflightRef = useRef<Map<string, Promise<boolean>>>(new Map())
@@ -170,11 +188,42 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
 
   useEffect(() => {
     const incomingRecords = recordsFromQuestions(questions)
+    const conflicts: Record<string, AssignmentQuestion> = {}
+    for (const question of questions) {
+      const existing = recordsRef.current[question.questionId]
+      if (!existing || !(existing.dirty || existing.saving || editedAfterQueueRef.current.has(question.questionId))) continue
+      const baseline = JSON.parse(existing.baseline) as UpdateAssignmentQuestionInput
+      const localRubricEdited = JSON.stringify(existing.draft.rubric ?? null) !== JSON.stringify(baseline.rubric ?? null)
+      if ((localRubricEdited || existing.saving || editedAfterQueueRef.current.has(question.questionId))
+        && JSON.stringify(question.rubric ?? null) !== JSON.stringify(baseline.rubric ?? null)) conflicts[question.questionId] = question
+    }
+    if (Object.keys(conflicts).length) {
+      console.info('[Rubric sync] Backend rubric retained as conflict to protect local edits', { questionIds: Object.keys(conflicts) })
+      setBackendConflicts(current => ({ ...current, ...conflicts }))
+    }
     setRecords((current) => Object.fromEntries(questions.map((question) => {
       const existing = current[question.questionId]
       const incoming = incomingRecords[question.questionId]
       if (!existing) return [question.questionId, incoming]
-      if (existing.dirty || existing.saving) return [question.questionId, existing]
+      if (existing.saving || editedAfterQueueRef.current.has(question.questionId)) return [question.questionId, existing]
+      if (existing.dirty) {
+        const baseline = JSON.parse(existing.baseline) as UpdateAssignmentQuestionInput
+        const local = assignmentDraftToUpdateInput(existing.draft)
+        const rubricUnedited = JSON.stringify(local.rubric ?? null) === JSON.stringify(baseline.rubric ?? null)
+        const explanationUnedited = local.explanation === baseline.explanation
+        const draft = {
+          ...existing.draft,
+          rubric: rubricUnedited ? incoming.draft.rubric : existing.draft.rubric,
+          explanation: explanationUnedited ? incoming.draft.explanation : existing.draft.explanation,
+          preservedEssayExplanation: explanationUnedited ? incoming.draft.preservedEssayExplanation : existing.draft.preservedEssayExplanation,
+        }
+        const nextBaseline = JSON.stringify({ ...baseline,
+          rubric: rubricUnedited ? question.rubric ?? null : baseline.rubric,
+          explanation: explanationUnedited ? question.explanation?.trim() || null : baseline.explanation,
+        })
+        if (rubricUnedited) markRubricReconciled(draft.rubric)
+        return [question.questionId, { ...existing, draft, baseline: nextBaseline, dirty: serializeDraft(draft) !== nextBaseline }]
+      }
       const draft = {
         ...incoming.draft,
         explanation: incoming.draft.explanation || existing.draft.explanation,
@@ -186,13 +235,15 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         preservedEssayExplanation: incoming.draft.preservedEssayExplanation || existing.draft.preservedEssayExplanation,
       }
       const baseline = serializeDraft(draft)
-      if (baseline === existing.baseline) return [question.questionId, existing]
+      if (baseline === existing.baseline && serializeDraft(existing.draft) === baseline) return [question.questionId, existing]
+      markRubricReconciled(draft.rubric)
       return [question.questionId, { draft, baseline, dirty: false, saving: false, error: null }]
     })))
   }, [questions])
 
   const drafts = useMemo(() => questions.map((question) => records[question.questionId]?.draft ?? assignmentQuestionToDraft(question)), [questions, records])
   const hasDirty = useMemo(() => Object.values(records).some((record) => record.dirty), [records])
+  const isQuestionDirty = useCallback((questionId: string) => Boolean(records[questionId]?.dirty), [records])
   useEffect(() => onDirtyChange(hasDirty), [hasDirty, onDirtyChange])
 
   const clearTimer = useCallback((questionId: string) => {
@@ -225,6 +276,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
   }, [clearTimer])
 
   const updateDraft = useCallback((questionId: string, draft: AssignmentQuestionDraft) => {
+    const existing = recordsRef.current[questionId]
+    if (!existing || serializeDraft(existing.draft) === serializeDraft(draft)) return
+    if (generationQueuedRef.current.has(questionId)) editedAfterQueueRef.current.add(questionId)
     setRecords((current) => {
       const record = current[questionId]
       if (!record) return current
@@ -369,5 +423,27 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     return { success: failedIds.length === 0, failedIds }
   }, [clearAllTimers, saveOne, saveScores])
 
-  return { drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty }
+  const markRubricGenerationQueued = useCallback((questionIds: string[]) => {
+    generationQueuedRef.current = new Set(questionIds)
+    editedAfterQueueRef.current.clear()
+    setBackendConflicts({})
+  }, [])
+  const acceptBackendRubric = useCallback((questionId: string) => {
+    const backend = backendConflicts[questionId]
+    const existing = recordsRef.current[questionId]
+    if (!backend || !existing || existing.saving) return
+    clearTimer(questionId)
+    generationQueuedRef.current.delete(questionId)
+    editedAfterQueueRef.current.delete(questionId)
+    const fresh = assignmentQuestionToDraft(backend)
+    markRubricReconciled(fresh.rubric)
+    const draft = { ...existing.draft, rubric: fresh.rubric, explanation: fresh.explanation, preservedEssayExplanation: fresh.preservedEssayExplanation }
+    const baseline = JSON.stringify({ ...JSON.parse(existing.baseline), rubric: fresh.rubric, explanation: fresh.explanation.trim() || null })
+    const record = { ...existing, draft, baseline, dirty: serializeDraft(draft) !== baseline, error: null }
+    recordsRef.current = { ...recordsRef.current, [questionId]: record }
+    setRecords(recordsRef.current)
+    setBackendConflicts(current => { const next = { ...current }; delete next[questionId]; return next })
+  }, [backendConflicts, clearTimer])
+
+  return { backendConflicts, markRubricGenerationQueued, acceptBackendRubric, drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty, isQuestionDirty }
 }

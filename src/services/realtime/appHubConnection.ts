@@ -1,4 +1,5 @@
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr'
+import { normalizeAiEvent } from './normalizeAiEvent'
 import { env } from '@/config/env.config'
 import { getAccessToken } from '@/services/auth/tokenStorage'
 
@@ -33,6 +34,7 @@ export interface EssayBatchCompletedPayload {
   batchJobId?: string
   jobId?: string | null
   assignmentId?: string | null
+  submissionId?: string | null
   status?: 'COMPLETED' | 'FAILED' | string
   completedCount?: number
   totalCount?: number
@@ -77,10 +79,51 @@ async function createConnection() {
     .withServerTimeout(30_000)
     .build()
 
-  hub.on('NotificationsChanged', (payload: { eventId?: string }) => {
-    const eventId = payload?.eventId ?? ''
-    listeners.forEach(listener => listener(eventId))
-  })
+  const notifyRubricBatchCompleted = (payload: RubricBatchCompletedPayload) => {
+    payload = normalizeAiEvent(payload) as RubricBatchCompletedPayload
+    const rubricListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
+    if (rubricListeners) {
+      rubricListeners.forEach(listener => listener(payload ?? { totalCount: 0, successCount: 0, rubrics: [] }))
+    }
+  }
+
+  const notifyEssayBatchCompleted = (payload: EssayBatchCompletedPayload) => {
+    const normalized = normalizeAiEvent(payload)
+    if (normalized.type.includes('RUBRIC')) return
+    payload = normalized
+    const essayListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
+    if (essayListeners) {
+      essayListeners.forEach(listener => listener(payload ?? {}))
+    }
+  }
+
+  const handleGenericNotificationPayload = (eventName: string, payload: any) => {
+    const eventId = payload?.eventId ?? payload?.EventId ?? ''
+    if (eventId) {
+      listeners.forEach(listener => listener(eventId))
+    }
+    const rawData = payload?.data ?? payload?.Data ?? payload?.notification?.data ?? payload?.Notification?.Data ?? payload
+    const type = String(payload?.type ?? payload?.Type ?? rawData?.type ?? rawData?.Type ?? '').toUpperCase()
+    const hasAssignment = Boolean(
+      rawData?.assignmentId || rawData?.assignment_id || rawData?.AssignmentId ||
+      payload?.assignmentId || payload?.assignment_id || payload?.AssignmentId
+    )
+    if (hasAssignment || type.includes('GRADING') || type.includes('ESSAY') || type.includes('SUBMISSION') || type.includes('RUBRIC')) {
+      if (type.includes('RUBRIC')) {
+        notifyRubricBatchCompleted(normalizeAiEvent(payload) as RubricBatchCompletedPayload)
+      } else if (type.includes('GRADING') || type.includes('ESSAY') || type.includes('SUBMISSION') ||
+        eventName.endsWith('GradingCompleted')) {
+        notifyEssayBatchCompleted(normalizeAiEvent(payload))
+      }
+    }
+  }
+
+  hub.on('NotificationsChanged', (p) => handleGenericNotificationPayload('NotificationsChanged', p))
+  hub.on('ReceiveNotification', (p) => handleGenericNotificationPayload('ReceiveNotification', p))
+  hub.on('NotificationReceived', (p) => handleGenericNotificationPayload('NotificationReceived', p))
+  hub.on('SubmissionGradingCompleted', (p) => handleGenericNotificationPayload('SubmissionGradingCompleted', p))
+  hub.on('EssayGradingCompleted', (p) => handleGenericNotificationPayload('EssayGradingCompleted', p))
+  hub.on('SubmissionEssayGradingCompleted', (p) => handleGenericNotificationPayload('SubmissionEssayGradingCompleted', p))
 
   hub.on('ChatChanged', (payload: ChatChangedPayload) => {
     chatListeners.forEach(listener => listener(payload ?? {}))
@@ -91,28 +134,27 @@ async function createConnection() {
     chatReadListeners.forEach(listener => listener(eventId))
   })
 
-  const notifyRubricBatchCompleted = (payload: RubricBatchCompletedPayload) => {
-    const rubricListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
-    if (rubricListeners) {
-      rubricListeners.forEach(listener => listener(payload ?? { totalCount: 0, successCount: 0, rubrics: [] }))
-    }
-  }
-
-  const notifyEssayBatchCompleted = (payload: EssayBatchCompletedPayload) => {
-    const essayListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
-    if (essayListeners) {
-      essayListeners.forEach(listener => listener(payload ?? {}))
-    }
-  }
-
-  hub.on('RubricBatchCompleted', notifyRubricBatchCompleted)
-  hub.on('EssayBatchCompleted', notifyEssayBatchCompleted)
-  hub.on('EssayBatchGradingCompleted', notifyEssayBatchCompleted)
-  hub.on('BatchEssayGradingCompleted', notifyEssayBatchCompleted)
-  hub.on('AiGradingBatchCompleted', notifyEssayBatchCompleted)
-  hub.on('TeacherBatchGradingCompleted', notifyEssayBatchCompleted)
+  hub.on('RubricBatchCompleted', (payload: any) => {
+    notifyRubricBatchCompleted(payload)
+  })
+  hub.on('EssayBatchCompleted', (p) => {
+    notifyEssayBatchCompleted(p)
+  })
+  hub.on('EssayBatchGradingCompleted', (p) => {
+    notifyEssayBatchCompleted(p)
+  })
+  hub.on('BatchEssayGradingCompleted', (p) => {
+    notifyEssayBatchCompleted(p)
+  })
+  hub.on('AiGradingBatchCompleted', (p) => {
+    notifyEssayBatchCompleted(p)
+  })
+  hub.on('TeacherBatchGradingCompleted', (p) => {
+    notifyEssayBatchCompleted(p)
+  })
 
   hub.onclose(async error => {
+    console.warn('[SignalR HUB DEBUG] Connection closed:', error)
     if (stoppedForAuth || !getAccessToken()) return
     if (error && /401|403|Unauthorized/i.test(String(error))) {
       stoppedForAuth = true
@@ -195,6 +237,7 @@ export function startAppHub() {
       hubStartedListeners.forEach(listener => listener({ reconnect }))
     }
   }).catch(async error => {
+    console.error('[SignalR HUB DEBUG] Error starting SignalR connection:', error)
     if (stoppedForAuth) return
     if (/401|403|Unauthorized/i.test(String(error))) {
       stoppedForAuth = true

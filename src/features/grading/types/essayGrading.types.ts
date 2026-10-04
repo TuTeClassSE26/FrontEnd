@@ -42,12 +42,18 @@ export interface Rubric {
 
 export interface StepEvaluationResult {
   stepNumber: number
+  stepName?: string | null
+  matchedKeyStepId?: string | null
+  matchedMethodId?: string | null
   description: string
-  maxScore: number
-  awardedScore: number
+  maxScore: number | null
+  awardedScore: number | null
   deduction?: number | null
   status: 'passed' | 'correct' | 'partial' | 'failed' | 'incorrect' | string
   feedback: string
+  evidence?: string | null
+  confidence?: number | null
+  verifierType?: string | null
   consequentialError: boolean
   isFirstMeaningfulError: boolean
 }
@@ -59,7 +65,14 @@ export interface SingleQuestionEvaluationResult {
   maxScore: number
   hasOfficialRubric: boolean
   warning?: string | null
+  reviewStatus?: string | null
+  teacherReviewReasons?: string[] | null
   detectedAlternativeMethod: boolean
+  referenceId?: string | null
+  referenceVersion?: number | null
+  detectedMethodId?: string | null
+  methodMatchConfidence?: number | null
+  detectedMethodName?: string | null
   generalFeedback: string
   stepResults: StepEvaluationResult[]
 }
@@ -262,7 +275,7 @@ export function normalizeRubricPayload(raw: any): Rubric {
     : []
 
   return {
-    rubricId: raw.rubricId ?? raw.rubric_id ?? raw.id ?? `rubric-${Date.now()}`,
+    rubricId: String(raw.rubricId ?? raw.RubricId ?? raw.rubric_id ?? raw.id ?? '').trim().toLowerCase(),
     assignmentId: raw.assignmentId ?? raw.assignment_id ?? '',
     questionId: raw.questionId ?? raw.question_id ?? null,
     isOfficial: Boolean(raw.isOfficial ?? raw.is_official),

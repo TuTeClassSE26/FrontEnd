@@ -1,0 +1,763 @@
+import { QueryClientContext } from '@tanstack/react-query'
+import { message } from 'antd'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { getBatchJobStatusApi } from '../api/essayGrading.api'
+import { startRegradePolling } from '../services/regradePolling'
+import { isRubricReconciled, persistedRubricId, withRubricSource } from '../services/rubricProvenance'
+import type { Rubric, RubricMethod, RubricStep } from '../types/essayGrading.types'
+import { normalizeRubricPayload } from '../types/essayGrading.types'
+import type { RubricEditorProps } from '../types/rubricEditor.types'
+import { cleanMethodName, getRubricCacheKey, isValidPersistedUuid, normalizeSteps } from '../utils/rubricEditor'
+import { teacherGradingQueryKeys } from './teacherGradingQueryKeys'
+import { useRubricRequests } from './useRubricRequests'
+
+export function useRubricEditor({
+  assignmentId='',
+  questionId='',
+  questionContent,
+  maxScore,
+  sessionInfo,
+  initialRubric,
+  onRubricChange,
+  onFinalAnswerChange,
+  onStartEdit,
+  onGenerationStateChange,
+  isReadOnly=false,
+  finalAnswerLabel='Đáp án chuẩn',
+}: RubricEditorProps) {
+  const requests=useRubricRequests()
+  const isPersisted=isValidPersistedUuid(assignmentId)
+  const [isEditing, setIsEditing]=useState(!isReadOnly)
+
+  useEffect(() => {
+    setIsEditing(!isReadOnly)
+  }, [isReadOnly])
+
+  const startEditingMode=() => {
+    setIsEditing(true)
+    onStartEdit?.()
+  }
+
+  // Multi-method State
+  const [methods, setMethods]=useState<RubricMethod[]>(() => {
+    const norm=initialRubric? normalizeRubricPayload(initialRubric):null
+    if(norm?.methods?.length) {
+      return norm.methods.map((m) => ({
+        ...m,
+        methodName: cleanMethodName(m.methodName),
+        steps: normalizeSteps(m.steps, maxScore),
+      }))
+    }
+    if(norm?.steps?.length) {
+      return [
+        {
+          methodName: cleanMethodName(norm.solutionMethodName),
+          isPrimary: true,
+          steps: normalizeSteps(norm.steps, maxScore),
+        },
+      ]
+    }
+    return []
+  })
+
+  const [activeMethodIndex, setActiveMethodIndex]=useState<number>(0)
+
+  const [isOfficial, setIsOfficial]=useState(isPersisted&&persistedRubricId(initialRubric)? initialRubric?.isOfficial??false:false)
+  const [rubricId, setRubricId]=useState(initialRubric? normalizeRubricPayload(initialRubric).rubricId:'')
+  const persistedTargetRef=useRef(isPersisted? persistedRubricId(initialRubric):null)
+  const ownRubricsRef=useRef(new WeakSet<object>())
+  const dirtyRef=useRef(false)
+  const editVersionRef=useRef(0)
+  const [hasBackendConflict, setHasBackendConflict]=useState(false)
+  const [syncVersion, setSyncVersion]=useState(0)
+  const confirmRetryRef=useRef<{ rubric: Rubric; applyRegrade: boolean }|null>(null)
+  const [isGenerating, setIsGenerating]=useState(false)
+  const [isSaving, setIsSaving]=useState(false)
+  const [isRegradeModalOpen, setIsRegradeModalOpen]=useState(false)
+  const [pendingRubricToSave, setPendingRubricToSave]=useState<Rubric|null>(null)
+
+  // AI Metadata Insights
+  const [coreConcept, setCoreConcept]=useState(initialRubric?.coreConcept??'')
+  const [solutionMethodName, setSolutionMethodName]=useState(initialRubric?.solutionMethodName??'')
+  const [strategySteps, setStrategySteps]=useState<string[]>(initialRubric?.strategySteps??[])
+  const [commonPitfalls, setCommonPitfalls]=useState<string[]>(initialRubric?.commonPitfalls??[])
+  const [finalAnswer, setFinalAnswer]=useState(initialRubric?.finalAnswer??'')
+  const [finalAnswerSource, setFinalAnswerSource]=useState<'AI'|'TEACHER'>(
+    initialRubric?.finalAnswerSource??(initialRubric?.finalAnswer? 'AI':'TEACHER')
+  )
+
+  // Feedback Modal state for Regeneration
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen]=useState(false)
+  const [teacherFeedback, setTeacherFeedback]=useState('')
+  const queryClient=useContext(QueryClientContext)
+  const scopeKey=`${assignmentId.trim().toLowerCase()}:${questionId.trim().toLowerCase()}`
+  const scopeRef=useRef({ key: scopeKey, epoch: 0 })
+  if(scopeRef.current.key!==scopeKey) {
+    scopeRef.current={ key: scopeKey, epoch: scopeRef.current.epoch+1 }
+  }
+  const mountedRef=useRef(true)
+  const savingRef=useRef(false)
+  const generatingRef=useRef(false)
+  const stopPollingRef=useRef<(() => void)|null>(null)
+  const [regradeState, setRegradeState]=useState<string>('')
+  const regradeOperationRef=useRef<{ jobId: string; epoch: number }|null>(null)
+  const publishRubric=(rubric: Rubric) => {
+    ownRubricsRef.current.add(rubric)
+    onRubricChange?.(rubric)
+  }
+  useEffect(() => {
+    mountedRef.current=true
+    savingRef.current=false
+    generatingRef.current=false
+    setIsSaving(false)
+    setIsGenerating(false)
+    setIsRegradeModalOpen(false)
+    setPendingRubricToSave(null)
+    setRegradeState('')
+    setHasBackendConflict(false)
+    dirtyRef.current=false
+    confirmRetryRef.current=null
+    persistedTargetRef.current=isPersisted? persistedRubricId(initialRubric):null
+    return () => {
+      onGenerationStateChange?.(false)
+      mountedRef.current=false
+      scopeRef.current.epoch+=1
+      stopPollingRef.current?.()
+      regradeOperationRef.current=null
+    }
+    // Scope ownership must not restart when a parent echoes our own edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeKey])
+  const isCurrent=(epoch: number) => mountedRef.current&&scopeRef.current.epoch===epoch
+
+  const beginRegradePolling=(jobId: string, epoch: number) => {
+    stopPollingRef.current?.()
+    regradeOperationRef.current={ jobId, epoch }
+    setRegradeState('processing')
+    stopPollingRef.current=startRegradePolling({
+      getStatus: () => getBatchJobStatusApi(jobId),
+      reconcile: async (active) => {
+        const grading=await requests.getGrading(assignmentId)
+        if(!active()||!isCurrent(epoch)) return
+        queryClient?.setQueryData(teacherGradingQueryKeys.assignment(assignmentId), grading)
+        const refetched=await requests.getRubric(assignmentId, questionId)
+        if(active()&&isCurrent(epoch)&&refetched) {
+          if(dirtyRef.current) setHasBackendConflict(true)
+          else publishRubric(refetched)
+        }
+      },
+      onState: (state) => { if(isCurrent(epoch)) setRegradeState(state) },
+    })
+  }
+
+  const currentSteps=methods[activeMethodIndex]?.steps??[]
+
+  const updateMethodsAndTriggerChange=(newMethods: RubricMethod[]) => {
+    dirtyRef.current=true
+    editVersionRef.current+=1
+    setMethods(newMethods)
+    const primaryMethod=newMethods.find((m) => m.isPrimary)||newMethods[0]
+    const primarySteps=primaryMethod?.steps??[]
+
+    publishRubric(withRubricSource({
+      rubricId: rubricId||`rubric-${Date.now()}`,
+      assignmentId,
+      questionId,
+      isOfficial,
+      sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
+      steps: primarySteps,
+      methods: newMethods,
+      finalAnswer,
+      finalAnswerSource,
+      coreConcept,
+      solutionMethodName: primaryMethod?.methodName||solutionMethodName,
+      strategySteps,
+      commonPitfalls,
+      totalScore: primarySteps.reduce((sum, s) => sum+(s.maxScore||0), 0),
+      updatedAt: new Date().toISOString(),
+    }, persistedTargetRef.current? 'persisted':'local'))
+  }
+
+  const prevQuestionIdRef=useRef(scopeKey)
+  const prevInitialRubricRef=useRef(initialRubric)
+  const syncedVersionRef=useRef(0)
+
+  // Sync and fetch rubric for the specific question whenever questionId, maxScore or initialRubric changes
+  useEffect(() => {
+    let active=true
+    const forceReload=syncedVersionRef.current!==syncVersion
+    syncedVersionRef.current=syncVersion
+    const isQuestionChanged=prevQuestionIdRef.current!==scopeKey
+    const isRubricUpdated=prevInitialRubricRef.current!==initialRubric
+    prevQuestionIdRef.current=scopeKey
+    prevInitialRubricRef.current=initialRubric
+
+    if(isRubricUpdated&&isRubricReconciled(initialRubric)) {
+      dirtyRef.current=false
+      setHasBackendConflict(false)
+    }
+
+    if(!isQuestionChanged&&!forceReload&&initialRubric&&ownRubricsRef.current.has(initialRubric)) return
+    if(!isQuestionChanged&&dirtyRef.current&&isRubricUpdated) {
+      setHasBackendConflict(true)
+      return
+    }
+    if(!isQuestionChanged&&!isRubricUpdated&&methods.length>0&&!forceReload) {
+      return
+    }
+
+    const loadRubric=async () => {
+      let loadedRubric=initialRubric? normalizeRubricPayload(initialRubric):null
+      const hasStepsOrMethods=(r: Rubric|null) => Boolean(r?.steps?.length||r?.methods?.length)
+
+      let loadedFromDb=false
+      if((forceReload||!hasStepsOrMethods(loadedRubric))&&isPersisted&&questionId) {
+        try {
+          const remoteRubric=await requests.getRubric(assignmentId, questionId)
+          if(active&&hasStepsOrMethods(remoteRubric)) {
+            loadedRubric=remoteRubric
+            loadedFromDb=true
+            sessionStorage.setItem(getRubricCacheKey(assignmentId, questionId, questionContent), JSON.stringify(remoteRubric))
+          }
+        } catch(err: unknown) {
+          console.error('[RubricEditor] Failed to fetch rubric from backend:', err)
+          message.error('Lỗi khi tải dữ liệu Barem từ máy chủ. Vui lòng kiểm tra kết nối!')
+        }
+      }
+
+      // Fallback to sessionStorage cache if no rubric found
+      if(!hasStepsOrMethods(loadedRubric)&&typeof window!=='undefined') {
+        try {
+          const cacheKey=getRubricCacheKey(assignmentId, questionId, questionContent)
+          const cachedStr=sessionStorage.getItem(cacheKey)
+          if(cachedStr) {
+            loadedRubric=normalizeRubricPayload(JSON.parse(cachedStr) as unknown)
+          }
+        } catch {
+          // Ignore parse error
+        }
+      }
+
+      if(!active) return
+
+      const rawObj=loadedRubric
+      const steps=rawObj?.steps||[]
+      const methodsList=rawObj?.methods
+
+      if(loadedFromDb) persistedTargetRef.current=persistedRubricId(loadedRubric)
+      else if(initialRubric&&!ownRubricsRef.current.has(initialRubric)) {
+        persistedTargetRef.current=isPersisted? persistedRubricId(initialRubric):null
+      }
+      setIsOfficial(persistedTargetRef.current? (rawObj?.isOfficial??false):false)
+      setRubricId(persistedTargetRef.current||rawObj?.rubricId||'')
+      setCoreConcept(rawObj?.coreConcept??'')
+      setSolutionMethodName(rawObj?.solutionMethodName??'')
+      setStrategySteps(rawObj?.strategySteps??[])
+      setCommonPitfalls(rawObj?.commonPitfalls??[])
+      setFinalAnswer(rawObj?.finalAnswer??'')
+      setFinalAnswerSource(rawObj?.finalAnswerSource??(rawObj?.finalAnswer? 'AI':'TEACHER'))
+
+      if(methodsList?.length) {
+        const normMethods=methodsList.map((m: RubricMethod) => ({
+          ...m,
+          methodName: cleanMethodName(m.methodName),
+          steps: normalizeSteps(m.steps, maxScore),
+        }))
+        setMethods(normMethods)
+        const primaryIdx=normMethods.findIndex((m: RubricMethod) => m.isPrimary)
+        setActiveMethodIndex(primaryIdx>=0? primaryIdx:0)
+      } else if(steps?.length) {
+        setMethods([
+          {
+            methodName: cleanMethodName(rawObj?.solutionMethodName),
+            isPrimary: true,
+            steps: normalizeSteps(steps, maxScore),
+          },
+        ])
+        setActiveMethodIndex(0)
+      } else {
+        setMethods([])
+        setActiveMethodIndex(0)
+        if(isQuestionChanged) {
+          setIsOfficial(false)
+          setRubricId('')
+          setCoreConcept('')
+          setSolutionMethodName('')
+          setStrategySteps([])
+          setCommonPitfalls([])
+          setFinalAnswer(initialRubric?.finalAnswer??'')
+          setFinalAnswerSource('TEACHER')
+        }
+      }
+    }
+
+    void loadRubric()
+
+    return () => {
+      active=false
+    }
+  }, [assignmentId, questionId, questionContent, initialRubric, maxScore, syncVersion])
+
+  // Prevent page refresh / close while AI is generating rubric
+  useEffect(() => {
+    if(!isGenerating) return
+
+    const handleBeforeUnload=(e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue='Hệ thống đang sinh Barem bằng AI (2-4s), việc tải lại trang có thể làm gián đoạn...'
+      return e.returnValue
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [isGenerating])
+
+  const currentTotal=currentSteps.reduce((sum, s) => sum+(s.maxScore||0), 0)
+
+  const handleFinalAnswerEdit=(newAnswer: string) => {
+    dirtyRef.current=true
+    editVersionRef.current+=1
+    setFinalAnswer(newAnswer)
+    setFinalAnswerSource('TEACHER')
+    onFinalAnswerChange?.(newAnswer)
+    const primary=methods.find(method => method.isPrimary)||methods[0]
+    publishRubric(withRubricSource({
+      rubricId: persistedTargetRef.current||rubricId,
+      assignmentId, questionId, isOfficial,
+      sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
+      steps: primary?.steps??[], methods,
+      finalAnswer: newAnswer, finalAnswerSource: 'TEACHER',
+      coreConcept, solutionMethodName, strategySteps, commonPitfalls,
+      totalScore: primary?.steps.reduce((total, step) => total+step.maxScore, 0)??0,
+      updatedAt: new Date().toISOString(),
+    }, persistedTargetRef.current? 'persisted':'local'))
+  }
+
+  const handleUpdateMethodName=(index: number, newName: string) => {
+    const updated=methods.map((m, idx) =>
+      idx===index? { ...m, methodName: newName }:m
+    )
+    updateMethodsAndTriggerChange(updated)
+  }
+
+  const handleSetPrimaryMethod=(targetIdx: number) => {
+    const updated=methods.map((m, idx) => ({
+      ...m,
+      isPrimary: idx===targetIdx,
+    }))
+    updateMethodsAndTriggerChange(updated)
+  }
+
+  const handleAddMethod=() => {
+    const newMethod: RubricMethod={
+      methodName: '',
+      isPrimary: false,
+      steps: normalizeSteps([], maxScore),
+    }
+    const updated=[...methods, newMethod]
+    updateMethodsAndTriggerChange(updated)
+    setActiveMethodIndex(updated.length-1)
+  }
+
+  const handleDeleteMethod=(idxToDelete: number) => {
+    if(methods.length<=1) {
+      message.warning('Phải giữ lại ít nhất 1 phương pháp giải!')
+      return
+    }
+    const updated=methods.filter((_, i) => i!==idxToDelete)
+    if(methods[idxToDelete].isPrimary&&updated.length>0) {
+      updated[0].isPrimary=true
+    }
+    updateMethodsAndTriggerChange(updated)
+    setActiveMethodIndex(Math.max(0, idxToDelete-1))
+  }
+
+  const handleAddStep=() => {
+    onStartEdit?.()
+    if(methods.length===0) {
+      const initialMethod: RubricMethod={
+        methodName: '',
+        isPrimary: true,
+        steps: [
+          {
+            stepNumber: 1,
+            description: '',
+            maxScore: maxScore,
+            criteria: '',
+          },
+        ],
+      }
+      updateMethodsAndTriggerChange([initialMethod])
+      setActiveMethodIndex(0)
+      return
+    }
+
+    const currentMethod=methods[activeMethodIndex]
+    const nextNum=currentMethod.steps.length+1
+    const newStep: RubricStep={
+      stepNumber: nextNum,
+      description: '',
+      maxScore: 0,
+      criteria: '',
+    }
+    const rawSteps=[...currentMethod.steps, newStep]
+    if(maxScore>0&&rawSteps.length>1) {
+      let allocated=0
+      for(let i=0;i<rawSteps.length-1;i++) {
+        allocated+=Number(rawSteps[i].maxScore)||0
+      }
+      const remainder=Math.round(Math.max(0, maxScore-allocated)*100)/100
+      rawSteps[rawSteps.length-1].maxScore=remainder
+    }
+
+    const updatedMethods=methods.map((m, idx) =>
+      idx===activeMethodIndex? { ...m, steps: rawSteps }:m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
+  }
+
+  const handleUpdateStep=(index: number, patch: Partial<RubricStep>) => {
+    const currentMethod=methods[activeMethodIndex]
+    let updatedSteps=currentMethod.steps.map((step, idx) =>
+      idx===index? { ...step, ...patch, stepNumber: idx+1 }:step
+    )
+
+    // Auto-balance last step when Teacher directly edits step scores
+    if(patch.maxScore!==undefined&&maxScore>0&&updatedSteps.length>1) {
+      const targetLastIdx=index===updatedSteps.length-1? updatedSteps.length-2:updatedSteps.length-1
+      let allocated=0
+      updatedSteps.forEach((s, idx) => {
+        if(idx!==targetLastIdx) {
+          allocated+=Number(s.maxScore)||0
+        }
+      })
+      const remainder=Math.round((maxScore-allocated)*100)/100
+      const balancedVal=Math.max(0, remainder)
+      updatedSteps=updatedSteps.map((s, idx) =>
+        idx===targetLastIdx? { ...s, maxScore: balancedVal }:s
+      )
+    }
+
+    const updatedMethods=methods.map((m, idx) =>
+      idx===activeMethodIndex? { ...m, steps: updatedSteps }:m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
+  }
+
+  const handleDeleteStep=(index: number) => {
+    const currentMethod=methods[activeMethodIndex]
+    const filtered=currentMethod.steps.filter((_, idx) => idx!==index)
+    const reindexed=filtered.map((step, idx) => ({ ...step, stepNumber: idx+1 }))
+
+    let updatedSteps=reindexed
+    if(updatedSteps.length>0&&maxScore>0) {
+      const lastIdx=updatedSteps.length-1
+      let allocated=0
+      updatedSteps.forEach((s, idx) => {
+        if(idx!==lastIdx) allocated+=Number(s.maxScore)||0
+      })
+      const remainder=Math.round(Math.max(0, maxScore-allocated)*100)/100
+      updatedSteps[lastIdx].maxScore=remainder
+    }
+
+    const updatedMethods=methods.map((m, idx) =>
+      idx===activeMethodIndex? { ...m, steps: updatedSteps }:m
+    )
+    updateMethodsAndTriggerChange(updatedMethods)
+  }
+
+  const handleTriggerAiGeneration=async (feedbackText?: string) => {
+    if(generatingRef.current||savingRef.current) return
+    const requestEpoch=scopeRef.current.epoch
+    onStartEdit?.()
+    if(!questionContent?.trim()) {
+      message.warning('Vui lòng nhập nội dung câu hỏi trước khi nhờ AI gợi ý Barem.')
+      return
+    }
+    generatingRef.current=true
+    setIsGenerating(true)
+    onGenerationStateChange?.(true)
+    try {
+      const primaryMethod=methods.find((m) => m.isPrimary)||methods[0]
+      const currentRubricPayload: Rubric|null=currentSteps.length>0? {
+        rubricId: rubricId||`rubric-${Date.now()}`,
+        assignmentId,
+        questionId,
+        isOfficial,
+        sessionInfo: sessionInfo||initialRubric?.sessionInfo? { ...(sessionInfo??initialRubric?.sessionInfo) }:null,
+        steps: primaryMethod?.steps??currentSteps,
+        methods,
+        finalAnswer,
+        finalAnswerSource,
+        coreConcept,
+        solutionMethodName,
+        commonPitfalls,
+        totalScore: currentTotal,
+        updatedAt: new Date().toISOString(),
+      }:null
+
+      const generated=await requests.generateRubric({
+        questionContent,
+        maxScore,
+        assignmentId: isValidPersistedUuid(assignmentId)? assignmentId:undefined,
+        questionId: questionId||undefined,
+        sessionInfo: sessionInfo||initialRubric?.sessionInfo? { ...(sessionInfo??initialRubric?.sessionInfo) }:null,
+        currentRubric: currentRubricPayload,
+        teacherFeedback: feedbackText?.trim()||undefined,
+      })
+
+      if(!isCurrent(requestEpoch)) return
+      const rawGen=normalizeRubricPayload(generated)
+      const generatedSteps=rawGen.steps||[]
+      const generatedMethods=(rawGen?.methods||[]) as RubricMethod[]
+
+      if(generatedSteps?.length||generatedMethods?.length) {
+        dirtyRef.current=true
+        editVersionRef.current+=1
+        setIsOfficial(false)
+        // Preserve known persisted target rubricId separately from generated response ID
+        if(!persistedTargetRef.current) {
+          setRubricId(rawGen.rubricId||'')
+        }
+
+        // Extract metadata if returned from AI
+        const extractedFinalAnswer=
+          (rawGen.finalAnswer as string)||
+          (generatedSteps.length>0&&(generatedSteps[generatedSteps.length-1]?.solutionKey||generatedSteps[generatedSteps.length-1]?.description))||
+          ''
+
+        const extractedCoreConcept=rawGen.coreConcept||''
+        const extractedMethodName=cleanMethodName(
+          (rawGen.solutionMethodName as string)||
+          ''
+        )
+        const extractedStrategySteps=rawGen.strategySteps||[]
+        const extractedPitfalls=rawGen.commonPitfalls||[]
+
+        // Extract Multi-Methods
+        let newMethods: RubricMethod[]=[]
+        if(generatedMethods.length>0) {
+          newMethods=generatedMethods.map((m) => ({
+            ...m,
+            methodName: cleanMethodName(m.methodName),
+            steps: normalizeSteps(m.steps, maxScore),
+          }))
+        } else if(generatedSteps?.length) {
+          newMethods=[
+            {
+              methodName: extractedMethodName,
+              isPrimary: true,
+              steps: normalizeSteps(generatedSteps, maxScore),
+            },
+          ]
+        }
+
+        let newSource: 'AI'|'TEACHER'='AI'
+        let nextFinalAnswer=extractedFinalAnswer
+        if(finalAnswerSource==='TEACHER'&&finalAnswer&&!feedbackText) {
+          nextFinalAnswer=finalAnswer
+          newSource='TEACHER'
+        }
+
+        setFinalAnswer(nextFinalAnswer)
+        setFinalAnswerSource(newSource)
+        setCoreConcept(extractedCoreConcept)
+        setSolutionMethodName(extractedMethodName)
+        setStrategySteps(extractedStrategySteps)
+        setCommonPitfalls(extractedPitfalls)
+
+        setMethods(newMethods)
+        setActiveMethodIndex(0)
+
+        if(nextFinalAnswer) {
+          onFinalAnswerChange?.(nextFinalAnswer)
+        }
+
+        const activePrimary=newMethods.find((m) => m.isPrimary)||newMethods[0]
+        const generatedRubricObj: Rubric={
+          rubricId: persistedTargetRef.current||rawGen.rubricId||'',
+          assignmentId,
+          questionId,
+          isOfficial: false,
+          sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
+          steps: activePrimary?.steps??[],
+          methods: newMethods,
+          finalAnswer: nextFinalAnswer,
+          finalAnswerSource: newSource,
+          coreConcept: extractedCoreConcept,
+          solutionMethodName: extractedMethodName,
+          strategySteps: extractedStrategySteps,
+          commonPitfalls: extractedPitfalls,
+          totalScore: activePrimary?.steps?.reduce((sum: number, s: RubricStep) => sum+(s.maxScore||0), 0)??0,
+          updatedAt: new Date().toISOString(),
+        }
+
+        // Save to sessionStorage cache for quick recovery
+        if(typeof window!=='undefined') {
+          try {
+            const cacheKey=getRubricCacheKey(assignmentId, questionId, questionContent)
+            sessionStorage.setItem(cacheKey, JSON.stringify(generatedRubricObj))
+          } catch {
+            // Ignore quota errors
+          }
+        }
+
+        onGenerationStateChange?.(false)
+        publishRubric(withRubricSource(generatedRubricObj, persistedTargetRef.current? 'persisted':'generated'))
+
+        setTeacherFeedback('')
+
+        if(feedbackText?.trim()) {
+          message.success('Đã cập nhật Barem theo phản hồi!')
+        } else {
+          message.success('Tạo gợi ý Barem thành công!')
+        }
+      } else {
+        message.warning('Không tìm thấy gợi ý Barem phù hợp.')
+      }
+    } catch(err: unknown) {
+      if(!isCurrent(requestEpoch)) return
+      console.error('Error generating rubric from AI:', err)
+      message.error('Lỗi khi lấy Barem từ AI.')
+    } finally {
+      if(isCurrent(requestEpoch)) { generatingRef.current=false; setIsGenerating(false); onGenerationStateChange?.(false) }
+    }
+  }
+
+  const handleSaveRubric=(lockOfficial=false) => {
+    if(savingRef.current||generatingRef.current) return
+    confirmRetryRef.current=null
+    if(methods.length===0||currentSteps.length===0) {
+      message.warning('Vui lòng thêm ít nhất 1 bước chấm.')
+      return
+    }
+
+    const primaryMethod=methods.find((m) => m.isPrimary)||methods[0]
+    const effectiveRubricId=rubricId&&!rubricId.startsWith('rubric-')? rubricId:''
+    const rubricObj: Rubric={
+      rubricId: effectiveRubricId||(initialRubric?.rubricId&&!initialRubric.rubricId.startsWith('rubric-')? initialRubric.rubricId:''),
+      assignmentId,
+      questionId,
+      isOfficial: lockOfficial,
+      sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
+      steps: primaryMethod.steps,
+      methods,
+      finalAnswer,
+      finalAnswerSource,
+      coreConcept,
+      solutionMethodName,
+      strategySteps,
+      commonPitfalls,
+      totalScore: primaryMethod.steps.reduce((sum, s) => sum+(s.maxScore||0), 0),
+      updatedAt: new Date().toISOString(),
+    }
+
+    if(isPersisted&&isOfficial) {
+      setPendingRubricToSave(rubricObj)
+      setIsRegradeModalOpen(true)
+      return
+    }
+
+    executeSave(rubricObj, false)
+  }
+
+  const executeSave=async (rubricObj: Rubric, applyRegrade: boolean) => {
+    if(savingRef.current||generatingRef.current) return
+    if(!isPersisted) {
+      dirtyRef.current=false
+      setIsOfficial(false)
+      publishRubric(withRubricSource({ ...rubricObj, isOfficial: false }, 'local'))
+      message.success('Đã lưu Barem nháp. Lưu bài tập trước khi chốt chính thức.')
+      setIsRegradeModalOpen(false)
+      return
+    }
+
+    const epoch=scopeRef.current.epoch
+    const editVersion=editVersionRef.current
+    savingRef.current=true
+    setIsSaving(true)
+    let savedRubric: Rubric|null=null
+    const retry=confirmRetryRef.current
+    const confirmationRequested=rubricObj.isOfficial||retry?.rubric===rubricObj
+    const regradeChoice=retry?.rubric===rubricObj? retry.applyRegrade:applyRegrade
+    try {
+      if(retry?.rubric===rubricObj) {
+        savedRubric=retry.rubric
+      } else {
+        savedRubric=await requests.saveRubric({
+          rubricId: persistedTargetRef.current,
+          assignmentId,
+          questionId,
+          isOfficial: false,
+          sessionInfo: rubricObj.sessionInfo? { ...rubricObj.sessionInfo }:null,
+          steps: rubricObj.steps,
+          methods: rubricObj.methods,
+          finalAnswer: rubricObj.finalAnswer,
+          finalAnswerSource: rubricObj.finalAnswerSource,
+          solutionMethodName: rubricObj.solutionMethodName,
+          coreConcept: rubricObj.coreConcept,
+          strategySteps: rubricObj.strategySteps,
+          commonPitfalls: rubricObj.commonPitfalls,
+        })
+        if(!isCurrent(epoch)) return
+        const canonicalId=persistedRubricId(savedRubric)
+        if(!canonicalId) throw new Error('Máy chủ không trả về Rubric ID sau khi lưu.')
+        persistedTargetRef.current=canonicalId
+        setRubricId(canonicalId)
+        savedRubric=withRubricSource({ ...rubricObj, ...savedRubric, rubricId: canonicalId, isOfficial: false }, 'persisted')
+        dirtyRef.current=editVersionRef.current!==editVersion
+        setIsOfficial(false)
+        if(!dirtyRef.current) publishRubric(savedRubric)
+      }
+      if(!isCurrent(epoch)) return
+      if(confirmationRequested) {
+        const savedSnapshot=savedRubric
+        confirmRetryRef.current={ rubric: savedSnapshot, applyRegrade: regradeChoice }
+        setPendingRubricToSave(savedSnapshot)
+        const confirmed=await requests.confirmRubric(savedSnapshot.rubricId, regradeChoice)
+        if(!isCurrent(epoch)) return
+        if(!confirmed.isOfficial) throw new Error('Máy chủ chưa xác nhận Barem chính thức.')
+        confirmRetryRef.current=null
+        setIsOfficial(!dirtyRef.current)
+        if(!dirtyRef.current) publishRubric(withRubricSource({ ...savedSnapshot, isOfficial: true }, 'persisted'))
+        if(confirmed.regradeTriggered&&confirmed.batchJobId) beginRegradePolling(confirmed.batchJobId, epoch)
+        message.success('Đã chốt Barem chính thức!')
+        try {
+          const refetched=await requests.getRubric(assignmentId, questionId)
+          if(isCurrent(epoch)&&refetched) {
+            if(dirtyRef.current) setHasBackendConflict(true)
+            else { setIsOfficial(refetched.isOfficial); publishRubric(refetched) }
+          }
+        } catch {
+          if(isCurrent(epoch)) message.warning('Đã chốt nhưng chưa đồng bộ được Barem. Vui lòng tải lại dữ liệu.')
+        }
+      } else {
+        message.success('Đã lưu Barem nháp.')
+      }
+      if(isCurrent(epoch)) {
+        setPendingRubricToSave(null)
+        setIsRegradeModalOpen(false)
+      }
+    } catch(err: unknown) {
+      if(!isCurrent(epoch)) return
+      console.error('Failed to save or confirm rubric:', err)
+      if(savedRubric&&confirmationRequested&&persistedRubricId(savedRubric)) {
+        confirmRetryRef.current={ rubric: savedRubric, applyRegrade: regradeChoice }
+        setPendingRubricToSave(savedRubric)
+        setIsRegradeModalOpen(true)
+        message.error('Đã lưu Barem nhưng chốt thất bại. Thử lại sẽ giữ nguyên lựa chọn chấm lại.')
+      } else {
+        message.error('Lưu Barem thất bại. Vui lòng thử lại!')
+      }
+    } finally {
+      if(isCurrent(epoch)) { savingRef.current=false; setIsSaving(false) }
+    }
+  }
+
+  const hasExistingSteps=currentSteps.length>0||methods.length>0
+
+
+  return { maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer, finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
+}

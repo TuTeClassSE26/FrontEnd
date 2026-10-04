@@ -91,6 +91,26 @@
 .teacher-assignments__session { overflow: hidden; border: 1px solid var(--ta-line); border-radius: 18px; background: #fff; }
 .teacher-assignments__session > header { gap: 13px; padding: 14px 16px; background: #fff8ef; }
 .teacher-assignments__session > header > div { display: grid; flex: 1; gap: 3px; }
+.teacher-assignments__session-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.teacher-assignments__session > header[role="button"] { cursor: pointer; }
+.teacher-assignments__session > header[role="button"]:hover .teacher-assignments__session-toggle { color: #ff5d13; }
+.teacher-assignments__session > header[role="button"]:focus-visible { outline: 2px solid #ff5d13; outline-offset: -2px; }
+.teacher-assignments__session-toggle > .anticon { flex: none; font-size: 12px; }
+.teacher-assignments__session > div[hidden] { display: none; }
 .teacher-assignments__session > header small { display: flex; align-items: center; gap: 5px; color: #77879b; }
 .teacher-assignments__session > header > span:last-child { color: #64748b; font-size: 12px; font-weight: 700; }
 .teacher-assignments__session-badge { padding: 7px 11px; border-radius: 10px; color: #a85a00; background: #fff0d6; font-weight: 800; }

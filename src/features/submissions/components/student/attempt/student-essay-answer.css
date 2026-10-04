@@ -6,11 +6,11 @@
   padding: 12px;
 }
 
-.student-essay-tabs .ant-tabs-nav {
+.student-essay-answer-box .student-essay-tabs .ant-tabs-nav {
   margin-bottom: 12px !important;
 }
 
-.student-essay-math-toolbar {
+.student-essay-answer-box .student-essay-math-toolbar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -21,13 +21,13 @@
   font-size: 13px;
 }
 
-.toolbar-label {
+.student-essay-answer-box .toolbar-label {
   color: #64748b;
   font-weight: 500;
   font-size: 12px;
 }
 
-.btn-math-symbol {
+.student-essay-answer-box .btn-math-symbol {
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
@@ -38,12 +38,12 @@
   transition: all 0.15s ease;
 }
 
-.btn-math-symbol:hover {
+.student-essay-answer-box .btn-math-symbol:hover {
   background: #e2e8f0;
   border-color: #94a3b8;
 }
 
-.student-essay-textarea {
+.student-essay-answer-box .student-essay-textarea {
   width: 100%;
   min-height: 120px;
   padding: 10px;
@@ -54,13 +54,13 @@
   resize: vertical;
 }
 
-.student-essay-textarea:focus {
+.student-essay-answer-box .student-essay-textarea:focus {
   outline: none;
   border-color: #3b82f6;
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
 }
 
-.student-essay-live-preview {
+.student-essay-answer-box .student-essay-live-preview {
   margin-top: 10px;
   padding: 10px;
   background: #f8fafc;
@@ -68,18 +68,18 @@
   border-radius: 6px;
 }
 
-.preview-label {
+.student-essay-answer-box .preview-label {
   font-size: 12px;
   color: #64748b;
   margin-bottom: 6px;
   font-weight: 500;
 }
 
-.student-essay-upload-panel {
+.student-essay-answer-box .student-essay-upload-panel {
   padding: 8px 0;
 }
 
-.upload-actions-bar {
+.student-essay-answer-box .upload-actions-bar {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -87,8 +87,8 @@
   margin-bottom: 12px;
 }
 
-.btn-upload-file,
-.btn-upload-camera {
+.student-essay-answer-box .btn-upload-file,
+.student-essay-answer-box .btn-upload-camera {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -102,20 +102,20 @@
   transition: all 0.2s ease;
 }
 
-.btn-upload-file:hover,
-.btn-upload-camera:hover {
+.student-essay-answer-box .btn-upload-file:hover,
+.student-essay-answer-box .btn-upload-camera:hover {
   background: #f8fafc;
   border-color: #3b82f6;
   color: #2563eb;
 }
 
-.btn-run-ocr {
+.student-essay-answer-box .btn-run-ocr {
   background: #10b981 !important;
   border-color: #10b981 !important;
   font-weight: 500;
 }
 
-.uploaded-image-preview-card {
+.student-essay-answer-box .uploaded-image-preview-card {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
@@ -127,12 +127,12 @@
 }
 
 @media (max-width: 768px) {
-  .uploaded-image-preview-card {
+  .student-essay-answer-box .uploaded-image-preview-card {
     grid-template-columns: 1fr;
   }
 }
 
-.student-paper-img {
+.student-essay-answer-box .student-paper-img {
   width: 100%;
   max-height: 250px;
   object-fit: contain;
@@ -142,14 +142,14 @@
   background: #ffffff;
 }
 
-.ocr-steps-list {
+.student-essay-answer-box .ocr-steps-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 8px;
 }
 
-.ocr-step-item {
+.student-essay-answer-box .ocr-step-item {
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -160,7 +160,7 @@
   border: 1px solid #e2e8f0;
 }
 
-.ocr-formula {
+.student-essay-answer-box .ocr-formula {
   margin-left: auto;
   background: #f1f5f9;
   padding: 2px 6px;
@@ -169,14 +169,14 @@
   color: #0f172a;
 }
 
-.ocr-empty-hint {
+.student-essay-answer-box .ocr-empty-hint {
   margin-top: 12px;
   color: #64748b;
   font-size: 13px;
   font-style: italic;
 }
 
-.upload-placeholder-box {
+.student-essay-answer-box .upload-placeholder-box {
   text-align: center;
   padding: 30px 16px;
   border: 2px dashed #cbd5e1;
@@ -184,23 +184,23 @@
   background: #f8fafc;
 }
 
-.upload-placeholder-box .placeholder-icon {
+.student-essay-answer-box .upload-placeholder-box .placeholder-icon {
   font-size: 32px;
   color: #94a3b8;
   margin-bottom: 8px;
 }
 
-.upload-placeholder-box p {
+.student-essay-answer-box .upload-placeholder-box p {
   margin: 0 0 4px 0;
   font-weight: 500;
   color: #334155;
 }
 
-.upload-placeholder-box small {
+.student-essay-answer-box .upload-placeholder-box small {
   color: #64748b;
 }
 
-.student-essay-status-bar {
+.student-essay-answer-box .student-essay-status-bar {
   display: flex;
   justify-content: flex-end;
   margin-top: 8px;
@@ -208,7 +208,7 @@
   color: #10b981;
 }
 
-.save-status {
+.student-essay-answer-box .save-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;

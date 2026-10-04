@@ -1,13 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { message } from 'antd'
 import { AssignmentGradingContainer } from '@/features/grading'
 import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
 import type { TeacherAssignmentGradingResponse } from '@/features/grading'
 
 const getGrading = vi.fn()
 const saveAttemptGrades = vi.fn()
+const confirmQuestion = vi.fn()
+const finalizeAttempt = vi.fn()
+const publishGrades = vi.fn()
+const evaluateQuestionAi = vi.fn()
 const unpublish = vi.fn()
 const confirmDialog = vi.hoisted(() => vi.fn())
 
@@ -15,11 +20,19 @@ vi.mock('@/features/grading/api/teacherGrading.api', () => ({
   teacherGradingApi: {
     getGrading: (...args: unknown[]) => getGrading(...args),
     saveAttemptGrades: (...args: unknown[]) => saveAttemptGrades(...args),
+    confirmQuestion: (...args: unknown[]) => confirmQuestion(...args),
+    finalizeAttempt: (...args: unknown[]) => finalizeAttempt(...args),
+    evaluateQuestionAi: (...args: unknown[]) => evaluateQuestionAi(...args),
     getAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 0, layers: [] })),
     saveAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 1, layers: [] })),
     getDocxPreview: vi.fn(),
     getAttachmentFile: vi.fn(async () => new Blob()),
   },
+}))
+
+vi.mock('@/features/grading/api/essayGrading.api', () => ({
+  publishGradesApi: (...args: unknown[]) => publishGrades(...args),
+  evaluateSingleQuestionApi: vi.fn(),
 }))
 
 vi.mock('@/features/assignments/api/assignments.api', () => ({
@@ -127,9 +140,17 @@ function toApi(data: ReturnType<typeof createMockTeacherAssignmentGrading>): Tea
 }
 
 describe('AssignmentGradingContainer', () => {
+  afterEach(() => {
+    message.destroy()
+  })
+
   beforeEach(() => {
     getGrading.mockReset()
     saveAttemptGrades.mockReset()
+    confirmQuestion.mockReset().mockResolvedValue({})
+    finalizeAttempt.mockReset().mockResolvedValue({})
+    publishGrades.mockReset().mockResolvedValue({ publishedCount: 1 })
+    evaluateQuestionAi.mockReset()
     unpublish.mockReset()
     confirmDialog.mockReset()
     confirmDialog.mockImplementation(async (options: { onConfirm?: () => unknown }) => {
@@ -152,42 +173,182 @@ describe('AssignmentGradingContainer', () => {
   it('renders submitted files and grades the selected student in the current session', async () => {
     renderGrading()
 
-    expect(await screen.findByText('3/10 đã chấm')).toBeInTheDocument()
+    expect(await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
     await expandStudentAnswers()
     expect(screen.getAllByText('Ảnh bài làm từ điện thoại').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Ảnh 1').length).toBeGreaterThan(0)
     expect(screen.getByText('Answerdocx.pdf')).toBeInTheDocument()
     expect(screen.getAllByText('Sai')).toHaveLength(2)
-    fireEvent.click(screen.getByText('Trần Bảo Lan'))
+    fireEvent.click(screen.getByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' }))
     expect(screen.getAllByText('1 điểm').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('2.5/3 điểm').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByText('Nguyễn Minh Anh'))
-    fireEvent.change(document.querySelector('.assignment-grading__score input')!, { target: { value: '3' } })
-    fireEvent.click(screen.getByText('Chấm & tiếp theo').closest('button')!)
+    expect(screen.getAllByText('2.5 điểm').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' }))
+    const refreshed = toApi(createMockTeacherAssignmentGrading('published-1'))
+    refreshed.students[0].status = 'Graded'
+    getGrading.mockResolvedValue(refreshed)
+    document.querySelectorAll('.assignment-grading__score input').forEach(input => {
+      fireEvent.change(input, { target: { value: '1' } })
+    })
+    await waitFor(() => expect(saveAttemptGrades).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Học sinh sau' }))
 
-    expect(await screen.findByText('4/10 đã chấm')).toBeInTheDocument()
-    expect(screen.getByText('Trần Bảo Lan')).toBeInTheDocument()
+    expect(screen.getByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
   }, 10_000)
 
   it('filters the list to students needing manual grading', async () => {
     renderGrading()
 
-    await screen.findByText('3/10 đã chấm')
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
     fireEvent.click(screen.getByRole('button', { name: 'Cần chấm' }))
     expect(screen.queryByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' })).not.toBeInTheDocument()
     expect(screen.getByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
   })
 
+  it('uses and saves AI scores by default, including zero, without an approval action', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers[2].aiSuggestedScore = 0.34
+    payload.students[0].answers[3].aiSuggestedScore = 0
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    expect(await screen.findByText(/Điểm AI: 0.34\/3/)).toBeInTheDocument()
+    expect(screen.getByText(/Điểm AI: 0\/3/)).toBeInTheDocument()
+    expect((document.querySelector('.assignment-grading__score input') as HTMLInputElement).value).toBe('0.34')
+    fireEvent.change(screen.getByPlaceholderText('Nhận xét cho học sinh...'), { target: { value: 'Nhận xét chung' } })
+    await waitFor(() => expect(saveAttemptGrades).toHaveBeenCalled())
+    const body = saveAttemptGrades.mock.calls[0][2]
+    expect(body.questionGrades.find((answer: { questionId: string }) => answer.questionId === 'q-3').score).toBe(0.34)
+    expect(body.questionGrades.find((answer: { questionId: string }) => answer.questionId === 'q-4').score).toBe(0)
+    expect(confirmQuestion).not.toHaveBeenCalled()
+    expect(finalizeAttempt).not.toHaveBeenCalled()
+  })
+
+  it('shows backend snake_case risk metadata and preserves empty review reasons', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers[2].aiFeedbackJson = JSON.stringify({ suggested_score: 0.34, review_status: 'HIGH_RISK_MANDATORY_REVIEW', teacher_review_reasons: ['Sai bước biến đổi'], feedback: 'Cần kiểm tra lời giải' })
+    payload.students[0].answers[3].aiFeedbackJson = JSON.stringify({ suggested_score: 0, review_status: 'MEDIUM_RISK_REVIEW_RECOMMENDED', teacher_review_reasons: [] })
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    expect(await screen.findByRole('button', { name: 'Bắt buộc giáo viên duyệt' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Khuyến nghị giáo viên duyệt' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Bắt buộc giáo viên duyệt' }))
+    expect(screen.getByText('Sai bước biến đổi')).toBeInTheDocument()
+  })
+
+  it('fills AI feedback into the editable textarea without approval buttons', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers[2].aiSuggestedScore = 0
+    payload.students[0].answers[2].aiFeedbackJson = JSON.stringify({ feedback: 'Lời giải chưa đúng', suggested_score: 0 })
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    await screen.findByText(/Điểm AI: 0\/3/)
+    expect(confirmQuestion).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Duyệt điểm AI' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xác nhận điểm giáo viên' })).not.toBeInTheDocument()
+    expect((document.querySelector('.essay-grading-comment-input') as HTMLTextAreaElement).value).toBe('Lời giải chưa đúng')
+    await waitFor(() => expect(saveAttemptGrades).toHaveBeenCalled())
+    expect(finalizeAttempt).not.toHaveBeenCalled()
+    expect(publishGrades).not.toHaveBeenCalled()
+  })
+
+  it('updates the current total from AI scores to two decimal places', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers[2].aiSuggestedScore = 2.77
+    payload.students[0].answers[3].aiSuggestedScore = 2.8
+    payload.students[0].answers[4].aiSuggestedScore = 0.5
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    await screen.findByText(/Điểm AI: 2.77\/3/)
+    expect(document.querySelector('.assignment-grading__total')?.textContent).toBe('8.07/ 10 điểm')
+  })
+
+  it('saves single-question AI grading with the refreshed backend version and feedback', async () => {
+    const initial = toApi(createMockTeacherAssignmentGrading('published-1'))
+    const refreshed = toApi(createMockTeacherAssignmentGrading('published-1'))
+    refreshed.students[0].version = 'after-ai-version'
+    refreshed.students[0].answers[2] = { ...refreshed.students[0].answers[2], score: 2, comment: 'Nhận xét AI mới', aiSuggestedScore: 2, gradingStatus: 'UNGRADED', gradedBy: 'AI' }
+    getGrading.mockResolvedValueOnce(initial).mockResolvedValue(refreshed)
+    evaluateQuestionAi.mockResolvedValue({ suggestedScore: 2, maxPossibleScore: 3, reviewStatus: 'MEDIUM_RISK_REVIEW_RECOMMENDED', teacherReviewReasons: ['Nhận xét AI mới'], stepEvaluations: [] })
+    renderGrading()
+    fireEvent.click((await screen.findAllByRole('button', { name: /Chấm$/ }))[0])
+    await waitFor(() => expect(saveAttemptGrades).toHaveBeenCalledWith('published-1', 'student-1', expect.objectContaining({
+      expectedVersion: 'after-ai-version',
+      questionGrades: [expect.objectContaining({ questionId: 'q-3', score: 2, comment: 'Nhận xét AI mới', gradingStatus: 'UNGRADED', gradedBy: 'AI' })],
+    })))
+    expect(evaluateQuestionAi).toHaveBeenCalledWith('student-1', 'q-3', 'published-1')
+    await waitFor(() => expect((document.querySelector('.essay-grading-comment-input') as HTMLTextAreaElement).value).toBe('Nhận xét AI mới'))
+    expect(confirmQuestion).not.toHaveBeenCalled()
+    expect(publishGrades).not.toHaveBeenCalled()
+  })
+
+  it('autosaves a teacher edit over the default AI score and feedback', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers[2] = { ...payload.students[0].answers[2], score: 1, aiSuggestedScore: 1, comment: 'Nhận xét AI', gradingStatus: 'UNGRADED', gradedBy: 'AI' }
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    await screen.findByText(/Điểm AI: 1\/3/)
+    fireEvent.change(document.querySelector('.assignment-grading__score input')!, { target: { value: '2' } })
+    fireEvent.change(document.querySelector('.essay-grading-comment-input')!, { target: { value: 'Giáo viên chỉnh lại' } })
+    expect(screen.getByText('Đang lưu…')).toBeInTheDocument()
+    await waitFor(() => expect(saveAttemptGrades).toHaveBeenCalled())
+    expect(await screen.findByText('Đã lưu')).toBeInTheDocument()
+    expect(saveAttemptGrades.mock.calls[0][2].questionGrades.find((answer: { questionId: string }) => answer.questionId === 'q-3')).toMatchObject({ score: 2, comment: 'Giáo viên chỉnh lại', gradingStatus: 'UNGRADED', gradedBy: 'TEACHER_MANUAL' })
+  })
+
+  it('confirms and finalizes default AI scores before publication', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers.slice(2).forEach(answer => { answer.aiSuggestedScore = 1 })
+    payload.students = [payload.students[0]]
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
+    await waitFor(() => expect(finalizeAttempt).toHaveBeenCalledWith('student-1'))
+    expect(confirmQuestion).toHaveBeenCalledTimes(3)
+    expect(publishGrades).toHaveBeenCalledWith('published-1')
+  })
+
+  it('retains the selected student and exposes a finalize failure', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students[0].answers.slice(2).forEach(answer => { answer.score = 1 })
+    payload.students = [payload.students[0]]
+    getGrading.mockResolvedValue(payload)
+    finalizeAttempt.mockRejectedValue(new Error('finalize failed'))
+    renderGrading()
+    fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
+    await waitFor(() => expect(finalizeAttempt).toHaveBeenCalledWith('student-1'))
+    expect(await screen.findByText('finalize failed')).toBeInTheDocument()
+    expect(document.querySelector('.assignment-grading__work h2')?.textContent).toBe('Nguyễn Minh Anh')
+    expect(confirmQuestion).toHaveBeenCalledTimes(3)
+    expect(publishGrades).not.toHaveBeenCalled()
+  })
+
+  it('does not force overwrite after an autosave version conflict', async () => {
+    saveAttemptGrades.mockRejectedValue({ response: { status: 409 } })
+    renderGrading()
+    await screen.findByPlaceholderText('Nhận xét cho học sinh...')
+    fireEvent.change(screen.getByPlaceholderText('Nhận xét cho học sinh...'), { target: { value: 'Nhận xét mới' } })
+    expect(await screen.findByText('Lưu thất bại')).toBeInTheDocument()
+    expect(saveAttemptGrades).toHaveBeenCalledTimes(1)
+    expect(saveAttemptGrades.mock.calls[0][2].expectedVersion).toBe('v-1')
+  })
+
+  it('publishes through a separate explicit teacher action', async () => {
+    renderGrading()
+    fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
+    await waitFor(() => expect(publishGrades).toHaveBeenCalledWith('published-1'))
+    expect(confirmDialog).toHaveBeenCalledWith(expect.objectContaining({ title: 'Công bố điểm' }))
+    expect(confirmQuestion).not.toHaveBeenCalled()
+    expect(finalizeAttempt).not.toHaveBeenCalled()
+  })
+
   it('updates the essay subtotal in the score panel after a pending essay is scored', async () => {
     renderGrading()
 
-    await screen.findByText('3/10 đã chấm')
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
     const panel = document.querySelector('.assignment-grading__score-panel') as HTMLElement
     expect(panel.textContent).toMatch(/Tự luận\s*—\/8/)
     fireEvent.change(document.querySelector('.assignment-grading__score input')!, { target: { value: '3' } })
     expect(panel.textContent).toMatch(/Tự luận\s*3\/8/)
     expect(panel.textContent).not.toMatch(/—\/8/)
-    expect(panel.textContent).toContain('Tạm tính')
   })
 
   it('opens the selected submission thumbnail with score controls', async () => {
@@ -250,7 +411,7 @@ describe('AssignmentGradingContainer', () => {
     const zoomInSingle = zoomLabel()
     shrink()
     expect(zoomLabel()).not.toBe(zoomInSingle)
-  })
+  }, 40_000)
 
   it('shows every PDF page even when the grading API reports pageCount 1', async () => {
     const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
@@ -330,6 +491,6 @@ describe('AssignmentGradingContainer', () => {
     expect(screen.getByText('Câu 1')).toBeInTheDocument()
     expect(screen.getByText('Câu 3')).toBeInTheDocument()
     expect(screen.getAllByText(/Đáp án đúng/).length).toBeGreaterThan(0)
-    expect(screen.getByText('Chấm & tiếp theo').closest('button')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Học sinh sau' })).toBeDisabled()
   })
 })

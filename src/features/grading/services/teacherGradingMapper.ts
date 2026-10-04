@@ -1,14 +1,33 @@
 import type { SubmissionAttachment } from '../types/submissionAnnotation.types'
 import type {
-  SingleQuestionAiEvaluationResult,
-  TeacherAssignmentGradingResponse,
-  TeacherAttemptGradeResultResponse,
-  TeacherGradingAnswer,
-  TeacherGradingStudent,
-  TeacherGradingStudentResponse,
-  TeacherGradingViewData,
+SingleQuestionAiEvaluationResult,
+TeacherAssignmentGradingResponse,
+TeacherAttemptGradeResultResponse,
+TeacherGradingAnswer,
+TeacherGradingStudent,
+TeacherGradingStudentResponse,
+TeacherGradingViewData,
 } from '../types/teacherGrading.types'
-import { extractOverallSummary } from '../components/ai-grading/EssayQuestionAiGradingCard'
+import { extractOverallSummary } from './normalizeAiResult'
+
+export function getAiFeedbackComment(value: unknown): string {
+  if (value == null) return ''
+  let parsed = value
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed) } catch { return extractOverallSummary(parsed as string) }
+  }
+  if (!parsed || typeof parsed !== 'object') return ''
+  if (Array.isArray(parsed)) {
+    return [...new Set(parsed.map(step => step?.feedback ?? step?.Feedback).filter((text): text is string => typeof text === 'string' && Boolean(text.trim())))].join('\n')
+  }
+  const outer = parsed as Record<string, unknown>
+  const metadata = outer.ai_result && typeof outer.ai_result === 'object' ? outer.ai_result : {}
+  const feedback = { ...metadata, ...outer } as Record<string, unknown>
+  const text = feedback.overallFeedback ?? feedback.overall_feedback ?? feedback.generalFeedback ?? feedback.GeneralFeedback ?? feedback.general_feedback ?? feedback.feedback ?? feedback.Feedback
+  if (typeof text === 'string') return extractOverallSummary(text)
+  const reasons = feedback.teacher_review_reasons ?? feedback.teacherReviewReasons
+  return Array.isArray(reasons) ? reasons.filter(reason => typeof reason === 'string').join('\n') : ''
+}
 
 const AVATAR_COLORS = ['#6c8cff', '#e85d75', '#2f8f6b', '#7d5fd1', '#d98a2b', '#3b82f6', '#ec4899', '#14b8a6', '#f97316', '#6366f1']
 
@@ -81,17 +100,6 @@ function parseAiFeedback(value: string | null): SingleQuestionAiEvaluationResult
   }
 }
 
-function extractFeedbackSummary(value: string | null): string {
-  if (!value) return ''
-  const parsed = parseAiFeedback(value)
-  const feedback =
-    (parsed as any)?.generalFeedback ??
-    (parsed as any)?.feedback ??
-    (parsed as any)?.teacherReviewReasons?.join?.('\n') ??
-    ''
-  return typeof feedback === 'string' ? extractOverallSummary(feedback) : ''
-}
-
 function mapStudent(student: TeacherGradingStudentResponse, index: number): TeacherGradingStudent {
   return {
     studentId: student.studentId,
@@ -104,11 +112,14 @@ function mapStudent(student: TeacherGradingStudentResponse, index: number): Teac
       : '—',
     status: mapTeacherGradingStatus(student.status),
     generalComment: student.generalComment ?? '',
+    violationCount: student.violationCount,
     answers: student.answers.map((answer) => {
-      const aiFeedbackJson = stringifyAiFeedback(answer.aiFeedbackJson ?? (answer as any).aiFeedback ?? (answer as any).aiResult)
-      const aiSuggestedScore = answer.aiSuggestedScore ?? (answer as any).AiSuggestedScore ?? null
-      const score = answer.score ?? aiSuggestedScore ?? null
-      const comment = answer.comment ?? answer.feedback ?? extractFeedbackSummary(aiFeedbackJson)
+      const legacy = answer as typeof answer & { aiFeedback?: unknown; aiResult?: unknown; AiSuggestedScore?: number | null }
+      const aiFeedbackJson = stringifyAiFeedback(answer.aiFeedbackJson ?? legacy.aiFeedback ?? legacy.aiResult)
+      const aiSuggestedScore = answer.aiSuggestedScore ?? legacy.AiSuggestedScore ?? null
+      const useAi = aiSuggestedScore != null && (answer.gradingStatus === 'AI_SUGGESTED' || (answer.score == null && answer.gradedBy !== 'TEACHER_MANUAL'))
+      const score = useAi ? aiSuggestedScore : answer.score ?? null
+      const comment = useAi ? getAiFeedbackComment(aiFeedbackJson) : answer.comment ?? answer.feedback ?? ''
       return {
         questionId: answer.questionId,
         selectedOptionLabel: answer.selectedOptionLabel ?? undefined,
@@ -176,12 +187,16 @@ export function applyGradeSnapshot(
     answers: student.answers.map((answer) => {
       const next = answersByQuestion.get(answer.questionId)
       if (!next) return answer
+      const aiFeedbackJson = next.aiFeedbackJson !== undefined
+        ? stringifyAiFeedback(next.aiFeedbackJson)
+        : answer.aiFeedbackJson ?? null
       return {
         ...answer,
         score: next.score ?? null,
         comment: next.comment ?? next.feedback ?? '',
-        aiSuggestedScore: next.aiSuggestedScore ?? answer.aiSuggestedScore,
-        aiFeedbackJson: stringifyAiFeedback(next.aiFeedbackJson) ?? answer.aiFeedbackJson,
+        aiSuggestedScore: next.aiSuggestedScore !== undefined ? next.aiSuggestedScore : answer.aiSuggestedScore,
+        aiFeedbackJson,
+        aiResult: parseAiFeedback(aiFeedbackJson),
         gradingStatus: next.gradingStatus ?? answer.gradingStatus,
         gradedBy: next.gradedBy ?? answer.gradedBy,
       } satisfies TeacherGradingAnswer

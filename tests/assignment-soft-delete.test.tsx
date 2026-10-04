@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { message } from 'antd'
-import { AssignmentGradingContainer } from '@/features/assignments/components/teacher/grading/AssignmentGradingContainer'
+import { AssignmentGradingContainer } from '@/features/grading'
 import { RestoredAssignmentEditorContainer } from '@/features/assignments/components/teacher/restored-editor/RestoredAssignmentEditorContainer'
 import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
 import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
@@ -208,6 +208,7 @@ describe('assignment soft-delete mock', () => {
 
   it('links a restored draft to the mock editor instead of grading', () => {
     render(<MemoryRouter><TeacherAssignmentTable assignments={[{ ...assignment, status: 'DRAFT', mockLifecycle: 'restored_draft' }]} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
     expect(screen.getByRole('link', { name: /Bài tập đã xóa mẫu/i })).toHaveAttribute('href', '/teacher/assignments/published-1/restore-editor?classId=class-1')
   })
 })
