@@ -322,7 +322,7 @@ describe('AssignmentGradingContainer', () => {
     renderGrading()
     fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
     await waitFor(() => expect(finalizeAttempt).toHaveBeenCalledWith('student-1'))
-    expect(await screen.findByText('finalize failed')).toBeInTheDocument()
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('finalize failed'))
     expect(document.querySelector('.assignment-grading__work h2')?.textContent).toBe('Nguyễn Minh Anh')
     expect(confirmQuestion).toHaveBeenCalledTimes(3)
     expect(publishGrades).not.toHaveBeenCalled()
