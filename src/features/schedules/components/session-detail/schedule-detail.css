@@ -217,15 +217,6 @@
   font-weight: 500;
 }
 
-.sd-meta-chip--attend {
-  gap: 10px;
-}
-
-.sd-meta-chip--attend > span {
-  flex: 1;
-  min-width: 0;
-}
-
 .sd-meta-chip--time,
 .sd-meta-chip--format {
   gap: 10px;
@@ -299,7 +290,6 @@
   text-decoration: underline;
 }
 
-.sd-attend-icon-btn,
 .sd-edit-meta-btn,
 .sd-edit-desc-btn {
   width: 32px;
@@ -315,18 +305,6 @@
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.sd-attend-icon-btn {
-  border-color: var(--sd-violet-border);
-  background: var(--sd-violet-bg);
-  color: var(--sd-violet);
-}
-
-.sd-attend-icon-btn:hover {
-  background: var(--sd-violet);
-  color: #fff;
-  border-color: var(--sd-violet);
-}
-
 .sd-edit-meta-btn:hover,
 .sd-edit-desc-btn:hover {
   border-color: var(--sd-accent);
@@ -334,7 +312,6 @@
   background: var(--sd-accent-soft);
 }
 
-.sd-attend-icon-btn svg,
 .sd-edit-meta-btn svg,
 .sd-edit-desc-btn svg {
   width: 16px;

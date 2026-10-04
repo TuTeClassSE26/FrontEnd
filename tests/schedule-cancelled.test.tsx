@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import dayjs from 'dayjs'
+// Attendance networking is covered separately; these tests exercise schedule cancellation.
+vi.mock('@/features/attendance', () => ({
+  SessionAttendanceMetaCard: () => null,
+}))
 import { MemoryRouter } from 'react-router-dom'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
 import { ScheduleDetailModal } from '@/features/schedules/components/session-detail/ScheduleDetailModal'
@@ -110,6 +114,7 @@ describe('cancelled schedule session', () => {
     expect(screen.getByText(cancelledDetail.cancellationReason!)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thao tác buổi học' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Thêm bài tập' })).not.toBeInTheDocument()
+    expect(document.querySelector('.sd-edit-meta-btn')).not.toBeInTheDocument()
   })
 
   it('links a future teacher session to assignment creation with its class and session', () => {
@@ -120,6 +125,7 @@ describe('cancelled schedule session', () => {
       'href',
       '/teacher/assignments/import?classId=class-1&sessionId=session-1',
     )
+    expect(document.querySelectorAll('.sd-edit-meta-btn').length).toBeGreaterThan(0)
   })
 
   it('locks assignment creation for completed sessions', () => {
@@ -265,6 +271,53 @@ describe('cancelled schedule session', () => {
 
     expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
     expect(container.querySelector('.teacher-schedule-card__cancelled-circle')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
+  })
+
+  it('styles an absent student session yellow without a check or Vắng badge', () => {
+    const completedSession: ScheduleSessionDto = {
+      sessionId: 'session-completed',
+      classId: scheduledDetail.classId,
+      className: scheduledDetail.className,
+      startDateTime: scheduledDetail.startDateTime,
+      endDateTime: scheduledDetail.endDateTime,
+      isOnline: false,
+      status: 'Completed',
+      myAttendanceStatus: 'Absent',
+    }
+    const { container, rerender } = render(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[completedSession]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__absent-badge')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).not.toBeInTheDocument()
+
+    rerender(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[{ ...completedSession, myAttendanceStatus: null }]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).not.toBeInTheDocument()
+
+    rerender(
+      <ScheduleGrid
+        currentWeekDays={weekDays}
+        sessions={[{ ...completedSession, myAttendanceStatus: 'Present' }]}
+        onSelectSession={vi.fn()}
+        isTeacher={false}
+      />
+    )
+    expect(container.querySelector('.teacher-schedule-card.is-absent')).not.toBeInTheDocument()
+    expect(container.querySelector('.teacher-schedule-card__completed-circle')).toBeInTheDocument()
   })
 
   it('offers cancel and restore actions from the calendar menu', async () => {

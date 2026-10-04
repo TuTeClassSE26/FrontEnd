@@ -38,7 +38,6 @@ export function buildSessionDetailViewModel(
     subjectLabel: session.subjectName?.trim()
       ? `Môn học: ${session.subjectName.trim()}`
       : UNAVAILABLE_LABEL,
-    attendanceLabel: `Điểm danh: ${UNAVAILABLE_LABEL}`,
     scheduleDateLabel: formatScheduleLocalDateLabel(session.startDateTime),
     scheduleTimeLabel: formatScheduleLocalTimeRange(
       session.startDateTime,
