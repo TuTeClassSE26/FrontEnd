@@ -1,4 +1,4 @@
-import { BellOutlined, CreditCardOutlined, DesktopOutlined, DownOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { BarChartOutlined, BellOutlined, CreditCardOutlined, DesktopOutlined, DownOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
 import { useLocation } from 'react-router-dom'
 import { useSessionControls } from '@/features/auth'
@@ -12,11 +12,16 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
   const initials = profile.fullName.split(' ').slice(-2).map((part) => part[0]).join('').toUpperCase()
   const selected = location.pathname === ROUTES.teacherSubscriptions
     ? 'subscriptions'
-    : new URLSearchParams(location.search).get('tab') || 'profile'
+    : location.pathname === ROUTES.studentDashboard
+      ? 'dashboard'
+      : new URLSearchParams(location.search).get('tab') || 'profile'
   const items = [
     { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ của tôi', onClick: () => controls.navigateTo(profilePath) },
     { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu', onClick: () => controls.navigateTo(`${profilePath}?tab=password`) },
     { key: 'sessions', icon: <DesktopOutlined />, label: 'Phiên đăng nhập', onClick: () => controls.navigateTo(`${profilePath}?tab=sessions`) },
+    ...(profile.roleName === 'Student'
+      ? [{ key: 'dashboard', icon: <BarChartOutlined />, label: 'Thống kê học tập', onClick: () => controls.navigateTo(ROUTES.studentDashboard) }]
+      : []),
     ...(profile.roleName === 'Teacher'
       ? [
           { key: 'subscriptions', icon: <CreditCardOutlined />, label: 'Gói dịch vụ', onClick: () => controls.navigateTo(ROUTES.teacherSubscriptions) },
