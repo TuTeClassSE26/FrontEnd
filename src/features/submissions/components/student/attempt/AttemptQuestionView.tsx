@@ -1,5 +1,7 @@
-import { AssignmentQuestionPlayer, type AssignmentQuestionPlayerFile } from '@/shared/components/question-content/AssignmentQuestionPlayer'
+import { StudentEssayAnswerBox } from '@/features/submissions/components/student/attempt/StudentEssayAnswerBox'
+import { AssignmentQuestionPlayer,type AssignmentQuestionPlayerFile } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import type { AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
+import type { StudentAttachmentOcrResult } from '../../../types/studentAttemptApi.types'
 
 interface Props {
   question: AssignmentQuestion
@@ -18,6 +20,8 @@ interface Props {
   onFilePickerClose?: () => void
   onUploadEssayFile?: (file: File) => void
   onDeleteEssayFile?: (attachmentId: string) => void
+  onOcrEssayFile?: (attachmentId: string) => Promise<StudentAttachmentOcrResult>
+  onApplyOcr?: (text: string) => Promise<void>
   onFlag: () => void
   onPrevious: () => void
   onNext: () => void
@@ -40,6 +44,8 @@ export function AttemptQuestionView({
   onFilePickerClose,
   onUploadEssayFile,
   onDeleteEssayFile,
+  onOcrEssayFile,
+  onApplyOcr,
   onFlag,
   onPrevious,
   onNext,
@@ -64,6 +70,9 @@ export function AttemptQuestionView({
       }))}
       selectedOptionId={selectedOptionId}
       answerText={answerText}
+      renderEssayEditor={editor => <StudentEssayAnswerBox key={question.questionId}
+        value={editor.value} onChange={editor.onChange} readOnly={isLocked}
+        files={essayFiles} onOcr={onOcrEssayFile} onApplyOcr={onApplyOcr} />}
       essayFiles={essayFiles}
       uploadingEssayFile={uploadingEssayFile}
       flagged={flagged}

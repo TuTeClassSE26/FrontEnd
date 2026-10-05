@@ -39,8 +39,8 @@ interface AssignmentQuestionPlayerProps {
   options: AssignmentQuestionPlayerOption[]
   selectedOptionId?: string
   answerText?: string
+  renderEssayEditor?: (props: { label: string; value: string; onChange: (value: string) => void }) => ReactNode
   essayFiles?: AssignmentQuestionPlayerFile[]
-  essayEditor?: ReactNode
   uploadingEssayFile?: boolean
   flagged: boolean
   isFirst: boolean
@@ -84,7 +84,6 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
   const openDocument = useContext(AssignmentDocumentPreviewContext)
   const essayFiles = props.essayFiles ?? []
   const imageFiles = essayFiles.filter((file) => essayFileKind(file) === 'image')
-  const imageNumberById = new Map(imageFiles.map((file, index) => [file.attachmentId, index + 1]))
 
   const openEssayDocument = (file: AssignmentQuestionPlayerFile) => {
     const target = essayAttachmentDocumentTarget(file)
@@ -131,9 +130,17 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
             <>
               {mode === 'interactive' ? (
                 <div className="assignment-question-player__essay-editor">
-                  {props.essayEditor ?? (
+                  {props.renderEssayEditor ? (
+                    props.renderEssayEditor({
+                      label: 'Câu trả lời tự luận',
+                      value: props.answerText ?? '',
+                      onChange: (answerText) => props.onAnswerTextChange?.(answerText),
+                    })
+                  ) : (
                     <textarea
+                      className="assignment-question-player__essay-answer"
                       aria-label="Câu trả lời tự luận"
+                      placeholder="Nhập câu trả lời của bạn..."
                       value={props.answerText ?? ''}
                       onChange={(event) => props.onAnswerTextChange?.(event.target.value)}
                     />
@@ -179,7 +186,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
                               className="assignment-question-player__file-thumb"
                               preview={{ mask: false }}
                             />
-                            <em>{`Ảnh ${imageNumberById.get(file.attachmentId)}`}</em>
+                            <em>{truncateFileName(file.originalName)}</em>
                           </div>
                         )
                       }

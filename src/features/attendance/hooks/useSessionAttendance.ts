@@ -13,7 +13,8 @@ export function useSessionAttendance(id: string) {
     refetchInterval: q => {
       const sheet = q.state.data;
       if (!sheet) return false;
-      if (!sheet.hasOpened && sheet.lockReason === 'NotStarted') {
+      if (!sheet.hasOpened && (sheet.lockReason === 'NeverOpened' || sheet.lockReason === 'NotStarted')) {
+        if (sheet.lockReason === 'NeverOpened') return 2000;
         const elapsedSinceResponse = Math.max(0, Date.now() - q.state.dataUpdatedAt);
         const millisecondsUntilStart = Date.parse(sheet.startDateTime)
           - Date.parse(sheet.serverNow) - elapsedSinceResponse;

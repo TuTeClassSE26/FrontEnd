@@ -1,3 +1,4 @@
+import { QueryBoundary } from '@/shared/components/QueryBoundary'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
@@ -99,7 +100,7 @@ describe('student essay flow', () => {
 
   it('autosaves essay text without a selected option', async () => {
     vi.useFakeTimers()
-    const { result } = renderHook(() => useAutosaveAnswers('attempt-1'))
+    const { result } = renderHook(() => useAutosaveAnswers('attempt-1'), { wrapper: QueryBoundary })
 
     act(() => {
       result.current.queueSave('essay-1', { selectedOptionId: null, answerText: 'Bài làm tự luận' })

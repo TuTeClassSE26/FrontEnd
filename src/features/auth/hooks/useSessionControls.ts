@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { logout } from '@/features/auth/api/auth.api'
 import { ROUTES } from '@/shared/constants/routes'
-import { stopAppHub } from '@/shared/services/realtime/appHubConnection'
+import { stopAppHub } from '@/services/realtime/appHubConnection'
 import { clearChatAttachmentBlobCache } from '@/features/chat/services/chatAttachmentBlobCache'
 
 export function useSessionControls() {

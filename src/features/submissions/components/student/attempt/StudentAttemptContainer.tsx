@@ -1,61 +1,61 @@
-import type { SessionStatus, SubmitReason } from '../../../types/antiCheat.types'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Modal, Spin } from 'antd'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { studentAssignmentPath, studentAttemptResultPath } from '@/shared/constants/routes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { getCurrentUserId } from '@/shared/auth/authClaims'
-import { useStudentAttempt } from '../../../hooks/student/useStudentAttempt'
-import { mapAttemptAssignment, mapAttemptQuestions, mapStudentAttempt } from '../../../services/studentAttemptMapper'
-import { useAttemptFlow } from '../../../hooks/student/useAttemptFlow'
+import { studentAssignmentPath, studentAttemptResultPath } from '@/shared/constants/routes'
+import { Alert, Button, message, Modal, Spin } from 'antd'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAttemptAnswers } from '../../../hooks/student/useAttemptAnswers'
-import { useAutosaveAnswers } from '../../../hooks/student/useAutosaveAnswers'
-import { useSubmitAttempt } from '../../../hooks/student/useSubmitAttempt'
 import { useAttemptAntiCheat } from '../../../hooks/student/useAttemptAntiCheat'
 import { useAttemptBrowserEvents } from '../../../hooks/student/useAttemptBrowserEvents'
+import { useAttemptFlow } from '../../../hooks/student/useAttemptFlow'
+import { useAutosaveAnswers } from '../../../hooks/student/useAutosaveAnswers'
+import { useEssayAttachmentOperations } from '../../../hooks/student/useEssayAttachmentOperations'
+import { useStudentAttempt } from '../../../hooks/student/useStudentAttempt'
+import { useSubmitAttempt } from '../../../hooks/student/useSubmitAttempt'
+import { mapAttemptAssignment, mapAttemptQuestions, mapStudentAttempt } from '../../../services/studentAttemptMapper'
+import '../../../submissions.css'
+import type { SessionStatus, SubmitReason } from '../../../types/antiCheat.types'
 import type { StudentAttempt } from '../../../types/attempt.types'
 import type { StudentAnswerAttachmentResponse } from '../../../types/studentAttemptApi.types'
-import { uploadEssayAnswerFile, deleteEssayAnswerFile } from '../../../api/studentAttempts.api'
-import { message } from 'antd'
 import { StudentAttemptScreen } from './StudentAttemptScreen'
-import '../../../submissions.css'
 
 export function StudentAttemptContainer() {
-  const { attemptId = '' } = useParams()
-  const [searchParams] = useSearchParams()
-  const classId = searchParams.get('classId') ?? ''
-  const navigate = useNavigate()
-  const userId = getCurrentUserId()
+  const { attemptId='' }=useParams()
+  const [searchParams]=useSearchParams()
+  const classId=searchParams.get('classId')??''
+  const navigate=useNavigate()
+  const userId=getCurrentUserId()
 
-  const answersHook = useAttemptAnswers([])
-  const query = useStudentAttempt(attemptId, answersHook.captureHydrationVersion)
+  const answersHook=useAttemptAnswers([])
+  const query=useStudentAttempt(attemptId, answersHook.captureHydrationVersion)
 
-  const questions = useMemo(() => (query.data ? mapAttemptQuestions(query.data) : []), [query.data])
-  const assignment = useMemo(() => (query.data ? mapAttemptAssignment(query.data, classId) : null), [classId, query.data])
+  const questions=useMemo(() => (query.data? mapAttemptQuestions(query.data):[]), [query.data])
+  const assignment=useMemo(() => (query.data? mapAttemptAssignment(query.data, classId):null), [classId, query.data])
 
-  const initialAttempt = useMemo(() => (query.data ? mapStudentAttempt(query.data, classId) : null), [classId, query.data])
+  const initialAttempt=useMemo(() => (query.data? mapStudentAttempt(query.data, classId):null), [classId, query.data])
 
-  const [attempt, setAttempt] = useState<StudentAttempt | null>(initialAttempt)
-  const [filesByQuestionId, setFilesByQuestionId] = useState<Record<string, StudentAnswerAttachmentResponse[]>>({})
-  const [uploadingQuestionId, setUploadingQuestionId] = useState<string | null>(null)
+  const [attempt, setAttempt]=useState<StudentAttempt|null>(initialAttempt)
+  const [filesByQuestionId, setFilesByQuestionId]=useState<Record<string, StudentAnswerAttachmentResponse[]>>({})
+  const [uploadingQuestionId, setUploadingQuestionId]=useState<string|null>(null)
+  const attachmentOperations=useEssayAttachmentOperations(attemptId)
 
 
   useEffect(() => {
-    if (initialAttempt) {
+    if(initialAttempt) {
       setAttempt((prev) => {
-        if (!prev) return initialAttempt
+        if(!prev) return initialAttempt
         return {
           ...initialAttempt,
           currentQuestionIndex: prev.currentQuestionIndex,
           flaggedQuestionIds: prev.flaggedQuestionIds,
         }
       })
-      answersHook.hydrate(initialAttempt.answers, query.data?.hydrationVersion ?? 0)
+      answersHook.hydrate(initialAttempt.answers, query.data?.hydrationVersion??0)
       setFilesByQuestionId((current) => {
-        const next = { ...current }
-        for (const answer of initialAttempt.answers) {
-          if (answer.attachments?.length && !next[answer.questionId]) {
-            next[answer.questionId] = answer.attachments
+        const next={ ...current }
+        for(const answer of initialAttempt.answers) {
+          if(answer.attachments?.length&&!next[answer.questionId]) {
+            next[answer.questionId]=answer.attachments
           }
         }
         return next
@@ -63,56 +63,60 @@ export function StudentAttemptContainer() {
     }
   }, [initialAttempt])
 
-  const autosave = useAutosaveAnswers(attemptId, {
+  const autosave=useAutosaveAnswers(attemptId, {
     onAcknowledge: (questionId, revision) => {
       answersHook.acknowledge(questionId, revision)
     },
   })
 
   useEffect(() => {
-    if (attempt && attempt.status !== 'in_progress') autosave.stop()
+    if(attempt&&attempt.status!=='in_progress') autosave.stop()
   }, [attempt?.status, autosave.stop])
 
-  const handleTerminalSession = useCallback(
-    (status: SessionStatus, reason: SubmitReason | null) => {
+  const handleTerminalSession=useCallback(
+    (status: SessionStatus, reason: SubmitReason|null) => {
       autosave.stop()
-      if (typeof document !== 'undefined' && document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => {})
+      if(typeof document!=='undefined'&&document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => { })
       }
-      setAttempt((prev) => (prev ? { ...prev, sessionStatus: status, submitReason: reason } : prev))
+      setAttempt((prev) => (prev? { ...prev, sessionStatus: status, submitReason: reason }:prev))
       navigate(studentAttemptResultPath(attemptId, classId), { replace: true })
     },
     [attemptId, autosave, classId, navigate],
   )
 
-  const submitHook = useSubmitAttempt({
+  const submitHook=useSubmitAttempt({
     attemptId,
     classId,
-    flushAnswers: autosave.flush,
+    flushAnswers: async () => {
+      // Upload/OCR/delete requests must settle before submitting durable answers.
+      await attachmentOperations.waitForPending()
+      await autosave.flush()
+    },
     onTerminalConfirmed: () => autosave.stop(),
   })
 
-  const antiCheat = useAttemptAntiCheat({
+  const antiCheat=useAttemptAntiCheat({
     attemptId,
     userId,
-    initialViolationCount: query.data?.violationCount ?? 0,
+    initialViolationCount: query.data?.violationCount??0,
     isTerminal: Boolean(
-      attempt &&
-        (attempt.status !== 'in_progress' ||
-          attempt.sessionStatus === 'SUBMITTED' ||
-          attempt.sessionStatus === 'AUTO_SUBMITTED'),
+      attempt&&
+      (attempt.status!=='in_progress'||
+        attempt.sessionStatus==='SUBMITTED'||
+        attempt.sessionStatus==='AUTO_SUBMITTED'),
     ),
     onTerminalSession: handleTerminalSession,
   })
 
-  const isProtectionActive = Boolean(
-    attempt &&
-      attempt.status === 'in_progress' &&
-      attempt.sessionStatus === 'ACTIVE' &&
-      !antiCheat.isTerminalSession,
+  const isProtectionActive=Boolean(
+    attempt&&
+    attempt.status==='in_progress'&&
+    attempt.sessionStatus==='ACTIVE'&&
+    !antiCheat.isTerminalSession,
   )
 
-  const browserEvents = useAttemptBrowserEvents({
+  const browserEvents=useAttemptBrowserEvents({
     enabled: isProtectionActive,
     sessionKey: attemptId,
     onViolationSignal: (type, incidentId) => {
@@ -120,13 +124,13 @@ export function StudentAttemptContainer() {
     },
   })
 
-  const handleExpired = useCallback(() => {
+  const handleExpired=useCallback(() => {
     void submitHook.submit(true)
   }, [submitHook])
 
-  const flow = useAttemptFlow(attempt, questions.length, handleExpired)
+  const flow=useAttemptFlow(attempt, questions.length, handleExpired)
 
-  if (query.isLoading) {
+  if(query.isLoading) {
     return (
       <main className="student-attempt-error">
         <Spin size="large" />
@@ -134,7 +138,7 @@ export function StudentAttemptContainer() {
     )
   }
 
-  if (query.isError || !assignment || !attempt || !attemptId) {
+  if(query.isError||!assignment||!attempt||!attemptId) {
     return (
       <main className="student-attempt-error">
         <Alert
@@ -148,10 +152,10 @@ export function StudentAttemptContainer() {
     )
   }
 
-  if (
-    attempt.status !== 'in_progress' ||
-    attempt.sessionStatus === 'SUBMITTED' ||
-    attempt.sessionStatus === 'AUTO_SUBMITTED'
+  if(
+    attempt.status!=='in_progress'||
+    attempt.sessionStatus==='SUBMITTED'||
+    attempt.sessionStatus==='AUTO_SUBMITTED'
   ) {
     return (
       <main className="student-attempt-error">
@@ -167,12 +171,12 @@ export function StudentAttemptContainer() {
     )
   }
 
-  const currentAnswersList = answersHook.getAnswersList().map((answer) => ({
+  const currentAnswersList=answersHook.getAnswersList().map((answer) => ({
     ...answer,
-    attachments: filesByQuestionId[answer.questionId] ?? answer.attachments,
+    attachments: filesByQuestionId[answer.questionId]??answer.attachments,
   }))
-  const fileOnlyAnswers = Object.entries(filesByQuestionId)
-    .filter(([questionId, files]) => files.length > 0 && !currentAnswersList.some((answer) => answer.questionId === questionId))
+  const fileOnlyAnswers=Object.entries(filesByQuestionId)
+    .filter(([questionId, files]) => files.length>0&&!currentAnswersList.some((answer) => answer.questionId===questionId))
     .map(([questionId, attachments]) => ({
       questionId,
       optionId: null,
@@ -180,70 +184,70 @@ export function StudentAttemptContainer() {
       savedAt: new Date().toISOString(),
       attachments,
     }))
-  const answersWithFiles = [...currentAnswersList, ...fileOnlyAnswers]
-  const currentAttemptWithAnswers: StudentAttempt = {
+  const answersWithFiles=[...currentAnswersList, ...fileOnlyAnswers]
+  const currentAttemptWithAnswers: StudentAttempt={
     ...attempt,
     violationCount: antiCheat.violationCount,
     answers: answersWithFiles,
   }
-  const currentQuestionId = questions[flow.currentIndex]?.questionId
+  const currentQuestionId=questions[flow.currentIndex]?.questionId
 
-  const goTo = (index: number) => {
+  const goTo=(index: number) => {
     flow.goTo(index)
-    setAttempt((curr) => (curr ? { ...curr, currentQuestionIndex: index } : curr))
+    setAttempt((curr) => (curr? { ...curr, currentQuestionIndex: index }:curr))
   }
 
-  const handleAnswerMCQ = (questionId: string, optionId: string) => {
-    const existing = currentAnswersList.find((item) => item.questionId === questionId)
-    const selectedOptionId = existing?.optionId === optionId ? null : optionId
-    const rev = answersHook.setAnswer(questionId, selectedOptionId, null)
+  const handleAnswerMCQ=(questionId: string, optionId: string) => {
+    const existing=currentAnswersList.find((item) => item.questionId===questionId)
+    const selectedOptionId=existing?.optionId===optionId? null:optionId
+    const rev=answersHook.setAnswer(questionId, selectedOptionId, null)
     autosave.queueSave(questionId, { selectedOptionId, answerText: null }, rev, false)
   }
 
-  const handleAnswerTextChange = (questionId: string, text: string) => {
-    const rev = answersHook.setAnswer(questionId, null, text)
+  const handleAnswerTextChange=(questionId: string, text: string) => {
+    const rev=answersHook.setAnswer(questionId, null, text)
     autosave.queueSave(questionId, { selectedOptionId: null, answerText: text }, rev, true)
   }
 
-  const handleFlag = (questionId: string) => {
+  const handleFlag=(questionId: string) => {
     setAttempt((curr) =>
       curr
         ? {
-            ...curr,
-            flaggedQuestionIds: curr.flaggedQuestionIds.includes(questionId)
-              ? curr.flaggedQuestionIds.filter((id) => id !== questionId)
-              : [...curr.flaggedQuestionIds, questionId],
-          }
-        : curr,
+          ...curr,
+          flaggedQuestionIds: curr.flaggedQuestionIds.includes(questionId)
+            ? curr.flaggedQuestionIds.filter((id) => id!==questionId)
+            :[...curr.flaggedQuestionIds, questionId],
+        }
+        :curr,
     )
   }
 
-  const handleUploadEssayFile = async (questionId: string, file: File) => {
+  const handleUploadEssayFile=async (questionId: string, file: File) => {
     setUploadingQuestionId(questionId)
     try {
-      const uploaded = await uploadEssayAnswerFile(attemptId, questionId, file)
+      const uploaded=await attachmentOperations.upload(questionId, file)
       setFilesByQuestionId((current) => ({
         ...current,
-        [questionId]: [...(current[questionId] ?? []), uploaded],
+        [questionId]: [...(current[questionId]??[]), uploaded],
       }))
-      void message.success('Đã nộp tệp.')
-    } catch (error) {
+      void message.success('Đã lưu tệp bài làm. Bạn vẫn cần nộp bài khi hoàn tất.')
+    } catch(error) {
       void message.error(getApiErrorMessage(error, 'Không nộp được tệp.'))
     } finally {
       setUploadingQuestionId(null)
     }
   }
 
-  const handleDeleteEssayFile = async (questionId: string, attachmentId: string) => {
-    const previous = filesByQuestionId[questionId] ?? []
+  const handleDeleteEssayFile=async (questionId: string, attachmentId: string) => {
+    const previous=filesByQuestionId[questionId]??[]
     setFilesByQuestionId((current) => ({
       ...current,
-      [questionId]: (current[questionId] ?? []).filter((file) => file.attachmentId !== attachmentId),
+      [questionId]: (current[questionId]??[]).filter((file) => file.attachmentId!==attachmentId),
     }))
     try {
-      await deleteEssayAnswerFile(attemptId, questionId, attachmentId)
+      await attachmentOperations.remove(questionId, attachmentId)
       void message.success('Đã xóa tệp.')
-    } catch (error) {
+    } catch(error) {
       setFilesByQuestionId((current) => ({ ...current, [questionId]: previous }))
       void message.error(getApiErrorMessage(error, 'Không xóa được tệp.'))
     }
@@ -274,29 +278,34 @@ export function StudentAttemptContainer() {
       fullscreenSupported={browserEvents.fullscreenSupported}
       pendingViolationCount={antiCheat.pendingCount}
       sendingViolationCount={antiCheat.sendingCount}
-      readOnly={submitHook.submitting || antiCheat.isTerminalSession}
+      readOnly={submitHook.submitting||antiCheat.isTerminalSession}
       onConfirmWarning={() => {
         antiCheat.clearWarning()
       }}
       onEnterFullscreen={() => void browserEvents.enterFullscreen()}
       onRetryPendingViolations={() => void antiCheat.retryPendingEnvelopes()}
       onGoTo={goTo}
-      onPrevious={() => goTo(flow.currentIndex - 1)}
-      onNext={() => goTo(flow.currentIndex + 1)}
+      onPrevious={() => goTo(flow.currentIndex-1)}
+      onNext={() => goTo(flow.currentIndex+1)}
       onAnswer={handleAnswerMCQ}
       onAnswerTextChange={handleAnswerTextChange}
       onFilePickerOpen={browserEvents.beginFilePicker}
       onFilePickerClose={browserEvents.endFilePicker}
       onUploadEssayFile={handleUploadEssayFile}
       onDeleteEssayFile={handleDeleteEssayFile}
-      essayFiles={(currentQuestionId ? filesByQuestionId[currentQuestionId] : undefined)?.map((file) => ({
+      onOcrEssayFile={(questionId, attachmentId) => attachmentOperations.recognize(questionId, attachmentId)}
+      onApplyOcr={async (questionId, text) => {
+        handleAnswerTextChange(questionId, text)
+        await autosave.flush()
+      }}
+      essayFiles={(currentQuestionId? filesByQuestionId[currentQuestionId]:undefined)?.map((file) => ({
         attachmentId: file.attachmentId,
         originalName: file.originalName,
         contentType: file.contentType,
         url: file.url,
         previewUrl: file.previewUrl,
       }))}
-      uploadingEssayFile={Boolean(currentQuestionId && uploadingQuestionId === currentQuestionId)}
+      uploadingEssayFile={Boolean(currentQuestionId&&uploadingQuestionId===currentQuestionId)}
       onFlag={handleFlag}
       onOpenSubmit={submitHook.openSubmitModal}
       onCloseSubmit={submitHook.closeSubmitModal}
