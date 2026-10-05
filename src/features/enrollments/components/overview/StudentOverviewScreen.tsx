@@ -4,8 +4,8 @@ import { useState } from 'react'
 import type { useStudentOverview } from '../../hooks/useStudentOverview'
 import { leaveClass } from '../../api/studentOverview.api'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { useOpenJoinClass } from '@/shared/layouts/StudentLayout/StudentJoinClassContext'
 import { ClassMembersModal } from '../membership/ClassMembersModal'
-import { JoinClassModal } from '../membership/JoinClassModal'
 import { StudentClassSwitcher } from '../membership/StudentClassSwitcher'
 import { StudyPlanPanel } from './StudyPlanPanel'
 import './student-overview.css'
@@ -14,7 +14,7 @@ import '../membership/membership.css'
 type Flow = ReturnType<typeof useStudentOverview>
 
 export function StudentOverviewScreen({ flow }: { flow: Flow }) {
-  const [isJoinOpen, setJoinOpen] = useState(false)
+  const openJoinClass = useOpenJoinClass()
   const [isMembersOpen, setMembersOpen] = useState(false)
   const [isLeaving, setLeaving] = useState(false)
   const { query, selectedClass, selectedClassId, overview } = flow
@@ -26,9 +26,8 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
     return (
       <main className="student-overview">
         <section className="student-overview-empty">
-          <div><h1>Bạn chưa tham gia lớp học nào</h1><p>Tham gia lớp để xem lịch học, bài tập và xây dựng kế hoạch cá nhân.</p><Button type="primary" icon={<PlusOutlined />} onClick={() => setJoinOpen(true)}>Tham gia lớp</Button></div>
+          <div><h1>Bạn chưa tham gia lớp học nào</h1><p>Tham gia lớp để xem lịch học, bài tập và xây dựng kế hoạch cá nhân.</p><Button type="primary" icon={<PlusOutlined />} onClick={openJoinClass}>Tham gia lớp</Button></div>
         </section>
-        <JoinClassModal open={isJoinOpen} onClose={() => setJoinOpen(false)} onJoined={flow.selectClass} />
       </main>
     )
   }
@@ -73,9 +72,9 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
       <div className="student-overview__content">
         <header className="student-overview__head">
           <div>
-            <StudentClassSwitcher subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`} classes={flow.filteredClasses} selected={selectedClass} selectedId={selectedClassId} filter={flow.filter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} onCycleFilter={flow.cycleFilter} onJoin={() => setJoinOpen(true)} />
+            <StudentClassSwitcher subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`} classes={flow.filteredClasses} selected={selectedClass} selectedId={selectedClassId} filter={flow.filter} isOpen={flow.isClassDrawerOpen} onOpen={flow.openClassDrawer} onClose={flow.closeClassDrawer} onSelect={flow.selectClass} onCycleFilter={flow.cycleFilter} onJoin={openJoinClass} />
           </div>
-          <div className="student-overview__head-actions"><Button icon={<TeamOutlined />} onClick={() => setMembersOpen(true)}>Thành viên</Button><span><CalendarOutlined /> {new Date().toLocaleDateString('vi-VN')}</span><Button danger icon={<LogoutOutlined />} loading={isLeaving} onClick={confirmLeave}>Rời lớp</Button><Button className="student-overview__join" type="primary" icon={<PlusOutlined />} onClick={() => setJoinOpen(true)}>Tham gia lớp</Button></div>
+          <div className="student-overview__head-actions"><Button icon={<TeamOutlined />} onClick={() => setMembersOpen(true)}>Thành viên</Button><span><CalendarOutlined /> {new Date().toLocaleDateString('vi-VN')}</span><Button danger icon={<LogoutOutlined />} loading={isLeaving} onClick={confirmLeave}>Rời lớp</Button></div>
         </header>
         {query.isError && <Alert type="warning" showIcon message="Dữ liệu mới nhất chưa tải được." action={<Button size="small" onClick={() => void query.refetch()}>Thử lại</Button>} />}
         <section className="student-overview-kpis">
@@ -93,7 +92,6 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
           <StudyPlanPanel controller={flow.todos} />
         </section>
       </div>
-      <JoinClassModal open={isJoinOpen} onClose={() => setJoinOpen(false)} onJoined={(id) => { setJoinOpen(false); flow.selectClass(id) }} />
       <ClassMembersModal classId={selectedClassId} open={isMembersOpen} onClose={() => setMembersOpen(false)} />
     </main>
   )
