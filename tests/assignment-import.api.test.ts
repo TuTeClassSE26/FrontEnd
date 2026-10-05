@@ -44,7 +44,7 @@ describe('teacher assignment APIs', () => {
       choices: [{ optionId: 'a', content: '$x = 1$', isCorrect: true, orderIndex: 1 }],
     })
     expect(post).toHaveBeenNthCalledWith(1, '/api/exam-imports/job-1/verify')
-    expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish', publishInput)
+    expect(post).toHaveBeenNthCalledWith(2, '/api/exam-imports/job-1/publish', publishInput, { timeout: 60_000 })
     expect(published).toEqual({ assignmentId: '22222222-2222-2222-2222-222222222222', classId: '33333333-3333-3333-3333-333333333333', sessionId: '44444444-4444-4444-4444-444444444444', deadline: '2099-09-01T10:00:00Z', durationMinutes: null, status: 'PUBLISHED' })
   })
 
@@ -133,7 +133,7 @@ describe('teacher assignment APIs', () => {
 
     await assignmentPublicationApi.publish('job-1', input)
 
-    expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/publish', input)
+    expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/publish', input, { timeout: 60_000 })
   })
 
   it('keeps multiple correct choices and sends ESSAY without choices', async () => {
