@@ -1,13 +1,15 @@
+import { BarChartOutlined, CheckCircleOutlined, PieChartOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Spin, Table } from 'antd'
 import type { UseQueryResult } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { StudentDashboard, StudentDashboardRange, StudentDashboardSection } from '../../types/studentDashboard.types'
 import './student-dashboard.css'
 
-const sections: { id: StudentDashboardSection; label: string }[] = [
-  { id: 'overview', label: 'Tổng quan' },
-  { id: 'attendance', label: 'Điểm danh' },
-  { id: 'scores', label: 'Điểm' },
+const sections: { id: StudentDashboardSection; label: string; icon: ReactNode }[] = [
+  { id: 'overview', label: 'Tổng quan', icon: <PieChartOutlined /> },
+  { id: 'attendance', label: 'Điểm danh', icon: <CheckCircleOutlined /> },
+  { id: 'scores', label: 'Điểm', icon: <BarChartOutlined /> },
 ]
 const ranges: { value: StudentDashboardRange; label: string }[] = [
   { value: '30d', label: '30 ngày' },
@@ -32,7 +34,8 @@ export function StudentDashboardScreen({ section, classId, range, query, onSecti
       <aside>
         {sections.map(item => (
           <button key={item.id} type="button" className={item.id === section ? 'is-active' : undefined} onClick={() => onSection(item.id)}>
-            {item.label}
+            {item.icon}
+            <span>{item.label}</span>
           </button>
         ))}
       </aside>
