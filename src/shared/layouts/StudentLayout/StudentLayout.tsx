@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useState, type ReactNode } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { JoinClassModal } from '@/features/enrollments/components/membership/JoinClassModal'
 import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
 import { ROUTES, studentAssignmentPath } from '@/shared/constants/routes'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
+import { StudentJoinClassProvider } from './StudentJoinClassContext'
 import { StudentWorkspaceDock } from './StudentWorkspaceDock'
 import './student-workspace.css'
 
@@ -16,6 +18,8 @@ function StudentNavItem({ label, icon, to, end = false }: { label: string; icon:
 export function StudentLayout() {
   const profile = useProfileDetails()
   const location = useLocation()
+  const navigate = useNavigate()
+  const [isJoinOpen, setJoinOpen] = useState(false)
   const classId = new URLSearchParams(location.search).get('classId')
   const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
@@ -32,11 +36,20 @@ export function StudentLayout() {
         </nav>
         <label className="student-workspace__search"><WorkspaceIcon name="search" /><input disabled aria-label="Tìm kiếm lớp và bài tập" placeholder="Tìm kiếm lớp và bài tập..." /></label>
         <div className="student-workspace__actions">
+          <button type="button" className="student-workspace__join-class" onClick={() => setJoinOpen(true)}><span aria-hidden="true">+</span> Tham gia lớp</button>
           <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
           <UserDropdown profile={profile.data} profilePath={ROUTES.studentProfile} />
         </div>
       </header>
-      <div className={`student-workspace__main${location.pathname === ROUTES.studentChat ? ' student-workspace__main--chat' : ''}`}><Outlet /></div>
+      <div className={`student-workspace__main${location.pathname === ROUTES.studentChat ? ' student-workspace__main--chat' : ''}`}>
+        <StudentJoinClassProvider value={() => setJoinOpen(true)}>
+          <Outlet />
+        </StudentJoinClassProvider>
+      </div>
+      <JoinClassModal open={isJoinOpen} onClose={() => setJoinOpen(false)} onJoined={(id) => {
+        setJoinOpen(false)
+        navigate(`${ROUTES.studentClasses}?classId=${encodeURIComponent(id)}`)
+      }} />
       <StudentWorkspaceDock />
     </div>
   )

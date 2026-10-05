@@ -1,5 +1,5 @@
 import { studentAssignmentKeys } from '../studentAssignmentQueryKeys'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getStudentExams } from '../../api/studentAssignments.api'
 import { mapStudentExamList } from '../../services/studentAssignmentMapper'
@@ -8,7 +8,7 @@ import type { AssignmentViewTab, StudentAssignmentFilter, StudentAssignmentSort 
 
 const PAGE_SIZE = 5
 
-export function useStudentAssignmentList(selectedClassId: string | null) {
+export function useStudentAssignmentList(selectedClassId: string | null, focusAssignmentId?: string | null) {
   const [activeTab, setActiveTab] = useState<AssignmentViewTab>('assigned')
   const [activeFilter, setActiveFilter] = useState<StudentAssignmentFilter>('all')
   const [searchText, setSearchText] = useState('')
@@ -32,6 +32,15 @@ export function useStudentAssignmentList(selectedClassId: string | null) {
   const visibleAssignments = paginateAssignments(filteredAssignments, Math.min(currentPage, totalPages), PAGE_SIZE)
 
   useEffect(() => setCurrentPage(1), [selectedClassId, activeTab, activeFilter, searchText, sortOrder])
+
+  const focusedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusAssignmentId || focusedRef.current === focusAssignmentId) return
+    const index = filteredAssignments.findIndex((item) => item.assignmentId === focusAssignmentId)
+    if (index < 0) return
+    focusedRef.current = focusAssignmentId
+    setCurrentPage(Math.floor(index / PAGE_SIZE) + 1)
+  }, [filteredAssignments, focusAssignmentId])
 
   return {
     query,
