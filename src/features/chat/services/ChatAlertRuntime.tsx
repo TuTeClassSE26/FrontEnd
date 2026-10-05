@@ -9,7 +9,7 @@ import {
   subscribeAppHubStarted,
   subscribeChatChanged,
   type ChatChangedPayload,
-} from '@/shared/services/realtime/appHubConnection'
+} from '@/services/realtime/appHubConnection'
 import {
   fetchChatMessages,
   fetchChatMessagesAround,

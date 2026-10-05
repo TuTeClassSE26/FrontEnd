@@ -1,0 +1,476 @@
+import { AssignmentRichTextEditor } from '@/features/assignments'
+import { QueryBoundary } from '@/shared/components/QueryBoundary'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import {
+BulbOutlined,
+CheckCircleOutlined,
+DeleteOutlined,
+EditOutlined,
+ExclamationCircleOutlined,
+PlusOutlined,
+StarOutlined
+} from '@ant-design/icons'
+import { Alert,Button,Collapse,Empty,InputNumber,Segmented,Space,Spin,Switch,Tag } from 'antd'
+import { useRubricEditor } from '../../hooks/useRubricEditor'
+import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
+import { attachRubricReference } from '../../services/rubricTeacherReference'
+import type { RubricEditorProps } from '../../types/rubricEditor.types'
+import './rubric-editor.css'
+import { RubricEditorDialogs } from './RubricEditorDialogs'
+export { getRubricCacheKey } from '../../utils/rubricEditor'
+
+function RubricEditorView(props: RubricEditorProps) {
+  const {
+    referenceContent,
+    handleAnswerWithAttachmentsEdit,
+    maxScore,
+    sessionInfo,
+    finalAnswerLabel,
+    isEditing,
+    setIsEditing,
+    startEditingMode,
+    methods,
+    activeMethodIndex,
+    setActiveMethodIndex,
+    isOfficial,
+    dirtyRef,
+    hasBackendConflict,
+    setHasBackendConflict,
+    setSyncVersion,
+    confirmRetryRef,
+    isGenerating,
+    isSaving,
+    isRegradeModalOpen,
+    setIsRegradeModalOpen,
+    pendingRubricToSave,
+    commonPitfalls,
+    finalAnswer,
+    finalAnswerSource,
+    isFeedbackModalOpen,
+    setIsFeedbackModalOpen,
+    teacherFeedback,
+    setTeacherFeedback,
+    savingRef,
+    regradeState,
+    regradeOperationRef,
+    isCurrent,
+    beginRegradePolling,
+    currentSteps,
+    currentTotal,
+    handleUpdateMethodName,
+    handleSetPrimaryMethod,
+    handleAddMethod,
+    handleDeleteMethod,
+    handleAddStep,
+    handleUpdateStep,
+    handleDeleteStep,
+    handleTriggerAiGeneration,
+    handleSaveRubric,
+    executeSave,
+    hasExistingSteps,
+  }=useRubricEditor(props)
+  const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
+  return (
+    <Spin spinning={isGenerating} tip="Đang xử lý lời giải và tạo Barem..." size="large">
+      <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
+        {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại." action={<Button onClick={() => { dirtyRef.current=false; setHasBackendConflict(false); setSyncVersion(value => value+1) }}>Tải bản máy chủ</Button>} />}
+        {regradeState&&<Alert showIcon type={regradeState==='failed'||regradeState==='unauthorized'? 'error':regradeState==='completed'? 'success':'info'}
+          title={{ processing: 'Đang chấm lại bài nộp...', retrying: 'Đang thử đồng bộ kết quả chấm lại...', completed: 'Đã đồng bộ kết quả chấm lại.', failed: 'Chấm lại thất bại. Kết quả hiện có đã được tải lại.', unknown: 'Chưa xác định được kết quả chấm lại. Vui lòng thử đồng bộ lại.', unauthorized: 'Không có quyền tải tiến trình chấm lại. Vui lòng kiểm tra đăng nhập.' }[regradeState]}
+          action={(regradeState==='unknown'||regradeState==='failed')&&<Button onClick={() => { const operation=regradeOperationRef.current; if(operation&&isCurrent(operation.epoch)) beginRegradePolling(operation.jobId, operation.epoch) }}>Đồng bộ lại</Button>} />}
+
+        <Collapse
+          defaultActiveKey={['rubric-main']}
+          className="rubric-main-collapse"
+          items={[
+            {
+              key: 'rubric-main',
+              forceRender: true,
+              label: (
+                <div className="rubric-editor-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <h4 style={{ margin: 0 }}>
+                      <BulbOutlined style={{ color: '#6366f1' }} />
+                      Đáp án &amp; Barem
+                    </h4>
+                    {sessionInfo?.lessonTitle&&(
+                      <Tag color="blue" className="rubric-session-tag">
+                        {sessionInfo.gradeLevel? `${sessionInfo.gradeLevel} · `:''}
+                        {sessionInfo.chapterTitle? `${sessionInfo.chapterTitle} · `:''}
+                        {sessionInfo.lessonTitle}
+                      </Tag>
+                    )}
+                    {hasExistingSteps&&(
+                      isOfficial? (
+                        <Tag color="green" icon={<CheckCircleOutlined />}>
+                          Chính thức
+                        </Tag>
+                      ):(
+                        <Tag color="orange">
+                          Bản nháp
+                        </Tag>
+                      )
+                    )}
+                  </div>
+
+                  <Space wrap onClick={(e) => e.stopPropagation()}>
+                    {!isEditing? (
+                      <Button
+                        type="primary"
+                        ghost
+                        icon={<EditOutlined />}
+                      >
+                        {hasExistingSteps? 'Sửa Barem':'Tạo Barem'}
+                      </Button>
+                    ):(
+                      hasExistingSteps&&(
+                        <>
+                          <Button
+                            type="primary"
+                            icon={<StarOutlined />}
+                            loading={isGenerating}
+                            disabled={isSaving}
+                            onClick={() => setIsFeedbackModalOpen(true)}
+                            className="btn-ai-suggest-primary"
+                          >
+                            Tạo lại bằng AI
+                          </Button>
+                          <Button
+                            type="primary"
+                            icon={<CheckCircleOutlined />}
+                            loading={isSaving}
+                            disabled={isGenerating}
+                            onClick={() => handleSaveRubric(true)}
+                            className="btn-lock-rubric"
+                          >
+                            Chốt
+                          </Button>
+                        </>
+                      )
+                    )}
+                  </Space>
+                </div>
+              ),
+              children: (
+                <div className="rubric-main-body">
+                  {/* Top Unified Section: Đáp án chuẩn & Insights */}
+                  <div className="rubric-top-section">
+                    <div className="rubric-final-answer-header">
+                      <span className="insights-label">
+                        <strong>Đáp án chuẩn</strong>
+                      </span>
+                      {finalAnswerSource==='TEACHER'? (
+                        <Tag color="purple" icon={<EditOutlined />}>
+                          Giáo viên sửa
+                        </Tag>
+                      ):(
+                        <Tag color="blue" icon={<StarOutlined />}>
+                          AI gợi ý
+                        </Tag>
+                      )}
+                    </div>
+
+                    {isEditing? (
+                      <AssignmentRichTextEditor
+                        label={finalAnswerLabel}
+                        value={[finalAnswer, referenceContent ?? ''].filter(Boolean).join('\n\n')}
+                        onChange={(val) => handleAnswerWithAttachmentsEdit(val)}
+                        enableAttachments={true}
+                        attachmentsBelow
+                        onUploadAttachment={attachRubricReference}
+                        resolveAttachment={resolveReferencePreview}
+                        compact
+                      />
+                    ):(
+                      <div
+                        className="rubric-view-editor-wrapper"
+                        style={{ cursor: 'pointer', position: 'relative' }}
+                        title="Nhấp vào đây để nhập đáp án chuẩn"
+                      >
+                        <AssignmentRichTextEditor
+                          label={finalAnswerLabel}
+                          value={[finalAnswer, referenceContent ?? ''].filter(Boolean).join('\n\n') || 'Nhập đáp án tại đây'}
+                          onChange={() => { }}
+                          readOnly
+                          onRequestEdit={startEditingMode}
+                          enableAttachments={true}
+                          attachmentsBelow
+                          onUploadAttachment={attachRubricReference}
+                          resolveAttachment={resolveReferencePreview}
+                          compact
+                        />
+
+                      </div>
+                    )}
+
+                    {commonPitfalls.length>0&&(
+                      <div className="rubric-ai-insights-inline" style={{ marginTop: 4 }}>
+                        <Collapse
+                          ghost
+                          size="small"
+                          items={[
+                            {
+                              key: 'pitfalls',
+                              label: (
+                                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#d97706' }}>
+                                  <ExclamationCircleOutlined style={{ marginRight: 6 }} />
+                                  Lỗi sai phổ biến của học sinh ({commonPitfalls.length})
+                                </span>
+                              ),
+                              children: (
+                                <ul style={{ margin: '0 0 4px 0', paddingLeft: 18, fontSize: 12.5, color: '#92400e' }}>
+                                  {commonPitfalls.map((pitfall, pIdx) => (
+                                    <li key={pIdx} style={{ marginBottom: 4 }}>
+                                      <AssignmentRichContent content={pitfall} />
+                                    </li>
+                                  ))}
+                                </ul>
+                              ),
+                            },
+                          ]}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Unified Method Selector & Description Header */}
+                  {methods.length>0&&(
+                    <div className="rubric-method-header-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingBottom: 10, borderBottom: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                          <span className="insights-label" style={{ fontSize: 13.5 }}>
+                            <strong>Phương pháp giải:</strong>
+                          </span>
+                          <Segmented
+                            size="small"
+                            value={activeMethodIndex}
+                            onChange={(val) => setActiveMethodIndex(Number(val))}
+                            options={methods.map((m, idx) => ({
+                              label: (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontWeight: idx===activeMethodIndex? 700:500 }}>
+                                  Cách {idx+1}
+                                  {m.isPrimary&&(
+                                    <Tag color="blue" style={{ marginLeft: 2, marginRight: 0, padding: '0 4px', fontSize: 10, lineHeight: '16px', fontWeight: 600 }}>
+                                      Chính
+                                    </Tag>
+                                  )}
+                                </span>
+                              ),
+                              value: idx,
+                            }))}
+                          />
+                          {isEditing&&(
+                            <Space size={4}>
+                              <Button
+                                size="small"
+                                type="text"
+                                icon={<PlusOutlined />}
+                                onClick={handleAddMethod}
+                                title="Thêm cách giải mới"
+                              />
+                              {methods.length>1&&(
+                                <Button
+                                  size="small"
+                                  type="text"
+                                  danger
+                                  icon={<DeleteOutlined />}
+                                  onClick={() => handleDeleteMethod(activeMethodIndex)}
+                                  title="Xóa cách giải này"
+                                />
+                              )}
+                            </Space>
+                          )}
+                        </div>
+
+                        {isEditing? (
+                          <Space size={6} style={{ fontSize: 12.5, color: '#334155', fontWeight: 500 }}>
+                            <span>Đặt làm cách chính</span>
+                            <Switch
+                              size="small"
+                              checked={methods[activeMethodIndex]?.isPrimary??false}
+                              onChange={() => handleSetPrimaryMethod(activeMethodIndex)}
+                            />
+                          </Space>
+                        ):methods[activeMethodIndex]?.isPrimary? (
+                          <Tag color="blue" style={{ fontWeight: 600 }}>Cách chính</Tag>
+                        ):null}
+                      </div>
+
+                      {/* Active Method Content / Description directly underneath */}
+                      <div style={{ marginTop: 12 }}>
+                        {isEditing? (
+                          <div>
+                            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#475569', marginBottom: 4 }}>
+                              Nội dung phương pháp:
+                            </label>
+                            <AssignmentRichTextEditor
+                              label="Mô tả phương pháp giải"
+                              value={methods[activeMethodIndex]?.methodName??''}
+                              onChange={(val) => handleUpdateMethodName(activeMethodIndex, val)}
+                              enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
+                              compact
+                            />
+                          </div>
+                        ):(
+                          methods[activeMethodIndex]?.methodName? (
+                            <div className="rubric-view-content" aria-label="Nội dung phương pháp giải">
+                              <AssignmentRichContent content={methods[activeMethodIndex].methodName} />
+                            </div>
+                          ):null
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bảng Barem chi tiết */}
+                  <div className="rubric-steps-list">
+                    {!hasExistingSteps? (
+                      <div style={{ padding: '20px 16px', background: '#fafafa', borderRadius: 12, border: '1px dashed #cbd5e1', textAlign: 'center', margin: '12px 0' }}>
+                        <Empty
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                          description={
+                            <div>
+                              {/* <strong style={{ color: '#334155', fontSize: 14, display: 'block', marginBottom: 4 }}>
+                                Chưa tạo Barem chi tiết cho câu hỏi này
+                              </strong> */}
+                              <span style={{ color: '#64748b', fontSize: 12.5 }}>
+                                Bạn có thể tự động tạo Barem bằng AI hoặc tự định nghĩa từng bước chấm thủ công.
+                              </span>
+                            </div>
+                          }
+                        >
+                          <Space size="middle" style={{ marginTop: 12 }}>
+                            <Button
+                              type="primary"
+                              icon={<StarOutlined />}
+                              loading={isGenerating}
+                              disabled={isSaving}
+                              onClick={() => {
+                                if(!isEditing) setIsEditing(true)
+                                void handleTriggerAiGeneration()
+                              }}
+                              className="btn-ai-suggest-primary"
+                            >
+                              Gợi ý bằng AI
+                            </Button>
+                            <Button
+                              icon={<PlusOutlined />}
+                              onClick={() => {
+                                if(!isEditing) setIsEditing(true)
+                                handleAddStep()
+                              }}
+                            >
+                              Thêm bước thủ công
+                            </Button>
+                          </Space>
+                        </Empty>
+                      </div>
+                    ):(
+                      currentSteps.map((step, idx) => {
+                        const stepNum=idx+1
+                        return (
+                          <div key={stepNum} className="rubric-step-row-item">
+                            <div className="rubric-step-badge">Bước {stepNum}</div>
+                            <div className="rubric-step-body">
+                              <div className="rubric-step-row">
+                                <div className="rubric-step-desc">
+                                  <label>Bước giải:</label>
+                                  {isEditing? (
+                                    <AssignmentRichTextEditor
+                                      label={`Bước giải ${stepNum}`}
+                                      value={step.description}
+                                      onChange={(val) => handleUpdateStep(idx, { description: val })}
+                                      enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
+                                      compact
+                                    />
+                                  ):(
+                                    <div className="rubric-view-content" aria-label="Nội dung bước giải">
+                                      <AssignmentRichContent content={step.description||'Chưa có mô tả bước giải'} />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="rubric-step-score">
+                                  <label>Điểm:</label>
+                                  {isEditing? (
+                                    <InputNumber
+                                      min={0.01}
+                                      max={maxScore}
+                                      step={0.01}
+                                      value={step.maxScore}
+                                      onChange={(val) => handleUpdateStep(idx, { maxScore: val===null? 0:Number(val) })}
+                                      style={{ width: 85 }}
+                                    />
+                                  ):(
+                                    <Tag color="blue" style={{ fontWeight: 600, margin: 0, padding: '4px 8px', fontSize: 13 }}>
+                                      {step.maxScore} điểm
+                                    </Tag>
+                                  )}
+                                </div>
+                                {isEditing&&(
+                                  <Button
+                                    danger
+                                    type="text"
+                                    icon={<DeleteOutlined />}
+                                    onClick={() => handleDeleteStep(idx)}
+                                    title="Xóa bước"
+                                    style={{ marginTop: 20 }}
+                                  />
+                                )}
+                              </div>
+
+                              <div className="rubric-step-extra">
+                                <label>Cách làm:</label>
+                                {isEditing? (
+                                  <AssignmentRichTextEditor
+                                    label={`Cách làm bước ${stepNum}`}
+                                    value={step.solutionKey||''}
+                                    onChange={(val) => handleUpdateStep(idx, { solutionKey: val })}
+                                    enableAttachments={true}
+                        onUploadAttachment={attachRubricReference}
+                                    compact
+                                  />
+                                ):step.solutionKey?.trim()? (
+                                  <div className="rubric-view-content" aria-label="Đáp án mẫu / công thức chuẩn">
+                                    <AssignmentRichContent content={step.solutionKey} />
+                                  </div>
+                                ):null}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+
+                  {/* 4. Footer & Score Summary */}
+                  {hasExistingSteps&&(
+                    <div className="rubric-editor-footer">
+                      {isEditing? (
+                        <Button icon={<PlusOutlined />} onClick={handleAddStep}>
+                          Thêm bước chấm
+                        </Button>
+                      ):<div />}
+                      <div className="rubric-score-summary">
+                        Tổng điểm: <strong>{currentTotal.toFixed(2)}</strong> / {maxScore} điểm
+                        {Math.abs(currentTotal-maxScore)>0.05&&(
+                          <span className="score-mismatch-warning">⚠️ Lệch điểm</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ),
+            },
+          ]}
+        />
+
+      </div>
+      <RubricEditorDialogs {...{ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }} />
+    </Spin>
+  )
+}
+
+export function RubricEditor(props: RubricEditorProps) {
+  return <QueryBoundary><RubricEditorView {...props} /></QueryBoundary>
+}

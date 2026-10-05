@@ -787,13 +787,3 @@ src/features/submissions/                              <-- Quản lý lượt l�
 │   └── submissionPermissions.ts                       <-- Action hợp lệ theo role/status
 └── submissions.css                                   <-- Style được scope cho submissions
 ```
-
-### 22.3. Trạng thái triển khai hiện tại
-
-- Đã triển khai danh sách bài tập student tại `/student/assignments`, dùng danh sách lớp thật từ student overview contract và assignment mock tách core/state.
-- `enrollments` public export `useStudentClassSelection` và `StudentClassSwitcher` để overview và assignments dùng chung mà không import sâu vào internals.
-- Đã có type, mapper, filter/search/sort/pagination hook, responsive Screen/Container và các component danh sách student.
-- Mock hiện nằm tại `src/mocks/assignments`: `assignments.mock-data.ts` chứa đề dùng chung; `studentAssignmentState.mock-data.ts` chứa trạng thái riêng của student.
-- Chưa triển khai API assignments, start attempt, autosave, submit, result thật hoặc màn hình teacher.
-- Backend `AssignmentsController` và `IAssignmentService` hiện chưa công bố endpoint/DTO nghiệp vụ.
-- Khi triển khai, file phải được bổ sung đúng tên, đúng vị trí và đúng trách nhiệm trong cây chuẩn; không tạo file workflow tạm nằm ngoài cấu trúc.

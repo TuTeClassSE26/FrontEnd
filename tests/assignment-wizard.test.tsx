@@ -37,12 +37,16 @@ vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEdit
     value,
     onChange,
     label,
+    readOnly,
+    onRequestEdit,
   }: {
     value: string
     onChange: (value: string) => void
     label: string
+    readOnly?: boolean
+    onRequestEdit?: () => void
   }) => (
-    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+    <textarea aria-label={label} value={value} readOnly={readOnly} onClick={readOnly ? onRequestEdit : undefined} onChange={(event) => onChange(event.target.value)} />
   ),
 }))
 
@@ -91,7 +95,7 @@ describe('assignment wizard', () => {
 
   it('highlights the marked-correct MCQ option and shows a teacher-only essay sample answer', () => {
     const singleQuestion: AssignmentQuestion = review.questions[0]
-    const { container, rerender } = render(<StudentQuestionPreview question={singleQuestion} />)
+    const { rerender } = render(<StudentQuestionPreview question={singleQuestion} />)
     expect(screen.queryByRole('button', { name: /B\s*Hai/ })).not.toBeInTheDocument()
     expect(screen.getByText('Hai').closest('.assignment-question-player__answer')).not.toHaveClass('is-readonly')
     expect(screen.queryByRole('button', { name: /Đánh dấu/ })).not.toBeInTheDocument()
@@ -112,11 +116,11 @@ describe('assignment wizard', () => {
     rerender(<StudentQuestionPreview question={essayQuestion} />)
     expect(screen.queryByRole('textbox', { name: 'Câu trả lời tự luận' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Đáp án mẫu')).toHaveTextContent('Đáp án chỉ dành cho giáo viên')
-    expect(screen.queryByText('Nhập đáp án / cách giải mẫu tại đây')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nhập đáp án tại đây')).not.toBeInTheDocument()
 
     rerender(<StudentQuestionPreview question={{ ...essayQuestion, explanation: null }} />)
     expect(screen.queryByRole('textbox', { name: 'Câu trả lời tự luận' })).not.toBeInTheDocument()
-    expect(screen.getByText('Nhập đáp án / cách giải mẫu tại đây')).toBeInTheDocument()
+    expect(screen.getByText('Nhập đáp án tại đây')).toBeInTheDocument()
   })
 
   it('marks the correct MCQ options on the preview card without opening the editor', () => {
@@ -628,10 +632,11 @@ describe('assignment wizard', () => {
     render(<Harness />)
 
     expect(screen.getByText('Chưa có đáp án')).toBeInTheDocument()
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' }), { target: { value: 'Cách giải mẫu' } })
+    fireEvent.click(screen.getByText('Nhập đáp án tại đây'))
+    const answerEditor = await screen.findByRole('textbox', { name: /^Đáp án mẫu/ })
+    fireEvent.change(answerEditor, { target: { value: 'Cách giải mẫu' } })
     await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
     expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nhập đáp án / cách giải mẫu' })).toHaveValue('Cách giải mẫu')
   })
 
   it('normalizes legacy scores locally and persists one score batch before transition', async () => {

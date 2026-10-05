@@ -9,7 +9,7 @@ import { NotificationBell } from '@/features/notifications/components/Notificati
 import { NotificationCenter } from '@/features/notifications/components/NotificationCenter'
 import * as notificationApi from '@/features/notifications/api/notifications.api'
 import { notificationTargetPath } from '@/features/notifications/types/notification.types'
-import { getAppHubStartCount, resetAppHubForTests, startAppHub, subscribeInboxChanged } from '@/shared/services/realtime/appHubConnection'
+import { getAppHubStartCount, resetAppHubForTests, startAppHub, subscribeInboxChanged } from '@/services/realtime/appHubConnection'
 
 vi.mock('@/features/profile', () => ({ useProfileDetails: () => ({ data: { userId: 'ui-student', roleName: 'Student' } }) }))
 
@@ -31,9 +31,9 @@ vi.mock('@/features/notifications/api/notifications.api', () => ({
   markAllNotificationsRead: vi.fn(async () => undefined),
 }))
 
-vi.mock('@/shared/services/realtime/appHubConnection', async () => {
-  const actual = await vi.importActual<typeof import('@/shared/services/realtime/appHubConnection')>(
-    '@/shared/services/realtime/appHubConnection')
+vi.mock('@/services/realtime/appHubConnection', async () => {
+  const actual = await vi.importActual<typeof import('@/services/realtime/appHubConnection')>(
+    '@/services/realtime/appHubConnection')
   return {
     ...actual,
     startAppHub: vi.fn(async () => undefined),

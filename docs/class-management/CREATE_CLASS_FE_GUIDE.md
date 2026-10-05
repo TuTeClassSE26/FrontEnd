@@ -11,8 +11,8 @@ Route /teacher/classes/new
 → CreateClassPage
 → useCreateClassFlow
 → React Query hooks
-→ createClassService
-→ apiClient (tự gắn Bearer token, refresh/retry và log transport)
+→ features/classes/api/createClass.api.ts
+→ apiClient (tự gắn Bearer token và refresh/retry)
 → Backend
 ```
 
@@ -25,7 +25,7 @@ Không component nào được gọi Axios, storage hoặc endpoint trực tiế
 
 ## 2. Endpoint và contract đang dùng
 
-Tất cả request cần Teacher JWT. URL phải lấy từ `CLASS_ENDPOINTS` trong `src/shared/constants/endpoints/classes.endpoints.ts`; không viết chuỗi `/api/...` trong feature.
+Tất cả request cần Teacher JWT. URL lấy từ `classEndpoints` trong `src/features/classes/api/classEndpoints.ts`; không viết chuỗi `/api/...` trong component hoặc hook. Endpoint của domain nằm trong `api/` của feature theo READMEv1.
 
 | Mục đích | Method / endpoint | Request | Response FE sử dụng |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Tất cả request cần Teacher JWT. URL phải lấy từ `CLASS_ENDPOINTS` tr
 | Upload ảnh | `POST /api/classes/images` | `multipart/form-data`, duy nhất field `file` | `{ imageUrl }` |
 | Tạo lớp | `POST /api/classes` | JSON bên dưới | Lớp vừa tạo |
 
-`studentOverview` và `join` cũng có trong `CLASS_ENDPOINTS`, nhưng **không thuộc Create Class**. Không thêm chúng vào service/hook Create Class.
+Student overview và join **không thuộc Create Class**. Không thêm chúng vào API/hook Create Class.
 
 ### Create options
 
@@ -90,25 +90,26 @@ allowFeedActivity = !disableFeed;
 ```text
 src/features/classes/
 ├── components/
-│   ├── CreateClassScreen.tsx       # UI screen/success state
-│   ├── CreateClassForm.tsx         # form hai bước
-│   ├── ClassPreviewCard.tsx         # preview UI
-│   └── CreateClassScreen.css        # CSS chỉ của feature
+│   └── create/
+│       ├── CreateClassScreen.tsx    # UI screen/success state
+│       ├── CreateClassForm.tsx      # form hai bước
+│       ├── ClassPreviewCard.tsx     # preview UI
+│       └── CreateClassScreen.css    # CSS chỉ của feature
 ├── hooks/
 │   ├── useCreateClass.ts            # React Query query/mutations
 │   └── useCreateClassFlow.tsx       # state, submit, error, navigation
-├── services/createClassService.ts   # 3 API operations + mapper/guard
+├── api/createClass.api.ts           # HTTP operations + mapper/guard
 ├── types/
-│   ├── create-class.types.ts        # DTO alias, UI model, controller
-│   └── errors.ts                    # CreateClassApiError runtime
+│   ├── classCreate.types.ts         # request/response DTO và UI model
+│   └── classCreate.errors.ts        # CreateClassApiError runtime
 └── utils/
     ├── classValidation.ts           # normalize/validate/map field error
     └── classStorage.ts              # session draft và success result
 ```
 
-- DTO alias bắt buộc lấy từ `src/shared/api/generated/classes.schema.d.ts`. Không viết lại interface request/response Backend.
-- Vì Classes là feature ngoài Auth, types giữ phẳng: chỉ `<use-case>.types.ts` và `errors.ts`; không tạo `dto/`, `models/`, `controllers/` hay `types/index.ts`.
-- Nếu Backend thay contract, cập nhật Swagger snapshot/generator trước, sau đó sửa alias, mapper runtime guard, service và test. Không sửa `*.schema.d.ts` thủ công.
+- Request/response DTO nằm trong `types/classCreate.types.ts`, đối chiếu với controller/DTO Backend và Swagger.
+- Types giữ phẳng theo use case; không tạo `dto/`, `models/` hoặc `controllers/` bên trong feature.
+- Nếu Backend thay contract, cập nhật request/response types, mapper/guard trong API và test tương ứng.
 
 ## 4. State, retry và lỗi
 
@@ -122,10 +123,10 @@ src/features/classes/
 ## 5. Quy tắc khi chỉnh sửa
 
 1. Chỉnh business flow/điều hướng/submit ở `useCreateClassFlow`, không đưa vào component.
-2. Chỉnh request, response guard hoặc HTTP error ở `createClassService`; mọi response ngoài generated DTO phải được kiểm tra runtime trước khi thành model FE.
+2. Chỉnh request, response guard hoặc HTTP error ở `api/createClass.api.ts`; response phải được kiểm tra runtime trước khi thành model FE.
 3. Chỉnh validation/normalization ở `classValidation.ts`; tên lớp chuẩn hóa NFC, trim và gộp khoảng trắng, tối đa 255 ký tự; mô tả tối đa 2.000 ký tự.
 4. Logger chỉ ghi operation ID, action, step, field lỗi và status. Không log request body, token, file, URL ảnh riêng tư hay PII.
-5. Mọi thay đổi endpoint/payload/mapper/storage phải cập nhật test trong `tests/features/classes/` và `tests/pages/teacher/CreateClassPage.test.tsx`.
+5. Mọi thay đổi endpoint/payload/mapper/storage phải cập nhật test Create Class tương ứng trong `tests/`.
 
 ## 6. Checklist trước khi tạo PR
 
@@ -133,5 +134,5 @@ src/features/classes/
 - [ ] Multipart vẫn dùng field `file`, không tự set `Content-Type`.
 - [ ] Settings inversion và nullable `imageUrl`/`description` đúng payload.
 - [ ] Retry sau upload không upload lại.
-- [ ] Không thêm DTO Backend viết tay hoặc endpoint literal ngoài registry.
-- [ ] Chạy `npm run typecheck`, `npm run test:typecheck`, `npm test`, `npm run lint`, `npm run check:api`, `npm run build`.
+- [ ] DTO đúng contract Backend; endpoint được tập trung trong `api/classEndpoints.ts`.
+- [ ] Chạy `npm test`, `npm run lint`, `npm run build` (build bao gồm `tsc -b`).

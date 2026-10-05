@@ -12,7 +12,7 @@ import {
   subscribeChatChanged,
   subscribeChatReadChanged,
   subscribeInboxChanged,
-} from '@/shared/services/realtime/appHubConnection'
+} from '@/services/realtime/appHubConnection'
 
 export function RealtimeProvider({ children }: PropsWithChildren) {
   const profile = useProfileDetails()

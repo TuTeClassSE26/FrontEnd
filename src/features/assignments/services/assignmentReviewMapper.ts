@@ -117,7 +117,11 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
     pageNumber: Number.isInteger(raw.pageNumber) && Number(raw.pageNumber) > 0 ? Number(raw.pageNumber) : null,
     score: Number(raw.score), orderIndex: Number(raw.orderIndex),
     options,
-    explanation: raw.explanation ?? null, reviewIssues: raw.reviewIssues,
+    explanation: raw.explanation ?? null,
+    rubric: typeof raw.rubric === 'string' && raw.rubric.trim()
+      ? (() => { try { return JSON.parse(raw.rubric) } catch { return null } })()
+      : (typeof raw.rubric === 'object' && raw.rubric !== null ? raw.rubric as any : null),
+    reviewIssues: raw.reviewIssues,
   }
 }
 
