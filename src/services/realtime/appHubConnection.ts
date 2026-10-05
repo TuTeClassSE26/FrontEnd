@@ -53,6 +53,7 @@ const reconnectDelays = [
 let connection: HubConnection | null = null
 let startChain: Promise<void> = Promise.resolve()
 let listeners = new Set<InboxListener>()
+let tuitionListeners = new Set<(classId: string) => void>()
 let chatListeners = new Set<ChatListener>()
 let chatReadListeners = new Set<ChatReadListener>()
 let hubStartedListeners = new Set<HubStartedListener>()
@@ -125,6 +126,10 @@ async function createConnection() {
   hub.on('EssayGradingCompleted', (p) => handleGenericNotificationPayload('EssayGradingCompleted', p))
   hub.on('SubmissionEssayGradingCompleted', (p) => handleGenericNotificationPayload('SubmissionEssayGradingCompleted', p))
 
+  hub.on('TuitionChanged', (payload: { classId?: string }) => {
+    if (payload?.classId) tuitionListeners.forEach(listener => listener(payload.classId!))
+  })
+
   hub.on('ChatChanged', (payload: ChatChangedPayload) => {
     chatListeners.forEach(listener => listener(payload ?? {}))
   })
@@ -182,6 +187,11 @@ export function subscribeInboxChanged(listener: InboxListener) {
   }
 }
 
+export function subscribeTuitionChanged(listener: (classId: string) => void) {
+  tuitionListeners.add(listener)
+  return () => { tuitionListeners.delete(listener) }
+}
+
 export function subscribeChatChanged(listener: ChatListener) {
   chatListeners.add(listener)
   return () => {
@@ -216,6 +226,7 @@ export function resetAppHubForTests() {
   startChain = Promise.resolve()
   listeners = new Set()
   chatListeners = new Set()
+  tuitionListeners = new Set()
   chatReadListeners = new Set()
   hubStartedListeners = new Set()
   reconnectAttempt = 0

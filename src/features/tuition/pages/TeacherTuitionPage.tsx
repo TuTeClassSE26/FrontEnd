@@ -1,22 +1,47 @@
-import { BarChartOutlined, InfoCircleOutlined } from '@ant-design/icons'
-import { Alert, Button } from 'antd'
-import '@/features/tuition/tuition.css'
+import { Button, Spin, Alert } from 'antd'
+import { SettingOutlined, TeamOutlined } from '@ant-design/icons'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useTeacherClasses } from '@/features/classes/hooks/useTeacherClasses'
+import { useTeacherClassFilter } from '@/features/classes/hooks/useTeacherClassFilter'
+import { TeacherClassSelector } from '@/features/classes/components/overview/TeacherClassSelector'
+import { formatOverviewGradeLevel } from '@/features/classes/utils/teacherOverviewPresentation'
+import { useClassSettingsQuery } from '@/features/classes/hooks/useClassSettingsQueries'
+import { TeacherTuitionPanel } from '../components/TeacherTuitionPanel'
+import '../tuition.css'
 
 export default function TeacherTuitionPage() {
-  return (
-    <main className="teacher-tuition">
-      <header>
-        <div><p>Teacher</p><h1>Tuition Fee Management</h1><span>Create tuition fees, configure recipients, confirm payments, and monitor outstanding balances.</span></div>
-        <div><Button disabled>Create fee</Button><Button disabled>Send reminder</Button></div>
-      </header>
-      <section className="teacher-tuition__modules">
-        <article><small>features/tuition</small><h2>Payment tracking</h2><p>Payment list, status filters, reminders, receipts, and confirmation actions.</p></article>
-        <article><small>features/classes</small><h2>Class recipients</h2><p>Fee recipients are scoped by class membership.</p></article>
-      </section>
-      <section className="teacher-tuition__chart">
-        <h2><BarChartOutlined /> Thống kê học phí</h2>
-        <Alert type="info" showIcon icon={<InfoCircleOutlined />} title="Chưa có dữ liệu học phí" description="Backend chưa cung cấp contract học phí nên hệ thống không hiển thị số liệu minh họa." />
-      </section>
-    </main>
-  )
+  const classes = useTeacherClasses()
+  const classFilter = useTeacherClassFilter()
+  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const classId = params.get('classId') ?? classes.data?.[0]?.classId
+  const selected = classes.data?.find(c => c.classId === classId)
+  const settings = useClassSettingsQuery(selected?.classId)
+  useEffect(() => { if (!params.get('classId') && classes.data?.[0]) setParams({ classId: classes.data[0].classId }, { replace: true }) }, [classes.data, params, setParams])
+  if (classes.isLoading) return <main className="teacher-tuition tuition-state"><Spin /></main>
+  if (classes.isError) return <main className="teacher-tuition"><Alert type="error" title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} /></main>
+  return <main className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
+    <div className="teacher-tuition__content">
+    <header className="tuition-page-head"><TeacherClassSelector
+      heading="Quản lí lớp"
+      subtitle={settings.isLoading ? 'Đang tải khối và môn học…' : settings.isError
+        ? <span>Không thể tải thông tin lớp. <Button type="link" onClick={() => void settings.refetch()}>Thử lại</Button></span>
+        : [formatOverviewGradeLevel(settings.data?.gradeLevel), settings.data?.subject.subjectName].filter(Boolean).join(' · ') || 'Quản lý thanh toán học phí'}
+      selectedClass={selected}
+      classes={classes.data ?? []}
+      filter={classFilter}
+      variant="push"
+      isOpen={isClassDrawerOpen}
+      onOpen={() => setIsClassDrawerOpen(true)}
+      onClose={() => setIsClassDrawerOpen(false)}
+      onSelect={value => { setParams({ classId: value }); setIsClassDrawerOpen(false) }}
+    />
+      <div className="tuition-toolbar">
+        {selected && <><Link to={`/classes/${selected.classId}/settings`}><Button icon={<SettingOutlined />}>Cài đặt lớp</Button></Link><Link to={`/classes/${selected.classId}/approval-requests`}><Button icon={<TeamOutlined />}>Duyệt học viên</Button></Link></>}
+      </div>
+    </header>
+    {selected ? <TeacherTuitionPanel key={selected.classId} classId={selected.classId} /> : <Alert type="info" title="Chọn một lớp để quản lý học phí." />}
+    </div>
+  </main>
 }

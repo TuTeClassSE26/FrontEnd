@@ -52,3 +52,33 @@
   .material-library .material-repo-header__actions { flex-wrap: wrap; }
   .material-library .material-repo-header__title { overflow-wrap: anywhere; }
 }
+
+.learning-materials__inline-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 4px 0;
+}
+
+.learning-materials__inline-link-form .ant-btn {
+  align-self: flex-end;
+  margin-top: 4px;
+}
+
+.learning-materials__empty-compact {
+  margin-block: 8px !important;
+}
+
+.learning-materials__empty-compact .ant-empty-image {
+  margin-bottom: 4px !important;
+}
+
+.learning-materials__empty-compact .ant-empty-description {
+  color: #8090a6 !important;
+  font-size: 12.5px !important;
+}
+
+

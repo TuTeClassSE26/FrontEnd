@@ -185,7 +185,7 @@ export function ClassGeneralSettings({
         </div>
       </section>
 
-      <div className="settings-three-cards-grid">
+      <div className="settings-grid-layout">
         <section className="teacher-class-settings-card" aria-label="Học phí">
           <div className="card-section-title">
             <DollarCircleOutlined className="icon-orange" />
@@ -237,6 +237,24 @@ export function ClassGeneralSettings({
               status={flow.fieldErrors.feeAmount ? "error" : ""}
             />
             <p className="fee-amount-hint">Nhập số tiền lớn hơn 0</p>
+            {flow.feeType !== "Free" && <>
+              <label htmlFor="tuition-cycle">Chu kỳ thu học phí ({flow.feeType === "PerSession" ? "buổi" : "tháng"})</label>
+              <InputNumber id="tuition-cycle" style={{ width: "100%", marginBottom: 12 }}
+                value={flow.feeType === "PerSession" ? flow.settings.tuitionCycleSessions ?? 8 : flow.settings.tuitionCycleMonths ?? 1}
+                min={1} max={flow.feeType === "PerSession" ? 10000 : 120} step={1}
+                status={flow.fieldErrors.tuitionCycle ? "error" : undefined}
+                onChange={value => flow.setSettings(current => flow.feeType === "PerSession"
+                  ? { ...current, tuitionCycleSessions: value ?? 0 }
+                  : { ...current, tuitionCycleMonths: value ?? 0 })} />
+              {flow.fieldErrors.tuitionCycle && <span className="field-error-msg">{flow.fieldErrors.tuitionCycle[0]}</span>}
+              {flow.feeType !== "PerSession" && <><label htmlFor="tuition-start">Tháng bắt đầu kỳ</label>
+              <Select id="tuition-start" style={{ width: "100%" }} value={flow.settings.tuitionStartMonth ?? 1}
+                options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: `Tháng ${index + 1}` }))}
+                onChange={value => flow.setSettings(current => ({ ...current, tuitionStartMonth: value }))} /></>}
+              <p className="fee-amount-hint">{flow.feeType === "PerSession"
+                ? "Nhập số nguyên dương. Khoản thu tự hiện khi lớp hoàn thành đủ số buổi; mỗi học sinh chỉ trả các buổi kể từ ngày tham gia. Hạn nộp: 7 ngày sau khi kết thúc kỳ."
+                : "Nhập số nguyên dương, ví dụ 1, 2 hoặc 3 tháng. Hạn nộp là ngày cuối kỳ."}</p>
+            </>}
             {flow.fieldErrors.feeAmount && (
               <span className="field-error-msg">
                 {flow.fieldErrors.feeAmount[0]}
@@ -245,139 +263,141 @@ export function ClassGeneralSettings({
           </div>
         </section>
 
-        <section
-          className="teacher-class-settings-card"
-          aria-label="Trạng thái lớp"
-        >
-          <div className="card-section-title">
-            <FlagOutlined className="icon-orange" />
-            <span>TRẠNG THÁI LỚP</span>
-          </div>
-          <div className="status-cards-wrapper">
-            <button
-              type="button"
-              className={`status-option-card ${flow.status === "Active" ? "selected" : ""}`}
-              onClick={() => flow.setStatus("Active")}
-            >
-              <div className="card-radio-indicator">
-                {flow.status === "Active" && <span className="radio-dot" />}
-              </div>
-              <div className="status-card-icon-wrapper active">
-                <CheckCircleFilled />
-              </div>
-              <strong className="status-card-title">Hoạt động</strong>
-              <span className="status-badge-tag active">Active</span>
-              <p className="status-card-desc">
-                Lớp đang hoạt động và hiển thị trong danh sách lớp.
-              </p>
-            </button>
-            <button
-              type="button"
-              className={`status-option-card ${flow.status === "Completed" ? "selected" : ""}`}
-              onClick={() => flow.setStatus("Completed")}
-            >
-              <div className="card-radio-indicator">
-                {flow.status === "Completed" && <span className="radio-dot" />}
-              </div>
-              <div className="status-card-icon-wrapper completed">
-                <HourglassOutlined />
-              </div>
-              <strong className="status-card-title">Hoàn thành</strong>
-              <span className="status-badge-tag completed">Completed</span>
-              <p className="status-card-desc">
-                Lớp đã hoàn thành nhưng vẫn hiển thị trong danh sách lớp.
-              </p>
-            </button>
-          </div>
-        </section>
-
-        <section
-          className="teacher-class-settings-card"
-          aria-label="Thiết lập lớp"
-        >
-          <div className="card-section-title">
-            <SettingOutlined className="icon-orange" />
-            <span>THIẾT LẬP LỚP</span>
-          </div>
-          <div className="toggles-list">
-            <div className="session-duration-field">
-              <label htmlFor="session-duration-minutes">
-                Thời lượng một buổi (phút)
-              </label>
-              <InputNumber
-                id="session-duration-minutes"
-                min={SESSION_DURATION_LIMITS.min}
-                max={SESSION_DURATION_LIMITS.max}
-                step={SESSION_DURATION_LIMITS.step}
-                value={flow.settings.sessionDurationMinutes}
-                status={flow.fieldErrors.sessionDurationMinutes ? "error" : ""}
-                onChange={flow.handleSessionDurationChange}
-              />
-              <span>Dùng để tạo ô trên lịch dạy.</span>
-              {flow.fieldErrors.sessionDurationMinutes && (
-                <span
-                  className="field-error-msg"
-                  role="alert"
-                  aria-live="polite"
-                >
-                  {flow.fieldErrors.sessionDurationMinutes[0]}
-                </span>
-              )}
+        <div className="settings-right-col">
+          <section
+            className="teacher-class-settings-card"
+            aria-label="Thiết lập lớp"
+          >
+            <div className="card-section-title">
+              <SettingOutlined className="icon-orange" />
+              <span>THIẾT LẬP LỚP</span>
             </div>
-            <SettingToggle
-              tone="green"
-              icon={<UserOutlined />}
-              title="Yêu cầu duyệt học sinh"
-              description="Học sinh cần được giáo viên duyệt trước khi vào lớp"
-              checked={flow.settings.requireStudentApproval}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  requireStudentApproval: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="blue"
-              icon={<ClockCircleOutlined />}
-              title="Cho phép học sinh tự rời lớp"
-              description="Học sinh có thể chủ động rời khỏi lớp"
-              checked={flow.settings.allowStudentLeave}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowStudentLeave: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="purple"
-              icon={<BarChartOutlined />}
-              title="Cho phép học sinh xem bảng điểm"
-              description="Học sinh được xem bảng điểm của mình"
-              checked={flow.settings.allowStudentViewGrades}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowStudentViewGrades: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="orange"
-              icon={<CommentOutlined />}
-              title="Cho phép hoạt động bảng tin"
-              description="Cho phép hoạt động và tương tác trên bảng tin"
-              checked={flow.settings.allowFeedActivity}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowFeedActivity: checked,
-                }))
-              }
-            />
-          </div>
-        </section>
+            <div className="toggles-list">
+              <div className="session-duration-field">
+                <label htmlFor="session-duration-minutes">
+                  Thời lượng một buổi (phút)
+                </label>
+                <InputNumber
+                  id="session-duration-minutes"
+                  min={SESSION_DURATION_LIMITS.min}
+                  max={SESSION_DURATION_LIMITS.max}
+                  step={SESSION_DURATION_LIMITS.step}
+                  value={flow.settings.sessionDurationMinutes}
+                  status={flow.fieldErrors.sessionDurationMinutes ? "error" : ""}
+                  onChange={flow.handleSessionDurationChange}
+                />
+                <span>Dùng để tạo ô trên lịch dạy.</span>
+                {flow.fieldErrors.sessionDurationMinutes && (
+                  <span
+                    className="field-error-msg"
+                    role="alert"
+                    aria-live="polite"
+                  >
+                    {flow.fieldErrors.sessionDurationMinutes[0]}
+                  </span>
+                )}
+              </div>
+              <SettingToggle
+                tone="green"
+                icon={<UserOutlined />}
+                title="Yêu cầu duyệt học sinh"
+                description="Học sinh cần được giáo viên duyệt trước khi vào lớp"
+                checked={flow.settings.requireStudentApproval}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    requireStudentApproval: checked,
+                  }))
+                }
+              />
+              <SettingToggle
+                tone="blue"
+                icon={<ClockCircleOutlined />}
+                title="Cho phép học sinh tự rời lớp"
+                description="Học sinh có thể chủ động rời khỏi lớp"
+                checked={flow.settings.allowStudentLeave}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    allowStudentLeave: checked,
+                  }))
+                }
+              />
+              <SettingToggle
+                tone="purple"
+                icon={<BarChartOutlined />}
+                title="Cho phép học sinh xem bảng điểm"
+                description="Học sinh được xem bảng điểm của mình"
+                checked={flow.settings.allowStudentViewGrades}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    allowStudentViewGrades: checked,
+                  }))
+                }
+              />
+              <SettingToggle
+                tone="orange"
+                icon={<CommentOutlined />}
+                title="Cho phép hoạt động bảng tin"
+                description="Cho phép hoạt động và tương tác trên bảng tin"
+                checked={flow.settings.allowFeedActivity}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    allowFeedActivity: checked,
+                  }))
+                }
+              />
+            </div>
+          </section>
+
+          <section
+            className="teacher-class-settings-card"
+            aria-label="Trạng thái lớp"
+          >
+            <div className="card-section-title">
+              <FlagOutlined className="icon-orange" />
+              <span>TRẠNG THÁI LỚP</span>
+            </div>
+            <div className="status-cards-wrapper">
+              <button
+                type="button"
+                className={`status-option-card ${flow.status === "Active" ? "selected" : ""}`}
+                onClick={() => flow.setStatus("Active")}
+              >
+                <div className="card-radio-indicator">
+                  {flow.status === "Active" && <span className="radio-dot" />}
+                </div>
+                <div className="status-card-icon-wrapper active">
+                  <CheckCircleFilled />
+                </div>
+                <strong className="status-card-title">Hoạt động</strong>
+                <span className="status-badge-tag active">Active</span>
+                <p className="status-card-desc">
+                  Lớp đang hoạt động và hiển thị trong danh sách lớp.
+                </p>
+              </button>
+              <button
+                type="button"
+                className={`status-option-card ${flow.status === "Completed" ? "selected" : ""}`}
+                onClick={() => flow.setStatus("Completed")}
+              >
+                <div className="card-radio-indicator">
+                  {flow.status === "Completed" && <span className="radio-dot" />}
+                </div>
+                <div className="status-card-icon-wrapper completed">
+                  <HourglassOutlined />
+                </div>
+                <strong className="status-card-title">Hoàn thành</strong>
+                <span className="status-badge-tag completed">Completed</span>
+                <p className="status-card-desc">
+                  Lớp đã hoàn thành nhưng vẫn hiển thị trong danh sách lớp.
+                </p>
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
     </>
   );

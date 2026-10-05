@@ -22,6 +22,9 @@ export interface ClassSettings {
   allowStudentViewGrades: boolean;
   allowFeedActivity: boolean;
   sessionDurationMinutes: number;
+  tuitionCycleMonths?: number;
+  tuitionCycleSessions?: number;
+  tuitionStartMonth?: number;
 }
 
 export interface SubjectSummary {

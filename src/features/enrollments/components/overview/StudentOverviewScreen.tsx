@@ -1,3 +1,4 @@
+import { StudentTuitionCard } from '@/features/tuition/components/StudentTuitionCard'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   CalendarOutlined,
@@ -75,7 +76,6 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
 
   const metrics = [
     ['Điểm học tập', overview.kpis?.grades, 'green'],
-    ['Học phí', overview.kpis?.tuition, 'amber'],
     ['Hạn nộp bài', overview.kpis?.nextDueAssignment, 'violet'],
     ['Lịch học', overview.kpis?.nextSession, 'blue'],
     ['Điểm danh', overview.kpis?.attendance, 'rose'],
@@ -160,6 +160,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
           />
         )}
         <section className="student-overview-kpis">
+          <StudentTuitionCard key={selectedClassId} classId={selectedClassId} />
           {metrics.map(([label, metric, tone]) => (
             <article className={`tone-${tone}`} key={label}>
               <span>

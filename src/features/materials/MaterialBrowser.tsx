@@ -28,7 +28,6 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
   const [error, setError] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [picker, setPicker] = useState(false)
-  const [linkOpen, setLinkOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [renaming, setRenaming] = useState<LearningMaterial | null>(null)
@@ -92,7 +91,7 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
     {(error || query.isError) && <Alert type="error" showIcon title={error || getApiErrorMessage(query.error, 'Không tải được tài liệu.')}
       action={query.isError ? <Button onClick={() => void query.refetch()}>Thử lại</Button> : undefined} />}
     {!uploadOnly && (query.isPending ? <div className="learning-materials__loading"><Spin /></div> : !query.isError && <>
-      {!items.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={sessionId ? 'Buổi học chưa có tài liệu thuộc nhóm này.' : 'Chưa có tài liệu phù hợp.'} /> :
+      {!items.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} imageStyle={{ height: 28 }} className="learning-materials__empty-compact" description={sessionId ? 'Buổi học chưa có tài liệu thuộc nhóm này.' : 'Chưa có tài liệu phù hợp.'} /> :
         <div className="learning-materials__list">
           {items.map(item => <article className="learning-materials__row" key={item.materialId}>
             {sessionId && <span className={'learning-materials__file-icon learning-materials__file-icon--' + item.kind} aria-hidden="true">{icons[item.kind]}</span>}
@@ -122,28 +121,37 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
     </>)}
     {canManage && <div className="learning-materials__upload"
       onDragOver={event => { event.preventDefault() }}
-      onDrop={event => { event.preventDefault(); if (event.dataTransfer.files.length > 1) setError('Vui lòng tải từng file một.'); else upload(event.dataTransfer.files[0]) }}>
+      onDrop={event => { event.preventDefault(); if (kind !== 'links') { if (event.dataTransfer.files.length > 1) setError('Vui lòng tải từng file một.'); else upload(event.dataTransfer.files[0]) } }}>
       {kind !== 'links' ? <>
         <input ref={input} type="file" hidden accept={materialFormats[kind].accept} aria-label="Chọn file tài liệu" disabled={busy}
           onChange={event => { upload(event.target.files?.[0]); event.target.value = '' }} />
         <Button type="primary" icon={<UploadOutlined aria-hidden="true" />} disabled={busy} onClick={() => input.current?.click()}>Tải lên {kind === 'media' ? 'ảnh / video' : 'tài liệu'}</Button>
         <small>{materialFormats[kind].hint}</small>
         <small>Kéo thả file vào đây hoặc bấm để chọn.</small>
-      </> : <Button type="primary" icon={<LinkOutlined aria-hidden="true" />} disabled={busy} onClick={() => { setTitle(''); setUrl(''); setLinkOpen(true) }}>Thêm link</Button>}
-      {sessionId && <Button icon={<FolderOpenOutlined aria-hidden="true" />} disabled={busy} onClick={() => setPicker(true)}>Chọn từ kho</Button>}
+      </> : (
+        <div className="learning-materials__inline-link-form">
+          <Input aria-label="Tên liên kết" placeholder="Tên liên kết (không bắt buộc)" maxLength={255} value={title} disabled={busy} onChange={event => setTitle(event.target.value)} />
+          <Input aria-label="Đường dẫn" placeholder="https://…" maxLength={500} value={url} disabled={busy} onChange={event => setUrl(event.target.value)} />
+          <Button type="primary" icon={<LinkOutlined aria-hidden="true" />} loading={busy}
+            disabled={!(url.trim().startsWith('https://') || url.trim().startsWith('http://'))}
+            onClick={() => void run(async () => {
+              const finalTitle = title.trim() || url.trim()
+              await materialsApi.link(finalTitle, url.trim(), sessionId, folderId)
+              setTitle('')
+              setUrl('')
+              onUploaded?.()
+            })}>
+            Thêm liên kết
+          </Button>
+        </div>
+      )}
+      {sessionId && kind !== 'links' && <Button icon={<FolderOpenOutlined aria-hidden="true" />} disabled={busy} onClick={() => setPicker(true)}>Chọn từ kho</Button>}
       {progress !== null && <Progress percent={Math.min(100, progress)} status="active" />}
       {progress === 100 && <small>Đang lưu tài liệu…</small>}
     </div>}
     <Modal centered title="Chọn tài liệu từ kho" open={picker} footer={null} onCancel={() => setPicker(false)} destroyOnHidden>
       {picker && sessionId && <MaterialBrowser initialKind={kind} canManage={false} excludedIds={query.data?.items.map(item => item.materialId)}
         onChoose={async item => { await materialsApi.attach(sessionId, item.materialId); await refresh() }} />}
-    </Modal>
-    <Modal centered title="Thêm link" open={linkOpen} confirmLoading={busy} onCancel={() => { if (!busy) setLinkOpen(false) }}
-      okText="Thêm" cancelText="Hủy" okButtonProps={{ disabled: !title.trim() || !(url.trim().startsWith('https://') || url.trim().startsWith('http://')) }}
-      onOk={() => void run(async () => { await materialsApi.link(title, url, sessionId, folderId); setLinkOpen(false); onUploaded?.() })}>
-      <Input aria-label="Tên liên kết" placeholder="Tên liên kết" maxLength={255} value={title} onChange={event => setTitle(event.target.value)} />
-      <Input aria-label="Đường dẫn" placeholder="https://…" maxLength={500} value={url} onChange={event => setUrl(event.target.value)} />
-      {error && <Alert type="error" title={error} />}
     </Modal>
     <Modal centered title="Đổi tên tài liệu" open={!!renaming} confirmLoading={busy} onCancel={() => { if (!busy) setRenaming(null) }}
       okText="Lưu" cancelText="Hủy" okButtonProps={{ disabled: !title.trim() }}

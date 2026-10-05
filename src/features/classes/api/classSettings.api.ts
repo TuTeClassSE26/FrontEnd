@@ -103,6 +103,9 @@ function normalizeSettings(value: unknown): ClassSettings {
     allowStudentViewGrades: getBoolProp(settings, 'allowStudentViewGrades', 'AllowStudentViewGrades'),
     allowFeedActivity: getBoolProp(settings, 'allowFeedActivity', 'AllowFeedActivity'),
     sessionDurationMinutes,
+    tuitionCycleMonths: typeof settings?.tuitionCycleMonths === "number" ? settings.tuitionCycleMonths : 1,
+    tuitionCycleSessions: typeof settings?.tuitionCycleSessions === "number" ? settings.tuitionCycleSessions : 8,
+    tuitionStartMonth: typeof settings?.tuitionStartMonth === "number" ? settings.tuitionStartMonth : 1,
   };
 }
 

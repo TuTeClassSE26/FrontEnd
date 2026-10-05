@@ -190,6 +190,10 @@ export function useClassSettings(
         "Số tiền học phí phải lớn hơn 0 khi chọn Theo tháng hoặc Theo buổi.",
       ];
     }
+    const tuitionCycle = feeType === "PerSession" ? settings.tuitionCycleSessions ?? 8 : settings.tuitionCycleMonths ?? 1;
+    if (feeType !== "Free" && (!Number.isInteger(tuitionCycle) || tuitionCycle < 1 || tuitionCycle > (feeType === "PerSession" ? 10000 : 120))) {
+      errors.tuitionCycle = [feeType === "PerSession" ? "Chu kỳ phải là số nguyên dương từ 1 đến 10.000 buổi." : "Chu kỳ phải là số nguyên dương từ 1 đến 120 tháng."];
+    }
     const sessionDurationError = validateSessionDurationMinutes(
       settings.sessionDurationMinutes,
     );
