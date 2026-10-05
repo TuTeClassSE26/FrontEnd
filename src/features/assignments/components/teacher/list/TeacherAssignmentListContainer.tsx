@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
-import { teacherAssignmentImportPath } from '@/shared/constants/routes'
+import { teacherAssignmentAiGeneratePath, teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { createMockPrePublishDraft } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
@@ -90,6 +90,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     isAssignmentsLoading={assignmentsQuery.isLoading || draftsQuery.isLoading}
     error={(classesQuery.error ?? assignmentsQuery.error ?? draftsQuery.error) as Error | null}
     importPath={teacherAssignmentImportPath(selectedClassId ?? undefined)}
+    aiGeneratePath={teacherAssignmentAiGeneratePath(selectedClassId ?? undefined)}
     onClassChange={onClassChange}
     onOpenDraft={(draft) => void openDraft(draft)}
     onRestoreAssignment={(assignmentId) => {

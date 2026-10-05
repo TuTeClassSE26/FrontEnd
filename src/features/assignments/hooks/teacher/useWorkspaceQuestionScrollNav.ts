@@ -58,6 +58,10 @@ export function useWorkspaceQuestionScrollNav({
       if (!event.deltaY || coolingDownRef.current) return
       if (nestedScrollBlocksNavigation(event.target, root, event.deltaY)) return
 
+      // Prefer scrolling the pane itself; only change question at the edges.
+      // Short content (no overflow) still switches questions on wheel, as before.
+      if (canScrollFurther(root, event.deltaY)) return
+
       const atBottom = root.scrollTop + root.clientHeight >= root.scrollHeight - 2
       const atTop = root.scrollTop <= 2
       const index = activeIndexRef.current
