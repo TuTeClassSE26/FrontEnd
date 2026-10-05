@@ -3,6 +3,7 @@ import type { ViolationType } from '../../types/antiCheat.types'
 import { AttemptIncidentCoordinator } from '../../services/attemptIncidentCoordinator'
 
 export interface UseAttemptBrowserEventsOptions {
+  sessionKey?: string
   enabled: boolean
   containerRef?: React.RefObject<HTMLElement | null>
   onViolationSignal: (type: ViolationType, incidentId: string) => void
@@ -10,6 +11,7 @@ export interface UseAttemptBrowserEventsOptions {
 
 export function useAttemptBrowserEvents({
   enabled,
+  sessionKey,
   containerRef,
   onViolationSignal,
 }: UseAttemptBrowserEventsOptions) {
@@ -18,8 +20,31 @@ export function useAttemptBrowserEvents({
   )
   const [fullscreenSupported, setFullscreenSupported] = useState(true)
 
+  const [resumeRequired, setResumeRequired] = useState(false)
+  const [resumeError, setResumeError] = useState<string | null>(null)
+  const picker = useRef(false)
+  const returnTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const endFilePicker = useCallback(() => {
+    if (!picker.current) return
+    picker.current = false
+    clearTimeout(returnTimeout.current)
+    if (!document.fullscreenElement) setResumeRequired(true)
+  }, [])
+  const beginFilePicker = useCallback(() => {
+    if (!enabled) return
+    picker.current = true
+    clearTimeout(returnTimeout.current)
+  }, [enabled])
+  useEffect(() => {
+    if (enabled && sessionKey) setResumeRequired(true)
+    return () => {
+      picker.current = false
+      clearTimeout(returnTimeout.current)
+    }
+  }, [enabled, sessionKey])
+
   const coordinatorRef = useRef(new AttemptIncidentCoordinator(2000))
-  const wasFullscreenRef = useRef(false)
+  const wasFullscreenRef = useRef(Boolean(document.fullscreenElement))
   const onSignalRef = useRef(onViolationSignal)
 
   useEffect(() => {
@@ -34,6 +59,7 @@ export function useAttemptBrowserEvents({
 
   const enterFullscreen = useCallback(async () => {
     try {
+      setResumeError(null)
       if (typeof document !== 'undefined' && document.documentElement.requestFullscreen) {
         if (!document.fullscreenElement) {
           await document.documentElement.requestFullscreen()
@@ -42,7 +68,9 @@ export function useAttemptBrowserEvents({
         wasFullscreenRef.current = true
         coordinatorRef.current.resetFocusGroup()
       }
+      setResumeRequired(false)
     } catch {
+      setResumeError('Không thể vào toàn màn hình. Vui lòng bấm Tiếp tục làm bài để thử lại.')
       // Fullscreen request rejected or unsupported
     }
   }, [])
@@ -63,22 +91,35 @@ export function useAttemptBrowserEvents({
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return
 
+    const reportFocus = (type: ViolationType) => {
+      if (picker.current) return
+      setResumeRequired(true)
+      const signal = coordinatorRef.current.registerSignal(type)
+      onSignalRef.current(signal.type, signal.incidentId)
+    }
+    const finishOnReturn = () => {
+      if (picker.current) {
+        clearTimeout(returnTimeout.current)
+        returnTimeout.current = setTimeout(endFilePicker, 300)
+      }
+      coordinatorRef.current.resetFocusGroup()
+    }
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        const signal = coordinatorRef.current.registerSignal('TAB_SWITCH')
-        onSignalRef.current(signal.type, signal.incidentId)
+        reportFocus('TAB_SWITCH')
       } else {
-        coordinatorRef.current.resetFocusGroup()
+        finishOnReturn()
       }
     }
 
     const handleBlur = () => {
-      const signal = coordinatorRef.current.registerSignal('WINDOW_BLUR')
-      onSignalRef.current(signal.type, signal.incidentId)
+      reportFocus('WINDOW_BLUR')
     }
 
+    const handlePageHide = () => reportFocus('TAB_SWITCH')
+
     const handleFocus = () => {
-      coordinatorRef.current.resetFocusGroup()
+      finishOnReturn()
     }
 
     const handleFullscreenChange = () => {
@@ -88,8 +129,7 @@ export function useAttemptBrowserEvents({
       if (!isCurrentlyFS && wasFullscreenRef.current) {
         wasFullscreenRef.current = false
         // Transition out of fullscreen
-        const signal = coordinatorRef.current.registerSignal('FULLSCREEN_EXIT')
-        onSignalRef.current(signal.type, signal.incidentId)
+        reportFocus('FULLSCREEN_EXIT')
       } else if (isCurrentlyFS) {
         wasFullscreenRef.current = true
         coordinatorRef.current.resetFocusGroup()
@@ -119,6 +159,7 @@ export function useAttemptBrowserEvents({
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener('blur', handleBlur)
+    window.addEventListener('pagehide', handlePageHide)
     window.addEventListener('focus', handleFocus)
     document.addEventListener('fullscreenchange', handleFullscreenChange)
     window.addEventListener('keydown', handleKeyDown)
@@ -131,6 +172,7 @@ export function useAttemptBrowserEvents({
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('blur', handleBlur)
+      window.removeEventListener('pagehide', handlePageHide)
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('fullscreenchange', handleFullscreenChange)
       window.removeEventListener('keydown', handleKeyDown)
@@ -139,9 +181,13 @@ export function useAttemptBrowserEvents({
       elem.removeEventListener('cut', handleCut as EventListener)
       elem.removeEventListener('paste', handlePaste as EventListener)
     }
-  }, [containerRef, enabled])
+  }, [containerRef, enabled, endFilePicker])
 
   return {
+    resumeRequired: enabled && resumeRequired,
+    resumeError,
+    beginFilePicker,
+    endFilePicker,
     isFullscreen,
     fullscreenSupported,
     enterFullscreen,

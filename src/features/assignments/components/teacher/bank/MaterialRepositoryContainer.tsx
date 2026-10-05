@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Modal, Pagination } from 'antd'
+import { Alert, Button, Input, Modal, Pagination } from 'antd'
 import { CreateFolderModal } from './CreateFolderModal'
 import { MaterialFileCard } from './MaterialFileCard'
 import { MaterialFolderCard } from './MaterialFolderCard'
@@ -9,7 +9,12 @@ import { useMaterialsRepository } from '../../../hooks/bank/useMaterialsReposito
 import { assignmentDragItem, folderDragItem, useRepositoryDragDrop } from '../../../hooks/bank/useRepositoryDragDrop'
 import type { BankDragItem, FolderSummary } from '../../../types/assignmentBank.types'
 
-export function MaterialRepositoryContainer() {
+interface MaterialRepositoryContainerProps {
+  activeTab?: 'materials' | 'assignments'
+  onTabChange?: (tab: 'materials' | 'assignments') => void
+}
+
+export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabChange }: MaterialRepositoryContainerProps = {}) {
   const repo = useMaterialsRepository()
   const drag = useRepositoryDragDrop(repo.moveItem, repo.isPending)
   const [moveTarget, setMoveTarget] = useState<BankDragItem | null>(null)
@@ -20,9 +25,15 @@ export function MaterialRepositoryContainer() {
   }
   return <div className="materials-repository-page">
     <MaterialRepositoryHeader currentFolder={repo.currentFolder} folderLoading={!!repo.selectedFolderId && !repo.currentFolder}
-      pending={repo.isPending} viewMode={repo.viewMode} onViewModeChange={repo.setViewMode}
+      pending={repo.isPending}
       parentDropProps={drag.targetProps(repo.currentFolder?.parentFolderId ?? null)}
-      onCreateFolderClick={() => repo.setIsCreateFolderOpen(true)} onBackToRoot={() => repo.navigateFolder(null)} />
+      onBackToRoot={() => repo.navigateFolder(null)}
+      activeTab={activeTab} onTabChange={onTabChange}
+      onCreateFolderClick={() => repo.setIsCreateFolderOpen(true)}
+      viewMode={repo.viewMode} onViewModeChange={repo.setViewMode} />
+    <div className="material-library-toolbar">
+      <Input.Search aria-label="Tìm bài tập" placeholder="Tìm bài tập trong thư mục…" allowClear onSearch={repo.setSearchQuery} />
+    </div>
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">
@@ -61,7 +72,7 @@ export function MaterialRepositoryContainer() {
     {repo.renameTarget && <CreateFolderModal key={repo.renameTarget.folderId} open pending={repo.isPending}
       initialName={repo.renameTarget.name} title="Đổi tên thư mục" submitLabel="Lưu tên"
       onClose={() => repo.setRenameTarget(null)} onSubmit={repo.renameFolder} />}
-    <Modal title={`Xóa thư mục ${repo.deleteTarget?.name ?? ''}?`} open={!!repo.deleteTarget}
+    <Modal centered title={`Xóa thư mục ${repo.deleteTarget?.name ?? ''}?`} open={!!repo.deleteTarget}
       onCancel={() => { if (!repo.isPending) repo.setDeleteTarget(null) }} closable={!repo.isPending}
       footer={[
         <Button key="cancel" disabled={repo.isPending} onClick={() => repo.setDeleteTarget(null)}>Hủy</Button>,
@@ -72,7 +83,7 @@ export function MaterialRepositoryContainer() {
       <p>Chỉ xóa thư mục: chuyển nội dung trực tiếp lên thư mục cha hoặc “Tất cả bài tập”.</p>
       <p>Gỡ tất cả khỏi Kho: gỡ cả cây thư mục và bài tập khỏi Kho. Bài tập trong lớp, bài làm, điểm và file vẫn được giữ nguyên.</p>
     </Modal>
-    <Modal title={`Di chuyển ${moveTarget?.name ?? ''}`} open={!!moveTarget}
+    <Modal centered title={`Di chuyển ${moveTarget?.name ?? ''}`} open={!!moveTarget}
       onCancel={() => { if (!repo.isPending) setMoveTarget(null) }} onOk={() => void moveSelected()}
       confirmLoading={repo.isPending} okText="Di chuyển" cancelText="Hủy"
       okButtonProps={{
@@ -83,7 +94,7 @@ export function MaterialRepositoryContainer() {
       {repo.error && <Alert type="error" title={repo.error} />}
       <RepositoryFolderTree selectedId={destination?.folderId ?? null} onSelect={setDestination} />
     </Modal>
-    <Modal title={repo.previewFile?.title ?? 'Chi tiết bài tập'} open={!!repo.previewFile}
+    <Modal centered title={repo.previewFile?.title ?? 'Chi tiết bài tập'} open={!!repo.previewFile}
       onCancel={() => repo.setPreviewFile(null)} footer={null}>
       <p>Trạng thái: {repo.previewFile?.status === 'Closed' ? 'Đã đóng' : 'Đã phát hành'}</p>
       <p>Nội dung và kết quả bài tập được quản lý tại lớp học.</p>

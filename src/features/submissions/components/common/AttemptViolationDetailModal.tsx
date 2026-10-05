@@ -52,7 +52,7 @@ export function AttemptViolationDetailModal(props: AttemptViolationDetailModalPr
   if (!props.open) return null
   const count = props.violationCount ?? 0
 
-  return <Modal open onCancel={props.onClose} footer={null} width={760} title="Chi tiết vi phạm quy chế thi">
+  return <Modal open centered onCancel={props.onClose} footer={null} width={760} title="Chi tiết vi phạm quy chế thi">
     {props.studentName && <p>Học sinh: {props.studentName}</p>}
     {props.examTitle && <p>Bài thi: {props.examTitle}</p>}
     {props.assignmentId && props.attemptId ? (

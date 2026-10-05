@@ -41,4 +41,4 @@ FrontEnd-develop/
 docs/fe-be-handoff/
 
 # Local DOCX fixtures (not part of the app bundle)
-materials/
+/materials/
