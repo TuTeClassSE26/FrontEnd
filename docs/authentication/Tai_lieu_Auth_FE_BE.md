@@ -2,23 +2,22 @@
 
 Tài liệu triển khai hiện hành được duy trì tại:
 
-- [Authentication refactor report](../Report/authentication.md)
-- [Password report](../Report/password.md)
-- [Users profile report](../Report/users-profile.md)
-- [Development report standard](../Report/README.md)
-- [Frontend structure](../frontend-structure/frontend-project-structure.md)
-- [API data flow](../frontend-structure/api-data-flow.md)
+- [Quy chuẩn kiến trúc frontend](../READMEv1.md)
+- [Quy tắc cấu trúc feature](../FEATURE_STRUCTURE_RULES.md)
+- [Contract đăng nhập lần đầu](FIRST_LOGIN_BE_CONTRACT.md)
+- [Auth API hiện tại](../../src/features/auth/api/auth.api.ts)
+- [Profile API hiện tại](../../src/features/profile/api/profile.api.ts)
 
 Nguồn contract ưu tiên:
 
 1. Backend controller/models/validators.
 2. Swagger live `http://localhost:8080/swagger/v1/swagger.json`.
-3. Snapshot `openapi/openapi.json` và generated schema theo domain.
+3. Snapshot OpenAPI do Backend cung cấp khi có; repository Frontend hiện chưa chứa `openapi/openapi.json`.
 
-Frontend Auth chỉ gọi Backend thật; Auth runtime mode flag và mock chooser/inbox/callback đã được loại bỏ. Classes cũng đã dùng Backend thật; Notifications vẫn có mock riêng cho tới khi contract được công bố.
+Frontend Auth chỉ gọi Backend thật; Auth runtime mode flag và mock chooser/inbox/callback đã được loại bỏ. Classes và Notifications cũng gọi Backend qua API của từng feature.
 
-Auth email/full-name/register validation và pending context storage nằm trong `features/auth/utils/`. Password policy được Auth và Profile dùng chung qua `src/utils/passwordValidation.ts`; không import private utility chéo feature.
+Auth email/full-name/register validation nằm trong `features/auth/utils/`; pending verification/reset context hiện được quản lý trong `features/auth/api/auth.api.ts`. Password policy được Auth và Profile dùng chung qua `src/shared/utils/passwordValidation.ts`; không import private utility chéo feature.
 
 Google Identity Services dùng Web OAuth Client ID và nút chính thức `renderButton()`. Khi FE chạy qua Docker tại `http://localhost:8081`, giá trị này phải có trong **Authorized JavaScript origins**. Cấu hình **Authorized redirect URIs** không thay thế cho JavaScript origin của GIS button.
 
-File `.docx` cùng thư mục là tài liệu lịch sử; khi có khác biệt, dùng Swagger live và các Markdown report trên. Auth giữ DTO/model/controller tách lớp như một ngoại lệ bảo mật; các feature khác dùng file phẳng `<use-case>.types.ts`. Generated schema vẫn theo domain Backend.
+Tài liệu lịch sử và đường dẫn report cũ không được dùng làm bằng chứng triển khai. Khi có khác biệt, kiểm tra controller/DTO Backend và Swagger live; cấu trúc source Frontend tuân theo READMEv1 và quy tắc feature ở trên.

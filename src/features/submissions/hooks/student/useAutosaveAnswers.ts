@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { saveStudentAnswer } from '../../api/studentAttempts.api'
+import { useMutation } from '@tanstack/react-query'
 
 export type AutosaveStatus = 'saved' | 'saving' | 'error'
 
@@ -14,6 +15,7 @@ export interface UseAutosaveAnswersOptions {
 }
 
 export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswersOptions) {
+  const { mutateAsync: saveAnswer } = useMutation({ mutationFn: (input: Parameters<typeof saveStudentAnswer>) => saveStudentAnswer(...input) })
   const [status, setStatus] = useState<AutosaveStatus>('saved')
   const pendingMapRef = useRef(new Map<string, PendingAnswerItem>())
   const inFlightMapRef = useRef(new Map<string, PendingAnswerItem>())
@@ -62,10 +64,10 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
       setStatus('saving')
 
       try {
-        await saveStudentAnswer(attemptId, questionId, {
+        await saveAnswer([attemptId, questionId, {
           selectedOptionId: item.selectedOptionId,
           answerText: item.answerText,
-        })
+        }])
         if (stoppedRef.current || generation !== generationRef.current) return
         inFlightMapRef.current.delete(questionId)
         onAcknowledgeRef.current?.(questionId, item.revision)
@@ -85,7 +87,7 @@ export function useAutosaveAnswers(attemptId: string, options?: UseAutosaveAnswe
         setStatus('error')
       }
     },
-    [attemptId, updateStatus],
+    [attemptId, updateStatus, saveAnswer],
   )
 
   const queueSave = useCallback(

@@ -1,17 +1,22 @@
-import Image from '@tiptap/extension-image'
-import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
-import { fileNameOf, resolveImageSource } from '@/shared/components/question-content/mathpixMarkdown'
-import { uploadEditorFigure, useAssignmentEditorMedia } from './assignmentEditorMedia'
+import { fileNameOf,resolveImageSource } from '@/shared/components/question-content/mathpixMarkdown'
+import Image,{ type ImageOptions } from '@tiptap/extension-image'
+import { NodeViewWrapper,ReactNodeViewRenderer,type NodeViewProps } from '@tiptap/react'
+import { createContext,useContext } from 'react'
+import { uploadEditorFigure,useAssignmentEditorMedia } from './assignmentEditorMedia'
 import { MediaNodeToolbar } from './tiptapMediaToolbar'
 
-function AssignmentImageView({ node, updateAttributes, deleteNode, selected, editor }: NodeViewProps) {
+export const AttachmentPreviewContext = createContext<((src: string) => string | undefined) | undefined>(undefined)
+
+function AssignmentImageView({ node, updateAttributes, deleteNode, selected, editor, extension }: NodeViewProps) {
   const media = useAssignmentEditorMedia()
+  const resolveAttachment = useContext(AttachmentPreviewContext)
   const src = String(node.attrs.src ?? '')
   const alt = String(node.attrs.alt ?? '')
-  const resolved = resolveImageSource(src, media.imageKey, media.imageUrl, media.figureUrls)
+  const resolved = (resolveAttachment ?? extension.options.resolveAttachment)?.(src) ?? resolveImageSource(src, media.imageKey, media.imageUrl, media.figureUrls)
 
   const replace = async (file: File) => {
-    const uploaded = await uploadEditorFigure(file, media.jobId)
+    const uploaded = extension.options.uploadAttachment ? await extension.options.uploadAttachment(file) : await uploadEditorFigure(file, media.jobId)
+    if (editor.isDestroyed) return
     media.registerFigure(uploaded.filename, uploaded.imageUrl)
     updateAttributes({ src: uploaded.filename, alt })
     editor.chain().focus().run()
@@ -35,7 +40,10 @@ function AssignmentImageView({ node, updateAttributes, deleteNode, selected, edi
   )
 }
 
-export const AssignmentImage = Image.extend({
+export const AssignmentImage = Image.extend<ImageOptions & {
+  uploadAttachment?: (file: File) => Promise<{ filename: string; imageUrl: string }> | { filename: string; imageUrl: string }
+  resolveAttachment?: (src: string) => string | undefined
+}>({
   addNodeView() {
     return ReactNodeViewRenderer(AssignmentImageView)
   },

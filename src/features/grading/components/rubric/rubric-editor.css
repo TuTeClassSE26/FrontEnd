@@ -1,0 +1,296 @@
+.rubric-editor-container {
+  margin-top: 14px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.rubric-editor-container .rubric-main-collapse {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.rubric-editor-container .rubric-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rubric-editor-container .rubric-editor-header h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #073d7b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rubric-editor-container .rubric-session-tag {
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+/* AI Highlight Buttons (Special Action Only) */
+.rubric-editor-container .btn-ai-suggest-primary {
+  background: linear-gradient(135deg, #6366f1 0%, #0284c7 100%) !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.2) !important;
+  transition: all 0.2s ease !important;
+}
+
+.rubric-editor-container .btn-ai-suggest-primary:hover {
+  background: linear-gradient(135deg, #4f46e5 0%, #0369a1 100%) !important;
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3) !important;
+}
+
+.rubric-editor-container .btn-lock-rubric {
+  background: #073d7b !important;
+  border-color: #073d7b !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.rubric-editor-container .btn-lock-rubric:hover {
+  background: #0a4d9a !important;
+  border-color: #0a4d9a !important;
+}
+
+/* 1. Top Section: Đáp án chuẩn (Clean & Minimal) */
+.rubric-editor-container .rubric-top-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.rubric-editor-container .rubric-final-answer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.rubric-editor-container .insights-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #073d7b;
+}
+
+.rubric-editor-container .final-answer-override-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #5b21b6;
+}
+
+.rubric-editor-container .final-answer-textarea {
+  font-family: inherit;
+  border-color: #cbd5e1;
+}
+
+.rubric-editor-container .final-answer-textarea:focus {
+  border-color: #073d7b;
+  box-shadow: 0 0 0 2px rgba(7, 61, 123, 0.1);
+}
+
+.rubric-editor-container .rubric-ai-insights-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* 2. Multi-method Selector Bar (Clean Minimal Toolbar) */
+.rubric-editor-container .rubric-methods-bar {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 3. Method Header Container (Spacious & Clear Panel) */
+.rubric-editor-container .rubric-method-header-card {
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+/* 4. Step list: Clean flat rows */
+.rubric-editor-container .rubric-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rubric-editor-container .rubric-step-row-item {
+  display: flex;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #f0f4f8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  transition: all 0.18s ease;
+}
+
+.rubric-editor-container .rubric-step-row-item:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(7, 61, 123, 0.04);
+}
+
+.rubric-editor-container .rubric-step-badge {
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  height: fit-content;
+  white-space: nowrap;
+  margin-top: 2px;
+  letter-spacing: 0.2px;
+}
+
+.rubric-editor-container .rubric-step-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rubric-editor-container .rubric-step-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.rubric-editor-container .rubric-step-desc {
+  flex: 1;
+}
+
+.rubric-editor-container .rubric-step-desc label,
+.rubric-editor-container .rubric-step-score label,
+.rubric-editor-container .rubric-step-extra label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.rubric-editor-container .rubric-step-extra {
+  margin-top: 6px;
+}
+
+.rubric-editor-container .rubric-editor-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rubric-editor-container .rubric-score-summary {
+  font-size: 13px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.rubric-editor-container .rubric-score-summary strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.rubric-editor-container .score-mismatch-warning {
+  margin-left: 8px;
+  color: #d97706;
+  font-weight: 600;
+}
+
+.rubric-editor-container .rubric-editor-live {
+  margin-top: 4px;
+  padding: 6px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #073d7b;
+  border-radius: 4px;
+  font-size: 13.5px;
+  color: #0f172a;
+  overflow-x: auto;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  cursor: default;
+}
+
+.rubric-editor-container .rubric-editor-live:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-left-color: #0284c7;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.rubric-editor-container .rubric-editor-live .assignment-rich-content,
+.rubric-editor-container .rubric-view-content .assignment-rich-content {
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.rubric-editor-container .rubric-editor-live mjx-container,
+.rubric-editor-container .rubric-editor-live .MathJax {
+  transition: transform 0.15s ease, color 0.15s ease;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+
+.rubric-editor-container .rubric-editor-live:hover mjx-container,
+.rubric-editor-container .rubric-editor-live:hover .MathJax {
+  background: rgba(2, 132, 199, 0.06);
+}
+
+.rubric-editor-container .rubric-view-content {
+  margin-top: 2px;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  color: #0f172a;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #f1f5f9;
+}
+
+.rubric-editor-container .rubric-step-extra .rubric-view-content {
+  background: #f0f9ff;
+  border-color: #e0f2fe;
+  border-left: 3px solid #0284c7;
+}
+
+.rubric-editor-container .assignment-rich-editor {
+  margin-top: 3px;
+}
+
+.rubric-editor-container .assignment-prose-shell {
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+
+
+

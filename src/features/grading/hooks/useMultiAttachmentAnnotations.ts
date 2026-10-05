@@ -90,18 +90,18 @@ export function useMultiAttachmentAnnotations(
       setHistory((value) => ({
         ...value,
         [attachmentId]: {
-          ...(value[attachmentId] ?? {}),
+          ...value[attachmentId],
           [pageIndex]: [...(value[attachmentId]?.[pageIndex] ?? []), previous],
         },
       }))
       setFuture((value) => ({
         ...value,
-        [attachmentId]: { ...(value[attachmentId] ?? {}), [pageIndex]: [] },
+        [attachmentId]: { ...value[attachmentId], [pageIndex]: [] },
       }))
       setDocFuture([])
       return {
         ...current,
-        [attachmentId]: { ...(current[attachmentId] ?? {}), [pageIndex]: next },
+        [attachmentId]: { ...current[attachmentId], [pageIndex]: next },
       }
     })
   }, [])
@@ -119,20 +119,20 @@ export function useMultiAttachmentAnnotations(
     setFuture((value) => ({
       ...value,
       [attachmentId]: {
-        ...(value[attachmentId] ?? {}),
+        ...value[attachmentId],
         [pageIndex]: [...(value[attachmentId]?.[pageIndex] ?? []), draft[attachmentId]?.[pageIndex] ?? []],
       },
     }))
     setHistory((value) => ({
       ...value,
       [attachmentId]: {
-        ...(value[attachmentId] ?? {}),
+        ...value[attachmentId],
         [pageIndex]: (value[attachmentId]?.[pageIndex] ?? []).slice(0, -1),
       },
     }))
     setDraft((value) => ({
       ...value,
-      [attachmentId]: { ...(value[attachmentId] ?? {}), [pageIndex]: previous },
+      [attachmentId]: { ...value[attachmentId], [pageIndex]: previous },
     }))
   }
 
@@ -149,20 +149,20 @@ export function useMultiAttachmentAnnotations(
     setHistory((value) => ({
       ...value,
       [attachmentId]: {
-        ...(value[attachmentId] ?? {}),
+        ...value[attachmentId],
         [pageIndex]: [...(value[attachmentId]?.[pageIndex] ?? []), draft[attachmentId]?.[pageIndex] ?? []],
       },
     }))
     setFuture((value) => ({
       ...value,
       [attachmentId]: {
-        ...(value[attachmentId] ?? {}),
+        ...value[attachmentId],
         [pageIndex]: (value[attachmentId]?.[pageIndex] ?? []).slice(0, -1),
       },
     }))
     setDraft((value) => ({
       ...value,
-      [attachmentId]: { ...(value[attachmentId] ?? {}), [pageIndex]: next },
+      [attachmentId]: { ...value[attachmentId], [pageIndex]: next },
     }))
   }
 

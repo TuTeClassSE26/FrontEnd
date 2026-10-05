@@ -3,13 +3,18 @@
 .workspace-dock__item.is-active .workspace-dock__badge{background:#fff;color:#0b3d7a}.workspace-dock__toggle{position:absolute;z-index:2;bottom:53px;left:50%;display:grid;width:30px;height:22px;place-items:center;padding:4px 7px;border:1px solid #ecdcc7;border-bottom:0;border-radius:9px 9px 0 0;color:#647895;background:#fffdf9;cursor:pointer;opacity:0;transform:translateX(-50%);transition:bottom .24s ease,opacity .16s ease}.workspace-dock-shell:hover .workspace-dock__toggle,.workspace-dock__toggle:focus-visible{opacity:1}.workspace-dock-shell.is-collapsed .workspace-dock{transform:translateY(55px)}.workspace-dock-shell.is-collapsed .workspace-dock__toggle{bottom:0}.workspace-dock-shell.is-collapsed .workspace-dock__toggle svg{transform:rotate(180deg)}
 @media(max-width:560px){.workspace-dock__nav{gap:4px}.workspace-dock__item{width:37px;height:37px}.workspace-dock__item .workspace-icon{width:18px;height:18px}}
 
-/* Let the transparent dock shell pass clicks through to page controls. */
+/* Let the transparent dock shell pass clicks through to page controls, but catch hover when collapsed at bottom */
 .workspace-dock-shell,
 .workspace-dock {
   pointer-events: none;
+}
+
+.workspace-dock-shell.is-collapsed {
+  pointer-events: auto;
 }
 
 .workspace-dock__nav,
 .workspace-dock__toggle {
   pointer-events: auto;
 }
+

@@ -1,22 +1,34 @@
 import { apiClient } from '@/services/api/apiClient'
-import { assignmentEndpoints } from './assignmentEndpoints'
-import type {
-  AssignmentImportJob,
-  AssignmentImportJobStatusResponseDto,
-  CreateAssignmentImportInput,
-  CreateAssignmentImportResponse,
-  TrackedAssignmentImportJob,
-  TeacherExamImportDraft,
-  TeacherExamImportDraftResponseDto,
-  UpdateExamImportQuestionScoresInput,
-  UpdateExamImportQuestionScoresResponse,
-} from '../types/assignmentImport.types'
-import type { AssignmentReview } from '../types/assignmentReview.types'
-import type { ExamImportReviewResponseDto, QuestionAiEdit, QuestionAiEditAccepted, RequestQuestionAiEditInput } from '../types/assignmentReview.types'
-import { mapAssignmentImportJobResponse, mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
 import { mapTeacherExamImportDraftsResponse } from '../services/assignmentImportDraftMapper'
+import { mapAssignmentImportJobResponse,mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
+import type {
+AssignmentImportJob,
+AssignmentImportJobStatusResponseDto,
+CreateAssignmentImportInput,
+CreateAssignmentImportResponse,
+SavedImportReferenceDraft,
+TeacherExamImportDraft,
+TeacherExamImportDraftResponseDto,
+TrackedAssignmentImportJob,
+UpdateExamImportQuestionScoresInput,
+UpdateExamImportQuestionScoresResponse,
+} from '../types/assignmentImport.types'
+import type { AssignmentReview,ExamImportReviewResponseDto,QuestionAiEdit,QuestionAiEditAccepted,RequestQuestionAiEditInput } from '../types/assignmentReview.types'
+import { assignmentEndpoints } from './assignmentEndpoints'
 
 export const assignmentImportApi = {
+  async saveReferenceDraft(jobId: string): Promise<SavedImportReferenceDraft> {
+    const { data } = await apiClient.put<SavedImportReferenceDraft>(`${assignmentEndpoints.importJob(jobId)}/draft`)
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const validId = (id: string) => uuid.test(id) && id !== '00000000-0000-0000-0000-000000000000'
+    if (!data || data.jobId?.toLowerCase() !== jobId.toLowerCase() || !validId(data.assignmentId) ||
+      !Array.isArray(data.questions) || data.questions.some(q => !q || !validId(q.sourceQuestionId) || !validId(q.questionId)) ||
+      new Set(data.questions.map(q => q.sourceQuestionId.toLowerCase())).size !== data.questions.length ||
+      new Set(data.questions.map(q => q.questionId.toLowerCase())).size !== data.questions.length) {
+      throw new Error('Phản hồi lưu draft thiếu assignment hoặc mapping câu hỏi chuẩn.')
+    }
+    return data
+  },
   async getTeacherDrafts(classId: string): Promise<TeacherExamImportDraft[]> {
     const response = await apiClient.get<TeacherExamImportDraftResponseDto[]>(assignmentEndpoints.teacherImportDrafts, {
       params: { classId },
