@@ -22,13 +22,13 @@
 @media (max-width: 700px) { .notification-center { padding: 10px; } .notification-item { padding: 12px 8px; } .notifications-page { height: auto; min-height: 100%; } }
 
 .notification-bell.ant-btn { overflow: visible; padding: 0; }
-.notification-bell .ant-badge { display: grid; width: 22px; height: 22px; place-items: center; line-height: 0; }
+.notification-bell .ant-badge { display: grid; width: 24px; height: 24px; place-items: center; line-height: 0; }
 .notification-bell .ant-badge .ant-badge-count {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  font-size: 10px;
-  line-height: 16px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 20px;
   box-shadow: 0 0 0 2px #fffdf9;
   transform: translate(58%, -58%);
 }

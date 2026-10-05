@@ -47,6 +47,16 @@ export function useClassStudents(): TeacherStudentListController {
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     null,
   );
+  const requestedStudentId = searchParams.get("studentId")?.trim() || null;
+  useEffect(() => {
+    if (!requestedStudentId) return;
+    setSelectedStudentId(requestedStudentId);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("studentId");
+      return next;
+    }, { replace: true });
+  }, [requestedStudentId, setSearchParams]);
 
   const [targetStudentForChangeClass, setTargetStudentForChangeClass] =
     useState<TeacherStudentRow | null>(null);

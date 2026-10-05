@@ -1,26 +1,28 @@
-import { PaperClipOutlined } from '@ant-design/icons'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
 import { compactAssignmentMathDelimiters } from '@/shared/components/question-content/mathpixMarkdown'
 import {
-  EXAM_IMPORT_FIGURE_ACCEPT,
-  isDocumentAttachmentFile,
-  uploadEditorFigure,
-  useAssignmentEditorMedia,
+appendFileAttachments,
+extractFileAttachments,
+joinEditorSegments,
+splitEditorSegments,
+type EditorFileAttachment,
+} from '@/shared/utils/mathliveContent'
+import { PaperClipOutlined } from '@ant-design/icons'
+import { EditorContent,useEditor } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import 'katex/dist/katex.min.css'
+import { lazy,Suspense,useEffect,useRef,useState } from 'react'
+import './assignment-source-editor.css'
+import {
+EXAM_IMPORT_FIGURE_ACCEPT,
+isDocumentAttachmentFile,
+uploadEditorFigure,
+useAssignmentEditorMedia,
 } from './assignmentEditorMedia'
 import { AssignmentFileTray } from './AssignmentFileTray'
-import { AssignmentImage } from './tiptapImage'
-import { markdownToTiptapDoc, serializeTiptapDoc } from './tiptapContent'
+import { markdownToTiptapDoc,serializeTiptapDoc } from './tiptapContent'
 import { Formula } from './tiptapFormula'
+import { AssignmentImage,AttachmentPreviewContext } from './tiptapImage'
 import { MathpixBlock } from './tiptapMathpixBlock'
-import {
-  appendFileAttachments,
-  extractFileAttachments,
-  type EditorFileAttachment,
-} from './mathliveContent'
-import 'katex/dist/katex.min.css'
-import './assignment-source-editor.css'
 
 const FormulaComposerPanel = lazy(() => import('./FormulaComposerPanel').then((module) => ({ default: module.FormulaComposerPanel })))
 
@@ -31,6 +33,11 @@ interface Props {
   compact?: boolean
   /** When false, hide paperclip / file tray (student essay answer). Default true. */
   enableAttachments?: boolean
+  onUploadAttachment?: (file: File) => Promise<{ filename: string; imageUrl: string }> | { filename: string; imageUrl: string }
+  resolveAttachment?: (src: string) => string | undefined
+  attachmentsBelow?: boolean
+  readOnly?: boolean
+  onRequestEdit?: () => void
 }
 
 interface FormulaRequest {
@@ -51,14 +58,25 @@ function sameFiles(left: EditorFileAttachment[], right: EditorFileAttachment[]) 
 }
 
 function composedMarkdown(doc: Parameters<typeof serializeTiptapDoc>[0], files: EditorFileAttachment[]) {
-  return compactAssignmentMathDelimiters(appendFileAttachments(serializeTiptapDoc(doc), files))
+  const images = files.filter(file => /\.(png|jpe?g|webp)$/i.test(file.src))
+  const body = appendFileAttachments(serializeTiptapDoc(doc), files.filter(file => !images.includes(file)))
+  return compactAssignmentMathDelimiters([body, ...images.map(file => `![${file.title.replace(/[\u005b\u005d]/g, '')}](${file.src})`)].filter(Boolean).join('\n\n'))
 }
 
-export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true }: Props) {
+export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit }: Props) {
   const media = useAssignmentEditorMedia()
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
-  const initial = extractFileAttachments(value ?? '')
+  const parseAttachments = (markdown: string) => {
+    if (!attachmentsBelow) return extractFileAttachments(markdown)
+    const segments = splitEditorSegments(markdown)
+    return {
+      body: joinEditorSegments(segments.filter(segment => segment.kind === 'text' || segment.block.kind === 'table')),
+      files: segments.flatMap(segment => segment.kind === 'media' && segment.block.kind !== 'table'
+        ? [{ src: segment.block.src, title: segment.block.kind === 'image' ? segment.block.alt || 'Ảnh đính kèm' : segment.block.title }] : []),
+    }
+  }
+  const initial = parseAttachments(value ?? '')
   const [files, setFiles] = useState(initial.files)
   const filesRef = useRef(files)
   filesRef.current = files
@@ -69,6 +87,7 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
+    editable: !readOnly,
     extensions: [
       StarterKit.configure({
         heading: false,
@@ -76,7 +95,7 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
         blockquote: false,
         horizontalRule: false,
       }),
-      AssignmentImage.configure({ inline: false, allowBase64: false }),
+      AssignmentImage.configure({ inline: false, allowBase64: false, uploadAttachment: onUploadAttachment, resolveAttachment }),
       Formula,
       MathpixBlock,
     ],
@@ -100,10 +119,14 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
   })
 
   useEffect(() => {
+    editor?.setEditable(!readOnly)
+  }, [editor, readOnly])
+
+  useEffect(() => {
     if (!editor) return
     const next = compactAssignmentMathDelimiters(value ?? '')
     if (next === lastEmitted.current) return
-    const parsed = extractFileAttachments(next)
+    const parsed = parseAttachments(next)
     if (!sameFiles(filesRef.current, parsed.files)) setFiles(parsed.files)
     lastEmitted.current = next
     if (composedMarkdown(editor.getJSON(), parsed.files) === next) return
@@ -143,20 +166,23 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
 
   const insertAttachment = async (file: File | undefined) => {
     if (!file || !editor) return
-    const uploaded = await uploadEditorFigure(file, media.jobId)
+    const uploaded = onUploadAttachment ? await onUploadAttachment(file) : await uploadEditorFigure(file, media.jobId)
+    if (editor.isDestroyed) return
     media.registerFigure(uploaded.filename, uploaded.imageUrl)
-    if (isDocumentAttachmentFile(file)) {
+    if (attachmentsBelow || isDocumentAttachmentFile(file)) {
       emitWithFiles([...filesRef.current, { src: uploaded.filename, title: file.name }])
       return
     }
-    editor.chain().focus().insertContent({ type: 'image', attrs: { src: uploaded.filename, alt: '' } }).run()
+    editor.chain().focus().insertContent({ type: 'image', attrs: { src: uploaded.filename, alt: onUploadAttachment ? file.name : '' } }).run()
   }
 
   return (
     <div className={`assignment-rich-editor assignment-math-editor${compact ? ' is-compact' : ''}`}>
-      <div className="assignment-prose-shell">
-        <EditorContent editor={editor} />
-        <div className="assignment-rich-editor__tools">
+      <div className="assignment-prose-shell" onClick={readOnly ? onRequestEdit : undefined}>
+        <AttachmentPreviewContext.Provider value={resolveAttachment}>
+          <EditorContent editor={editor} />
+        </AttachmentPreviewContext.Provider>
+        {!readOnly && <div className="assignment-rich-editor__tools">
           <button
             type="button"
             className="assignment-prose-shell__formula"
@@ -200,10 +226,13 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
               />
             </>
           ) : null}
-        </div>
+        </div>}
       </div>
       {enableAttachments ? (
         <AssignmentFileTray
+          includeImages={attachmentsBelow}
+          readOnly={readOnly}
+          resolveAttachment={resolveAttachment}
           files={files}
           label={label}
           onAdd={(file) => {

@@ -1,6 +1,8 @@
 import type { MockNotification, NotificationGroup, NotificationRole } from '@/features/notifications/types/notification.types'
 
-const titles: Record<NotificationRole, Record<NotificationGroup, string[]>> = {
+type MockGroup = Exclude<NotificationGroup, 'attendance'>
+
+const titles: Record<NotificationRole, Record<MockGroup, string[]>> = {
   Teacher: {
     membership: ['Nguyễn Minh Anh muốn tham gia lớp Toán 9A', 'Đã duyệt yêu cầu của Trần Bảo Lan', 'Đã từ chối yêu cầu của Lê Hoàng Nam'],
     schedule: ['Đã đổi giờ buổi học Toán 9A', 'Đã thêm buổi ôn tập cuối tuần', 'Đã hủy buổi học Vật lý 9B'],
@@ -18,7 +20,7 @@ const titles: Record<NotificationRole, Record<NotificationGroup, string[]>> = {
     chat: ['Cô Lan đã nhắc bạn', 'Bạn được nhắc trong lớp Toán 9A', 'Minh đã nhắc tất cả trong lớp'],
   },
 }
-const details: Record<NotificationGroup, string[]> = {
+const details: Record<MockGroup, string[]> = {
   membership: ['Yêu cầu đã được ghi nhận trong lớp Toán 9A.', 'Trạng thái thành viên đã được cập nhật.', 'Bạn có thể xem lại thông tin yêu cầu trong bản mô phỏng này.'],
   schedule: ['Giờ bắt đầu mới là 20:00, thời lượng 90 phút.', 'Buổi ôn tập bổ sung diễn ra lúc 19:00 thứ Bảy tại phòng A2.', 'Buổi học đã hủy. Lịch thay thế sẽ được thông báo sau.'],
   assignment: ['Bài Khảo sát hàm số gồm trắc nghiệm và tự luận, tổng 10 điểm.', 'Bài Định luật Ohm có thời lượng 45 phút, tổng 10 điểm.', 'Bài Phương trình phản ứng hóa học có thời lượng 60 phút.'],
@@ -27,7 +29,7 @@ const details: Record<NotificationGroup, string[]> = {
   chat: ['Bạn được nhắc trong tin nhắn lớp Toán 9A.', 'Mở thông báo để tới đúng đoạn hội thoại được nhắc.', 'Tin nhắc tất cả thành viên trong lớp.'],
 }
 export function createMockNotifications(role: NotificationRole, now = Date.now()): MockNotification[] {
-  return (Object.keys(titles[role]) as NotificationGroup[]).flatMap((group, groupIndex) =>
+  return (Object.keys(titles[role]) as MockGroup[]).flatMap((group, groupIndex) =>
     titles[role][group].map((title, index) => {
       const order = index * 5 + groupIndex
       const createdAt = new Date(now - (order < 5 ? (order + 1) * 600_000 : (order - 4) * 86_400_000)).toISOString()

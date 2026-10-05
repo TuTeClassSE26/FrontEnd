@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render as renderBase, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { message } from 'antd'
@@ -86,6 +87,11 @@ const listProps = {
   onRetry: vi.fn(),
 }
 
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  return renderBase(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
 describe('assignment soft-delete mock', () => {
   beforeEach(() => {
     resetMockDeletedAssignments()
@@ -141,30 +147,15 @@ describe('assignment soft-delete mock', () => {
     confirmDialogMock.mockReset()
   })
 
-  it('changes the grading settings action from delete to restore', async () => {
+  it('disables deletion in real grading until a backend lifecycle contract exists', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <QueryClientProvider client={queryClient}>
-        <AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} />
-      </QueryClientProvider>,
-    )
-
+    render(<QueryClientProvider client={queryClient}><AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} /></QueryClientProvider>)
     fireEvent.click(await screen.findByLabelText('Cài đặt bài tập'))
+    expect(screen.getByRole('menuitem', { name: /Xóa/ })).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(screen.getByText('Xóa'))
+    expect(confirmDialogMock).not.toHaveBeenCalled()
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
-    expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Xóa bài tập' }))
-    confirmDialogMock.mock.calls[0][0].onConfirm()
-    expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toContain('published-1')
-    expect(await screen.findByText('Đã xóa bài tập thành công.', undefined, { timeout: 5_000 })).toBeInTheDocument()
-
-    fireEvent.click(screen.getByLabelText('Cài đặt bài tập'))
-    fireEvent.click(screen.getByText('Khôi phục'))
-    expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toContain('published-1')
-    expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Khôi phục bài tập' }))
-    confirmDialogMock.mock.calls[1][0].onConfirm()
-    expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toContain('restored_draft')
-    expect(await screen.findByText('Đã khôi phục bài tập thành công.', undefined, { timeout: 5_000 })).toBeInTheDocument()
-  }, 15_000)
+  })
 
   it('renders deleted assignments in their own tab and restores them', () => {
     const onRestoreAssignment = vi.fn()
@@ -177,7 +168,7 @@ describe('assignment soft-delete mock', () => {
   })
 
   it('hides mock-deleted assignments in the session detail sidebar', () => {
-    render(<MemoryRouter><SessionDetailSidebar assignments={[{
+    render(<MemoryRouter><SessionDetailSidebar sessionId="session-1" isTeacher assignments={[{
       assignmentId: 'published-1', title: 'Bài tập đã xóa mẫu', isExam: true, assignmentType: 'Exam', deadline: null,
       durationMinutes: null, totalScore: null, status: 'Published', submittedCount: 0, totalStudentCount: 20,
     }]} /></MemoryRouter>)

@@ -1,4 +1,5 @@
-import type { Rubric, SessionInfo } from './essayGrading.types'
+import type { Rubric,SessionInfo } from './essayGrading.types'
+import type { TeacherReferenceContext } from './teacherReference.types'
 export interface RubricEditorProps {
   assignmentId?: string
   questionId?: string
@@ -12,4 +13,6 @@ export interface RubricEditorProps {
   onGenerationStateChange?: (generating: boolean) => void
   isReadOnly?: boolean
   finalAnswerLabel?: string
+  teacherReferenceContext?: TeacherReferenceContext
+  prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
 }

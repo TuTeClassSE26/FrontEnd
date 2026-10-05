@@ -395,17 +395,18 @@ describe('AssignmentGradingContainer', () => {
     await expandStudentAnswers()
     fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
     await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
+    const workspace = within(document.querySelector('.submission-annotation') as HTMLElement)
     expect(document.querySelector('.submission-annotation__stage-content')).toHaveClass('is-stack')
-    expect(screen.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
+    expect(workspace.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
 
     const zoomLabel = () => document.querySelector('.submission-annotation__tools b')?.textContent ?? ''
-    const shrink = () => fireEvent.click(screen.getByRole('button', { name: 'Thu nhỏ' }))
+    const shrink = () => fireEvent.click(workspace.getByRole('button', { name: 'Thu nhỏ' }))
     const zoomOnOpen = zoomLabel()
     shrink()
     expect(zoomLabel()).not.toBe(zoomOnOpen)
 
-    fireEvent.click(screen.getByRole('button', { name: '2 trang' }))
-    expect(screen.getByRole('button', { name: '2 trang' })).toHaveClass('is-active')
+    fireEvent.click(workspace.getByRole('button', { name: '2 trang' }))
+    expect(workspace.getByRole('button', { name: '2 trang' })).toHaveClass('is-active')
     expect(document.querySelector('.submission-annotation__stage-content')).toHaveClass('is-facing')
     expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3)
     expect(document.querySelector('.submission-annotation__footer .submission-annotation__pager')?.textContent).toMatch(/Trang 1/)
@@ -413,8 +414,8 @@ describe('AssignmentGradingContainer', () => {
     shrink()
     expect(zoomLabel()).not.toBe(zoomInFacing)
 
-    fireEvent.click(screen.getByRole('button', { name: '1 trang' }))
-    expect(screen.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
+    fireEvent.click(workspace.getByRole('button', { name: '1 trang' }))
+    expect(workspace.getByRole('button', { name: '1 trang' })).toHaveClass('is-active')
     const zoomInSingle = zoomLabel()
     shrink()
     expect(zoomLabel()).not.toBe(zoomInSingle)
@@ -452,13 +453,14 @@ describe('AssignmentGradingContainer', () => {
     await expandStudentAnswers()
     fireEvent.click(await screen.findByRole('button', { name: 'Xem Answerdocx.pdf' }))
     await waitFor(() => expect(document.querySelectorAll('.submission-annotation__sheet').length).toBe(3))
-    fireEvent.click(screen.getByRole('button', { name: 'Ghi chú' }))
+    const workspace = within(document.querySelector('.submission-annotation') as HTMLElement)
+    fireEvent.click(workspace.getByRole('button', { name: 'Ghi chú' }))
     fireEvent.pointerDown(document.querySelector('.submission-annotation__sheet .submission-annotation__canvas') as HTMLElement, { button: 0, clientX: 40, clientY: 40 })
-    expect(screen.getByPlaceholderText('Nhập ghi chú cho bài làm...')).toBeInTheDocument()
+    expect(workspace.getByPlaceholderText('Nhập ghi chú cho bài làm...')).toBeInTheDocument()
 
     const scoreInput = document.querySelector('.submission-annotation__footer .ant-input-number-input') as HTMLInputElement
     fireEvent.change(scoreInput, { target: { value: '2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    fireEvent.click(workspace.getByRole('button', { name: 'Đóng' }))
     expect(await screen.findByText('Lưu thay đổi trước khi đóng?')).toBeInTheDocument()
     const confirmWrap = [...document.querySelectorAll('.ant-modal-wrap')].find(node => node.textContent?.includes('Lưu thay đổi trước khi đóng?')) as HTMLElement
     expect(Number.parseInt(confirmWrap.style.zIndex || '0', 10)).toBeGreaterThanOrEqual(2200)

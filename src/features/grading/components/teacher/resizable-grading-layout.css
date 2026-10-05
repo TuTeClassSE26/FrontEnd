@@ -35,6 +35,7 @@
 .assignment-grading__resizable > .ant-splitter-panel > .assignment-grading__score-panel { overflow-y: auto; }
 .assignment-grading .assignment-grading__students-head,
 .assignment-grading .assignment-grading__score-panel { padding: 12px; }
+.assignment-grading .assignment-grading__resizable .assignment-grading__score-panel { padding-top: 44px; }
 .assignment-grading .assignment-grading__students-head > label {
   min-height: 30px;
   padding: 5px 8px;

@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { message } from 'antd'
+
 import { StudentEssayAnswerBox } from '@/features/submissions/components/student/attempt/StudentEssayAnswerBox'
 import { ocrEssayAnswerFile } from '@/features/submissions/api/studentAttempts.api'
 import { apiClient } from '@/services/api/apiClient'
@@ -28,48 +28,17 @@ describe('student persisted-image OCR', () => {
     await expect(ocrEssayAnswerFile('a', 'q', 'f')).rejects.toThrow('OCR không nhận diện')
   })
 
-  it('keeps the saved image and existing answer on failure without fabricated work or success', async () => {
+  it('hides OCR actions and preview while preserving manual answer editing', () => {
     const onChange = vi.fn()
-    const success = vi.spyOn(message, 'success')
-    vi.spyOn(message, 'error').mockImplementation(() => (() => {}) as ReturnType<typeof message.error>)
-    render(<StudentEssayAnswerBox value="Bài làm cũ" files={files} onChange={onChange}
-      onOcr={vi.fn().mockRejectedValue(new Error('OCR unavailable'))} />)
-    fireEvent.click(screen.getByRole('button', { name: 'OCR answer.png' }))
-    await waitFor(() => expect(message.error).toHaveBeenCalled())
-    expect(screen.getByRole('textbox')).toHaveValue('Bài làm cũ')
-    expect(screen.getByRole('button', { name: 'OCR answer.png' })).toBeEnabled()
+    const ocr = vi.fn()
+    const apply = vi.fn()
+    render(<StudentEssayAnswerBox value="Bài làm cũ" files={files} onChange={onChange} onOcr={ocr} onApplyOcr={apply} />)
+    expect(screen.queryByRole('button', { name: /OCR/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Bản nhận diện OCR' })).toBeNull()
-    expect(onChange).not.toHaveBeenCalled()
-    expect(success).not.toHaveBeenCalled()
-  })
-
-  it('previews actual raw text, applies it exactly once, and reports success only after saving', async () => {
-    const text = 'x = 1\n$x^{2}=1$'
-    let finishSave!: () => void
-    const apply = vi.fn(() => new Promise<void>(resolve => { finishSave = resolve }))
-    const success = vi.spyOn(message, 'success')
-    const onChange = vi.fn()
-    render(<StudentEssayAnswerBox value="Old" files={files} onChange={onChange} onApplyOcr={apply}
-      onOcr={vi.fn().mockResolvedValue({ extractedText: text, confidence: 0,
-        studentSteps: [{ stepNumber: 1, text: 'x = 1', formulaLatex: undefined }] })} />)
-    fireEvent.click(screen.getByRole('button', { name: 'OCR answer.png' }))
-    await screen.findByRole('region', { name: 'Bản nhận diện OCR' })
-    expect(onChange).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Chèn và lưu nội dung OCR' }))
-    expect(apply).toHaveBeenCalledWith(text)
-    expect(success).not.toHaveBeenCalled()
-    await act(async () => finishSave())
-    expect(success).toHaveBeenCalledWith('Đã lưu nội dung OCR vào bài làm.')
-  })
-
-  it('ignores OCR completion after navigating to another question', async () => {
-    let finish!: (value: { extractedText: string }) => void
-    const ocr = vi.fn(() => new Promise<{ extractedText: string }>(resolve => { finish = resolve }))
-    const view = render(<StudentEssayAnswerBox key="q1" value="" files={files} onOcr={ocr} />)
-    fireEvent.click(screen.getByRole('button', { name: 'OCR answer.png' }))
-    view.rerender(<StudentEssayAnswerBox key="q2" value="New question" files={files} onOcr={ocr} />)
-    await act(async () => finish({ extractedText: 'Obsolete work' }))
-    expect(screen.queryByRole('region', { name: 'Bản nhận diện OCR' })).toBeNull()
-    expect(screen.getByRole('textbox')).toHaveValue('New question')
+    expect(screen.queryByText('Đang nhận diện hoặc lưu nội dung…')).toBeNull()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Bài làm mới' } })
+    expect(onChange).toHaveBeenCalledWith('Bài làm mới')
+    expect(ocr).not.toHaveBeenCalled()
+    expect(apply).not.toHaveBeenCalled()
   })
 })

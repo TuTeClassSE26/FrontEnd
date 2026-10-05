@@ -1,23 +1,24 @@
-import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons'
-import { Alert, Button, Checkbox, Input, InputNumber, Radio } from 'antd'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
-import type {
-  AssignmentQuestionDraft,
-  AssignmentQuestionDraftOption,
-  AssignmentQuestionSelectionMode,
-  AssignmentQuestionType,
-} from '../../../types/assignmentQuestion.types'
-import type { ExamImportReviewQuestionResponseDto } from '../../../types/assignmentReview.types'
-import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
-import { useQuestionAiEdit } from '../../../hooks/teacher/useQuestionAiEdit'
-import { mapAssignmentQuestionResponse } from '../../../services/assignmentReviewMapper'
+import type { TeacherReferenceContext } from '@/features/grading'
+import { RubricEditor,normalizeRubricPayload } from '@/features/grading'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { containsMarkdownImage } from '@/shared/components/question-content/mathpixMarkdown'
+import { DeleteOutlined,PlusOutlined,SendOutlined } from '@ant-design/icons'
+import { Alert,Button,Checkbox,Input,InputNumber,Radio } from 'antd'
+import { useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
+import { assignmentDraftToUpdateInput,assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { useQuestionAiEdit } from '../../../hooks/teacher/useQuestionAiEdit'
+import { mapAssignmentQuestionResponse } from '../../../services/assignmentReviewMapper'
+import type {
+AssignmentQuestionDraft,
+AssignmentQuestionDraftOption,
+AssignmentQuestionSelectionMode,
+AssignmentQuestionType,
+} from '../../../types/assignmentQuestion.types'
+import type { ExamImportReviewQuestionResponseDto } from '../../../types/assignmentReview.types'
 import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
-import { QuestionMediaBridge, useAssignmentEditorMedia } from './assignmentEditorMedia'
-import { ensureChoiceMathMarkdown, stripTrailingMcqChoiceDump } from './questionAiProposal'
+import { QuestionMediaBridge,useAssignmentEditorMedia } from './assignmentEditorMedia'
+import { ensureChoiceMathMarkdown,stripTrailingMcqChoiceDump } from './questionAiProposal'
 
 interface QuestionEditorProps {
   question: AssignmentQuestionDraft
@@ -33,6 +34,8 @@ interface QuestionEditorProps {
   showAiAssist?: boolean
   jobId?: string
   onRubricGeneratingChange?: (generating: boolean) => void
+  teacherReferenceContext?: TeacherReferenceContext
+  prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
 }
 
 const AI_CHIPS = [
@@ -230,6 +233,8 @@ export function QuestionEditor({
   showAiAssist = false,
   jobId,
   onRubricGeneratingChange,
+  teacherReferenceContext,
+  prepareTeacherReferenceContext,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const [aiPrompt, setAiPrompt] = useState('')
@@ -395,6 +400,8 @@ export function QuestionEditor({
       ) : (
         <div className="teacher-exam-import__rubric-section">
           <RubricEditor
+            teacherReferenceContext={teacherReferenceContext}
+            prepareTeacherReferenceContext={prepareTeacherReferenceContext}
             onGenerationStateChange={onRubricGeneratingChange}
             assignmentId=""
             questionId={question.questionId}

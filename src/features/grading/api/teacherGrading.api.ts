@@ -1,4 +1,4 @@
-import type { StudentAttemptResultResponse } from '@/features/submissions/types/studentAttemptApi.types'
+import type { StudentAttemptResultResponse } from '@/features/submissions'
 import { apiClient } from '@/services/api/apiClient'
 import { createLogger } from '@/services/logger'
 import type { DocxStructuredPreviewDto } from '../types/docxPreview.types'

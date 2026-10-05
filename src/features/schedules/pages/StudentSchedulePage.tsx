@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
 import { StudentScheduleHeader } from '../components/calendar/StudentScheduleHeader';
-import { useMyScheduleClasses, useScheduleCalendar } from '../hooks/useSchedules';
+import { useMyScheduleClasses, useScheduleCalendar, useScheduleSessionDetail } from '../hooks/useSchedules';
 import type { ScheduleViewMode } from '../types/schedule.types';
 import '../components/calendar/teacherSchedule.css';
 
@@ -46,6 +46,25 @@ export default function StudentSchedulePage() {
   const [viewMode, setViewMode] = useState<ScheduleViewMode>('week');
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const requestedSessionId = searchParams.get('sessionId') || null;
+  const requestedSessionQuery = useScheduleSessionDetail(requestedSessionId);
+
+  useEffect(() => {
+    if (!requestedSessionId) return;
+    if (requestedSessionQuery.isLoading) return;
+    if (requestedSessionQuery.data) {
+      setCurrentDate(dayjs(requestedSessionQuery.data.startDateTime));
+      setSelectedSessionId(requestedSessionQuery.data.sessionId);
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('sessionId');
+        return next;
+      },
+      { replace: true }
+    );
+  }, [requestedSessionId, requestedSessionQuery.data, requestedSessionQuery.isLoading, setSearchParams]);
 
   const weekDays = useMemo(() => getWeekDays(currentDate), [currentDate]);
   const dateRangeText = useMemo(() => getWeekRangeText(weekDays), [weekDays]);

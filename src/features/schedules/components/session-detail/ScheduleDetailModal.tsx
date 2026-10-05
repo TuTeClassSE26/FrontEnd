@@ -75,8 +75,8 @@ export function ScheduleDetailModal({
         width="min(1400px, 96vw)"
         className="schedule-detail-modal"
         closable={false}
-        centered={false}
-        style={{ top: 20, paddingBottom: 0 }}
+        centered
+        style={{ paddingBottom: 0 }}
         styles={{ body: { padding: 0 } }}
       >
         {isLoading ? (
@@ -144,6 +144,8 @@ export function ScheduleDetailModal({
             <div className="sd-body">
               <SessionDetailMainPanel viewModel={viewModel} />
               <SessionDetailSidebar
+                sessionId={session.sessionId}
+                isTeacher={isTeacher}
                 assignments={session.assignments ?? []}
                 createAssignmentPath={createAssignmentPath}
                 createAssignmentTooltip={createAssignmentTooltip}
