@@ -244,6 +244,8 @@
 .teacher-exam-import__review-layout.is-ai-source .teacher-exam-import__review-workspace {
   flex: 1;
   width: 100%;
+  min-height: 0;
+  height: 100%;
   border-left: 0;
 }
 .teacher-exam-import__splitter { min-width: 0; min-height: 0; flex: 1; height: 100%; }
@@ -268,14 +270,30 @@
 .teacher-exam-import__source.is-collapsed > header { height: 100%; min-height: 0; align-items: center; justify-content: flex-start; padding: 8px 5px; }
 .teacher-exam-import__source.is-collapsed .teacher-exam-import__preview-actions { width: 100%; justify-content: center; }
 .teacher-exam-import__source-frame { display: block; width: 100%; min-height: 0; flex: 1; border: 0; background: #fff; }
+/* Preview content scrolls with workspace-body (parent). Do not nest another scroll pane here. */
+.teacher-exam-import__workspace-body .teacher-exam-import__student-preview,
+.teacher-exam-import__workspace-body .teacher-exam-import__student-preview-body {
+  display: block;
+  flex: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
 .teacher-exam-import__student-preview { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
 .teacher-exam-import__student-preview-body { flex: 1; min-height: 0; overflow: auto; padding-top: 8px; overscroll-behavior-y: contain; }
 .teacher-exam-import__student-preview .assignment-question-player { min-height: 0; padding: 8px 16px 16px; }
 .teacher-exam-import__student-preview .assignment-question-player__card { max-height: none; overflow: visible; }
 .teacher-exam-import__student-preview-empty { margin: auto; padding: 24px; color: #77879a; text-align: center; }
-.teacher-exam-import__sample-answer { margin: 0 16px 16px; padding: 0; border: none; background: transparent; }
-.teacher-exam-import__sample-answer > strong { display: block; margin-bottom: 6px; color: #073d7b; font-size: 13px; }
+.teacher-exam-import__sample-answer { margin: 0 16px 16px; padding: 12px 14px; border: 1px solid #c9eadb; border-radius: 12px; background: #ebf8f2; }
+.teacher-exam-import__sample-answer > strong { display: block; margin-bottom: 6px; color: #1f6f56; font-size: 13px; }
 .teacher-exam-import__sample-answer .ant-input, .teacher-exam-import__sample-answer textarea.ant-input { background: #fff; }
+/* Essay RubricEditor / empty placeholder already have their own chrome — skip the green solution box. */
+.teacher-exam-import__sample-answer:has(.rubric-editor-container),
+.teacher-exam-import__sample-answer.teacher-exam-import__sample-answer-placeholder {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
 .teacher-exam-import__sample-answer-placeholder { cursor: pointer; user-select: none; }
 .teacher-exam-import__sample-answer-card { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1.5px dashed #a5b4fc; border-radius: 14px; background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%); box-shadow: 0 2px 8px rgba(99, 102, 241, 0.06); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
 .teacher-exam-import__sample-answer-placeholder:hover .teacher-exam-import__sample-answer-card { border-color: #6366f1; background: linear-gradient(135deg, #ede9fe 0%, #e0e7ff 100%); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(99, 102, 241, 0.14); }

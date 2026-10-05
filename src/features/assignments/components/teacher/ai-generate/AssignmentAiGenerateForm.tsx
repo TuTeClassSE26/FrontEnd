@@ -67,7 +67,10 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
       gradeId: props.classDetail.gradeLevel,
       sessionId,
       chapter: chapter.trim() || undefined,
-      topics: [topic.trim()],
+      topics: topic
+        .split(/[,;]/)
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0),
       mcqCount,
       essayCount,
       totalScore: DEFAULT_TOTAL_SCORE,
@@ -95,7 +98,12 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
             <Input value={chapter} maxLength={255} placeholder="Ví dụ: Chương 6" onChange={(event) => setChapter(event.target.value)} />
           </label>
           <label>Chủ đề
-            <Input value={topic} maxLength={255} placeholder="Ví dụ: Phương trình bậc hai" onChange={(event) => setTopic(event.target.value)} />
+            <Input
+              value={topic}
+              maxLength={255}
+              placeholder="Ví dụ: Hàm số, Phương pháp tọa độ, Đại số tổ hợp"
+              onChange={(event) => setTopic(event.target.value)}
+            />
           </label>
           <div className="teacher-exam-import__readonly-grid">
             <label>Số câu trắc nghiệm

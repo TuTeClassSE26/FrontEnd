@@ -129,7 +129,7 @@ export function normalizeSingleRubricStep(s: any, idx: number): RubricStep {
     }
   }
 
-  const stepNumber = s.stepNumber ?? s.step_number ?? s.step_order ?? s.stepIndex ?? idx + 1
+  const stepNumber = s.stepNumber ?? s.step_number ?? s.stepOrder ?? s.step_order ?? s.stepIndex ?? idx + 1
   const parseScoreValue = (val: any): number => {
     if (typeof val === 'number' && !isNaN(val) && val >= 0) return val
     if (typeof val === 'string' && val.trim()) {
@@ -146,7 +146,14 @@ export function normalizeSingleRubricStep(s: any, idx: number): RubricStep {
     0
 
   const rawDesc = String(s.description ?? s.name ?? s.content ?? s.text ?? '').trim()
-  const rawKey = String(s.solutionKey ?? s.solution_key ?? s.expected_outcome ?? s.criteria ?? '').trim()
+  const rawKey = String(
+    s.solutionKey
+    ?? s.solution_key
+    ?? s.expectedOutcome
+    ?? s.expected_outcome
+    ?? s.criteria
+    ?? '',
+  ).trim()
   const rawCriteria = String(s.criteria ?? '').trim()
 
   let description = rawDesc

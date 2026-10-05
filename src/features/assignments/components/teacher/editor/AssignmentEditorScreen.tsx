@@ -26,9 +26,11 @@ export type SaveAllAssignmentDrafts = () => Promise<boolean>
 type WorkspaceMode = 'preview' | 'edit'
 
 function EssayBatchGuard({ locked, children }: { locked: boolean; children: ReactNode }) {
-  return <Spin spinning={locked} tip="AI đang tạo và đồng bộ Barem...">
-    <div inert={locked || undefined} aria-busy={locked}>{children}</div>
-  </Spin>
+  return (
+    <Spin spinning={locked} tip="AI đang tạo và đồng bộ Barem...">
+      <div inert={locked || undefined} aria-busy={locked}>{children}</div>
+    </Spin>
+  )
 }
 
 interface AssignmentEditorScreenProps {
@@ -502,33 +504,36 @@ export function AssignmentEditorScreen({ jobId, review, onDirtyChange, onRefresh
         </div>
       </header>
       {!scoreBounds && <Alert type="error" showIcon message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`} description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`} />}
-      {workspaceMode === 'preview' || !activeQuestion ? (
-        <EssayBatchGuard locked={Boolean(activeQuestion && isEssayLocked(activeQuestion))}><StudentQuestionPreview
-          onRubricGeneratingChange={generating => { if (activeQuestion) updateSingleGenerating(activeQuestion.questionId, generating) }}
-          jobId={effectiveJobId}
-          scrollRef={workspaceScrollRef}
-          question={activeQuestion}
-          onStartEdit={() => setWorkspaceMode('edit')}
-          onChange={activeQuestion ? (draft) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateDraft(activeQuestion.questionId, draft) } : undefined}
-        /></EssayBatchGuard>
-      ) : (
-        <div ref={workspaceScrollRef} className="teacher-exam-import__workspace-body">
-          <article className="teacher-exam-import__question-card is-active" data-question-id={activeQuestion.questionId}>
-            <EssayBatchGuard locked={isEssayLocked(activeQuestion)}><QuestionEditor
-              onRubricGeneratingChange={generating => updateSingleGenerating(activeQuestion.questionId, generating)}
-              showAiAssist
+      <div ref={workspaceScrollRef} className="teacher-exam-import__workspace-body">
+        {workspaceMode === 'preview' || !activeQuestion ? (
+          <EssayBatchGuard locked={Boolean(activeQuestion && isEssayLocked(activeQuestion))}>
+            <StudentQuestionPreview
+              onRubricGeneratingChange={generating => { if (activeQuestion) updateSingleGenerating(activeQuestion.questionId, generating) }}
               jobId={effectiveJobId}
               question={activeQuestion}
-              errorMessage={activeRecord?.error ?? null}
-              onChange={(draft) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateDraft(activeQuestion.questionId, draft) }}
-              onScoreChange={(score) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateScore(activeQuestion.questionId, score) }}
-              scoreMin={scoreBounds?.min}
-              scoreMax={scoreBounds?.max}
-              scoreDisabled={!scoreBounds}
-            /></EssayBatchGuard>
+              onStartEdit={() => setWorkspaceMode('edit')}
+              onChange={activeQuestion ? (draft) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateDraft(activeQuestion.questionId, draft) } : undefined}
+            />
+          </EssayBatchGuard>
+        ) : (
+          <article className="teacher-exam-import__question-card is-active" data-question-id={activeQuestion.questionId}>
+            <EssayBatchGuard locked={isEssayLocked(activeQuestion)}>
+              <QuestionEditor
+                onRubricGeneratingChange={generating => updateSingleGenerating(activeQuestion.questionId, generating)}
+                showAiAssist
+                jobId={effectiveJobId}
+                question={activeQuestion}
+                errorMessage={activeRecord?.error ?? null}
+                onChange={(draft) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateDraft(activeQuestion.questionId, draft) }}
+                onScoreChange={(score) => { if (!isEssayLocked(activeQuestion)) draftFlow.updateScore(activeQuestion.questionId, score) }}
+                scoreMin={scoreBounds?.min}
+                scoreMax={scoreBounds?.max}
+                scoreDisabled={!scoreBounds}
+              />
+            </EssayBatchGuard>
           </article>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   )
 

@@ -2,7 +2,7 @@ import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { Radio } from 'antd'
-import { useMemo, type Ref } from 'react'
+import { useMemo } from 'react'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import type {
   AssignmentQuestion,
@@ -15,7 +15,6 @@ import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 interface StudentQuestionPreviewProps {
   question?: AssignmentQuestionDraft|AssignmentQuestion
   onChange?: (question: AssignmentQuestionDraft) => void
-  scrollRef?: Ref<HTMLDivElement>
   onStartEdit?: () => void
   jobId?: string
   onRubricGeneratingChange?: (generating: boolean) => void
@@ -25,11 +24,11 @@ function asDraft(question: AssignmentQuestionDraft|AssignmentQuestion): Assignme
   return 'preservedMcqOptions' in question? question:assignmentQuestionToDraft(question)
 }
 
-export function StudentQuestionPreview({ question, onChange, scrollRef, onStartEdit, jobId, onRubricGeneratingChange }: StudentQuestionPreviewProps) {
+export function StudentQuestionPreview({ question, onChange, onStartEdit, jobId, onRubricGeneratingChange }: StudentQuestionPreviewProps) {
   if(!question) {
     return (
       <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
-        <div ref={scrollRef} className="teacher-exam-import__student-preview-body">
+        <div className="teacher-exam-import__student-preview-body">
           <p className="teacher-exam-import__student-preview-empty">Không có câu hỏi để xem trước.</p>
         </div>
       </section>
@@ -40,7 +39,7 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
   const media=useAssignmentEditorMedia()
   const sampleAnswer=draft.explanation.trim()
   const effectiveRubric=useMemo(() => {
-    if(draft.rubric) return draft.rubric
+    if(draft.rubric) return normalizeRubricPayload(draft.rubric)
     if(draft.explanation) {
       return normalizeRubricPayload({
         rubricId: `rubric-${draft.questionId}`,
@@ -72,7 +71,7 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
 
   return (
     <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
-      <div ref={scrollRef} className="teacher-exam-import__student-preview-body">
+      <div className="teacher-exam-import__student-preview-body">
         <AssignmentQuestionPlayer
           mode="answerKey"
           showNavigation={false}
@@ -114,7 +113,7 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
           <aside className="teacher-exam-import__sample-answer">
             <RubricEditor
               onGenerationStateChange={onRubricGeneratingChange}
-              assignmentId=""
+              assignmentId={jobId || ''}
               questionId={draft.questionId}
               questionContent={draft.content}
               maxScore={draft.score}
