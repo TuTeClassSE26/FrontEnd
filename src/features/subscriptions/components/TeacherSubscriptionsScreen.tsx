@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { SubscriptionPlanView } from '../types/subscription.types'
 import { SubscriptionPlanCard } from './SubscriptionPlanCard'
 import { LearningMark } from './SubscriptionIllustrations'
+import { useSubscriptionSectionScroll } from '../hooks/useSubscriptionSectionScroll'
 
 const benefits = [
   { icon: <SafetyCertificateFilled />, title: 'Bảo mật dữ liệu', description: 'An toàn, đáng tin cậy' },
@@ -27,11 +28,13 @@ interface TeacherSubscriptionsScreenProps {
 }
 
 export function TeacherSubscriptionsScreen({ plans, loading, error, busy, account, onReload, onConfirmRegistration, selectedPlan, onSelectPlan, onCloseRegistration }: TeacherSubscriptionsScreenProps) {
+  const { ref: scrollRef, section, showSection } = useSubscriptionSectionScroll(selectedPlan !== null)
   return (
-    <section className="subscriptions" aria-labelledby="subscriptions-title">
+    <section ref={scrollRef} className="subscriptions" aria-labelledby="subscriptions-title">
       <div className="subscriptions__blob subscriptions__blob--left" aria-hidden="true" />
       <div className="subscriptions__blob subscriptions__blob--right" aria-hidden="true" />
       <div className="subscriptions__content">
+        <section hidden={section !== 'plans'} className="subscriptions__stage subscriptions__stage--plans" id="subscription-plans" aria-label="Các gói dịch vụ">
         <header className="subscriptions__hero">
           <LearningMark />
           <span className="subscriptions__spark subscriptions__spark--left" aria-hidden="true" />
@@ -54,10 +57,17 @@ export function TeacherSubscriptionsScreen({ plans, loading, error, busy, accoun
             <div><h3>{benefit.title}</h3><p>{benefit.description}</p></div>
           </div>)}
         </footer>
-        {account}
+        </section>
+        <section hidden={section !== 'history'} className="subscriptions__stage subscriptions__stage--history" id="subscription-history" aria-label="Lịch sử gói dịch vụ">
+          {account}
+        </section>
       </div>
+      <nav className="subscriptions__section-nav" aria-label="Chuyển mục gói dịch vụ">
+        <button type="button" aria-pressed={section === 'plans'} onClick={() => showSection('plans')}>Gói dịch vụ</button>
+        <button type="button" aria-pressed={section === 'history'} onClick={() => showSection('history')}>Lịch sử thanh toán</button>
+      </nav>
       <Modal title={`Đăng ký ${selectedPlan?.name ?? ''}`} open={selectedPlan !== null} onCancel={onCloseRegistration}
-        onOk={onConfirmRegistration} confirmLoading={busy} cancelText="Để sau" okText="Thanh toán qua PayOS" closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }}>
+        onOk={onConfirmRegistration} confirmLoading={busy} cancelText="Để sau" okText="Thanh toán qua PayOS" closable={!busy} maskClosable={!busy} cancelButtonProps={{ disabled: busy }} centered>
         <p>Đăng ký {selectedPlan?.name}: <strong>{selectedPlan?.price}{selectedPlan?.period}</strong>.</p>
         <p>Gói được kích hoạt sau khi hệ thống xác nhận thanh toán. Nếu bạn đang có gói trả phí, thời hạn mới sẽ được nối tiếp sau thời hạn đã mua.</p>
         {error != null && <Alert type="error" title={getApiErrorMessage(error, 'Không thể tạo thanh toán. Vui lòng thử lại.')} />}

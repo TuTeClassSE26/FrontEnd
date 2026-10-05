@@ -42,6 +42,8 @@ interface Props {
   onNext: () => void
   onAnswer: (questionId: string, optionId: string) => void
   onAnswerTextChange: (questionId: string, answerText: string) => void
+  onFilePickerOpen?: () => void
+  onFilePickerClose?: () => void
   onUploadEssayFile?: (questionId: string, file: File) => void
   onDeleteEssayFile?: (questionId: string, attachmentId: string) => void
   onOcrEssayFile?: (questionId: string, attachmentId: string) => Promise<import('../../../types/studentAttemptApi.types').StudentAttachmentOcrResult>
@@ -96,6 +98,8 @@ export function StudentAttemptScreen(props: Props) {
         readOnly={props.readOnly}
         onAnswer={(optionId) => props.onAnswer(question.questionId, optionId)}
         onAnswerTextChange={(answerText) => props.onAnswerTextChange(question.questionId, answerText)}
+        onFilePickerOpen={props.onFilePickerOpen}
+        onFilePickerClose={props.onFilePickerClose}
         onUploadEssayFile={props.onUploadEssayFile ? (file) => props.onUploadEssayFile?.(question.questionId, file) : undefined}
         onDeleteEssayFile={props.onDeleteEssayFile ? (attachmentId) => props.onDeleteEssayFile?.(question.questionId, attachmentId) : undefined}
         essayFiles={props.essayFiles}
