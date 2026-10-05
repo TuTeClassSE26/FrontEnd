@@ -31,7 +31,10 @@ export function FormulaComposerPanel({ initialValue, onCancel, onApply }: Props)
     const keyboard = window.mathVirtualKeyboard
     keyboard.container = keyboardHost.current
     keyboard.layouts = ['numeric', 'symbols', 'alphabetic']
-    const resize = () => setKeyboardHeight(keyboard.visible ? keyboard.boundingRect.height : 0)
+    const resize = () => {
+      const h = keyboard.boundingRect?.height
+      setKeyboardHeight(keyboard.visible && typeof h === 'number' && Number.isFinite(h) ? h : 0)
+    }
     keyboard.addEventListener('geometrychange', resize)
     const showKeyboard = () => {
       keyboard.container = keyboardHost.current
@@ -95,7 +98,7 @@ export function FormulaComposerPanel({ initialValue, onCancel, onApply }: Props)
         <div className="assignment-formula-panel__body">
           <div ref={host} />
         </div>
-        <div ref={keyboardHost} className="assignment-formula-keyboard" style={{ height: keyboardHeight }} />
+        <div ref={keyboardHost} className="assignment-formula-keyboard" style={{ height: Number.isFinite(keyboardHeight) ? keyboardHeight : 0 }} />
         {!valid && value.trim() ? <p className="assignment-formula-panel__validation" role="status">Kiểm tra công thức trước khi áp dụng.</p> : null}
         <footer>
           <Button type="text" className="assignment-formula-panel__cancel" onClick={onCancel}>Hủy</Button>

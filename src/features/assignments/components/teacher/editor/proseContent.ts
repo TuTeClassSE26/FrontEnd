@@ -1,22 +1,25 @@
+import { compactAssignmentMathDelimiters } from '@/shared/components/question-content/mathpixMarkdown'
 import katex from 'katex'
 import 'katex/contrib/mhchem'
-import { compactAssignmentMathDelimiters } from '@/shared/components/question-content/mathpixMarkdown'
 
 const FORMULA_CLASS = 'assignment-prose-formula'
-const MATH_TOKEN = /\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$/g
+const MATH_TOKEN = /\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\\begin\{(equation\*?|align\*?|aligned|gather\*?|gathered|cases)\}[\s\S]*?\\end\{\5\}/g
 
 export type ProseToken =
   | { kind: 'text'; value: string }
   | { kind: 'math'; latex: string; display: boolean }
 
 export function tokenizeProse(markdown: string): ProseToken[] {
-  const source = compactAssignmentMathDelimiters(markdown ?? '')
+  const source = compactAssignmentMathDelimiters((markdown ?? '').replace(/```(?:latex|math|tex)\s*\n([\s\S]*?)\n```/gi, (_, body: string) => {
+    const math = body.trim()
+    return math.startsWith('$') || math.startsWith('\\[') || math.startsWith('\\(') ? math : `$$${math}$$`
+  }))
   if (!source) return []
   const tokens: ProseToken[] = []
   let last = 0
   for (const match of source.matchAll(MATH_TOKEN)) {
     if (match.index > last) tokens.push({ kind: 'text', value: source.slice(last, match.index) })
-    tokens.push({ kind: 'math', latex: (match[1] ?? match[2]).trim(), display: Boolean(match[1]) })
+    tokens.push({ kind: 'math', latex: (match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[0]).trim(), display: match[1] !== undefined || match[3] !== undefined || match[5] !== undefined })
     last = match.index + match[0].length
   }
   if (last < source.length) tokens.push({ kind: 'text', value: source.slice(last) })

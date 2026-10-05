@@ -1,21 +1,21 @@
-import type { AttemptAssignment as Assignment, AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
-import type { StudentAttempt } from '../../../types/attempt.types'
+import { AssignmentAttachmentPreview } from '@/shared/components/question-content/AssignmentAttachmentPreview'
+import {
+AssignmentDocumentPreviewContext,
+type AssignmentDocumentTarget,
+} from '@/shared/components/question-content/assignmentDocumentPreview'
+import { Grid,Splitter } from 'antd'
+import { useCallback,useState } from 'react'
 import type { AutosaveStatus } from '../../../hooks/student/useAutosaveAnswers'
-import { useCallback, useState } from 'react'
-import { Grid, Splitter } from 'antd'
+import type { StudentAttempt } from '../../../types/attempt.types'
+import type { AttemptAssignment as Assignment,AttemptQuestion as AssignmentQuestion } from '../../../types/attemptView.types'
+import { getAnsweredQuestionIds } from '../../../utils/attemptAnswers'
+import { AntiCheatWarningDialog } from './AntiCheatWarningDialog'
 import { AttemptHeader } from './AttemptHeader'
+import { AttemptProtectionNotice } from './AttemptProtectionNotice'
 import { AttemptQuestionNavigator } from './AttemptQuestionNavigator'
 import { AttemptQuestionView } from './AttemptQuestionView'
 import { AttemptTimer } from './AttemptTimer'
 import { SubmitAttemptDialog } from './SubmitAttemptDialog'
-import { AntiCheatWarningDialog } from './AntiCheatWarningDialog'
-import { AttemptProtectionNotice } from './AttemptProtectionNotice'
-import { getAnsweredQuestionIds } from '../../../utils/attemptAnswers'
-import { AssignmentAttachmentPreview } from '@/shared/components/question-content/AssignmentAttachmentPreview'
-import {
-  AssignmentDocumentPreviewContext,
-  type AssignmentDocumentTarget,
-} from '@/shared/components/question-content/assignmentDocumentPreview'
 
 interface Props {
   assignment: Assignment
@@ -44,6 +44,8 @@ interface Props {
   onAnswerTextChange: (questionId: string, answerText: string) => void
   onUploadEssayFile?: (questionId: string, file: File) => void
   onDeleteEssayFile?: (questionId: string, attachmentId: string) => void
+  onOcrEssayFile?: (questionId: string, attachmentId: string) => Promise<import('../../../types/studentAttemptApi.types').StudentAttachmentOcrResult>
+  onApplyOcr?: (questionId: string, text: string) => Promise<void>
   essayFiles?: import('@/shared/components/question-content/AssignmentQuestionPlayer').AssignmentQuestionPlayerFile[]
   uploadingEssayFile?: boolean
   onFlag: (questionId: string) => void
@@ -98,6 +100,8 @@ export function StudentAttemptScreen(props: Props) {
         onDeleteEssayFile={props.onDeleteEssayFile ? (attachmentId) => props.onDeleteEssayFile?.(question.questionId, attachmentId) : undefined}
         essayFiles={props.essayFiles}
         uploadingEssayFile={props.uploadingEssayFile}
+        onOcrEssayFile={props.onOcrEssayFile ? id => props.onOcrEssayFile!(question.questionId, id) : undefined}
+        onApplyOcr={props.onApplyOcr ? text => props.onApplyOcr!(question.questionId, text) : undefined}
         onFlag={() => props.onFlag(question.questionId)}
         onPrevious={props.onPrevious}
         onNext={props.onNext}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import katex from 'katex'
 import 'katex/contrib/mhchem'
-import { fileNameOf, resolveImageSource, rewriteMarkdownFileSources, rewriteMarkdownImageSources } from '@/shared/components/question-content/mathpixMarkdown'
+import { fileNameOf, resolveImageSource, rewriteMarkdownFileSources, rewriteMarkdownImageSources, rewriteMarkdownImages } from '@/shared/components/question-content/mathpixMarkdown'
 
 vi.mock('mathlive/static.css', () => ({}))
 vi.mock('mathlive', () => {
@@ -25,8 +25,11 @@ vi.mock('mathlive', () => {
 })
 
 vi.stubGlobal('mathVirtualKeyboard', { layouts: [], show() {}, hide() {} })
+// ProseMirror focus/scroll uses Range geometry, which jsdom does not implement.
+Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: () => [new DOMRect()] })
+Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => new DOMRect() })
 
-import { markdownToMathlive, mathliveToMarkdown, extractMarkdownImages, restoreMarkdownImages, extractEditorMedia, restoreEditorMedia, valueForTextField, restoreImportedContent, splitEditorSegments, joinEditorSegments, removeEditorSegmentAt, replaceEditorSegmentWithImage, extractFileAttachments, appendFileAttachments } from '@/features/assignments/components/teacher/editor/mathliveContent'
+import { markdownToMathlive, mathliveToMarkdown, extractMarkdownImages, restoreMarkdownImages, extractEditorMedia, restoreEditorMedia, valueForTextField, restoreImportedContent, splitEditorSegments, joinEditorSegments, removeEditorSegmentAt, replaceEditorSegmentWithImage, extractFileAttachments, appendFileAttachments } from '@/shared/utils/mathliveContent'
 import { markdownToProseHtml, serializeProse, tokenizeProse } from '@/features/assignments/components/teacher/editor/proseContent'
 import { markdownToTiptapDoc, serializeTiptapDoc } from '@/features/assignments/components/teacher/editor/tiptapContent'
 import { AssignmentRichTextEditor } from '@/features/assignments/components/teacher/editor/AssignmentRichTextEditor'
@@ -34,6 +37,61 @@ import { AssignmentEditorMediaProvider, isAllowedFigureFile } from '@/features/a
 import { createMockPrePublishAssignmentReview } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
 
 describe('rich assignment content', () => {
+  it.each([
+    String.raw`Tính \(\frac{1}{2}\)`,
+    String.raw`Kết quả \[\frac{1}{2}\]`,
+    'Cách làm:\n```latex\n\\frac{1}{2}\n```',
+    String.raw`\begin{aligned}x &= \frac{1}{2}\end{aligned}`,
+  ])('renders backend math formats directly in editable rubric inputs: %s', async value => {
+    const view = render(<AssignmentEditorMediaProvider><AssignmentRichTextEditor label="Cách làm công thức" value={value} onChange={vi.fn()} compact /></AssignmentEditorMediaProvider>)
+    await waitFor(() => expect(view.container.querySelector('.assignment-prose-formula .katex')).toBeTruthy())
+    expect(view.container.querySelector('.tiptap')?.textContent).not.toContain('\\frac')
+  })
+  it('renders multiline display formulas in edit mode instead of exposing LaTeX text', async () => {
+    const value = String.raw`Lời giải:
+$$
+\begin{aligned}
+x &= 1 \\
+y &= 2
+\end{aligned}
+$$
+Kết luận $x+y=3$.`
+    const view = render(<AssignmentEditorMediaProvider><AssignmentRichTextEditor label="Bước giải nhiều dòng" value={value} onChange={vi.fn()} /></AssignmentEditorMediaProvider>)
+    await waitFor(() => expect(view.container.querySelectorAll('.assignment-prose-formula')).toHaveLength(2))
+    expect(view.container.querySelector('.assignment-prose-formula.is-display .katex')).toBeTruthy()
+    expect(view.container.querySelector('.tiptap')?.textContent).not.toContain('\\begin{aligned}')
+    expect(serializeTiptapDoc(markdownToTiptapDoc(value))).toContain('\\begin{aligned}')
+  })
+  it('opens an attached image preview in read-only mode without starting an edit', async () => {
+    const onRequestEdit = vi.fn()
+    const view = render(<AssignmentEditorMediaProvider><AssignmentRichTextEditor label="Read-only answer" value="Answer\n\n![answer.png](answer.png)" onChange={vi.fn()} attachmentsBelow readOnly onRequestEdit={onRequestEdit} resolveAttachment={() => 'blob:preview'} /></AssignmentEditorMediaProvider>)
+    await waitFor(() => expect(view.container.querySelector('.assignment-file-tile.is-image')).toBeTruthy())
+    fireEvent.click(view.container.querySelector('.assignment-file-tile.is-image')!)
+    await waitFor(() => expect(document.querySelector('.ant-modal img')).toHaveAttribute('src', 'blob:preview'))
+    expect(onRequestEdit).not.toHaveBeenCalled()
+    expect(view.container.querySelector('.assignment-file-tile__remove')).toBeNull()
+    expect(view.container.querySelector('.tiptap')).toHaveAttribute('contenteditable', 'false')
+  })
+  it('shows attached images below the answer input as files rather than inline images', async () => {
+    const onChange = vi.fn()
+    const upload = vi.fn(() => ({ filename: 'answer.png', imageUrl: 'blob:answer' }))
+    const view = render(<AssignmentEditorMediaProvider><AssignmentRichTextEditor label="Answer with files" value="Answer text" onChange={onChange} attachmentsBelow onUploadAttachment={upload} /></AssignmentEditorMediaProvider>)
+    await waitFor(() => expect(view.container.querySelector('.tiptap')).toBeTruthy())
+    const input = view.container.querySelector('input[type="file"]')!
+    fireEvent.change(input, { target: { files: [new File(['image'], 'answer.png', { type: 'image/png' })] } })
+    await waitFor(() => expect(view.container.querySelector('.assignment-file-tile.is-image')).toBeTruthy())
+    expect(view.container.querySelector('.tiptap img')).toBeNull()
+    expect(view.container.querySelector('.tiptap')?.textContent).toContain('Answer text')
+    expect(onChange.mock.calls.at(-1)?.[0]).toContain('![answer.png](answer.png)')
+  })
+  it('does not request private teacher-reference markers as page-relative assets', () => {
+    const marker = 'teacher-reference-60a1a33e-3b8a-4f4f-a8cc-1bde72e38476.png'
+    expect(resolveImageSource(marker)).toBe('')
+    expect(resolveImageSource(`http://localhost/teacher/assignments/imports/${marker}`)).toBe('')
+    expect(resolveImageSource(marker, null, null, { [marker]: 'blob:preview' })).toBe('blob:preview')
+    expect(rewriteMarkdownImages(`<img src="${marker}" alt="answer">`)).not.toContain('<img')
+    expect(rewriteMarkdownImages(`<a href="${marker.replace('.png', '.pdf')}">answer.pdf</a>`)).not.toContain('href=')
+  })
   it('rewrites figure filenames to signed urls before preview sanitizes them', () => {
     expect(rewriteMarkdownImageSources('Cho hình\n![](fig_1.png)', null, null, { 'fig_1.png': 'https://signed/fig_1.png' }))
       .toContain('![](https://signed/fig_1.png)')
@@ -211,6 +269,19 @@ Khẳng định đúng?`
     )
     expect(await findByRole('button', { name: 'Thêm hình hoặc tệp vào Phương án A' })).toBeInTheDocument()
     expect(await findByRole('button', { name: 'Mở bàn phím công thức cho Phương án A' })).toBeInTheDocument()
+  })
+  it('uses the rubric attachment handler while keeping files in the existing answer editor', async () => {
+    const onChange = vi.fn()
+    const onUploadAttachment = vi.fn(async () => ({ filename: 'teacher-reference-local-test.pdf', imageUrl: 'blob:preview' }))
+    const { container, findByRole } = render(<AssignmentEditorMediaProvider>
+      <AssignmentRichTextEditor label="Đáp án chuẩn" value="Teacher text" onChange={onChange} onUploadAttachment={onUploadAttachment} />
+    </AssignmentEditorMediaProvider>)
+    await findByRole('button', { name: 'Thêm hình hoặc tệp vào Đáp án chuẩn' })
+    const file = new File(['pdf'], 'answer.pdf', { type: 'application/pdf' })
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } })
+    await waitFor(() => expect(onUploadAttachment).toHaveBeenCalledWith(file))
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.stringContaining('[answer.pdf](teacher-reference-local-test.pdf)')))
+    expect(String(onChange.mock.calls.at(-1)?.[0])).toContain('Teacher text')
   })
 
   it('deletes an inline image from the unified editor', async () => {

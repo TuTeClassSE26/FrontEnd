@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api/apiClient'
-import type { ViolationReportBody, ViolationResponse } from '../types/antiCheat.types'
-import type { SaveStudentAnswerRequest, StudentAnswerAttachmentResponse, StudentAttemptResponse, StudentAttemptResultResponse, StudentAttemptStartResponse } from '../types/studentAttemptApi.types'
+import type { ViolationReportBody,ViolationResponse } from '../types/antiCheat.types'
+import type { SaveStudentAnswerRequest,StudentAnswerAttachmentResponse,StudentAttachmentOcrResult,StudentAttemptResponse,StudentAttemptResultResponse,StudentAttemptStartResponse } from '../types/studentAttemptApi.types'
 
 export async function startStudentAttempt(examId: string): Promise<StudentAttemptStartResponse> {
   return (await apiClient.post<StudentAttemptStartResponse>(`/api/student/exams/${examId}/attempts`)).data
@@ -22,6 +22,17 @@ export async function uploadEssayAnswerFile(attemptId: string, questionId: strin
 }
 export async function deleteEssayAnswerFile(attemptId: string, questionId: string, attachmentId: string) {
   await apiClient.delete(`/api/student/attempts/${attemptId}/answers/${questionId}/files/${attachmentId}`)
+}
+export async function ocrEssayAnswerFile(attemptId: string, questionId: string, attachmentId: string): Promise<StudentAttachmentOcrResult> {
+  const { data } = await apiClient.post<StudentAttachmentOcrResult>(
+    `/api/student/attempts/${encodeURIComponent(attemptId)}/questions/${encodeURIComponent(questionId)}/files/${encodeURIComponent(attachmentId)}/ocr`,
+    undefined,
+    { timeout: 60_000 },
+  )
+  if (!data || typeof data.extractedText !== 'string' || !data.extractedText.trim()) {
+    throw new Error('OCR không nhận diện được nội dung. Vui lòng thử lại với ảnh rõ hơn.')
+  }
+  return data
 }
 export async function reportStudentViolation(attemptId: string, body: ViolationReportBody, idempotencyKey: string): Promise<ViolationResponse> {
   return (await apiClient.post<ViolationResponse>(`/api/student/attempts/${attemptId}/violations`, body,

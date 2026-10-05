@@ -1,37 +1,38 @@
-import type { JSONContent } from '@tiptap/core'
-import { compactAssignmentMathDelimiters, prepareAssignmentMarkdown } from '@/shared/components/question-content/mathpixMarkdown'
+import { compactAssignmentMathDelimiters,prepareAssignmentMarkdown } from '@/shared/components/question-content/mathpixMarkdown'
 import {
-  editorImageMarkdown,
-  splitEditorSegments,
-} from './mathliveContent'
-import { tokenizeProse, wrapFormulaMarkdown } from './proseContent'
+editorImageMarkdown,
+splitEditorSegments,
+} from '@/shared/utils/mathliveContent'
+import type { JSONContent } from '@tiptap/core'
+import { tokenizeProse,wrapFormulaMarkdown } from './proseContent'
 
 function tidy(value: string) {
   return value.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
-function inlineFromMarkdown(markdown: string): JSONContent[] {
-  return tokenizeProse(markdown).flatMap((token): JSONContent[] => {
-    if (token.kind === 'math') {
-      return [{ type: 'formula', attrs: { latex: token.latex, display: token.display } }]
-    }
-    if (!token.value) return []
-    return [{ type: 'text', text: token.value }]
-  })
-}
-
 function paragraphsFromText(markdown: string): JSONContent[] {
   const source = markdown.replace(/\r\n/g, '\n')
   if (!source.trim()) return [{ type: 'paragraph' }]
-  return source.split(/\n{2,}/).map((block) => {
-    const lines = block.split('\n')
-    const content: JSONContent[] = []
-    lines.forEach((line, index) => {
-      content.push(...inlineFromMarkdown(line))
-      if (index < lines.length - 1) content.push({ type: 'hardBreak' })
-    })
-    return { type: 'paragraph', content: content.length ? content : undefined }
-  })
+  const paragraphs: JSONContent[] = []
+  let content: JSONContent[] = []
+  const flush = () => {
+    if (content.length) paragraphs.push({ type: 'paragraph', content })
+    content = []
+  }
+  // Tokenize before splitting prose lines so display math stays one formula node.
+  for (const token of tokenizeProse(source)) {
+    if (token.kind === 'math') {
+      content.push({ type: 'formula', attrs: { latex: token.latex, display: token.display } })
+      continue
+    }
+    for (const part of token.value.split(/(\n{2,}|\n)/)) {
+      if (/^\n{2,}$/.test(part)) flush()
+      else if (part === '\n') content.push({ type: 'hardBreak' })
+      else if (part) content.push({ type: 'text', text: part })
+    }
+  }
+  flush()
+  return paragraphs.length ? paragraphs : [{ type: 'paragraph' }]
 }
 
 export function markdownToTiptapDoc(markdown: string): JSONContent {

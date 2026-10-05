@@ -1,6 +1,6 @@
 /** Convert between markdown (`$math$`) and MathLive mixed `\text{…}` + math. */
 
-import { compactAssignmentMathDelimiters, looksLikeEscapedMathlive, repairAssignmentLatex } from '@/shared/components/question-content/mathpixMarkdown'
+import { compactAssignmentMathDelimiters,looksLikeEscapedMathlive,repairAssignmentLatex } from '@/shared/components/question-content/mathpixMarkdown'
 
 const MARKDOWN_IMAGE = /!\[([^\]]*)]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g
 const MARKDOWN_DOCUMENT = /(?<!!)\[([^\]]*)]\(([^)\s]+\.(?:pdf|docx))(?:\s+["'][^"']*["'])?\)/gi

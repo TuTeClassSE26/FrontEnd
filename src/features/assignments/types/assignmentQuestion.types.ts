@@ -1,3 +1,5 @@
+import type { Rubric } from '@/features/grading'
+
 export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
 export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'
 
@@ -20,6 +22,7 @@ export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type'
   orderIndex: number
   options: AssignmentQuestionDraftOption[]
   explanation: string
+  rubric?: Rubric | null
   preservedMcqOptions: AssignmentQuestionDraftOption[]
   preservedMcqExplanation: string
   preservedEssayExplanation: string
@@ -43,6 +46,7 @@ export interface AssignmentQuestion {
   order?: number
   options: AssignmentQuestionOption[]
   explanation?: string | null
+  rubric?: Rubric | null
   reviewIssues?: Array<{ code: string; message: string; severity: string; field: string | null }>
 }
 
@@ -54,4 +58,5 @@ export interface UpdateAssignmentQuestionInput {
   score: number
   options: Array<Omit<AssignmentQuestionOption, 'optionId'> & { optionId: string | null }>
   explanation?: string | null
+  rubric?: Rubric | null
 }

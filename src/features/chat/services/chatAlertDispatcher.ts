@@ -1,4 +1,4 @@
-import type { ChatChangedPayload } from '@/shared/services/realtime/appHubConnection'
+import type { ChatChangedPayload } from '@/services/realtime/appHubConnection'
 
 const COALESCE_MS = 3000
 

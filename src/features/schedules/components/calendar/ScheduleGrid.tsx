@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import { SessionActionMenu } from './SessionActionMenu';
