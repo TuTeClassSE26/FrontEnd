@@ -12,7 +12,11 @@ export const assignmentPublicationApi = {
   },
 
   async publish(jobId: string, input: PublishAssignmentInput): Promise<PublishAssignmentResponse> {
-    const response = await apiClient.post<PublishedExamResponseDto>(assignmentEndpoints.publish(jobId), input)
+    const response = await apiClient.post<PublishedExamResponseDto>(
+      assignmentEndpoints.publish(jobId),
+      input,
+      { timeout: 60_000 },
+    )
     return mapPublishedExamResponse(response.data)
   },
 }

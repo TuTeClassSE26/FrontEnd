@@ -1,19 +1,27 @@
 import { apiClient } from '@/services/api/apiClient'
 import { mapTeacherExamImportDraftsResponse } from '../services/assignmentImportDraftMapper'
-import { mapAssignmentImportJobResponse,mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
+import { mapAssignmentImportJobResponse, mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
 import type {
-AssignmentImportJob,
-AssignmentImportJobStatusResponseDto,
-CreateAssignmentImportInput,
-CreateAssignmentImportResponse,
-SavedImportReferenceDraft,
-TeacherExamImportDraft,
-TeacherExamImportDraftResponseDto,
-TrackedAssignmentImportJob,
-UpdateExamImportQuestionScoresInput,
-UpdateExamImportQuestionScoresResponse,
+  AssignmentImportJob,
+  AssignmentImportJobStatusResponseDto,
+  CreateAssignmentAiGenerateInput,
+  CreateAssignmentAiGenerateResponse,
+  CreateAssignmentImportInput,
+  CreateAssignmentImportResponse,
+  SavedImportReferenceDraft,
+  TeacherExamImportDraft,
+  TeacherExamImportDraftResponseDto,
+  TrackedAssignmentImportJob,
+  UpdateExamImportQuestionScoresInput,
+  UpdateExamImportQuestionScoresResponse,
 } from '../types/assignmentImport.types'
-import type { AssignmentReview,ExamImportReviewResponseDto,QuestionAiEdit,QuestionAiEditAccepted,RequestQuestionAiEditInput } from '../types/assignmentReview.types'
+import type {
+  AssignmentReview,
+  ExamImportReviewResponseDto,
+  QuestionAiEdit,
+  QuestionAiEditAccepted,
+  RequestQuestionAiEditInput,
+} from '../types/assignmentReview.types'
 import { assignmentEndpoints } from './assignmentEndpoints'
 
 export const assignmentImportApi = {
@@ -46,6 +54,22 @@ export const assignmentImportApi = {
     const response = await apiClient.post<CreateAssignmentImportResponse>(assignmentEndpoints.imports, body, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 60_000,
+    })
+    return response.data
+  },
+
+  async createAiGenerate(input: CreateAssignmentAiGenerateInput): Promise<CreateAssignmentAiGenerateResponse> {
+    const response = await apiClient.post<CreateAssignmentAiGenerateResponse>(assignmentEndpoints.aiGenerate, {
+      examName: input.examName,
+      subjectId: input.subjectId,
+      gradeId: input.gradeId,
+      sessionId: input.sessionId,
+      chapter: input.chapter,
+      topics: input.topics,
+      mcqCount: input.mcqCount,
+      essayCount: input.essayCount,
+      totalScore: input.totalScore,
+      difficultyDistribution: input.difficultyDistribution,
     })
     return response.data
   },

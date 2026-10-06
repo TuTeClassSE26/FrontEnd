@@ -1,74 +1,85 @@
 import type { TeacherReferenceContext } from '@/features/grading'
-import { RubricEditor,normalizeRubricPayload } from '@/features/grading'
+import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { Radio } from 'antd'
-import { useMemo,type Ref } from 'react'
+import { useMemo, type RefObject } from 'react'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
 import type {
-AssignmentQuestion,
-AssignmentQuestionDraft,
-AssignmentQuestionSelectionMode,
+  AssignmentQuestion,
+  AssignmentQuestionDraft,
+  AssignmentQuestionSelectionMode,
 } from '../../../types/assignmentQuestion.types'
-import { getAssignmentQuestionLabel,getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
+import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../../utils/assignmentQuestionPresentation'
 import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 
 interface StudentQuestionPreviewProps {
-  question?: AssignmentQuestionDraft|AssignmentQuestion
+  question?: AssignmentQuestionDraft | AssignmentQuestion
   onChange?: (question: AssignmentQuestionDraft) => void
-  scrollRef?: Ref<HTMLDivElement>
   onStartEdit?: () => void
   jobId?: string
+  scrollRef?: RefObject<HTMLDivElement | null>
   onRubricGeneratingChange?: (generating: boolean) => void
   teacherReferenceContext?: TeacherReferenceContext
   prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
 }
 
-function asDraft(question: AssignmentQuestionDraft|AssignmentQuestion): AssignmentQuestionDraft {
-  return 'preservedMcqOptions' in question? question:assignmentQuestionToDraft(question)
+function asDraft(question: AssignmentQuestionDraft | AssignmentQuestion): AssignmentQuestionDraft {
+  return 'preservedMcqOptions' in question ? question : assignmentQuestionToDraft(question)
 }
 
-export function StudentQuestionPreview({ question, onChange, scrollRef, onStartEdit, jobId, onRubricGeneratingChange, teacherReferenceContext, prepareTeacherReferenceContext }: StudentQuestionPreviewProps) {
-  if(!question) {
-    return (
-      <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
-        <div ref={scrollRef} className="teacher-exam-import__student-preview-body">
-          <p className="teacher-exam-import__student-preview-empty">Không có câu hỏi để xem trước.</p>
-        </div>
-      </section>
-    )
-  }
-
-  const draft=asDraft(question)
-  const media=useAssignmentEditorMedia()
-  const sampleAnswer=draft.explanation.trim()
-  const effectiveRubric=useMemo(() => {
-    if(draft.rubric) return draft.rubric
-    if(draft.explanation) {
+export function StudentQuestionPreview({
+  question,
+  onChange,
+  scrollRef,
+  onStartEdit,
+  jobId,
+  onRubricGeneratingChange,
+  teacherReferenceContext,
+  prepareTeacherReferenceContext,
+}: StudentQuestionPreviewProps) {
+  const media = useAssignmentEditorMedia()
+  const draft = question ? asDraft(question) : null
+  const sampleAnswer = draft?.explanation.trim() ?? ''
+  const effectiveRubric = useMemo(() => {
+    if (!draft) return null
+    if (draft.rubric) return normalizeRubricPayload(draft.rubric)
+    if (draft.explanation) {
       return normalizeRubricPayload({
         rubricId: `rubric-${draft.questionId}`,
-        assignmentId: jobId||'',
+        assignmentId: jobId || '',
         questionId: draft.questionId,
         finalAnswer: draft.explanation,
         steps: [],
       })
     }
     return null
-  }, [draft.rubric, draft.explanation, draft.questionId, jobId])
-  const change=(patch: Partial<AssignmentQuestionDraft>) => onChange?.({ ...draft, ...patch })
-  const changeSelectionMode=(selectionMode: AssignmentQuestionSelectionMode) => change({
+  }, [draft, jobId])
+
+  if (!draft) {
+    return (
+      <section className="teacher-exam-import__student-preview" aria-label="Xem trước câu hỏi">
+        <div className="teacher-exam-import__student-preview-body">
+          <p className="teacher-exam-import__student-preview-empty">Không có câu hỏi để xem trước.</p>
+        </div>
+      </section>
+    )
+  }
+
+  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange?.({ ...draft, ...patch })
+  const changeSelectionMode = (selectionMode: AssignmentQuestionSelectionMode) => change({
     selectionMode,
-    options: selectionMode==='SINGLE'
+    options: selectionMode === 'SINGLE'
       ? draft.options.map((option) => ({ ...option, isCorrect: false }))
-      :draft.options,
+      : draft.options,
   })
-  const toggleCorrect=(optionKey: string) => {
-    const options=draft.options.map((option) => {
-      const key=option.optionId||option.clientKey
-      if(draft.selectionMode==='MULTIPLE') {
-        return key===optionKey? { ...option, isCorrect: !option.isCorrect }:option
+  const toggleCorrect = (optionKey: string) => {
+    const options = draft.options.map((option) => {
+      const key = option.optionId || option.clientKey
+      if (draft.selectionMode === 'MULTIPLE') {
+        return key === optionKey ? { ...option, isCorrect: !option.isCorrect } : option
       }
-      return { ...option, isCorrect: key===optionKey }
+      return { ...option, isCorrect: key === optionKey }
     })
     change({ options, preservedMcqOptions: options })
   }
@@ -88,7 +99,7 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
           imageKey={draft.imageKey}
           imageUrl={draft.imageUrl}
           figureUrls={media.figureUrls}
-          headerExtra={draft.type==='MULTIPLE_CHOICE'&&onChange? (
+          headerExtra={draft.type === 'MULTIPLE_CHOICE' && onChange ? (
             <div className="teacher-exam-import__answer-mode is-inline">
               <Radio.Group
                 aria-label="Kiểu đáp án"
@@ -99,27 +110,27 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
                 <Radio value="MULTIPLE">Nhiều đáp án</Radio>
               </Radio.Group>
             </div>
-          ):undefined}
+          ) : undefined}
           options={draft.options.map((option, index) => ({
-            optionId: option.optionId||option.clientKey||`option-${index}`,
-            label: option.label??String.fromCharCode(65+index),
+            optionId: option.optionId || option.clientKey || `option-${index}`,
+            label: option.label ?? String.fromCharCode(65 + index),
             content: option.content,
             isCorrect: option.isCorrect,
           }))}
           flagged={false}
           isFirst
           isLast
-          onToggleCorrect={onChange? toggleCorrect:undefined}
+          onToggleCorrect={onChange ? toggleCorrect : undefined}
           onPrevious={() => undefined}
           onNext={() => undefined}
         />
-        {draft.type==='ESSAY'? (
+        {draft.type === 'ESSAY' ? (
           <aside className="teacher-exam-import__sample-answer">
             <RubricEditor
               teacherReferenceContext={teacherReferenceContext}
               prepareTeacherReferenceContext={prepareTeacherReferenceContext}
-                onGenerationStateChange={onRubricGeneratingChange}
-              assignmentId=""
+              onGenerationStateChange={onRubricGeneratingChange}
+              assignmentId={jobId || ''}
               questionId={draft.questionId}
               questionContent={draft.content}
               maxScore={draft.score}
@@ -129,10 +140,10 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
                   ? (rubric) =>
                     change({
                       rubric,
-                      explanation: rubric.finalAnswer||draft.explanation,
-                      preservedEssayExplanation: rubric.finalAnswer||draft.explanation,
+                      explanation: rubric.finalAnswer || draft.explanation,
+                      preservedEssayExplanation: rubric.finalAnswer || draft.explanation,
                     })
-                  :undefined
+                  : undefined
               }
               onFinalAnswerChange={
                 onChange
@@ -142,27 +153,27 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
                       preservedEssayExplanation: finalAnswer,
                       rubric: draft.rubric
                         ? { ...draft.rubric, finalAnswer }
-                        :normalizeRubricPayload({
+                        : normalizeRubricPayload({
                           rubricId: `rubric-${draft.questionId}`,
-                          assignmentId: jobId||'',
+                          assignmentId: jobId || '',
                           questionId: draft.questionId,
                           finalAnswer,
                           steps: [],
                         }),
                     })
-                  :undefined
+                  : undefined
               }
               onStartEdit={onStartEdit}
               isReadOnly={true}
               finalAnswerLabel="Đáp án mẫu"
             />
           </aside>
-        ):sampleAnswer? (
+        ) : sampleAnswer ? (
           <aside className="teacher-exam-import__sample-answer" aria-label="Lời giải">
             <strong>Lời giải</strong>
             <AssignmentRichContent content={sampleAnswer} figureUrls={media.figureUrls} />
           </aside>
-        ):(
+        ) : (
           <aside
             className="teacher-exam-import__sample-answer teacher-exam-import__sample-answer-placeholder"
             aria-label="Lời giải"
@@ -180,5 +191,3 @@ export function StudentQuestionPreview({ question, onChange, scrollRef, onStartE
     </section>
   )
 }
-
-

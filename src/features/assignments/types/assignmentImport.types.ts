@@ -44,6 +44,24 @@ export interface CreateAssignmentImportInput {
   sessionId: string
 }
 
+export interface CreateAssignmentAiGenerateInput {
+  examName: string
+  classId: string
+  subjectId: string
+  gradeId: string
+  sessionId: string
+  chapter?: string
+  topics: string[]
+  mcqCount: number
+  essayCount: number
+  totalScore: number
+  difficultyDistribution: {
+    easy: number
+    medium: number
+    hard: number
+  }
+}
+
 export interface CreateAssignmentImportResponse {
   jobId: string
   examName: string
@@ -57,6 +75,17 @@ export interface CreateAssignmentImportResponse {
   progress: number
   originalBucket: string | null
   originalKey: string | null
+  message: string
+}
+
+export interface CreateAssignmentAiGenerateResponse {
+  jobId: string
+  examName: string
+  subjectId: string
+  gradeId: string
+  sessionId: string
+  status: AssignmentImportStatus
+  progress: number
   message: string
 }
 

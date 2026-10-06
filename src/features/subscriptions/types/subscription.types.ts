@@ -25,6 +25,8 @@ export interface SubscriptionOrder {
   createdAt: string
   expiresAt: string
   paidAt: string | null
+  subscriptionStartsAt?: string | null
+  subscriptionEndsAt?: string | null
 }
 
 export interface SubscriptionPlanView {

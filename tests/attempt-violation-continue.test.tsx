@@ -26,8 +26,11 @@ it('allows answering after dismissing a violation warning while its request is s
     <Routes><Route path="/attempts/:attemptId" element={<StudentAttemptContainer />} /></Routes>
   </MemoryRouter></QueryClientProvider>)
   await screen.findByText('Choose an answer')
+  fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   act(() => window.dispatchEvent(new Event('blur')))
-  const confirm = await screen.findByRole('button', { name: 'Đã hiểu & Tiếp tục bài thi' })
+  expect(document.querySelector('[inert]')).not.toBeNull()
+  const confirm = await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true })
   fireEvent.click(confirm)
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   const answer = screen.getByText('Answer A').closest('button')!

@@ -21,9 +21,10 @@ interface Props {
   assignmentFlow: AssignmentFlow
   onOpenAttempt: (assignment: StudentAssignmentListItem) => void
   busyAssignmentId: string | null
+  highlightedAssignmentId?: string | null
 }
 
-export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId }: Props) {
+export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId, highlightedAssignmentId }: Props) {
   return (
     <main className="student-assignment-page">
       <header className="student-assignment-page__header">
@@ -64,6 +65,7 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
           onPageChange={assignmentFlow.setCurrentPage}
           onOpenAttempt={onOpenAttempt}
           busyAssignmentId={busyAssignmentId}
+          highlightedAssignmentId={highlightedAssignmentId}
         />
       </section>
     </main>

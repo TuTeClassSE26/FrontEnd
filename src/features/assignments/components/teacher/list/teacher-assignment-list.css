@@ -40,16 +40,54 @@
   align-items: center;
   gap: 8px;
   padding: 0 17px;
+  border: 0;
   border-radius: 12px;
   color: #fff;
   background: var(--ta-navy);
   box-shadow: 0 7px 15px rgb(7 61 123 / 18%);
+  font: inherit;
   font-weight: 800;
   text-decoration: none;
+  cursor: pointer;
   transition: background .18s ease, transform .18s ease;
 }
 .teacher-assignments__create:hover { color: #fff; background: var(--ta-orange); transform: translateY(-1px); }
 .teacher-assignments__create.is-disabled { pointer-events: none; opacity: .45; }
+.teacher-assignments__source-options {
+  display: grid;
+  gap: 12px;
+}
+.teacher-assignments__source-card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--ta-line);
+  border-radius: 14px;
+  background: var(--ta-surface);
+  color: var(--ta-navy);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.teacher-assignments__source-card:hover {
+  border-color: #c9a57a;
+  box-shadow: 0 8px 16px rgb(52 68 85 / 8%);
+  transform: translateY(-1px);
+}
+.teacher-assignments__source-card .anticon {
+  font-size: 22px;
+  color: var(--ta-orange);
+}
+.teacher-assignments__source-card strong {
+  font-size: 15px;
+}
+.teacher-assignments__source-card span {
+  color: #38577c;
+  font-size: 13px;
+  line-height: 1.45;
+}
 
 .teacher-assignments__layout {
   display: grid;
@@ -178,7 +216,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 .teacher-assignments__sidebar article { display: grid; gap: 5px; padding: 12px 0; border-top: 1px solid #f0dfc7; }
 .teacher-assignments__sidebar article span,
 .teacher-assignments__sidebar p { color: #748499; font-size: 12px; }
-.teacher-assignments__class-card { display: flex; align-items: center; gap: 13px; background: linear-gradient(145deg, #fffdfb, #fff3e3); }
+.teacher-assignments__class-card { display: flex; align-items: center; gap: 13px; background: #fffdfb; }
 .teacher-assignments__class-avatar { display: grid; width: 54px; height: 54px; flex: none; place-items: center; border-radius: 15px; color: #fff; background: var(--ta-navy); font-weight: 850; }
 .teacher-assignments__class-card > div:last-child { min-width: 0; }
 .teacher-assignments__class-card span { color: var(--ta-orange); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }

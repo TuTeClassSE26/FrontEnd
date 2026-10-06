@@ -16,7 +16,15 @@ describe('assignment feature architecture', () => {
   it('keeps thin assignment route pages and the public facade', () => {
     const pages = filesUnder(resolve(root, 'pages')).filter((file) => file.endsWith('.tsx'))
     expect(pages.map((file) => file.split(/[\\/]/).at(-1)).sort()).toEqual([
-      'AssignmentUploadPage.tsx', 'AssignmentWorkflowPage.tsx', 'StudentAssignmentListPage.tsx', 'TeacherAssignmentBankPage.tsx', 'TeacherAssignmentGradingPage.tsx', 'TeacherAssignmentListPage.tsx', 'TeacherMockPrePublishAssignmentPage.tsx', 'TeacherRestoredAssignmentEditorPage.tsx',
+      'AssignmentAiGeneratePage.tsx',
+      'AssignmentUploadPage.tsx',
+      'AssignmentWorkflowPage.tsx',
+      'StudentAssignmentListPage.tsx',
+      'TeacherAssignmentBankPage.tsx',
+      'TeacherAssignmentGradingPage.tsx',
+      'TeacherAssignmentListPage.tsx',
+      'TeacherMockPrePublishAssignmentPage.tsx',
+      'TeacherRestoredAssignmentEditorPage.tsx',
     ])
     expect(readFileSync(resolve(root, 'index.ts'), 'utf8')).toContain("export { AssignmentJobTracker }")
   })
