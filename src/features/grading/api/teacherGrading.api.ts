@@ -17,25 +17,6 @@ import { teacherGradingEndpoints } from './teacherGradingEndpoints'
 
 const gradingLogger = createLogger('teacher-grading')
 
-// Regrading explicitly replaces previous decisions. Keep the previous points
-// visible while allowing the worker to mark the next result AI_SUGGESTED.
-async function prepareAiRegrade(assignmentId: string, attemptId?: string, questionId?: string) {
-  const { data } = await apiClient.get<TeacherAssignmentGradingResponse>(teacherGradingEndpoints.grading(assignmentId))
-  const essayIds = new Set(data.questions.filter(question => question.questionType.toUpperCase() === 'ESSAY').map(question => question.questionId.toLowerCase()))
-  for (const student of data.students) {
-    if (!student.attemptId) continue
-    if (attemptId && student.attemptId.toLowerCase() !== attemptId.toLowerCase()) continue
-    const answers = student.answers.filter(answer => essayIds.has(answer.questionId.toLowerCase())
-      && (!questionId || answer.questionId.toLowerCase() === questionId.toLowerCase())
-      && answer.gradingStatus === 'TEACHER_CONFIRMED')
-    if (!answers.length) continue
-    await apiClient.put(teacherGradingEndpoints.attemptGrades(assignmentId, student.attemptId), {
-      expectedVersion: student.version,
-      questionGrades: answers.map(answer => ({ questionId: answer.questionId, score: answer.score ?? null, comment: answer.comment ?? answer.feedback, gradingStatus: 'UNGRADED' })),
-    } satisfies SaveTeacherAttemptGradesRequest)
-  }
-}
-
 export interface AttemptAnnotationLayerDto {
   layerKey: string
   pageIndex: number
@@ -80,8 +61,7 @@ export const teacherGradingApi = {
     )).data
   },
 
-  async evaluateQuestionAi(attemptId: string, questionId: string, assignmentId?: string) {
-    if (assignmentId) await prepareAiRegrade(assignmentId, attemptId, questionId)
+  async evaluateQuestionAi(attemptId: string, questionId: string, _assignmentId?: string) {
     return (await apiClient.post<SingleQuestionAiEvaluationResult>(
       teacherGradingEndpoints.evaluateQuestionAi(attemptId, questionId),
       undefined,
@@ -89,8 +69,7 @@ export const teacherGradingApi = {
     )).data
   },
 
-  async evaluateAttemptAi(attemptId: string, assignmentId?: string) {
-    if (assignmentId) await prepareAiRegrade(assignmentId, attemptId)
+  async evaluateAttemptAi(attemptId: string, _assignmentId?: string) {
     return (await apiClient.post<SubmissionAiEvaluationResult>(
       teacherGradingEndpoints.evaluateAttemptAi(attemptId),
       undefined,
@@ -99,7 +78,6 @@ export const teacherGradingApi = {
   },
 
   async batchGradeAi(assignmentId: string) {
-    await prepareAiRegrade(assignmentId)
     return (await apiClient.post<BatchClassAiGradingResult>(
       teacherGradingEndpoints.batchGradeAi(assignmentId),
       undefined,

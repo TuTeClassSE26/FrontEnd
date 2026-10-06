@@ -131,6 +131,7 @@ describe('rubric HTTP and editor contract', () => {
   it('retries only confirmation with the saved canonical ID and original regrade choice', async () => {
     put.mockResolvedValue({ data: { ...initial, RubricId: canonicalId.toUpperCase(), rubricId: undefined } })
     post.mockRejectedValueOnce({ response: { status: 503 } }).mockResolvedValue({ data: { isOfficial: true, regradeTriggered: false } })
+    get.mockImplementation(async url => String(url).includes('/grading') ? { data: { assignmentId, students: [] } } : { status: 200, data: { ...initial, rubricId: canonicalId } })
     render(<Harness rubric={{ ...initial, isOfficial: true }} />)
     fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
     fireEvent.click(await screen.findByRole('button', { name: /^(?:check-circle |star |loading )?Chấm lại cả lớp$/ }))
@@ -157,6 +158,65 @@ describe('rubric HTTP and editor contract', () => {
     expect(onRubricChange).not.toHaveBeenCalled()
     expect(confirmCalls()).toHaveLength(0)
     expect(screen.getByLabelText('Đáp án chuẩn')).toHaveValue('Second answer')
+  })
+
+  it('does not replay confirmation after an ambiguous failure when the server is already official', async () => {
+    post.mockRejectedValue({ response: { status: 500 } })
+    get.mockImplementation(async url => String(url).includes('/grading')
+      ? { data: { assignmentId, students: [] } }
+      : { status: 200, data: { ...initial, isOfficial: true } })
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Thử chốt lại/ }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Thử chốt lại/ })).not.toBeInTheDocument())
+    expect(confirmCalls()).toHaveLength(1)
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith(`/api/assignments/${assignmentId}/grading`)
+  })
+
+  it('blocks confirmation retry while reconciliation is unavailable', async () => {
+    post.mockRejectedValue({ response: { status: 500 } })
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    const retry=await screen.findByRole('button', { name: /Thử chốt lại/ })
+    get.mockRejectedValue({ response: { status: 503 } })
+    fireEvent.click(retry)
+    await waitFor(() => expect(retry).toBeEnabled())
+    expect(confirmCalls()).toHaveLength(1)
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Original step')
+  })
+
+  it('reconciles a create conflict without discarding local edits or automatically writing', async () => {
+    const generated=withRubricSource({ ...initial, rubricId: generatedId }, 'generated')
+    post.mockRejectedValue({ response: { status: 409 } })
+    render(<Harness rubric={generated} />)
+    fireEvent.change(screen.getByLabelText('Bước giải 1'), { target: { value: 'Local conflict edit' } })
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Giữ bản chỉnh sửa' }))
+    expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Local conflict edit')
+    expect(put).not.toHaveBeenCalled()
+    expect(confirmCalls()).toHaveLength(0)
+    post.mockResolvedValue({ data: { isOfficial: true, regradeTriggered: false } })
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(`/api/v1/rubrics/${existingId}`, expect.objectContaining({
+      steps: [expect.objectContaining({ description: 'Local conflict edit' })],
+    })))
+    expect(createCalls()).toHaveLength(1)
+  })
+
+  it('keeps the local conflict edit when loading the server version fails', async () => {
+    post.mockRejectedValue({ response: { status: 409 } })
+    render(<Harness rubric={withRubricSource({ ...initial, rubricId: generatedId }, 'generated')} />)
+    fireEvent.change(screen.getByLabelText('Bước giải 1'), { target: { value: 'Keep after failed reload' } })
+    fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+    const load=await screen.findByRole('button', { name: 'Tải bản máy chủ' })
+    get.mockRejectedValue({ response: { status: 503 } })
+    fireEvent.click(load)
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+    expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Keep after failed reload')
+    expect(screen.getByRole('button', { name: 'Giữ bản chỉnh sửa' })).toBeInTheDocument()
+    expect(put).not.toHaveBeenCalled()
   })
 
   it('distinguishes rubric GET absence from authorization and transient errors', async () => {
