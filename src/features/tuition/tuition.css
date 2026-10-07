@@ -14,6 +14,214 @@
 @media(min-width:901px){.teacher-tuition.has-left-drawer .teacher-tuition__content{width:calc(100% - 345px);margin-left:345px}}
 @media(max-width:700px){.tuition-page-head{align-items:flex-start;flex-direction:column}.teacher-tuition .class-switcher__title-heading{font-size:26px}}
 
+/* Top 4 Stats Cards Grid on Tuition Page */
+.tuition-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tuition-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px solid #f1f5f9;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(7, 61, 123, 0.04);
+}
+
+.stat-card-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.stat-card-icon.purple {
+  background: #f3e8ff;
+  color: #9333ea;
+}
+
+.stat-card-icon.green {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.stat-card-icon.orange {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.stat-card-icon.blue {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.stat-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.stat-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.stat-score-num {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.stat-score-num.text-green {
+  color: #16a34a;
+}
+
+.stat-score-denom {
+  font-size: 14px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.stat-badge-students {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+
+.card-header-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.card-header-icon.orange {
+  background: #fff0e5;
+  color: #ff6517;
+}
+
+.card-header-icon.blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.btn-tuition-sync {
+  background: #ff6517 !important;
+  border-color: #ff6517 !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  box-shadow: none !important;
+}
+
+.btn-grade-import {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  box-shadow: none !important;
+}
+
+.tuition-search-input {
+  width: 220px;
+  border-radius: 12px;
+}
+
+.tuition-status-select {
+  min-width: 130px;
+}
+
+.tuition-date-picker {
+  border-radius: 12px;
+}
+
+.tuition-segmented-pill .ant-segmented {
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.tuition-segmented-pill .ant-segmented-item-selected {
+  border-radius: 999px;
+  color: #ff6517;
+  font-weight: 700;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* Rank Badges */
+.rank-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rank-badge.excellent {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.rank-badge.good {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.rank-badge.average {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.rank-badge.weak {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+@media (max-width: 1200px) {
+  .tuition-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .tuition-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 /* Student Tuition Card on Overview page */
 .student-tuition-card {
   position: relative;
