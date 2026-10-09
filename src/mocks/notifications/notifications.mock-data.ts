@@ -1,6 +1,6 @@
 import type { MockNotification, NotificationGroup, NotificationRole } from '@/features/notifications/types/notification.types'
 
-type MockGroup = Exclude<NotificationGroup, 'attendance'>
+type MockGroup = Exclude<NotificationGroup, 'attendance' | 'material'>
 
 const titles: Record<NotificationRole, Record<MockGroup, string[]>> = {
   Teacher: {

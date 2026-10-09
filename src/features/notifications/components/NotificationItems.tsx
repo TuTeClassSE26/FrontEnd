@@ -1,4 +1,4 @@
-import { CalendarOutlined, CommentOutlined, FileTextOutlined, TeamOutlined, SendOutlined, TrophyOutlined, WarningOutlined } from '@ant-design/icons'
+import { CalendarOutlined, CommentOutlined, FileTextOutlined, ReadOutlined, TeamOutlined, SendOutlined, TrophyOutlined, WarningOutlined } from '@ant-design/icons'
 import { Drawer } from 'antd'
 import { notificationGroups } from '../types/notification.types'
 import type { AppNotification } from '../types/notification.types'
@@ -10,6 +10,7 @@ const icons = {
   result: TrophyOutlined,
   chat: CommentOutlined,
   attendance: WarningOutlined,
+  material: ReadOutlined,
 }
 export function NotificationItem({ item, onOpen }: { item: AppNotification; onOpen: (id: string) => void }) {
   const Icon = icons[item.group]

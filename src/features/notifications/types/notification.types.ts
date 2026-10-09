@@ -8,7 +8,7 @@ import {
 } from '@/shared/constants/routes'
 
 export type NotificationRole = 'Teacher' | 'Student'
-export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result' | 'chat' | 'attendance'
+export type NotificationGroup = 'membership' | 'schedule' | 'assignment' | 'submission' | 'result' | 'chat' | 'attendance' | 'material'
 
 export interface AppNotification {
   id: string
@@ -37,6 +37,7 @@ export const notificationGroups: Record<NotificationGroup, string> = {
   result: 'Kết quả',
   chat: 'Nhắc trong chat',
   attendance: 'Điểm danh',
+  material: 'Tài liệu',
 }
 
 export function isNotificationGroup(value: string): value is NotificationGroup {
@@ -67,6 +68,8 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
       return withParam(studentSchedulePath(classId), 'sessionId', entityId)
     case 'Class':
       return !isTeacher && item.group === 'schedule' ? studentSchedulePath(classId) : null
+    case 'LearningMaterial':
+      return !isTeacher && classId ? withParam(`${ROUTES.studentDashboard}?section=materials`, 'classId', classId) : null
     case 'Assignment':
       if (!entityId) return null
       return isTeacher

@@ -75,7 +75,6 @@ export function SessionDetailMetaRow({ viewModel, sessionId, isTeacher }: Sessio
             )}
           </small>
         </div>
-        {isTeacher && <EditMetaButton />}
       </div>
     </div>
   );
