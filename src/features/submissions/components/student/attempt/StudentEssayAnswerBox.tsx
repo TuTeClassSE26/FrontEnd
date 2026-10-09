@@ -1,4 +1,4 @@
-import { AssignmentRichTextEditor } from '@/shared/components/question-content/EssayAnswerEditor'
+import { AssignmentRichTextEditor } from '@/shared/components/question-content/rich-editor/AssignmentRichTextEditor'
 import { useRef } from 'react'
 
 const ESSAY_FILE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
