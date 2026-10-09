@@ -28,6 +28,7 @@ export const TeacherAssignmentGradingPage = lazy(() => import('@/features/assign
 export const TeacherRestoredAssignmentEditorPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherRestoredAssignmentEditorPage'))
 export const TeacherMockPrePublishAssignmentPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherMockPrePublishAssignmentPage'))
 export const AssignmentUploadPage = lazy(() => import('@/features/assignments/pages/teacher/AssignmentUploadPage'))
+export const AssignmentAiGeneratePage = lazy(() => import('@/features/assignments/pages/teacher/AssignmentAiGeneratePage'))
 export const AssignmentWorkflowPage = lazy(() => import('@/features/assignments/pages/teacher/AssignmentWorkflowPage'))
 export const TeacherMaterialRepositoryPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherAssignmentBankPage'))
 export const StudentClassesPage = lazy(() => import('@/features/enrollments/pages/StudentClassesPage'))

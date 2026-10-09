@@ -33,7 +33,15 @@ function mapStage(stage: string | null, status: AssignmentImportJobStatusRespons
   if (normalized.includes('queue')) return 'QUEUED'
   if (normalized.includes('preview') || normalized.includes('download')) return 'PREVIEW'
   if (normalized.includes('extract') || normalized.includes('ocr')) return 'EXTRACTION'
-  if (normalized.includes('formula') || normalized.includes('normaliz') || normalized.includes('risk') || normalized.includes('structure') || normalized.includes('ai')) return 'AI_PROCESSING'
+  if (
+    normalized.includes('formula')
+    || normalized.includes('normaliz')
+    || normalized.includes('risk')
+    || normalized.includes('structure')
+    || normalized.includes('ai')
+    || normalized.includes('generat')
+    || normalized.includes('planning')
+  ) return 'AI_PROCESSING'
   if (normalized.includes('validat') || normalized.includes('artifact')) return 'VALIDATION'
   if (progress >= 85) return 'VALIDATION'
   if (progress >= 55) return 'AI_PROCESSING'

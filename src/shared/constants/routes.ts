@@ -22,6 +22,7 @@ export const ROUTES = {
   teacherChat: '/teacher/chat',
   teacherMaterials: '/teacher/materials',
   teacherAssignmentImport: '/teacher/assignments/import',
+  teacherAssignmentAiGenerate: '/teacher/assignments/ai-generate',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
   studentDashboard: '/student/dashboard',
@@ -74,6 +75,14 @@ export function teacherAssignmentImportPath(classId?: string, sessionId?: string
   if (sessionId) params.set('sessionId', sessionId)
   const query = params.toString()
   return query ? `${ROUTES.teacherAssignmentImport}?${query}` : ROUTES.teacherAssignmentImport
+}
+
+export function teacherAssignmentAiGeneratePath(classId?: string, sessionId?: string) {
+  const params = new URLSearchParams()
+  if (classId) params.set('classId', classId)
+  if (sessionId) params.set('sessionId', sessionId)
+  const query = params.toString()
+  return query ? `${ROUTES.teacherAssignmentAiGenerate}?${query}` : ROUTES.teacherAssignmentAiGenerate
 }
 
 export function teacherAssignmentGradingPath(assignmentId: string, classId?: string) {

@@ -86,7 +86,6 @@ export function AssignmentEditorScreen({
     scoreBounds,
     activeIndex,
     activeQuestion,
-    activeRecord,
     generationModes,
     singleGenerating,
     updateSingleGenerating,
@@ -103,7 +102,7 @@ export function AssignmentEditorScreen({
     saving: records.some((record) => record.saving),
     dirty: records.some((record) => record.dirty),
     error:
-      activeRecord?.error ??
+      draftFlow.records[activeQuestion?.questionId ?? '']?.error ??
       records.find((record) => record.error)?.error ??
       null,
   }
@@ -127,16 +126,26 @@ export function AssignmentEditorScreen({
       </div>
     )
 
+  const hasOriginalPreview = Boolean(review.previewPdfUrl)
+
   if (sourceEditing) {
     const content = (
       <div
-        className={`teacher-exam-import__review-layout${sourceCollapsed ? ' is-preview-collapsed' : ''}`}
+        className={`teacher-exam-import__review-layout${
+          hasOriginalPreview
+            ? sourceCollapsed
+              ? ' is-preview-collapsed'
+              : ''
+            : ' is-ai-source'
+        }`}
       >
-        <AssignmentSourceDocument
-          url={review.previewPdfUrl}
-          collapsed={sourceCollapsed}
-          onToggle={() => setSourceCollapsed((current) => !current)}
-        />
+        {hasOriginalPreview ? (
+          <AssignmentSourceDocument
+            url={review.previewPdfUrl}
+            collapsed={sourceCollapsed}
+            onToggle={() => setSourceCollapsed((current) => !current)}
+          />
+        ) : null}
         <section
           className="teacher-exam-import__review-workspace"
           aria-label="Danh sách câu hỏi chỉnh sửa"
@@ -226,7 +235,11 @@ export function AssignmentEditorScreen({
           className={`assignment-source-editor${fullscreen.expanded ? ' is-expanded' : ''}`}
         >
           <header>
-            <strong>Chỉnh sửa đề · Đối chiếu đề gốc</strong>
+            <strong>
+              {hasOriginalPreview
+                ? 'Chỉnh sửa đề · Đối chiếu đề gốc'
+                : 'Chỉnh sửa đề tạo bằng AI'}
+            </strong>
             <button type="button" onClick={() => void fullscreen.toggle()}>
               {fullscreen.isFullscreen
                 ? 'Thoát toàn màn hình'
@@ -239,7 +252,7 @@ export function AssignmentEditorScreen({
     )
   }
 
-  const sourcePane = (
+  const sourcePane = hasOriginalPreview ? (
     <OriginalExamPreview
       fileName={review.originalFileName}
       previewUrl={review.previewPdfUrl}
@@ -247,7 +260,7 @@ export function AssignmentEditorScreen({
       collapsed={sourceCollapsed}
       onToggleCollapsed={() => setSourceCollapsed((current) => !current)}
     />
-  )
+  ) : null
 
   const workspacePane = (
     <section
@@ -378,9 +391,10 @@ export function AssignmentEditorScreen({
                     scrollRef={active ? workspaceScrollRef : undefined}
                     question={question}
                     onStartEdit={() => setWorkspaceMode('edit')}
-                    onChange={(draft) =>
-                      draftFlow.updateDraft(question.questionId, draft)
-                    }
+                    onChange={(draft) => {
+                      if (!isEssayLocked(question))
+                        draftFlow.updateDraft(question.questionId, draft)
+                    }}
                   />
                 </EssayBatchGuard>
               ) : (
@@ -411,9 +425,10 @@ export function AssignmentEditorScreen({
                         errorMessage={
                           draftFlow.records[question.questionId]?.error ?? null
                         }
-                        onChange={(draft) =>
-                          draftFlow.updateDraft(question.questionId, draft)
-                        }
+                        onChange={(draft) => {
+                          if (!isEssayLocked(question))
+                            draftFlow.updateDraft(question.questionId, draft)
+                        }}
                         onScoreChange={(score) => {
                           if (!isEssayLocked(question))
                             draftFlow.updateScore(question.questionId, score)
@@ -432,18 +447,20 @@ export function AssignmentEditorScreen({
     </section>
   )
 
-  const wrapPanes = (content: ReactNode) => (
+  const wrapPanes = (content: ReactNode, layoutClass = '') => (
     <AssignmentEditorMediaProvider
       jobId={review.job.jobId}
       figureUrls={review.figureUrls ?? {}}
     >
-      <div
-        className={`teacher-exam-import__review-layout${sourceCollapsed ? ' is-source-collapsed' : ''}`}
-      >
+      <div className={`teacher-exam-import__review-layout${layoutClass}`}>
         {content}
       </div>
     </AssignmentEditorMediaProvider>
   )
+
+  // AI jobs have no original PDF — full-width workspace only (do not use is-source-collapsed:
+  // that class reserves a 48px rail for a collapsed preview pane).
+  if (!hasOriginalPreview) return wrapPanes(workspacePane, ' is-ai-source')
 
   if (sourceCollapsed)
     return wrapPanes(
@@ -451,6 +468,7 @@ export function AssignmentEditorScreen({
         {sourcePane}
         {workspacePane}
       </>,
+      ' is-source-collapsed',
     )
 
   return wrapPanes(
