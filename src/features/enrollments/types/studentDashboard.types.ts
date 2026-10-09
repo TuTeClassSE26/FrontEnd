@@ -1,4 +1,4 @@
-export type StudentDashboardSection = 'overview' | 'attendance' | 'scores'
+export type StudentDashboardSection = 'overview' | 'attendance' | 'scores' | 'materials' | 'tuition'
 export type StudentDashboardRange = '30d' | '90d' | 'all'
 
 export interface StudentDashboardClassOption {
@@ -27,6 +27,9 @@ export interface StudentDashboardScoreRow {
   title: string
   className: string
   score: number
+  month: string
+  attemptId?: string
+  classId?: string
 }
 
 export interface StudentDashboard {
@@ -40,5 +43,6 @@ export interface StudentDashboard {
   scoreMonths: StudentDashboardScoreMonth[]
   scores: StudentDashboardScoreRow[]
   averageScore?: number | null
+  previousAverageScore?: number | null
   visibleScoreCount: number
 }

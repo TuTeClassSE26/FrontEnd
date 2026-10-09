@@ -3,27 +3,35 @@ import { StudentDashboardScreen } from '../components/dashboard/StudentDashboard
 import { useStudentDashboard } from '../hooks/useStudentDashboard'
 import type { StudentDashboardRange, StudentDashboardSection } from '../types/studentDashboard.types'
 
-const sections: StudentDashboardSection[] = ['overview', 'attendance', 'scores']
+const sections: StudentDashboardSection[] = ['overview', 'attendance', 'scores', 'materials', 'tuition']
 const ranges: StudentDashboardRange[] = ['30d', '90d', 'all']
+
+function readSection(params: URLSearchParams): StudentDashboardSection {
+  const value = params.get('section')
+  return sections.includes(value as StudentDashboardSection) ? value as StudentDashboardSection : 'overview'
+}
+
+function readRange(params: URLSearchParams): StudentDashboardRange {
+  const value = params.get('range')
+  return ranges.includes(value as StudentDashboardRange) ? value as StudentDashboardRange : '30d'
+}
 
 export default function StudentDashboardPage() {
   const [params, setParams] = useSearchParams()
+  const section = readSection(params)
   const classId = params.get('classId')
-  const sectionValue = params.get('section')
-  const rangeValue = params.get('range')
-  const section = sections.includes(sectionValue as StudentDashboardSection) ? sectionValue as StudentDashboardSection : 'overview'
-  const range = ranges.includes(rangeValue as StudentDashboardRange) ? rangeValue as StudentDashboardRange : '30d'
+  const range = readRange(params)
   const query = useStudentDashboard(classId, range)
 
-  const update = (next: { section?: StudentDashboardSection; classId?: string; range?: StudentDashboardRange }) => {
-    const value = new URLSearchParams()
-    const selectedSection = next.section ?? section
-    const selectedClass = next.classId === undefined ? classId : next.classId
-    const selectedRange = next.range ?? range
-    if (selectedSection !== 'overview') value.set('section', selectedSection)
-    if (selectedClass) value.set('classId', selectedClass)
-    if (selectedRange !== '30d') value.set('range', selectedRange)
-    setParams(value, { replace: true })
+  function write(next: { section?: StudentDashboardSection; classId?: string | null; range?: StudentDashboardRange }) {
+    const nextSection = next.section ?? section
+    const nextClass = next.classId !== undefined ? next.classId : classId
+    const nextRange = next.range ?? range
+    const search = new URLSearchParams()
+    search.set('section', nextSection)
+    if (nextClass) search.set('classId', nextClass)
+    if (nextRange !== '30d') search.set('range', nextRange)
+    setParams(search, { replace: true })
   }
 
   return (
@@ -32,9 +40,9 @@ export default function StudentDashboardPage() {
       classId={classId}
       range={range}
       query={query}
-      onSection={value => update({ section: value })}
-      onClass={value => update({ classId: value })}
-      onRange={value => update({ range: value })}
+      onSection={(value) => write({ section: value })}
+      onClass={(value) => write({ classId: value || null })}
+      onRange={(value) => write({ range: value })}
     />
   )
 }

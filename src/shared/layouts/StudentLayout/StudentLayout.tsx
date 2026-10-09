@@ -10,9 +10,9 @@ import { StudentJoinClassProvider } from './StudentJoinClassContext'
 import { StudentWorkspaceDock } from './StudentWorkspaceDock'
 import './student-workspace.css'
 
-function StudentNavItem({ label, icon, to, end = false }: { label: string; icon: ReactNode; to?: string; end?: boolean }) {
+function StudentNavItem({ label, icon, to, end = false, current }: { label: string; icon: ReactNode; to?: string; end?: boolean; current?: boolean }) {
   if (!to) return <button type="button" className="student-workspace__nav-link" disabled title="Đang phát triển">{icon}<span>{label}</span></button>
-  return <NavLink to={to} end={end} className={({ isActive }) => `student-workspace__nav-link${isActive ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>
+  return <NavLink to={to} end={end} className={({ isActive }) => `student-workspace__nav-link${(current ?? isActive) ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>
 }
 
 export function StudentLayout() {
@@ -32,7 +32,7 @@ export function StudentLayout() {
           <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
-          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="book" />} />
+          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="book" />} to={`${ROUTES.studentDashboard}?section=materials`} current={location.pathname === ROUTES.studentDashboard && new URLSearchParams(location.search).get('section') === 'materials'} />
         </nav>
         <label className="student-workspace__search"><WorkspaceIcon name="search" /><input disabled aria-label="Tìm kiếm lớp và bài tập" placeholder="Tìm kiếm lớp và bài tập..." /></label>
         <div className="student-workspace__actions">

@@ -1,41 +1,111 @@
-.student-dashboard { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100dvh - 62px); padding: 0 0 96px; color: #073d7b; background: #fffaf1; }
-.student-dashboard aside { display: flex; flex-direction: column; align-content: start; min-height: 100%; padding: 16px 0; border-right: 1px solid #efdcc4; background: #fffaf1; }
-.student-dashboard aside button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 18px; border: 0; border-radius: 0; background: transparent; color: #7889a0; font-weight: 600; text-align: left; cursor: pointer; }
-.student-dashboard aside button .anticon { color: #073a78; font-size: 16px; }
+.student-dashboard { position: relative; display: grid; grid-template-columns: 220px minmax(0, 1fr); height: calc(100dvh - 62px); min-height: 0; overflow: hidden; color: #073d7b; background: #fffaf1; }
+.student-dashboard::before { position: absolute; top: 0; bottom: 0; left: 220px; width: 1px; background: #efdcc4; content: ""; }
+.student-dashboard aside { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; align-self: stretch; height: 100%; overflow: auto; padding: 16px 0; background: #fffaf1; }
+.student-dashboard aside button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 18px; border: 0; border-radius: 0; background: transparent; color: #7889a0; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.student-dashboard aside button .anticon { color: #073a78; font-size: 18px; }
 .student-dashboard aside button.is-active { color: #ff5d13; }
 .student-dashboard aside button.is-active .anticon { color: #ff5d13; }
 .student-dashboard aside button.is-active::before { position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: #ff5d13; content: ""; }
-.student-dashboard-content { min-width: 0; padding: 24px 28px 0; }
+.student-dashboard-content { min-width: 0; min-height: 0; height: 100%; overflow-x: hidden; overflow-y: auto; padding: 24px 28px 96px; }
 .student-dashboard-content > header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .student-dashboard-content > header p { margin: 0; color: #ff5d13; font-weight: 700; }
 .student-dashboard h1, .student-dashboard h2 { margin: 0; }
 .student-dashboard h1 { margin-top: 4px; }
 .student-dashboard-filters { display: flex; gap: 10px; }
+.student-library-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.student-library-filters .ant-input-affix-wrapper { width: 220px; }
+.student-library-filters .ant-select { width: 170px; }
+.student-library .ant-table-row { cursor: pointer; }
+.student-library .ant-alert { margin-bottom: 12px; }
 .student-dashboard-filters .ant-select { width: 180px; }
 .student-dashboard-state { display: grid; justify-items: center; gap: 12px; padding: 48px 0; }
 .student-dashboard-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.student-dashboard-cards-two { grid-template-columns: repeat(2, minmax(180px, 280px)); margin-bottom: 16px; }
+.student-dashboard-scores { display: grid; grid-template-columns: minmax(160px, 20%) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.student-dashboard-cards-stack { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; margin-bottom: 0; }
+.student-dashboard-cards-stack article { display: flex; flex-direction: column; }
+.student-dashboard-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .student-dashboard-cards article, .student-dashboard-panel, .student-dashboard-table { padding: 18px; border: 1px solid #efd8b6; border-radius: 16px; background: #fffdf9; }
-.student-dashboard-cards small { color: #526d8d; font-size: 13px; }
-.student-dashboard-cards strong { display: block; margin: 8px 0 4px; font-size: 28px; }
+.student-dashboard-cards article { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.student-dashboard-cards small { color: #ff5d13; font-size: 18px; font-weight: 700; }
+.student-dashboard-cards strong { display: block; margin: 8px 0 4px; font-size: 36px; }
 .student-dashboard-cards p, .student-dashboard-donut > p { margin: 0; color: #526d8d; }
+.student-dashboard-cards p { display: grid; gap: 2px; }
+.student-dashboard-cards .is-up { color: #0f766e; font-weight: 700; }
+.student-dashboard-cards .is-down { color: #ff5d13; font-weight: 700; }
 .student-dashboard-charts { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-.student-dashboard-attendance { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; align-items: stretch; }
-.student-dashboard-attendance .student-dashboard-cards { grid-template-columns: 1fr 1fr; align-content: center; }
-.student-dashboard-donut > div { position: relative; min-height: 220px; }
-.student-dashboard-donut strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; pointer-events: none; }
+.student-tuition-summary { display: grid; grid-template-columns: minmax(200px, 240px) minmax(240px, 280px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.student-tuition-summary .student-dashboard-cards { grid-template-columns: 1fr; }
+.student-tuition-chart { display: flex; min-width: 0; flex-direction: column; }
+.student-tuition-chart .recharts-responsive-container,
+.student-tuition-chart .recharts-wrapper,
+.student-tuition-chart .recharts-surface { overflow: visible; }
+.student-tuition-unpaid h2 { margin-bottom: 12px; }
+.student-tuition-unpaid p { margin: 0; color: #526d8d; }
+.student-tuition-unpaid ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.student-tuition-unpaid li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 4px; border-bottom: 1px solid #f6ead8; }
+.student-tuition-unpaid li:last-child { border-bottom: 0; }
+.student-tuition-unpaid span { color: #073d7b; font-weight: 700; }
+.student-tuition-unpaid b { color: #526d8d; font-weight: 600; }
+.student-dashboard-attendance { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.student-dashboard-attendance .student-dashboard-donut { position: sticky; top: 74px; }
+.student-dashboard-attendance__list { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); margin-top: 0; overflow: auto; }
+.student-dashboard-donut__chart { position: relative; min-height: 220px; }
+.student-dashboard-donut__chart strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; pointer-events: none; }
+.student-dashboard-donut > h2 { margin-bottom: 4px; }
+.student-dashboard-donut > p { margin: 0 0 8px; }
+.student-dashboard-donut__legend { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+.student-dashboard-donut__legend li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 44px; }
+.student-dashboard-donut__legend i { width: 14px; height: 14px; border-radius: 4px; }
+.student-dashboard-donut__legend span { display: grid; gap: 2px; color: #073d7b; font-weight: 700; line-height: 1.2; }
+.student-dashboard-donut__legend small { color: #526d8d; font-weight: 500; }
+.student-dashboard-donut__legend b { min-width: 2ch; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
+.student-dashboard-class-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; padding: 0; list-style: none; }
+.student-dashboard-class-legend li { display: flex; align-items: center; gap: 6px; color: #526d8d; font-size: 13px; font-weight: 600; }
+.student-dashboard-class-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.student-dashboard-score-bars { margin-top: 12px; overflow: visible; }
+.student-dashboard-score-bars .recharts-responsive-container,
+.student-dashboard-score-bars .recharts-wrapper,
+.student-dashboard-score-bars .recharts-surface { overflow: visible; }
+.student-dashboard-score-bars > p, .student-dashboard-score-note { margin: 0 0 8px; color: #526d8d; }
 .student-dashboard-table { margin-top: 12px; }
-.student-dashboard-table h2, .student-dashboard-panel h2 { margin-bottom: 12px; font-size: 18px; }
+.student-dashboard-attendance__list.student-dashboard-table { margin-top: 0; }
+.student-dashboard-table h2, .student-dashboard-panel h2 { margin-bottom: 12px; color: #ff5d13; font-size: 18px; }
+.student-dashboard-table .ant-table,
+.student-dashboard-table .ant-table-container,
+.student-library .ant-table,
+.student-library .ant-table-container { background: transparent; border: 0; }
+.student-dashboard-table .ant-table-thead > tr > th,
+.student-library .ant-table-thead > tr > th { padding: 12px 14px; border-bottom: 1px solid #efd8b6; background: transparent; color: #ff5d13; font-weight: 700; text-align: center; }
+.student-dashboard-table .ant-table-thead > tr > th::before,
+.student-library .ant-table-thead > tr > th::before { display: none; }
+.student-dashboard-table .ant-table-tbody > tr > td,
+.student-library .ant-table-tbody > tr > td { padding: 14px; border-bottom: 1px solid #f6ead8; background: transparent; vertical-align: middle; }
+.student-library .ant-table-tbody > tr > td { text-align: center; }
+.student-dashboard-table .ant-table-tbody > tr:last-child > td,
+.student-library .ant-table-tbody > tr:last-child > td { border-bottom: 0; }
+.student-dashboard-table .ant-table-tbody > tr:hover > td,
+.student-library .ant-table-tbody > tr:hover > td { background: #fff7ee; }
+.student-dashboard-rate { font-variant-numeric: tabular-nums; }
+.student-dashboard-rate.is-high { color: #0f766e; }
+.student-dashboard-rate.is-mid { color: #ff5d13; }
+.student-dashboard-rate.is-low { color: #dc2626; }
+.student-dashboard-panel__head h2 { margin-bottom: 0; }
 @media (max-width: 980px) {
-  .student-dashboard { grid-template-columns: 1fr; padding: 0 0 88px; }
-  .student-dashboard aside { flex-direction: row; padding: 0 8px; border-right: 0; border-bottom: 1px solid #efdcc4; }
-  .student-dashboard aside button { flex: 1; justify-content: center; height: 44px; }
+  .student-dashboard { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .student-dashboard::before { content: none; }
+  .student-dashboard aside { height: auto; overflow: visible; flex-direction: row; padding: 0 8px; border-right: 0; border-bottom: 1px solid #efdcc4; }
+  .student-dashboard aside button { flex: 1; justify-content: center; height: 46px; }
   .student-dashboard aside button.is-active::before { top: auto; right: 12px; bottom: 0; left: 12px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
-  .student-dashboard-content { padding: 16px 16px 0; }
-  .student-dashboard-content > header, .student-dashboard-charts, .student-dashboard-attendance { display: grid; grid-template-columns: 1fr; }
+  .student-dashboard-content { padding: 16px 16px 88px; }
+  .student-dashboard-content > header, .student-dashboard-charts, .student-dashboard-attendance, .student-dashboard-scores, .student-tuition-summary { display: grid; grid-template-columns: 1fr; }
+  .student-dashboard-panel__head { flex-wrap: wrap; }
+  .student-dashboard-scores .student-dashboard-filters { width: 100%; }
+  .student-dashboard-scores .student-dashboard-cards-stack { grid-template-columns: 1fr; }
+  .student-dashboard-attendance .student-dashboard-donut { position: static; }
+  .student-dashboard-attendance__list { max-height: none; overflow: visible; }
   .student-dashboard-cards { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 560px) {
-  .student-dashboard-filters, .student-dashboard-cards, .student-dashboard-cards-two, .student-dashboard-attendance .student-dashboard-cards { display: grid; grid-template-columns: 1fr; }
+  .student-dashboard-filters, .student-dashboard-cards { display: grid; grid-template-columns: 1fr; }
   .student-dashboard-filters .ant-select { width: 100%; }
 }
