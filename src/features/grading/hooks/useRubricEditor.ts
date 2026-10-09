@@ -79,8 +79,9 @@ export function useRubricEditor({
   const dirtyRef=useRef(false)
   const editVersionRef=useRef(0)
   const [hasBackendConflict, setHasBackendConflict]=useState(false)
+  const [conflictSnapshot, setConflictSnapshot]=useState<Rubric|null>(null)
   const [syncVersion, setSyncVersion]=useState(0)
-  const confirmRetryRef=useRef<{ rubric: Rubric; applyRegrade: boolean }|null>(null)
+  const confirmRetryRef=useRef<{ rubric: Rubric; applyRegrade: boolean; reconcileFirst?: boolean }|null>(null)
   const [isGenerating, setIsGenerating]=useState(false)
   const [isSaving, setIsSaving]=useState(false)
   const [isRegradeModalOpen, setIsRegradeModalOpen]=useState(false)
@@ -131,6 +132,7 @@ export function useRubricEditor({
     setPendingRubricToSave(null)
     setRegradeState('')
     setHasBackendConflict(false)
+    setConflictSnapshot(null)
     dirtyRef.current=false
     confirmRetryRef.current=null
     persistedTargetRef.current=isPersisted? persistedRubricId(initialRubric):null
@@ -254,9 +256,14 @@ export function useRubricEditor({
             loadedFromDb=true
             sessionStorage.setItem(getRubricCacheKey(assignmentId, questionId, questionContent), JSON.stringify(remoteRubric))
           }
+          if(forceReload&&!remoteRubric) {
+            if(active) message.error('Không tìm thấy Barem máy chủ. Bản chỉnh sửa được giữ lại.')
+            return
+          }
         } catch(err: unknown) {
           console.error('[RubricEditor] Failed to fetch rubric from backend:', err)
           message.error('Lỗi khi tải dữ liệu Barem từ máy chủ. Vui lòng kiểm tra kết nối!')
+          if(forceReload) return
         }
       }
 
@@ -274,6 +281,11 @@ export function useRubricEditor({
       }
 
       if(!active) return
+      if(forceReload&&loadedFromDb) {
+        dirtyRef.current=false
+        setHasBackendConflict(false)
+        setConflictSnapshot(null)
+      }
 
       const rawObj=loadedRubric
       const steps=rawObj?.steps||[]
@@ -732,6 +744,23 @@ export function useRubricEditor({
     try {
       if(retry?.rubric===rubricObj) {
         savedRubric=retry.rubric
+        if(retry.reconcileFirst) {
+          const [remote, grading]=await Promise.all([requests.getRubric(assignmentId, questionId), requests.getGrading(assignmentId)])
+          if(!isCurrent(epoch)) return
+          queryClient?.setQueryData(teacherGradingQueryKeys.assignment(assignmentId), grading)
+          if(!remote || persistedRubricId(remote)!==persistedRubricId(savedRubric)) throw new Error('Chưa đối soát được Barem đã lưu.')
+          if(remote.isOfficial) {
+            confirmRetryRef.current=null
+            setIsOfficial(!dirtyRef.current)
+            if(!dirtyRef.current) publishRubric(remote)
+            setPendingRubricToSave(null)
+            setIsRegradeModalOpen(false)
+            if(regradeChoice) setRegradeState('unknown')
+            message.warning('Barem đã chính thức. Kết quả đã được tải lại; yêu cầu chốt không được gửi lại.')
+            return
+          }
+          retry.reconcileFirst=false
+        }
       } else {
         savedRubric=await requests.saveRubric({
           rubricId: persistedTargetRef.current,
@@ -791,12 +820,23 @@ export function useRubricEditor({
       if(!isCurrent(epoch)) return
       console.error('Failed to save or confirm rubric:', err)
       if(savedRubric&&confirmationRequested&&persistedRubricId(savedRubric)) {
-        confirmRetryRef.current={ rubric: savedRubric, applyRegrade: regradeChoice }
+        confirmRetryRef.current={ rubric: savedRubric, applyRegrade: regradeChoice, reconcileFirst: true }
         setPendingRubricToSave(savedRubric)
         setIsRegradeModalOpen(true)
         message.error('Đã lưu Barem nhưng chốt thất bại. Thử lại sẽ giữ nguyên lựa chọn chấm lại.')
       } else {
-        message.error('Lưu Barem thất bại. Vui lòng thử lại!')
+        const status=(err as { response?: { status?: number } })?.response?.status
+        if(status===409 || status===404) {
+          try {
+            const remote=await requests.getRubric(assignmentId, questionId)
+            if(!isCurrent(epoch)) return
+            setConflictSnapshot(remote)
+            setHasBackendConflict(true)
+          } catch {
+            if(isCurrent(epoch)) message.warning('Chưa tải được Barem hiện tại. Giữ bản chỉnh sửa và thử tải lại.')
+          }
+        }
+        message.error(getApiErrorMessage(err, 'Lưu Barem thất bại. Vui lòng thử lại!'))
       }
     } finally {
       if(isCurrent(epoch)) { savingRef.current=false; setIsSaving(false) }
@@ -806,5 +846,14 @@ export function useRubricEditor({
   const hasExistingSteps=currentSteps.length>0||methods.length>0
 
 
-  return { referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
+  return { conflictSnapshot, keepLocalConflict: () => {
+    if(!conflictSnapshot) return
+    persistedTargetRef.current=persistedRubricId(conflictSnapshot)
+    setRubricId(conflictSnapshot.rubricId)
+    confirmRetryRef.current=null
+    setPendingRubricToSave(null)
+    setIsRegradeModalOpen(false)
+    setHasBackendConflict(false)
+    setConflictSnapshot(null)
+  }, referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
 }

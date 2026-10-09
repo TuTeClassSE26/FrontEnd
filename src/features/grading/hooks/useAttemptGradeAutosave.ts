@@ -8,6 +8,7 @@ interface Slot {
   timer: number|null
   inFlight: boolean
   queued: TeacherGradingStudent|null
+  savedVersions: Map<string, string>
 }
 
 interface UseAttemptGradeAutosaveOptions {
@@ -23,7 +24,7 @@ export function useAttemptGradeAutosave({ assignmentId, onSnapshot, onState }: U
   const getSlot=(attemptId: string) => {
     const existing=slotsRef.current.get(attemptId)
     if(existing) return existing
-    const created: Slot={ timer: null, inFlight: false, queued: null }
+    const created: Slot={ timer: null, inFlight: false, queued: null, savedVersions: new Map() }
     slotsRef.current.set(attemptId, created)
     return created
   }
@@ -64,9 +65,19 @@ export function useAttemptGradeAutosave({ assignmentId, onSnapshot, onState }: U
       slot.inFlight=true
       onState(payload.studentId, 'saving')
       try {
-        const result=await persist(payload)
+        // Polling and React state may still contain a version superseded by our
+        // own save. Only rebase known local saves; external changes must conflict.
+        const version=payload.version? slot.savedVersions.get(payload.version)??payload.version:payload.version
+        const result=await persist({ ...payload, version })
         const queuedAfter=slot.queued as TeacherGradingStudent|null
         if(result) {
+          if(result.version&&payload.version) {
+            for(const [oldVersion, savedVersion] of slot.savedVersions) {
+              if(savedVersion===version) slot.savedVersions.set(oldVersion, result.version)
+            }
+            slot.savedVersions.set(payload.version, result.version)
+            if(version) slot.savedVersions.set(version, result.version)
+          }
           if(queuedAfter) {
             slot.queued={ ...queuedAfter, version: result.version??queuedAfter.version }
           } else {

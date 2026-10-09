@@ -21,6 +21,8 @@ export { getRubricCacheKey } from '../../utils/rubricEditor'
 
 function RubricEditorView(props: RubricEditorProps) {
   const {
+    conflictSnapshot,
+    keepLocalConflict,
     referenceContent,
     handleAnswerWithAttachmentsEdit,
     maxScore,
@@ -33,9 +35,7 @@ function RubricEditorView(props: RubricEditorProps) {
     activeMethodIndex,
     setActiveMethodIndex,
     isOfficial,
-    dirtyRef,
     hasBackendConflict,
-    setHasBackendConflict,
     setSyncVersion,
     confirmRetryRef,
     isGenerating,
@@ -73,7 +73,9 @@ function RubricEditorView(props: RubricEditorProps) {
   return (
     <Spin spinning={isGenerating} tip="Đang xử lý lời giải và tạo Barem..." size="large">
       <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
-        {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại." action={<Button onClick={() => { dirtyRef.current=false; setHasBackendConflict(false); setSyncVersion(value => value+1) }}>Tải bản máy chủ</Button>} />}
+        {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại."
+          description={conflictSnapshot?.steps.map(step => `${step.description} (${step.maxScore})`).join('; ')}
+          action={<Space><Button disabled={isSaving} onClick={() => { confirmRetryRef.current=null; setIsRegradeModalOpen(false); setSyncVersion(value => value+1) }}>Tải bản máy chủ</Button>{conflictSnapshot&&<Button disabled={isSaving} onClick={keepLocalConflict}>Giữ bản chỉnh sửa</Button>}</Space>} />}
         {regradeState&&<Alert showIcon type={regradeState==='failed'||regradeState==='unauthorized'? 'error':regradeState==='completed'? 'success':'info'}
           title={{ processing: 'Đang chấm lại bài nộp...', retrying: 'Đang thử đồng bộ kết quả chấm lại...', completed: 'Đã đồng bộ kết quả chấm lại.', failed: 'Chấm lại thất bại. Kết quả hiện có đã được tải lại.', unknown: 'Chưa xác định được kết quả chấm lại. Vui lòng thử đồng bộ lại.', unauthorized: 'Không có quyền tải tiến trình chấm lại. Vui lòng kiểm tra đăng nhập.' }[regradeState]}
           action={(regradeState==='unknown'||regradeState==='failed')&&<Button onClick={() => { const operation=regradeOperationRef.current; if(operation&&isCurrent(operation.epoch)) beginRegradePolling(operation.jobId, operation.epoch) }}>Đồng bộ lại</Button>} />}
