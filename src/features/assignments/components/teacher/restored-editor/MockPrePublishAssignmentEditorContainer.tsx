@@ -16,7 +16,7 @@ export function MockPrePublishAssignmentEditorContainer({ classId, className, on
   const save = async (questionId: string, input: UpdateAssignmentQuestionInput): Promise<AssignmentQuestion> => {
     const question: AssignmentQuestion = {
       ...review.questions.find((item) => item.questionId === questionId)!,
-      type: input.questionType === 'MCQ' ? 'MULTIPLE_CHOICE' : 'ESSAY',
+      type: input.questionType === 'ESSAY' ? 'ESSAY' : input.questionType === 'TRUE_FALSE' ? 'TRUE_FALSE' : 'MULTIPLE_CHOICE',
       selectionMode: input.selectionMode,
       content: input.content,
       score: input.score,

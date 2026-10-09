@@ -53,6 +53,7 @@ export interface CreateAssignmentAiGenerateInput {
   chapter?: string
   topics: string[]
   mcqCount: number
+  trueFalseCount: number
   essayCount: number
   totalScore: number
   difficultyDistribution: {

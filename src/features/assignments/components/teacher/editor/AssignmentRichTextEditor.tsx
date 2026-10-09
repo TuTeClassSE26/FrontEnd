@@ -38,6 +38,9 @@ interface Props {
   attachmentsBelow?: boolean
   readOnly?: boolean
   onRequestEdit?: () => void
+  /** Student essay uploads files outside this editor. Shows the paperclip without the teacher file tray. */
+  onExternalAttach?: () => void
+  externalAttachBusy?: boolean
 }
 
 interface FormulaRequest {
@@ -63,7 +66,7 @@ function composedMarkdown(doc: Parameters<typeof serializeTiptapDoc>[0], files: 
   return compactAssignmentMathDelimiters([body, ...images.map(file => `![${file.title.replace(/[\u005b\u005d]/g, '')}](${file.src})`)].filter(Boolean).join('\n\n'))
 }
 
-export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit }: Props) {
+export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit, onExternalAttach, externalAttachBusy = false }: Props) {
   const media = useAssignmentEditorMedia()
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -200,31 +203,38 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
           >
             <MathliveKeyboardIcon />
           </button>
+          {(enableAttachments || onExternalAttach) ? (
+            <button
+              type="button"
+              className="assignment-prose-shell__image"
+              aria-label={enableAttachments ? `Thêm hình hoặc tệp vào ${label}` : (externalAttachBusy ? 'Đang tải file đính kèm' : 'Thêm file đính kèm')}
+              disabled={!enableAttachments && externalAttachBusy}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (!enableAttachments) {
+                  onExternalAttach?.()
+                  return
+                }
+                imageInput.current?.click()
+              }}
+            >
+              <PaperClipOutlined />
+            </button>
+          ) : null}
           {enableAttachments ? (
-            <>
-              <button
-                type="button"
-                className="assignment-prose-shell__image"
-                aria-label={`Thêm hình hoặc tệp vào ${label}`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => imageInput.current?.click()}
-              >
-                <PaperClipOutlined />
-              </button>
-              <input
-                ref={imageInput}
-                type="file"
-                accept={EXAM_IMPORT_FIGURE_ACCEPT}
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  void insertAttachment(file).catch((error: unknown) => {
-                    window.alert(error instanceof Error ? error.message : 'Không thể thêm tệp.')
-                  })
-                }}
-              />
-            </>
+            <input
+              ref={imageInput}
+              type="file"
+              accept={EXAM_IMPORT_FIGURE_ACCEPT}
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                void insertAttachment(file).catch((error: unknown) => {
+                  window.alert(error instanceof Error ? error.message : 'Không thể thêm tệp.')
+                })
+              }}
+            />
           ) : null}
         </div>}
       </div>

@@ -24,7 +24,11 @@ export function mapAttemptQuestions(response: StudentAttemptResponse): Assignmen
   return response.questions.map((question) => ({
     questionId: question.questionId,
     assignmentId: response.examId,
-    type: question.questionType.trim().toUpperCase() === 'ESSAY' ? 'ESSAY' : 'MULTIPLE_CHOICE',
+    type: question.questionType.trim().toUpperCase() === 'ESSAY'
+      ? 'ESSAY'
+      : question.questionType.trim().toUpperCase() === 'TRUE_FALSE'
+        ? 'TRUE_FALSE'
+        : 'MULTIPLE_CHOICE',
     order: question.orderIndex,
     score: question.score,
     content: question.content,
@@ -32,7 +36,9 @@ export function mapAttemptQuestions(response: StudentAttemptResponse): Assignmen
     figurePreviewUrls,
     options: question.choices.map((choice, index) => ({
       optionId: choice.optionId,
-      label: labels[index] ?? String(index + 1),
+      label: question.questionType.trim().toUpperCase() === 'TRUE_FALSE'
+        ? String.fromCharCode(97 + index)
+        : labels[index] ?? String(index + 1),
       content: choice.content,
     })),
   }))

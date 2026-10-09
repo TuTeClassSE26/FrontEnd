@@ -25,6 +25,11 @@ function isEssayAssignmentQuestion(question: AssignmentQuestion | UpdateAssignme
     || ('questionType' in question && question.questionType === 'ESSAY')
 }
 
+function isTrueFalseAssignmentQuestion(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
+  return ('type' in question && question.type === 'TRUE_FALSE')
+    || ('questionType' in question && question.questionType === 'TRUE_FALSE')
+}
+
 export function getAssignmentQuestionIssues(question: AssignmentQuestion | UpdateAssignmentQuestionInput) {
   const issues: string[] = []
   const score = question.score ?? 0
@@ -33,6 +38,12 @@ export function getAssignmentQuestionIssues(question: AssignmentQuestion | Updat
 
   if (isEssayAssignmentQuestion(question)) {
     if (question.options.length > 0) issues.push('Câu tự luận không được có phương án')
+    return issues
+  }
+
+  if (isTrueFalseAssignmentQuestion(question)) {
+    if (question.options.length < 2) issues.push('Cần ít nhất hai mệnh đề')
+    if (question.options.some((option) => !option.content.trim())) issues.push('Thiếu nội dung mệnh đề')
     return issues
   }
 
@@ -80,11 +91,24 @@ const teacherReviewMessages: Record<string, string> = {
   structureAnomaly: 'Cấu trúc câu chưa rõ. Hãy kiểm tra lại nội dung.',
   questionSequenceWarning: 'Thứ tự câu chưa khớp đề gốc.',
   pageBreakAnomaly: 'Câu có thể bị cắt giữa hai trang. Hãy kiểm tra nội dung.',
+  llmVerifierConflict: 'Đáp án generator xung đột với LLM verifier độc lập.',
+  llmVerifierUnsure: 'LLM verifier không chắc — cần giáo viên xem lại.',
+  noCompatibleChecker: 'Chưa có checker tự động phù hợp cho dạng câu này.',
+  modelAnswerDisagrees: 'Đáp án model không khớp khóa đã kiểm tra.',
+  equivalentChoices: 'Các phương án tương đương nhau — cần chỉnh lại.',
+  nearCopySample: 'Đề quá giống mẫu trong kho kiến thức.',
+  duplicateWithinAssignment: 'Câu trùng ý với câu khác trong cùng đề.',
+  stemHasNoTask: 'Stem chưa nêu rõ yêu cầu cho học sinh.',
+  optionsInvalid: 'Phương án thiếu hoặc bị trùng.',
+  aiVerificationNeedsReview: 'AI đánh dấu câu này cần giáo viên kiểm tra lại.',
 }
 
 export function teacherReviewIssueMessage(issue: { code?: string | null; message?: string | null }) {
   const code = issue.code?.trim() || inferReviewIssueCode(issue.message)
-  return teacherReviewMessages[code] ?? 'Nội dung câu cần kiểm tra lại trước khi xuất bản.'
+  if (code && teacherReviewMessages[code]) return teacherReviewMessages[code]
+  const message = issue.message?.trim()
+  if (message) return message
+  return 'Nội dung câu cần kiểm tra lại trước khi xuất bản.'
 }
 
 function inferReviewIssueCode(message?: string | null) {

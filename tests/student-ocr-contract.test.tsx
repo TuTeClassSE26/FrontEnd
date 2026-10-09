@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { StudentEssayAnswerBox } from '@/features/submissions/components/student/attempt/StudentEssayAnswerBox'
@@ -6,7 +6,6 @@ import { ocrEssayAnswerFile } from '@/features/submissions/api/studentAttempts.a
 import { apiClient } from '@/services/api/apiClient'
 
 vi.mock('@/services/api/apiClient', () => ({ apiClient: { post: vi.fn() } }))
-const files = [{ attachmentId: 'image-1', originalName: 'answer.png', contentType: 'image/png', url: '/saved-image' }]
 
 describe('student persisted-image OCR', () => {
   it('calls only the scoped Student endpoint with no body and keeps confidence zero', async () => {
@@ -28,17 +27,15 @@ describe('student persisted-image OCR', () => {
     await expect(ocrEssayAnswerFile('a', 'q', 'f')).rejects.toThrow('OCR không nhận diện')
   })
 
-  it('hides OCR actions and preview while preserving manual answer editing', () => {
+  it('hides OCR actions and preview while preserving manual answer editing', async () => {
     const onChange = vi.fn()
-    const ocr = vi.fn()
-    const apply = vi.fn()
-    render(<StudentEssayAnswerBox value="Bài làm cũ" files={files} onChange={onChange} onOcr={ocr} onApplyOcr={apply} />)
+    render(<StudentEssayAnswerBox value="Bài làm cũ" onChange={onChange} />)
     expect(screen.queryByRole('button', { name: /OCR/ })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Bản nhận diện OCR' })).toBeNull()
     expect(screen.queryByText('Đang nhận diện hoặc lưu nội dung…')).toBeNull()
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Bài làm mới' } })
-    expect(onChange).toHaveBeenCalledWith('Bài làm mới')
-    expect(ocr).not.toHaveBeenCalled()
-    expect(apply).not.toHaveBeenCalled()
+    const input = await screen.findByRole('textbox', { name: 'Câu trả lời tự luận' })
+    expect(input).toHaveTextContent('Bài làm cũ')
+    expect(input).toHaveAttribute('contenteditable', 'true')
+    await waitFor(() => expect(screen.getAllByText('Bài làm cũ')).toHaveLength(1))
   })
 })

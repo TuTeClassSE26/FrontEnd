@@ -101,7 +101,7 @@ export type QuestionAiEditStatus = 'queued' | 'processing' | 'completed' | 'fail
 export interface RequestQuestionAiEditInput {
   prompt: string
   content: string
-  questionType: 'MCQ' | 'ESSAY'
+  questionType: 'MCQ' | 'TRUE_FALSE' | 'ESSAY'
   explanation: string | null
   choices: Array<{
     optionId: string | null

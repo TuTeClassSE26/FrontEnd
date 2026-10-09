@@ -40,6 +40,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
   const [chapter, setChapter] = useState('')
   const [topic, setTopic] = useState('')
   const [mcqCount, setMcqCount] = useState(5)
+  const [trueFalseCount, setTrueFalseCount] = useState(0)
   const [essayCount, setEssayCount] = useState(1)
   const [difficulty, setDifficulty] = useState<DifficultyDistributionValue>(DEFAULT_DIFFICULTY)
 
@@ -47,7 +48,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
     setSessionId(props.initialSessionId)
   }, [props.initialSessionId, props.selectedClassId])
 
-  const totalQuestions = mcqCount + essayCount
+  const totalQuestions = mcqCount + trueFalseCount + essayCount
   const canSubmit = Boolean(
     examName.trim()
     && topic.trim()
@@ -72,6 +73,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
         .map((part) => part.trim())
         .filter((part) => part.length > 0),
       mcqCount,
+      trueFalseCount,
       essayCount,
       totalScore: DEFAULT_TOTAL_SCORE,
       difficultyDistribution: difficulty,
@@ -85,12 +87,12 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
         <div>
           <span>TẠO ĐỀ BẰNG AI</span>
           <h1>Soạn bài tập từ chủ đề</h1>
-          <p>Chọn lớp, chủ đề và số câu. Hệ thống tạo đề MCQ/tự luận để bạn kiểm tra trước khi giao.</p>
+          <p>Chọn lớp, chủ đề và số câu. Hệ thống tạo đề trắc nghiệm, đúng/sai và tự luận để bạn kiểm tra trước khi giao.</p>
         </div>
       </header>
       <div className="teacher-exam-import__upload-layout">
         <section className="teacher-exam-import__upload-card">
-          <header><span>1</span><div><h2>Nội dung đề</h2><p>Chỉ hỗ trợ trắc nghiệm và tự luận. Tổng điểm mặc định 10.</p></div></header>
+          <header><span>1</span><div><h2>Nội dung đề</h2><p>Trắc nghiệm, đúng/sai nhiều mệnh đề và tự luận. Tổng điểm mặc định 10.</p></div></header>
           <label>Tên bài tập
             <Input value={examName} maxLength={255} placeholder="Ví dụ: Kiểm tra chương 6" onChange={(event) => setExamName(event.target.value)} />
           </label>
@@ -105,9 +107,12 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
               onChange={(event) => setTopic(event.target.value)}
             />
           </label>
-          <div className="teacher-exam-import__readonly-grid">
+          <div className="teacher-exam-import__count-grid">
             <label>Số câu trắc nghiệm
               <InputNumber min={0} max={40} value={mcqCount} onChange={(value) => setMcqCount(Number(value ?? 0))} style={{ width: '100%' }} />
+            </label>
+            <label>Số câu đúng/sai
+              <InputNumber min={0} max={20} value={trueFalseCount} onChange={(value) => setTrueFalseCount(Number(value ?? 0))} style={{ width: '100%' }} />
             </label>
             <label>Số câu tự luận
               <InputNumber min={0} max={10} value={essayCount} onChange={(value) => setEssayCount(Number(value ?? 0))} style={{ width: '100%' }} />
