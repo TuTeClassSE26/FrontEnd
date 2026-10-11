@@ -186,14 +186,14 @@ export function ClassGeneralSettings({
       </section>
 
       <div className="settings-grid-layout">
-        <section className="teacher-class-settings-card" aria-label="Học phí">
+        <section id="tuition-settings" className="teacher-class-settings-card" aria-label="Học phí">
           <div className="card-section-title">
             <DollarCircleOutlined className="icon-orange" />
             <span>HỌC PHÍ</span>
           </div>
           <div className="form-item">
             <label>
-              Hình thức học phí <span className="req">*</span>
+              Chu kỳ thu học phí <span className="req">*</span>
             </label>
             <Radio.Group
               value={flow.feeType}
@@ -210,21 +210,21 @@ export function ClassGeneralSettings({
               </Radio>
               <Radio value="Monthly" className="fee-radio-item">
                 <div className="radio-label-content">
-                  <strong>Theo tháng</strong>
-                  <span>Học sinh đóng học phí định kỳ hàng tháng</span>
+                  <strong>Cuối tháng</strong>
+                  <span>Thu theo số buổi hoàn thành trong tháng</span>
                 </div>
               </Radio>
               <Radio value="PerSession" className="fee-radio-item">
                 <div className="radio-label-content">
-                  <strong>Theo buổi</strong>
-                  <span>Tính học phí dựa trên từng buổi học</span>
+                  <strong>Đủ số buổi</strong>
+                  <span>Đếm riêng từng học sinh, kiểm tra 48 giờ trước phát hành</span>
                 </div>
               </Radio>
             </Radio.Group>
           </div>
           <div className="form-item">
             <label htmlFor="fee-amount-input">
-              Số tiền (VNĐ) <span className="req">*</span>
+              {flow.settings.tuitionPerSessionPricing ? 'Học phí một buổi (VNĐ)' : 'Học phí theo cấu hình hiện tại (VNĐ)'} <span className="req">*</span>
             </label>
             <Input
               id="fee-amount-input"
@@ -237,7 +237,7 @@ export function ClassGeneralSettings({
               status={flow.fieldErrors.feeAmount ? "error" : ""}
             />
             <p className="fee-amount-hint">Nhập số tiền lớn hơn 0</p>
-            {flow.feeType !== "Free" && <>
+            {flow.feeType === "PerSession" && <>
               <label htmlFor="tuition-cycle">Chu kỳ thu học phí ({flow.feeType === "PerSession" ? "buổi" : "tháng"})</label>
               <InputNumber id="tuition-cycle" style={{ width: "100%", marginBottom: 12 }}
                 value={flow.feeType === "PerSession" ? flow.settings.tuitionCycleSessions ?? 8 : flow.settings.tuitionCycleMonths ?? 1}
@@ -252,9 +252,23 @@ export function ClassGeneralSettings({
                 options={Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: `Tháng ${index + 1}` }))}
                 onChange={value => flow.setSettings(current => ({ ...current, tuitionStartMonth: value }))} /></>}
               <p className="fee-amount-hint">{flow.feeType === "PerSession"
-                ? "Nhập số nguyên dương. Khoản thu tự hiện khi lớp hoàn thành đủ số buổi; mỗi học sinh chỉ trả các buổi kể từ ngày tham gia. Hạn nộp: 7 ngày sau khi kết thúc kỳ."
+                ? "Đủ số buổi của từng học sinh → kiểm tra 48 giờ → tự phát hành. Học sinh vắng vẫn tính tiền; buổi hủy không tính. Hạn nộp: 7 ngày sau phát hành."
                 : "Nhập số nguyên dương, ví dụ 1, 2 hoặc 3 tháng. Hạn nộp là ngày cuối kỳ."}</p>
             </>}
+            {flow.feeType === 'Monthly' && <p className="fee-amount-hint">Cuối tháng chốt số buổi hoàn thành × giá một buổi. Chỉ tính từ ngày tham gia; vắng vẫn tính, hủy không tính.</p>}
+            {!flow.data?.settings.tuitionPerSessionPricing && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={Boolean(flow.settings.tuitionPerSessionPricing)}
+                  onChange={event => {
+                    flow.setSettings(current => ({ ...current, tuitionPerSessionPricing: event.target.checked }))
+                    flow.setFeeAmount(event.target.checked ? 0 : flow.data?.feeAmount ?? 0)
+                  }}
+                />
+                Chuyển sang giá mỗi buổi từ hôm nay. Hãy nhập lại đơn giá trước khi lưu.
+              </label>
+            )}
             {flow.fieldErrors.feeAmount && (
               <span className="field-error-msg">
                 {flow.fieldErrors.feeAmount[0]}

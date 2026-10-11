@@ -105,6 +105,7 @@ function normalizeSettings(value: unknown): ClassSettings {
     sessionDurationMinutes,
     tuitionCycleMonths: typeof settings?.tuitionCycleMonths === "number" ? settings.tuitionCycleMonths : 1,
     tuitionCycleSessions: typeof settings?.tuitionCycleSessions === "number" ? settings.tuitionCycleSessions : 8,
+    tuitionPerSessionPricing: settings?.tuitionPerSessionPricing === true,
     tuitionStartMonth: typeof settings?.tuitionStartMonth === "number" ? settings.tuitionStartMonth : 1,
   };
 }

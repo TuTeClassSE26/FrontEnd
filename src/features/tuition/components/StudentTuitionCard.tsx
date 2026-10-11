@@ -1,12 +1,13 @@
+import { TuitionPaymentConfirm } from './TuitionPaymentConfirm'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Modal, Popconfirm, Spin, message } from 'antd'
+import { Alert, Button, Modal, Spin, message } from 'antd'
 import { CreditCardOutlined, CopyOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { useMutation } from '@tanstack/react-query'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { tuitionApi } from '../api/tuition.api'
+import { useTuitionCheckout } from '../hooks/useTuitionCheckout'
 import { useTuition } from '../hooks/useTuition'
-import { money, periodLabel, TuitionStatus } from './TuitionDisplay'
+import { money, periodLabel } from '../utils/tuitionPresentation'
+import { TuitionStatus } from './TuitionDisplay'
 import type { TuitionCheckout } from '../types/tuition.types'
 import '../tuition.css'
 
@@ -16,8 +17,7 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
   const [checkout, setCheckout] = useState<TuitionCheckout | null>(null)
   const [qrFailed, setQrFailed] = useState(false)
 
-  const checkoutMutation = useMutation({
-    mutationFn: tuitionApi.checkout,
+  const checkoutMutation = useTuitionCheckout({
     onSuccess: result => {
       setQrFailed(false)
       setCheckout(result)
@@ -40,22 +40,10 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
     if (checkout && (!active || active.status !== 'Unpaid')) setCheckout(null)
   }, [active, checkout])
 
-  const unpaid = invoices.filter(i => i.status !== 'Paid')
-  const latest = unpaid[0] ?? invoices[0]
+  const unpaid = invoices.filter(i => i.status === 'Unpaid' || i.status === 'Pending')
+  const estimates = invoices.filter(i => i.status === 'Draft' || i.status === 'Review')
+  const latest = unpaid[0] ?? estimates[0] ?? invoices[0]
 
-  useEffect(() => {
-    if (open && latest && latest.status === 'Unpaid' && !checkout && !checkoutMutation.isPending) {
-      checkoutMutation.mutate(latest.invoiceId)
-    }
-  }, [open, latest, checkout, checkoutMutation])
-
-  const label = !latest
-    ? 'Chưa có khoản thu'
-    : latest.status === 'Paid'
-      ? 'Đã nộp'
-      : latest.status === 'Pending'
-        ? 'Chờ giáo viên xác nhận'
-        : 'Chưa nộp'
 
   async function report() {
     if (!checkout || active?.status !== 'Unpaid') return
@@ -95,29 +83,33 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                 ? 'Lỗi tải'
                 : unpaid.length > 0
                   ? money(unpaid.reduce((sum, i) => sum + i.amount, 0))
-                  : latest
+                  : estimates.length > 0
+                    ? money(estimates.reduce((sum, i) => sum + i.amount, 0))
+                    : latest
                     ? money(0)
                     : '0đ'}
           </strong>
           <p className="student-card-sub">
             {unpaid.length > 0
               ? `${unpaid.length} khoản thu chưa nộp`
-              : latest
+              : estimates.length > 0
+                ? 'Tạm tính · Chưa phát hành'
+                : latest
                 ? `${periodLabel(latest)} · Hạn nộp: ${dayjs(latest.dueDate).format('DD/MM/YYYY')}`
                 : 'Chưa phát sinh học phí.'}
           </p>
         </div>
 
         <div className="student-card-footer">
-          <Button onClick={() => setOpen(true)}>Xem</Button>
+          <Button onClick={() => setOpen(true)}>Xem học phí</Button>
           <span className={`student-card-status-badge ${latest?.status?.toLowerCase() || 'none'}`}>
             {latest?.status === 'Paid'
               ? 'Đã nộp'
               : latest?.status === 'Pending'
-                ? 'Chờ xác nhận'
+                ? 'Chờ giáo viên xác nhận'
                 : latest?.status === 'Unpaid'
                   ? 'Chưa nộp'
-                  : 'Chưa phát sinh'}
+                  : estimates.length > 0 ? 'Tạm tính' : 'Chưa phát sinh'}
           </span>
         </div>
       </article>
@@ -132,6 +124,8 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
         }}
         width={680}
         centered
+        className="tuition-modal"
+        styles={{ body: { maxHeight: 'calc(100dvh - 180px)', overflowY: 'auto' } }}
       >
         {query.isLoading ? (
           <Spin description="Đang tải học phí..." />
@@ -155,10 +149,19 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                     <div>
                       <h3>{periodLabel(i)}</h3>
                       <b className="invoice-amount">{money(i.amount)}</b>
-                      <p className="invoice-due">Hạn nộp: {dayjs(i.dueDate).format('DD/MM/YYYY')}</p>
+                      <p className="invoice-due">{i.status === 'Draft' || i.status === 'Review'
+                        ? `${i.units}${i.cycleSessions ? `/${i.cycleSessions}` : ''} buổi · ${money(i.unitAmount)}/buổi`
+                        : `Hạn nộp: ${dayjs(i.dueDate).format('DD/MM/YYYY')}`}</p>
                     </div>
                     <TuitionStatus invoice={i} />
                   </div>
+
+                  {(i.status === 'Draft' || i.status === 'Review') && <Alert type="info" showIcon
+                    style={{ marginTop: 12 }} title="Học phí tạm tính — chưa yêu cầu thanh toán"
+                    description={i.reviewDeadline ? `Giáo viên kiểm tra đến ${dayjs(i.reviewDeadline).format('DD/MM/YYYY HH:mm')}.` : 'Khoản thu sẽ được phát hành khi kết thúc chu kỳ.'} />}
+                  {!!i.sessions?.length && <details style={{ marginTop: 12 }}><summary>Các buổi tính học phí ({i.sessions.length})</summary>
+                    {i.sessions.map(s => <p key={s.sessionId}>{dayjs(s.startDateTime).format('DD/MM/YYYY')} · {money(s.unitAmount)}</p>)}
+                  </details>}
 
                   {/* UNPAID (Chưa nộp) -> 2 Cột: Trái mã QR, Phải thông tin */}
                   {i.status === 'Unpaid' && (
@@ -219,7 +222,7 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                               </div>
                             </dl>
                             <div className="checkout-actions">
-                              <Popconfirm
+                              <TuitionPaymentConfirm
                                 title="Xác nhận đã chuyển khoản?"
                                 description="Yêu cầu sẽ được gửi tới giáo viên để xác nhận."
                                 okText="Tôi đã chuyển"
@@ -229,7 +232,7 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                                 <Button type="primary" loading={action.isPending} block size="large">
                                   Tôi đã chuyển khoản
                                 </Button>
-                              </Popconfirm>
+                              </TuitionPaymentConfirm>
                             </div>
                           </div>
                         </div>
@@ -239,7 +242,7 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                           loading={checkoutMutation.isPending && checkoutMutation.variables === i.invoiceId}
                           onClick={() => checkoutMutation.mutate(i.invoiceId)}
                         >
-                          Hiển thị mã VietQR
+                          Mở VietQR
                         </Button>
                       )}
                       {i.payments[0]?.status === 'Rejected' && (

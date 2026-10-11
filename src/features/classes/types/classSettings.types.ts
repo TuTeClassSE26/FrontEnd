@@ -25,6 +25,7 @@ export interface ClassSettings {
   tuitionCycleMonths?: number;
   tuitionCycleSessions?: number;
   tuitionStartMonth?: number;
+  tuitionPerSessionPricing?: boolean;
 }
 
 export interface SubjectSummary {

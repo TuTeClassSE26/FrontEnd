@@ -938,3 +938,7 @@ Quy tắc ngắn gọn:
 Và:
 
 > **Nếu chưa cần folder thì không tạo. Nếu một file có thể nằm rõ ràng ở cấp hiện tại thì không thêm một cấp thư mục chỉ để phân loại.**
+
+## Tuition integration (2026-10-12)
+
+`features/tuition/index.ts` exposes the tuition API, hooks, and UI for composition. Tuition does not import Classes internals. `TeacherTuitionOverviewCard` belongs to Classes overview. `features/classes/pages/TeacherClassTuitionPage.tsx` composes class selection/settings/student hooks with the tuition panel by passing props; the route remains `/teacher/tuition`. Student requests run in `useTeacherTuitionStudents`. The date modal delegates GET queries, preview/save mutations, and cache refresh to `hooks/useTuitionDates.ts`. Checkout runs in `useTuitionCheckout`. Payment confirmation uses the centered shared ConfirmDialog. Revenue charts use confirmed payments; fabricated grade data and unsupported endpoint fallbacks have been removed.

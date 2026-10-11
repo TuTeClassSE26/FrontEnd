@@ -6,10 +6,11 @@ import { TeacherTuitionPanel } from '@/features/tuition/components/TeacherTuitio
 import type { TuitionInvoice } from '@/features/tuition/types/tuition.types'
 import { tuitionApi } from '@/features/tuition/api/tuition.api'
 
-vi.mock('@/features/tuition/api/tuition.api', () => ({ tuitionApi: { list: vi.fn(), checkout: vi.fn(), action: vi.fn(), close: vi.fn(), preview: vi.fn() } }))
+vi.mock('@/features/tuition/api/tuition.api', () => ({ tuitionApi: { list: vi.fn(), checkout: vi.fn(), action: vi.fn(), dates: vi.fn(), previewDates: vi.fn(), saveDates: vi.fn() } }))
 vi.mock('@/features/classes/hooks/useClassSettingsQueries', () => ({ useClassSettingsQuery: () => ({ data: { feeType: 'Monthly', feeAmount: 500000, settings: { tuitionCycleMonths: 1 } } }) }))
 vi.mock('@/services/realtime/appHubConnection', () => ({ subscribeTuitionChanged: () => () => {}, subscribeAppHubStarted: () => () => {} }))
-vi.mock('recharts', () => ({ ResponsiveContainer: () => null, BarChart: () => null, Bar: () => null, CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null }))
+vi.mock('recharts', () => ({ ResponsiveContainer: () => null, BarChart: () => null, Bar: () => null, Area: () => null, AreaChart: () => null, Cell: () => null, CartesianGrid: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null }))
+vi.mock('@/features/classes/api/classStudents.api', () => ({ teacherStudentListApi: { getStudents: async () => ({ items: [] }) } }))
 
 const base: TuitionInvoice = { invoiceId: 'invoice-1', classId: 'class-1', className: 'Anh giao tiếp', studentId: 'student-1', studentName: 'Nguyễn Minh Anh', month: 10, year: 2026, periodMonths: 1, amount: 500000, dueDate: '2026-10-31T16:59:59Z', status: 'Unpaid', isOverdue: false, feeType: 'Monthly', unitAmount: 500000, units: 1, payments: [] }
 let invoice: TuitionInvoice
@@ -26,6 +27,33 @@ beforeEach(() => {
 })
 
 describe('student tuition payment states', () => {
+  it('shows an estimate without checkout or reporting', async () => {
+    invoice.status = 'Review'; invoice.reviewDeadline = '2026-11-02T00:00:00Z'
+    mount(<StudentTuitionCard classId="class-1" />)
+    await screen.findByText('Tạm tính')
+    fireEvent.click(screen.getByText('Xem học phí'))
+    await screen.findByText('Học phí tạm tính — chưa yêu cầu thanh toán')
+    expect(screen.queryByText('Mở VietQR')).toBeNull()
+    expect(screen.queryByText('Tôi đã chuyển khoản')).toBeNull()
+    expect(tuitionApi.checkout).not.toHaveBeenCalled()
+  })
+
+  it('prioritizes issued debt and shows the estimate only inside details', async () => {
+    vi.mocked(tuitionApi.list).mockResolvedValue([{ ...invoice, invoiceId: 'estimate', status: 'Draft', amount: 300000 }, invoice])
+    mount(<StudentTuitionCard classId="class-1" />)
+    await screen.findByText('500.000đ')
+    expect(screen.queryByText('300.000đ')).toBeNull()
+    fireEvent.click(screen.getByText('Xem học phí'))
+    await screen.findByText('300.000đ')
+    expect(screen.getAllByText('Mở VietQR')).toHaveLength(1)
+  })
+
+  it('switches to the next estimate after issued tuition is paid', async () => {
+    vi.mocked(tuitionApi.list).mockResolvedValue([{ ...invoice, status: 'Paid' }, { ...invoice, invoiceId: 'estimate', status: 'Draft', amount: 300000 }])
+    mount(<StudentTuitionCard classId="class-1" />)
+    await screen.findByText('300.000đ')
+    expect(screen.queryByText('500.000đ')).toBeNull()
+  })
   it('shows pending without an open-QR button or another report action', async () => {
     invoice.status = 'Pending'
     mount(<StudentTuitionCard classId="class-1" />)
@@ -80,7 +108,7 @@ describe('student tuition payment states', () => {
 describe('teacher tuition actions', () => {
   it('shows cash collection directly for an unpaid invoice', async () => {
     mount(<TeacherTuitionPanel classId="class-1" />)
-    const row = (await screen.findByText('Nguyễn Minh Anh')).closest('tr')!
+    const row = (await screen.findAllByText('Nguyễn Minh Anh'))[0].closest('tr')!
     expect(within(row).getByText('Thu tiền mặt')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Chốt học phí' })).toBeNull()
     expect(within(row).queryByText('Đã nhận')).toBeNull()
@@ -92,7 +120,7 @@ describe('teacher tuition actions', () => {
   it('shows received/not-received buttons for pending transfers and hides cash', async () => {
     invoice.status = 'Pending'
     mount(<TeacherTuitionPanel classId="class-1" />)
-    const row = (await screen.findByText('Nguyễn Minh Anh')).closest('tr')!
+    const row = (await screen.findAllByText('Nguyễn Minh Anh'))[0].closest('tr')!
     expect(within(row).getByText('Đã nhận')).toBeTruthy()
     expect(within(row).getByText('Chưa nhận')).toBeTruthy()
     expect(within(row).queryByText('Thu tiền mặt')).toBeNull()

@@ -7,17 +7,23 @@ export interface TuitionPayment {
 export interface TuitionInvoice {
   invoiceId: string; classId: string; className: string; studentId: string; studentName: string;
   month: number; year: number; periodMonths: number; amount: number; dueDate: string;
-  status: 'Unpaid' | 'Pending' | 'Paid'; isOverdue: boolean; feeType: string; unitAmount: number; units: number;
+  status: 'Draft' | 'Review' | 'Unpaid' | 'Pending' | 'Paid'; isOverdue: boolean; feeType: string; unitAmount: number; units: number;
   payments: TuitionPayment[];
   periodStart?: string; periodEnd?: string; periodNumber?: number; cycleSessions?: number;
+  reviewDeadline?: string | null; publishedAt?: string | null;
+  sessions?: { sessionId: string; startDateTime: string; unitAmount: number }[];
 }
 export interface TuitionCheckout {
   invoiceId: string; bankBin: string; bankName: string; accountNumber: string; accountHolder: string;
   amount: number; transferContent: string; qrUrl: string; qrTransferContent?: string;
 }
-export interface TuitionPeriodInput { month: number; year: number; dueDate?: string; expectedTotal?: number }
-export interface TuitionPreview {
-  month: number; year: number; periodMonths: number; periodEnd: string; dueDate: string;
-  feeType: string; unitAmount: number;
-  students: { studentId: string; studentName: string; units: number; amount: number }[];
+export interface TuitionSettingsInput { feeType: string; feeAmount: number; cycleSessions: number }
+export interface TuitionSettingsPreviewRow { studentName: string; before: number; after: number; units: number; status: string }
+export interface TuitionDates { startDate: string; endDate: string | null }
+export interface TuitionDatesInput extends TuitionDates { reason: string }
+export interface TuitionDatesSaveInput extends TuitionDatesInput { expectedFingerprint: string }
+export interface TuitionDatesPreview {
+  fingerprint: string;
+  invoices: { invoiceId: string; before: number; after: number; addedSessions: number; removedSessions: number }[];
 }
+export interface TuitionDateStudent { studentId: string; studentName: string }

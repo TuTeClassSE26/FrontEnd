@@ -38,17 +38,28 @@ interface StudentActionsProps {
   student: TeacherStudentRow;
   onOpenChangeClass: (student: TeacherStudentRow) => void;
   onOpenRemoveStudent: (student: TeacherStudentRow) => void;
+  onOpenTuitionDates?: (student: TeacherStudentRow) => void;
 }
 
 export function StudentRowActions({
   student,
   onOpenChangeClass,
   onOpenRemoveStudent,
+  onOpenTuitionDates,
 }: StudentActionsProps) {
   return (
     <Dropdown
       menu={{
         items: [
+          ...(onOpenTuitionDates ? [{
+            key: "tuition-dates",
+            label: "Ngày tính học phí",
+            onClick: (info: { domEvent: { stopPropagation: () => void; preventDefault: () => void } }) => {
+              info.domEvent.stopPropagation();
+              info.domEvent.preventDefault();
+              onOpenTuitionDates(student);
+            },
+          }] : []),
           {
             key: "change-class",
             icon: <SwapOutlined />,
@@ -96,6 +107,7 @@ export function StudentCard({
   onOpen,
   onOpenChangeClass,
   onOpenRemoveStudent,
+  onOpenTuitionDates,
 }: StudentCardProps) {
   return (
     <div className="teacher-student-list__grid-card-wrap">
@@ -128,6 +140,7 @@ export function StudentCard({
           student={student}
           onOpenChangeClass={onOpenChangeClass}
           onOpenRemoveStudent={onOpenRemoveStudent}
+          onOpenTuitionDates={onOpenTuitionDates}
         />
       </div>
     </div>

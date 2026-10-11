@@ -17,6 +17,7 @@ import {
   UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useState } from "react";
+import { TuitionDatesModal } from "@/features/tuition";
 import { Link } from "react-router-dom";
 import { TeacherClassSelector } from "@/features/classes/components/overview/TeacherClassSelector";
 import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
@@ -62,6 +63,7 @@ export function TeacherStudentListScreen({
 }: {
   flow: TeacherStudentListController;
 }) {
+  const [tuitionStudent, setTuitionStudent] = useState<{ studentId: string; studentName: string } | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   if (flow.isLoadingClasses)
     return (
@@ -251,6 +253,7 @@ export function TeacherStudentListScreen({
                 onOpen={flow.openStudentDetail}
                 onOpenChangeClass={flow.openChangeClassModal}
                 onOpenRemoveStudent={flow.openRemoveStudentModal}
+                onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
               />
             ) : (
               <div
@@ -265,6 +268,7 @@ export function TeacherStudentListScreen({
                     onOpen={flow.openStudentDetail}
                     onOpenChangeClass={flow.openChangeClassModal}
                     onOpenRemoveStudent={flow.openRemoveStudentModal}
+                onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
                   />
                 ))}
                 {data.items.length === 0 && (
@@ -310,6 +314,7 @@ export function TeacherStudentListScreen({
           </aside>
         </>
       ) : null}
+      <TuitionDatesModal classId={flow.classId} student={tuitionStudent} onClose={() => setTuitionStudent(null)} />
       {flow.isStudentDetailOpen ? (
         <TeacherStudentDetailModal
           detail={flow.studentDetail}
