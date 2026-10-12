@@ -1,6 +1,6 @@
 import type { Rubric } from '@/features/grading'
 
-export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'ESSAY'
+export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY'
 export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'
 
 export interface AssignmentQuestionOption {
@@ -51,7 +51,7 @@ export interface AssignmentQuestion {
 }
 
 export interface UpdateAssignmentQuestionInput {
-  questionType: 'MCQ' | 'ESSAY'
+  questionType: 'MCQ' | 'TRUE_FALSE' | 'ESSAY'
   selectionMode?: AssignmentQuestionSelectionMode
   orderIndex: number
   content: string

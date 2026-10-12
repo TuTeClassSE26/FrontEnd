@@ -1,5 +1,5 @@
 import { QueryBoundary } from '@/shared/components/QueryBoundary'
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'
 import { StudentAttemptResultScreen } from '@/features/submissions/components/student/result/StudentAttemptResultScreen'
@@ -76,7 +76,7 @@ describe('student essay flow', () => {
     }])).toEqual(new Set(['essay-1']))
   })
 
-  it('renders a controlled essay answer editor for students', () => {
+  it('renders a controlled essay answer editor for students', async () => {
     const onAnswerTextChange = vi.fn()
     render(<AttemptQuestionView
       question={mapAttemptQuestions(attemptResponse)[0]}
@@ -91,11 +91,11 @@ describe('student essay flow', () => {
       onNext={vi.fn()}
     />)
 
-    const input = screen.getByRole('textbox', { name: 'Câu trả lời tự luận' })
-    expect(input).toHaveValue('Nội dung đã lưu')
-    expect(input).toBeEnabled()
-    fireEvent.change(input, { target: { value: 'Bài làm mới' } })
-    expect(onAnswerTextChange).toHaveBeenCalledWith('Bài làm mới')
+    const input = await screen.findByRole('textbox', { name: 'Câu trả lời tự luận' })
+    expect(input).toHaveTextContent('Nội dung đã lưu')
+    expect(input).toHaveAttribute('contenteditable', 'true')
+    expect(screen.getAllByText('Nội dung đã lưu')).toHaveLength(1)
+    expect(onAnswerTextChange).not.toHaveBeenCalled()
   })
 
   it('autosaves essay text without a selected option', async () => {

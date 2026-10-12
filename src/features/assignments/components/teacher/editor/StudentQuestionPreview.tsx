@@ -113,10 +113,21 @@ export function StudentQuestionPreview({
           ) : undefined}
           options={draft.options.map((option, index) => ({
             optionId: option.optionId || option.clientKey || `option-${index}`,
-            label: option.label ?? String.fromCharCode(65 + index),
+            label: draft.type === 'TRUE_FALSE'
+              ? String.fromCharCode(97 + index)
+              : option.label ?? String.fromCharCode(65 + index),
             content: option.content,
             isCorrect: option.isCorrect,
           }))}
+          onStatementVerdict={onChange && draft.type === 'TRUE_FALSE'
+            ? (optionId, value) => {
+              const options = draft.options.map((option, index) => {
+                const key = option.optionId || option.clientKey || `option-${index}`
+                return key === optionId ? { ...option, isCorrect: value } : option
+              })
+              change({ options, preservedMcqOptions: options })
+            }
+            : undefined}
           flagged={false}
           isFirst
           isLast

@@ -47,23 +47,24 @@ export function assignmentQuestionToDraft(question: AssignmentQuestion): Assignm
     selectionMode: question.selectionMode ?? (options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE'),
     score: question.score ?? 0,
     orderIndex: question.orderIndex ?? 0,
-    options: type === 'MULTIPLE_CHOICE' ? options : [],
+    options: type === 'ESSAY' ? [] : options,
     explanation,
     rubric: question.rubric ?? null,
-    preservedMcqOptions: type === 'MULTIPLE_CHOICE' ? options : [],
-    preservedMcqExplanation: type === 'MULTIPLE_CHOICE' ? explanation : '',
+    preservedMcqOptions: type === 'ESSAY' ? [] : options,
+    preservedMcqExplanation: type === 'ESSAY' ? '' : explanation,
     preservedEssayExplanation: type === 'ESSAY' ? explanation : '',
   }
 }
 
 export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): UpdateAssignmentQuestionInput {
+  const questionType = draft.type === 'ESSAY' ? 'ESSAY' : draft.type === 'TRUE_FALSE' ? 'TRUE_FALSE' : 'MCQ'
   return {
-    questionType: draft.type === 'MULTIPLE_CHOICE' ? 'MCQ' : 'ESSAY',
+    questionType,
     selectionMode: draft.type === 'MULTIPLE_CHOICE' ? draft.selectionMode : undefined,
     orderIndex: draft.orderIndex,
     content: draft.content.trim(),
     score: draft.score,
-    options: draft.type === 'MULTIPLE_CHOICE'
+    options: draft.type === 'ESSAY' ? [] : draft.type === 'MULTIPLE_CHOICE' || draft.type === 'TRUE_FALSE'
       ? draft.options.map((option, index) => ({
         optionId: option.optionId || null,
         content: option.content.trim(),

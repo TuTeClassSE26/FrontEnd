@@ -3,6 +3,7 @@ import { Image } from 'antd'
 import type { ReactNode } from 'react'
 import { useContext, useRef } from 'react'
 import { AssignmentRichContent } from './AssignmentRichContent'
+import { parseTrueFalseAnswer } from './trueFalseAnswer'
 import {
   AssignmentDocumentPreviewContext,
   essayAttachmentDocumentTarget,
@@ -26,7 +27,7 @@ export interface AssignmentQuestionPlayerFile {
 
 interface AssignmentQuestionPlayerProps {
   mode?: 'interactive' | 'readonly' | 'answerKey'
-  questionType?: 'MULTIPLE_CHOICE' | 'ESSAY'
+  questionType?: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY'
   selectionMode?: 'SINGLE' | 'MULTIPLE'
   questionNumber: number
   questionLabel?: string
@@ -48,6 +49,8 @@ interface AssignmentQuestionPlayerProps {
   showNavigation?: boolean
   headerExtra?: ReactNode
   unsupportedMessage?: string
+  statementVerdicts?: Record<string, boolean>
+  onStatementVerdict?: (optionId: string, value: boolean) => void
   onSelectOption?: (optionId: string) => void
   onToggleCorrect?: (optionId: string) => void
   onAnswerTextChange?: (answerText: string) => void
@@ -73,6 +76,69 @@ function truncateFileName(name: string, max = 18) {
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
   const base = name.slice(0, Math.max(1, max - ext.length - 1))
   return `${base}…${ext}`
+}
+
+function TrueFalseStatements({
+  options,
+  figureUrls,
+  figurePreviewUrls,
+  verdicts,
+  readOnly,
+  answerKey,
+  onVerdict,
+}: {
+  options: AssignmentQuestionPlayerOption[]
+  figureUrls?: Record<string, string> | null
+  figurePreviewUrls?: Record<string, string> | null
+  verdicts: Record<string, boolean>
+  readOnly: boolean
+  answerKey: boolean
+  onVerdict?: (optionId: string, value: boolean) => void
+}) {
+  return (
+    <div className="assignment-question-player__statements">
+      {options.map((option) => {
+        const chosen = answerKey ? option.isCorrect : verdicts[option.optionId]
+        return (
+          <div key={option.optionId} className="assignment-question-player__statement">
+            <span className="assignment-question-player__statement-label">{option.label}</span>
+            <AssignmentRichContent
+              className="assignment-question-player__statement-content"
+              content={option.content}
+              figureUrls={figureUrls}
+              figurePreviewUrls={figurePreviewUrls}
+            />
+            <div className="assignment-question-player__verdict" role="group" aria-label={`Mệnh đề ${option.label}`}>
+              {([true, false] as const).map((value) => {
+                const active = chosen === value
+                const className = [
+                  'assignment-question-player__verdict-btn',
+                  active && answerKey ? 'is-correct' : '',
+                  active && !answerKey ? 'is-selected' : '',
+                  readOnly ? 'is-readonly' : '',
+                ].filter(Boolean).join(' ')
+                const label = value ? 'Đúng' : 'Sai'
+                if (readOnly) {
+                  return <span key={label} className={className}>{label}</span>
+                }
+                return (
+                  <button
+                    type="button"
+                    key={label}
+                    className={className}
+                    aria-pressed={active}
+                    onClick={() => onVerdict?.(option.optionId, value)}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
@@ -151,8 +217,8 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
                   <AssignmentRichContent content={props.answerText ?? ''} />
                 </div>
               ) : null}
-              <div className="assignment-question-player__file-tray">
-                <strong>{essayFiles.length ? `${essayFiles.length} tệp đã nộp` : 'Ảnh, PDF hoặc Word'}</strong>
+              {essayFiles.length > 0 && <div className="assignment-question-player__file-tray">
+                <strong>File đính kèm</strong>
                 <Image.PreviewGroup items={imageFiles.map((file) => ({ src: file.url, alt: file.originalName }))}>
                   <div className="assignment-question-player__file-list">
                     {essayFiles.map((file) => {
@@ -209,38 +275,49 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
                       )
                     })}
                     {mode === 'interactive' && (
-                      <>
-                        <button
-                          type="button"
-                          className="assignment-question-player__file is-add"
-                          disabled={props.uploadingEssayFile}
-                          onClick={() => {
-                            props.onFilePickerOpen?.()
-                            try { fileInput.current?.click() } catch { props.onFilePickerClose?.() }
-                          }}
-                        >
-                          <PlusOutlined />
-                          <em>{props.uploadingEssayFile ? 'Đang tải…' : 'Thêm tệp'}</em>
-                        </button>
-                        <input
-                          ref={(node) => { fileInput.current = node; if (node) node.oncancel = () => props.onFilePickerClose?.() }}
-                          type="file"
-                          accept={ESSAY_FILE_ACCEPT}
-                          hidden
-                          onChange={(event) => {
-                            props.onFilePickerClose?.()
-                            const file = event.target.files?.[0]
-                            event.target.value = ''
-                            if (file) props.onUploadEssayFile?.(file)
-                          }}
-                        />
-                      </>
+                      <button
+                        type="button"
+                        className="assignment-question-player__file is-add"
+                        aria-label="Thêm tệp"
+                        disabled={props.uploadingEssayFile}
+                        onClick={() => {
+                          props.onFilePickerOpen?.()
+                          try { fileInput.current?.click() } catch { props.onFilePickerClose?.() }
+                        }}
+                      >
+                        <PlusOutlined />
+                        <em>{props.uploadingEssayFile ? 'Đang tải…' : 'Thêm tệp'}</em>
+                      </button>
                     )}
                   </div>
                 </Image.PreviewGroup>
-              </div>
+                {mode === 'interactive' && (
+                  <input
+                    ref={(node) => { fileInput.current = node; if (node) node.oncancel = () => props.onFilePickerClose?.() }}
+                    type="file"
+                    accept={ESSAY_FILE_ACCEPT}
+                    hidden
+                    onChange={(event) => {
+                      props.onFilePickerClose?.()
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (file) props.onUploadEssayFile?.(file)
+                    }}
+                  />
+                )}
+              </div>}
             </>
           ) : null
+        ) : props.questionType === 'TRUE_FALSE' ? (
+          <TrueFalseStatements
+            options={props.options}
+            figureUrls={props.figureUrls}
+            figurePreviewUrls={props.figurePreviewUrls}
+            verdicts={props.statementVerdicts ?? parseTrueFalseAnswer(props.answerText)}
+            readOnly={readOnly}
+            answerKey={answerKey}
+            onVerdict={props.onStatementVerdict}
+          />
         ) : props.unsupportedMessage ? (
           <div className="assignment-question-player__unsupported" role="note">
             {props.unsupportedMessage}
