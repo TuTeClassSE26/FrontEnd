@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getMockAssignmentQuestions } from '../src/mocks/assignments/assignmentQuestions.mock-data'
+import { getMockAssignmentQuestions } from '../../src/mocks/assignments/assignmentQuestions.mock-data'
 
 describe('assignment question mock', () => {
   it('creates ordered questions without exposing correct answers', () => {

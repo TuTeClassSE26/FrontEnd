@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ensureChoiceMathMarkdown, stripTrailingMcqChoiceDump } from '../src/features/assignments/components/teacher/editor/questionAiProposal'
+import { ensureChoiceMathMarkdown, stripTrailingMcqChoiceDump } from '../../src/features/assignments/components/teacher/editor/questionAiProposal'
 
 describe('question AI proposal helpers', () => {
   it('removes A–D dumped at the end of the stem', () => {
