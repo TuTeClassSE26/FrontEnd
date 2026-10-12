@@ -71,7 +71,7 @@ function RubricEditorView(props: RubricEditorProps) {
   }=useRubricEditor(props)
   const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
   return (
-    <Spin spinning={isGenerating} tip="Đang xử lý lời giải và tạo Barem..." size="large">
+    <Spin spinning={isGenerating} description="Đang xử lý lời giải và tạo Barem..." size="large">
       <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
         {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại."
           description={conflictSnapshot?.steps.map(step => `${step.description} (${step.maxScore})`).join('; ')}

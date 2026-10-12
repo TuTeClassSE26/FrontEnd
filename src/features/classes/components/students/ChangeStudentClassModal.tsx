@@ -251,7 +251,7 @@ export function ChangeStudentClassModal({
 
         {isSubmitting && (
           <div className="change-class-modal__overlay-loading">
-            <Spin size="large" tip="Đang tiến hành đổi lớp..." />
+            <Spin size="large" description="Đang tiến hành đổi lớp..." />
           </div>
         )}
       </div>
