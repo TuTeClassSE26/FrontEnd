@@ -152,6 +152,7 @@
 .teacher-exam-import__settings-card .ant-input,
 .teacher-exam-import__settings-card .ant-select-selector { border-color: #e7cfac; background: #fff; }
 .teacher-exam-import__readonly-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.teacher-exam-import__count-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .teacher-exam-import__difficulty-field { display: grid; gap: 10px; }
 .teacher-exam-import__difficulty-field > strong { color: #073d7b; }
 .teacher-exam-import__settings-card > .ant-btn { min-height: 44px; margin-top: 5px; font-weight: 800; }
@@ -613,6 +614,7 @@
 @media (max-width: 620px) {
   .teacher-exam-import { padding: 18px 14px 98px; }
   .teacher-exam-import__readonly-grid,
+  .teacher-exam-import__count-grid,
   .teacher-assignment-workflow__settings-summary dl { grid-template-columns: 1fr; }
   .teacher-exam-import__source { height: 520px; }
   .teacher-exam-import__review-actions .ant-btn { flex: 1; }

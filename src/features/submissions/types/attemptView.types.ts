@@ -2,7 +2,7 @@
 export interface AttemptQuestion {
   questionId: string
   assignmentId?: string
-  type?: 'MULTIPLE_CHOICE' | 'ESSAY'
+  type?: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY'
   selectionMode?: 'SINGLE' | 'MULTIPLE'
   content: string
   imageUrl?: string | null

@@ -10,43 +10,35 @@
   margin-bottom: 12px !important;
 }
 
-.student-essay-answer-box .student-essay-math-toolbar {
+.student-essay-answer-box__shell { position: relative; }
+.student-essay-answer-box__tools {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 6px 10px;
-  background: #f1f5f9;
-  border-radius: 6px;
-  font-size: 13px;
+  gap: 2px;
 }
-
-.student-essay-answer-box .toolbar-label {
-  color: #64748b;
-  font-weight: 500;
-  font-size: 12px;
-}
-
-.student-essay-answer-box .btn-math-symbol {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 2px 8px;
-  font-family: 'Cambria Math', 'Times New Roman', serif;
-  font-size: 14px;
+.student-essay-answer-box__tool {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #7a8aa0;
   cursor: pointer;
-  transition: all 0.15s ease;
+  font-size: 18px;
 }
-
-.student-essay-answer-box .btn-math-symbol:hover {
-  background: #e2e8f0;
-  border-color: #94a3b8;
-}
+.student-essay-answer-box__tool:hover:not(:disabled) { color: #0b2f66; background: hsla(0, 0%, 70%, .3); }
+.student-essay-answer-box__tool:disabled { opacity: .5; cursor: default; }
 
 .student-essay-answer-box .student-essay-textarea {
   width: 100%;
   min-height: 120px;
-  padding: 10px;
+  padding: 10px 78px 10px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 14px;
