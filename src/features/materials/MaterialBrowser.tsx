@@ -92,7 +92,7 @@ export function MaterialBrowser({ sessionId, canManage, onChoose, excludedIds = 
     {(error || query.isError) && <Alert type="error" showIcon title={error || getApiErrorMessage(query.error, 'Không tải được tài liệu.')}
       action={query.isError ? <Button onClick={() => void query.refetch()}>Thử lại</Button> : undefined} />}
     {!uploadOnly && (query.isPending ? <div className="learning-materials__loading"><Spin /></div> : !query.isError && <>
-      {!items.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={sessionId ? 'Buổi học chưa có tài liệu thuộc nhóm này.' : 'Chưa có tài liệu phù hợp.'} /> :
+      {!items.length ? (sessionId ? null : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có tài liệu phù hợp." />) :
         <div className="learning-materials__list">
           {items.map(item => <article className="learning-materials__row" key={item.materialId}>
             {sessionId && <span className={'learning-materials__file-icon learning-materials__file-icon--' + item.kind} aria-hidden="true">{icons[item.kind]}</span>}

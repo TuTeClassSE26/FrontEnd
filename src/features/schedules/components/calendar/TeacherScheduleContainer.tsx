@@ -21,12 +21,13 @@ import {
 import type {
   ScheduleSessionDto,
   ScheduleViewMode,
+  ConvertToRecurringResultDto,
   UpdatePatternResultDto,
 } from '../../types/schedule.types';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { getScheduleLocalDateIso } from '../../utils/scheduleDateTime.utils';
 import { calculateAdjustedSlotTime } from '../../utils/sessionOverlap.utils';
-import { formatPatternUpdateSuccess } from '../../utils/patternUpdateResult.utils';
+import { formatScheduleSeriesSuccess } from '../../utils/patternUpdateResult.utils';
 import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
 import './teacherSchedule.css';
 
@@ -188,7 +189,7 @@ export function TeacherScheduleScreen({
 
   function handleEditSessionSuccess(
     savedDate: Dayjs,
-    patternResult?: UpdatePatternResultDto,
+    patternResult?: UpdatePatternResultDto | ConvertToRecurringResultDto,
   ) {
     const monday = currentDate.startOf('week').add(1, 'day');
     const weekStart = monday.startOf('day');
@@ -200,7 +201,7 @@ export function TeacherScheduleScreen({
       setCurrentDate(savedDate);
     }
     if (patternResult)
-      message.success(formatPatternUpdateSuccess(patternResult));
+      message.success(formatScheduleSeriesSuccess(patternResult));
     closeEditSessionPanel();
   }
 

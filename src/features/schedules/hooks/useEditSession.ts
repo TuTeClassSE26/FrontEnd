@@ -1,12 +1,15 @@
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  useConvertToRecurringMutation,
   useScheduleCalendar,
   useSchedulePattern,
   useUpdatePatternMutation,
   useUpdateSessionMutation,
 } from './useSchedules';
 import type {
+  ConvertToRecurringPayload,
+  ConvertToRecurringResultDto,
   PatternRepeatType,
   ScheduleSessionDetailDto,
   UpdatePatternPayload,
@@ -40,7 +43,10 @@ export interface UseEditSessionOptions {
   open: boolean;
   session: ScheduleSessionDetailDto | null;
   calendarSlot?: { dateIso: string; startHour: number } | null;
-  onSuccess: (savedDate: Dayjs, patternResult?: UpdatePatternResultDto) => void;
+  onSuccess: (
+    savedDate: Dayjs,
+    patternResult?: UpdatePatternResultDto | ConvertToRecurringResultDto,
+  ) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   onCalendarDraftChange?: (draft: CalendarEditPreview | null) => void;
   onCalendarSlotSelectionEnabledChange?: (enabled: boolean) => void;
@@ -86,6 +92,8 @@ export function useEditSession(options: UseEditSessionOptions) {
   const patternId = session?.patternId ?? null;
   const updateSessionMutation = useUpdateSessionMutation(sessionId);
   const updatePatternMutation = useUpdatePatternMutation(patternId ?? '');
+  const convertToRecurringMutation = useConvertToRecurringMutation(sessionId);
+  const isConvertingToRecurring = isRecurring && !patternId;
   const patternQuery = useSchedulePattern(
     patternId,
     open && Boolean(patternId),
@@ -135,15 +143,22 @@ export function useEditSession(options: UseEditSessionOptions) {
       seriesStartDate,
     ],
   );
-  const affectedDates = useMemo(
-    () =>
-      !isRecurring
-        ? date
-          ? [date.startOf('day')]
-          : []
-        : getAffectedOccurrenceDates(occurrenceDates, startDayjs),
-    [date, isRecurring, occurrenceDates, startDayjs],
-  );
+  const affectedDates = useMemo(() => {
+    if (!isRecurring) return date ? [date.startOf('day')] : [];
+    const dates = getAffectedOccurrenceDates(occurrenceDates, startDayjs);
+    if (
+      patternId ||
+      !startDayjs.isValid() ||
+      dates.some((item) => item.isSame(startDayjs, 'day'))
+    ) {
+      return dates;
+    }
+    return [startDayjs.startOf('day'), ...dates];
+  }, [date, isRecurring, occurrenceDates, patternId, startDayjs]);
+  const keepsSourceDateOnConvert =
+    isConvertingToRecurring &&
+    selectedDays.length === 1 &&
+    selectedDays[0] !== startDayjs.day();
   const previewFallbackDate = startDayjs.isValid()
     ? startDayjs.startOf('day')
     : dayjs().startOf('day');
@@ -503,13 +518,7 @@ export function useEditSession(options: UseEditSessionOptions) {
       return false;
     }
   };
-  const buildSeriesPayload = (): UpdatePatternPayload | null => {
-    if (!patternId || !patternQuery.data) {
-      setErrorMsg(
-        'Không thể tải lịch lặp hiện tại. Bạn vẫn có thể chọn “Chỉ buổi này” để sửa riêng buổi này.',
-      );
-      return null;
-    }
+  const validateSeriesInput = () => {
     const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
     const isUnchangedSeriesStart = startDayjs.isBefore(freshNow, 'day');
     if (
@@ -521,7 +530,7 @@ export function useEditSession(options: UseEditSessionOptions) {
       )
     ) {
       setErrorMsg(PAST_SCHEDULE_ERROR);
-      return null;
+      return false;
     }
     if (
       selectedDays.length !== 1 ||
@@ -537,8 +546,18 @@ export function useEditSession(options: UseEditSessionOptions) {
       setErrorMsg(
         errorMsg ?? 'Thông tin lịch lặp không hợp lệ. Vui lòng kiểm tra lại.',
       );
+      return false;
+    }
+    return true;
+  };
+  const buildSeriesPayload = (): UpdatePatternPayload | null => {
+    if (!patternId || !patternQuery.data) {
+      setErrorMsg(
+        'Không thể tải lịch lặp hiện tại. Bạn vẫn có thể chọn “Chỉ buổi này” để sửa riêng buổi này.',
+      );
       return null;
     }
+    if (!validateSeriesInput()) return null;
     return {
       daysOfWeek: selectedDays.slice().sort((a, b) => a - b),
       startTime: seriesStartTime.format('HH:mm'),
@@ -553,6 +572,23 @@ export function useEditSession(options: UseEditSessionOptions) {
       meetingLink: meetingLink.trim() || null,
       startDate: seriesStartDate.format('YYYY-MM-DD'),
       effectiveFrom: startDayjs.format('YYYY-MM-DD'),
+    };
+  };
+  const buildConvertPayload = (): ConvertToRecurringPayload | null => {
+    if (!validateSeriesInput()) return null;
+    return {
+      daysOfWeek: selectedDays.slice().sort((a, b) => a - b),
+      startTime: seriesStartTime.format('HH:mm'),
+      endTime: seriesEndTime.format('HH:mm'),
+      startDate: startDayjs.format('YYYY-MM-DD'),
+      repeatType: repeatUntilType,
+      occurrences: repeatUntilType !== 'UntilDate' ? occurrences : null,
+      endDate:
+        repeatUntilType === 'UntilDate' && seriesEndDate
+          ? seriesEndDate.format('YYYY-MM-DD')
+          : null,
+      location: location.trim() || null,
+      meetingLink: meetingLink.trim() || null,
     };
   };
   const submitSingle = async () => {
@@ -600,7 +636,26 @@ export function useEditSession(options: UseEditSessionOptions) {
     }
   };
 
+  const submitConvertToRecurring = async () => {
+    const payload = buildConvertPayload();
+    if (!payload || !session) return;
+
+    setErrorMsg(null);
+    try {
+      onSuccess(
+        startDayjs,
+        await convertToRecurringMutation.mutateAsync(payload),
+      );
+    } catch (error) {
+      setErrorMsg(getScheduleEditApiErrorMessage(error));
+    }
+  };
+
   const submitRecurring = async () => {
+    if (!patternId) {
+      await submitConvertToRecurring();
+      return;
+    }
     const payload = buildSeriesPayload();
     if (!payload || !session) return;
 
@@ -645,8 +700,12 @@ export function useEditSession(options: UseEditSessionOptions) {
     affectedDates,
     previewQuery,
     previewConflicts,
+    isConvertingToRecurring,
+    keepsSourceDateOnConvert,
     isPending:
-      updateSessionMutation.isPending || updatePatternMutation.isPending,
+      updateSessionMutation.isPending ||
+      updatePatternMutation.isPending ||
+      convertToRecurringMutation.isPending,
     isLoadingSession: !session || !date || !startTime || !endTime,
     isPatternUnavailable:
       isRecurring &&
@@ -655,7 +714,9 @@ export function useEditSession(options: UseEditSessionOptions) {
     repeatSummary:
       repeatUntilType === 'UntilDate'
         ? `Lặp đến ${seriesEndDate?.format('DD/MM/YYYY') ?? 'chưa chọn ngày'}`
-        : `Còn ${occurrences} buổi`,
+        : patternId
+          ? `Còn ${occurrences} buổi`
+          : `Lặp ${occurrences} buổi`,
     resetToOriginalSession,
     syncEndTime,
     syncSeriesEndTime,

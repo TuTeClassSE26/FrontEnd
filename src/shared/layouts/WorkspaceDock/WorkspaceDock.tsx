@@ -11,6 +11,7 @@ export type WorkspaceDockItem = {
   tone: WorkspaceDockTone
   to?: string
   end?: boolean
+  current?: boolean
   badge?: string
 }
 
@@ -99,7 +100,7 @@ export function WorkspaceDock({ ariaLabel, items, storageKey, compact = false }:
         </svg>
         <nav className="workspace-dock__nav" aria-label={ariaLabel}>
           {items.map((item) => item.to ? (
-            <NavLink key={item.label} to={item.to} end={item.end} className={({ isActive }) => `workspace-dock__item tone-${item.tone}${isActive ? ' is-active' : ''}`} title={item.label}>
+            <NavLink key={item.label} to={item.to} end={item.end} className={({ isActive }) => `workspace-dock__item tone-${item.tone}${(item.current ?? isActive) ? ' is-active' : ''}`} title={item.label}>
               {item.icon}<span>{item.label}</span>
               {item.badge ? <em className="workspace-dock__badge">{item.badge}</em> : null}
             </NavLink>

@@ -9,6 +9,7 @@ import { confirmDialog } from '@/shared/components/ConfirmDialog';
 import { useEditSession } from '../../hooks/useEditSession';
 import type { CalendarEditPreview } from '../../types/scheduleEdit.types';
 import type {
+  ConvertToRecurringResultDto,
   ScheduleSessionDetailDto,
   UpdatePatternResultDto,
 } from '../../types/schedule.types';
@@ -20,7 +21,10 @@ interface EditSessionModalProps {
   open: boolean;
   session: ScheduleSessionDetailDto | null;
   onClose: () => void;
-  onSuccess: (savedDate: Dayjs, patternResult?: UpdatePatternResultDto) => void;
+  onSuccess: (
+    savedDate: Dayjs,
+    patternResult?: UpdatePatternResultDto | ConvertToRecurringResultDto,
+  ) => void;
   onDirtyChange?: (isDirty: boolean) => void;
   calendarSlot?: { dateIso: string; startHour: number } | null;
   onCalendarDraftChange?: (draft: CalendarEditPreview | null) => void;
@@ -53,6 +57,19 @@ export function EditSessionModal(props: EditSessionModalProps) {
       return;
     }
 
+    if (editor.isConvertingToRecurring) {
+      void confirmDialog({
+        type: 'primary',
+        title: 'Xác nhận chuyển thành lịch lặp',
+        content: `Buổi ngày ${editor.startDayjs.format('DD/MM/YYYY')} sẽ trở thành một phần của lịch lặp mới với ${editor.affectedDates.length} buổi dự kiến. Bạn có chắc muốn tiếp tục?`,
+        confirmText: 'Xác nhận lưu',
+        cancelText: 'Hủy',
+        confirmIcon: <ReloadOutlined />,
+        onConfirm: editor.submitRecurring,
+      });
+      return;
+    }
+
     void confirmDialog({
       type: 'primary',
       title: 'Xác nhận sửa lịch lặp',
@@ -75,13 +92,19 @@ export function EditSessionModal(props: EditSessionModalProps) {
     );
   }
 
+  const panelTitle = editor.isConvertingToRecurring
+    ? 'Chuyển thành lịch lặp'
+    : editor.isRecurring
+      ? 'Sửa lịch từ buổi này'
+      : 'Sửa một buổi';
+
   return (
     <aside
       className="teacher-create-panel edit-session-panel"
-      aria-label={editor.isRecurring ? 'Sửa lịch từ buổi này' : 'Sửa một buổi'}
+      aria-label={panelTitle}
     >
       <header className="teacher-create-panel__head">
-        <h2>{editor.isRecurring ? 'Sửa lịch từ buổi này' : 'Sửa một buổi'}</h2>
+        <h2>{panelTitle}</h2>
         <button
           type="button"
           className="teacher-create-panel__close"
@@ -112,30 +135,50 @@ export function EditSessionModal(props: EditSessionModalProps) {
           />
         </div>
 
-        {editor.patternId && (
-          <div className="teacher-create-panel__section">
-            <label className="teacher-create-panel__label">
-              Phạm vi áp dụng
-            </label>
-            <Radio.Group
-              value={editor.isRecurring}
-              onChange={(event) => {
-                if (event.target.value) {
-                  editor.enableRecurringEdit();
-                } else {
-                  editor.setErrorMsg(null);
-                  editor.setIsRecurring(false);
-                }
-              }}
-              className="teacher-create-panel__radio-group"
-            >
-              <Radio value={false}>Chỉ buổi này</Radio>
-              <Radio value={true}>Buổi này và các buổi sau</Radio>
-            </Radio.Group>
-          </div>
+        <div className="teacher-create-panel__section">
+          <label className="teacher-create-panel__label">
+            Phạm vi áp dụng
+          </label>
+          <Radio.Group
+            value={editor.isRecurring}
+            onChange={(event) => {
+              if (event.target.value) {
+                editor.enableRecurringEdit();
+              } else {
+                editor.setErrorMsg(null);
+                editor.setIsRecurring(false);
+              }
+            }}
+            className="teacher-create-panel__radio-group"
+          >
+            <Radio value={false}>Chỉ buổi này</Radio>
+            <Radio value={true}>
+              {editor.patternId
+                ? 'Buổi này và các buổi sau'
+                : 'Chuyển thành lịch lặp'}
+            </Radio>
+          </Radio.Group>
+        </div>
+
+        {editor.isConvertingToRecurring && (
+          <Alert
+            type="info"
+            showIcon
+            className="edit-session-panel__summary"
+            message={
+              <>
+                <strong>
+                  Bắt đầu lặp từ {editor.startDayjs.format('DD/MM/YYYY')}
+                </strong>
+                <br />
+                {editor.repeatSummary}. Dự kiến tạo{' '}
+                {editor.affectedDates.length} buổi, bao gồm buổi hiện tại.
+              </>
+            }
+          />
         )}
 
-        {editor.isRecurring && (
+        {editor.isRecurring && !editor.isConvertingToRecurring && (
           <Alert
             type="info"
             showIcon
