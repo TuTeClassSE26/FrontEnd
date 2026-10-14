@@ -107,6 +107,7 @@ function normalizeSettings(value: unknown): ClassSettings {
     tuitionPerSessionPricing: settings?.tuitionPerSessionPricing === true,
     tuitionStartMonth: typeof settings?.tuitionStartMonth === "number" ? settings.tuitionStartMonth : 1,
     tuitionStartDate: typeof settings?.tuitionStartDate === "string" ? settings.tuitionStartDate.slice(0, 10) : null,
+    tuitionEffectiveFrom: typeof settings?.tuitionEffectiveFrom === "string" ? settings.tuitionEffectiveFrom : null,
     tuitionEndDate: typeof settings?.tuitionEndDate === "string" ? settings.tuitionEndDate.slice(0, 10) : null,
   };
 }

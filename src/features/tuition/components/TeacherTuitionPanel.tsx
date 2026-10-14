@@ -986,6 +986,9 @@ export function TeacherTuitionPanel({
               × {money(details.unitAmount)} = {money(details.amount)}
             </p>
             <TuitionStatus invoice={details} />
+            {details.publishedAt && details.status !== "Draft" && details.status !== "Review" && (
+              <p>Đã phát hành ngày {dayjs(details.publishedAt).format("DD/MM/YYYY HH:mm")}.</p>
+            )}
             {details.status === "Review" && details.reviewDeadline && (
               <p>
                 Kiểm tra đến{" "}

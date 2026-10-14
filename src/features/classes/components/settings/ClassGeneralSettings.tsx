@@ -138,16 +138,12 @@ export function ClassGeneralSettings({
     }
     flow.setFeeType(feeType);
   };
-  const applyPreset = (preset: "this-month" | "next-month" | "two-months") => {
-    let start = dayjs().startOf("month");
-    let end = dayjs().endOf("month");
-    if (preset === "next-month") {
-      start = dayjs().add(1, "month").startOf("month");
-      end = dayjs().add(1, "month").endOf("month");
-    } else if (preset === "two-months") {
-      start = dayjs().startOf("month");
-      end = dayjs().add(1, "month").endOf("month");
-    }
+  const applyMonthsPreset = (monthsCount: number) => {
+    const start =
+      periodStartDate && periodStartDate.isValid()
+        ? periodStartDate
+        : dayjs().startOf("month");
+    const end = start.add(monthsCount - 1, "month").endOf("month");
     const diffMonths = Math.max(
       1,
       (end.year() - start.year()) * 12 + (end.month() - start.month()) + 1
@@ -471,27 +467,25 @@ export function ClassGeneralSettings({
                       Chọn khoảng kỳ học phí:
                     </span>
                     <div style={{ display: "flex", gap: 6 }}>
-                      <Button
-                        size="small"
-                        type="dashed"
-                        onClick={() => applyPreset("this-month")}
-                      >
-                        Tháng này
-                      </Button>
-                      <Button
-                        size="small"
-                        type="dashed"
-                        onClick={() => applyPreset("next-month")}
-                      >
-                        Tháng sau
-                      </Button>
-                      <Button
-                        size="small"
-                        type="dashed"
-                        onClick={() => applyPreset("two-months")}
-                      >
-                        2 tháng
-                      </Button>
+                      {[3, 6, 8, 12].map((months) => {
+                        const isSelected =
+                          periodStartDate &&
+                          periodEndDate &&
+                          (periodEndDate.year() - periodStartDate.year()) * 12 +
+                            (periodEndDate.month() - periodStartDate.month()) +
+                            1 ===
+                            months;
+                        return (
+                          <Button
+                            key={months}
+                            size="small"
+                            type={isSelected ? "primary" : "dashed"}
+                            onClick={() => applyMonthsPreset(months)}
+                          >
+                            {months} tháng
+                          </Button>
+                        );
+                      })}
                     </div>
                   </div>
 

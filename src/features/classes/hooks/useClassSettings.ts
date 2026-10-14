@@ -241,8 +241,8 @@ export function useClassSettings(
     submitInFlight.current = true;
     setIsCheckingTuition(true);
     try {
-      if (settings.tuitionPerSessionPricing && (feeType !== data?.feeType || feeAmount !== data?.feeAmount || settings.tuitionCycleSessions !== data?.settings.tuitionCycleSessions || !data?.settings.tuitionPerSessionPricing)) {
-      const changes = await previewMutation.mutateAsync({ feeType, feeAmount: feeType === 'Free' ? 0 : feeAmount, cycleSessions: settings.tuitionCycleSessions ?? 8 });
+      if (feeType === 'PerSession' && (feeType !== data?.feeType || feeAmount !== data?.feeAmount || settings.tuitionCycleSessions !== data?.settings.tuitionCycleSessions)) {
+      const changes = await previewMutation.mutateAsync({ feeType, feeAmount, cycleSessions: settings.tuitionCycleSessions ?? 8 });
       const confirmed = await new Promise<boolean>(resolve => {
         Modal.confirm({ title: 'Kiểm tra thay đổi học phí', centered: true,
           content: changes.length ? changes.map(c => `${c.studentName}: ${c.before.toLocaleString('vi-VN')}đ → ${c.after.toLocaleString('vi-VN')}đ (${c.units} buổi)`).join('; ')

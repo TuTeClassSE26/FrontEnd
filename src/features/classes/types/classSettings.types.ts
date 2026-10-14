@@ -27,6 +27,7 @@ export interface ClassSettings {
   tuitionPerSessionPricing?: boolean;
   tuitionStartDate?: string | null;
   tuitionEndDate?: string | null;
+  tuitionEffectiveFrom?: string | null;
 }
 
 export interface SubjectSummary {
