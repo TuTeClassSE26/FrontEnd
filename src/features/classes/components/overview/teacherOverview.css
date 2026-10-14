@@ -22,3 +22,6 @@
 .teacher-overview-class-meta-error button,.teacher-overview-schedule-state button { padding:0; border:0; color:var(--to-orange); background:transparent; font:inherit; font-weight:750; cursor:pointer; }.teacher-overview-schedule-state { display:flex; min-height:120px; align-items:center; justify-content:center; gap:7px; color:#7186a3; font-size:13px; text-align:center; }
 .teacher-overview--state { display:grid; min-height:calc(100dvh - 62px); place-content:center; gap:12px; text-align:center; }.teacher-overview--state h1,.teacher-overview--state p { margin:0; }.teacher-overview--state p { color:#647895; }.teacher-overview--state a { color:#ff5d13; font-weight:700; text-decoration:none; }.teacher-overview-class-card__image { position:absolute; top:14px; right:14px; width:42px; height:42px; border-radius:10px; object-fit:cover; }
 
+.teacher-overview-kpi--tuition.has-review-window { position:relative; padding-bottom:30px; }
+.teacher-tuition-review-window { position:absolute; right:12px; bottom:8px; padding:3px 8px; border-radius:999px; color:#a65400; background:#fff0d7; font-size:11px; font-weight:700; line-height:1.35; text-decoration:none; white-space:nowrap; }
+.teacher-tuition-review-window:hover { color:#8b4200; background:#ffe5b4; }
