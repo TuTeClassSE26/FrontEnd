@@ -82,7 +82,6 @@ function normalizeSettings(value: unknown): ClassSettings {
   return {
     requireStudentApproval: requireBoolean(settings.requireStudentApproval, 'settings.requireStudentApproval'),
     allowStudentLeave: requireBoolean(settings.allowStudentLeave, 'settings.allowStudentLeave'),
-    allowStudentViewGrades: requireBoolean(settings.allowStudentViewGrades, 'settings.allowStudentViewGrades'),
     allowFeedActivity: requireBoolean(settings.allowFeedActivity, 'settings.allowFeedActivity'),
   };
 }

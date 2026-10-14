@@ -105,8 +105,8 @@ export interface StudentAssignmentState {
   submittedAt?: string
   score?: number
   maxScore?: number
-  allowViewScore?: boolean
   allStudentsCompleted?: boolean
+  canViewScore?: boolean
 }
 
 export interface StudentAssignmentListItem extends Assignment, StudentAssignmentState {

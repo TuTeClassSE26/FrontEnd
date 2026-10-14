@@ -7,7 +7,6 @@ export interface CreateClassOptionsResponseDto {
 export interface ClassSettingsRequestDto {
   readonly requireStudentApproval?: boolean;
   readonly allowStudentLeave?: boolean;
-  readonly allowStudentViewGrades?: boolean;
   readonly allowFeedActivity?: boolean;
 }
 export interface CreateClassRequestDto {
@@ -76,7 +75,6 @@ export interface CreateClassOptions {
 export interface ClassSettings {
   requireStudentApproval: boolean;
   allowStudentLeave: boolean;
-  allowStudentViewGrades: boolean;
   allowFeedActivity: boolean;
 }
 
@@ -103,7 +101,6 @@ export interface CreateClassFormValues {
   description: string;
   requireStudentApproval: boolean;
   preventStudentLeave: boolean;
-  allowStudentViewGrades: boolean;
   disableFeed: boolean;
   maxUses: number | null;
   expiresAt: string | null;

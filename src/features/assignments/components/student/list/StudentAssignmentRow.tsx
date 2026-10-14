@@ -7,14 +7,16 @@ import { AssignmentPrimaryAction } from './AssignmentPrimaryAction'
 
 export function StudentAssignmentRow({ assignment, busy = false, highlighted = false, onOpenAttempt }: { assignment: StudentAssignmentListItem; busy?: boolean; highlighted?: boolean; onOpenAttempt: (assignment: StudentAssignmentListItem) => void }) {
   const type = assignmentTypePresentation[assignment.type]
-  const allStudentsCompleted = assignment.allStudentsCompleted !== false
+  const canViewScore = assignment.canViewScore === true
   const rowRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (highlighted) rowRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   }, [highlighted])
 
-  const canViewAttempt = allStudentsCompleted && (assignment.status === 'submitted' || assignment.status === 'graded')
+  const hasSubmittedAttempt = assignment.status === 'submitted' || assignment.status === 'graded'
+    || (assignment.status === 'expired' && Boolean(assignment.attemptId))
+  const canViewAttempt = canViewScore && hasSubmittedAttempt
   const isReviewAction = assignment.primaryAction === 'result' || assignment.primaryAction === 'score'
   const actionDisabled = isReviewAction && !canViewAttempt
 

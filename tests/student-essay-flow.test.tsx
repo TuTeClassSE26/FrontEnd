@@ -116,7 +116,7 @@ describe('student essay flow', () => {
 
   it('shows only the pending-grading confirmation for a submitted essay attempt', () => {
     const { container } = render(<StudentAttemptResultScreen
-      result={{ allStudentsCompleted: true, allowViewScore: true,
+      result={{ allStudentsCompleted: true, canViewScore: true,
         attemptId: 'attempt-1',
         examId: 'exam-1',
         examTitle: 'Đề tự luận',
@@ -142,7 +142,7 @@ describe('student essay flow', () => {
 
   it('keeps the score summary for an automatically graded MCQ attempt', () => {
     const { container } = render(<StudentAttemptResultScreen
-      result={{ allStudentsCompleted: true, allowViewScore: true,
+      result={{ allStudentsCompleted: true, canViewScore: true,
         attemptId: 'attempt-2',
         examId: 'exam-2',
         examTitle: 'Đề trắc nghiệm',
