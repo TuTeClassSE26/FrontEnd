@@ -61,7 +61,7 @@ function EssayQuestionAiGradingCardView({
   ).length??0
 
   return (
-    <Spin className="essay-ai-question" spinning={isLoading} tip={`AI đang chấm Câu ${questionIndex+1}...`}>
+    <Spin className="essay-ai-question" spinning={isLoading} description={`AI đang chấm Câu ${questionIndex+1}...`}>
       <article className="assignment-grading__essay-card essay-ai-card">
         <div className="assignment-grading__question-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

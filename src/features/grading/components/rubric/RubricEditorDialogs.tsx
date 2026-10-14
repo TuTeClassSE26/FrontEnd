@@ -15,7 +15,7 @@ export function RubricEditorDialogs({ isFeedbackModalOpen, isGenerating, setIsFe
           open={isFeedbackModalOpen}
           centered
           closable={!isGenerating}
-          maskClosable={!isGenerating}
+          mask={{ closable: !isGenerating }}
           title={
             <div style={{ textAlign: 'center', width: '100%', fontSize: 16, fontWeight: 700, color: '#073d7b' }}>
               <Space align="center" style={{ justifyContent: 'center' }}>
