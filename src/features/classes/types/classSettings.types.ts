@@ -19,13 +19,14 @@ export type GradeLevel =
 export interface ClassSettings {
   requireStudentApproval: boolean;
   allowStudentLeave: boolean;
-  allowStudentViewGrades: boolean;
   allowFeedActivity: boolean;
   sessionDurationMinutes: number;
   tuitionCycleMonths?: number;
   tuitionCycleSessions?: number;
   tuitionStartMonth?: number;
   tuitionPerSessionPricing?: boolean;
+  tuitionStartDate?: string | null;
+  tuitionEndDate?: string | null;
 }
 
 export interface SubjectSummary {

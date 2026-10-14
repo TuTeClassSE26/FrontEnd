@@ -9,7 +9,7 @@ const fixture = vi.hoisted(() => ({
   data: {
     classId: 'class-1', className: 'Class A', imageUrl: null, gradeLevel: 'Grade9',
     description: '', feeType: 'PerSession', feeAmount: 100000, status: 'Active',
-    settings: { requireStudentApproval: false, allowStudentLeave: true, allowStudentViewGrades: true,
+    settings: { requireStudentApproval: false, allowStudentLeave: true,
       allowFeedActivity: true, sessionDurationMinutes: 90, tuitionCycleSessions: 6,
       tuitionCycleMonths: 2, tuitionStartMonth: 3, tuitionPerSessionPricing: true },
   },
@@ -52,4 +52,57 @@ it('does not activate per-session pricing when saving other settings on a legacy
     settings: expect.objectContaining({ tuitionCycleSessions: 6, tuitionCycleMonths: 2, tuitionStartMonth: 3, tuitionPerSessionPricing: false }),
   }) }))
   expect(fixture.preview).not.toHaveBeenCalled()
+})
+
+it('saves custom tuitionStartDate and tuitionEndDate when feeType is Monthly', async () => {
+  fixture.data.feeType = 'Monthly'
+  fixture.data.feeAmount = 200000
+  const { result } = setup()
+  await waitFor(() => expect(result.current.feeType).toBe('Monthly'))
+  act(() => {
+    result.current.setSettings((curr) => ({
+      ...curr,
+      tuitionStartDate: '2026-10-01',
+      tuitionEndDate: '2026-10-31',
+      tuitionStartMonth: 10,
+      tuitionCycleMonths: 1,
+    }))
+  })
+  await act(async () => {
+    await result.current.handleSubmit()
+  })
+  expect(fixture.mutate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      request: expect.objectContaining({
+        feeType: 'Monthly',
+        settings: expect.objectContaining({
+          tuitionStartDate: '2026-10-01',
+          tuitionEndDate: '2026-10-31',
+          tuitionStartMonth: 10,
+          tuitionCycleMonths: 1,
+        }),
+      }),
+    })
+  )
+})
+
+it('blocks submission if tuitionEndDate is before tuitionStartDate for Monthly feeType', async () => {
+  fixture.data.feeType = 'Monthly'
+  fixture.data.feeAmount = 200000
+  const { result } = setup()
+  await waitFor(() => expect(result.current.feeType).toBe('Monthly'))
+  act(() => {
+    result.current.setSettings((curr) => ({
+      ...curr,
+      tuitionStartDate: '2026-10-15',
+      tuitionEndDate: '2026-10-10',
+    }))
+  })
+  await act(async () => {
+    await result.current.handleSubmit()
+  })
+  expect(fixture.mutate).not.toHaveBeenCalled()
+  expect(result.current.fieldErrors.tuitionDates).toEqual([
+    'Ngày kết thúc kỳ phải sau hoặc cùng ngày với ngày bắt đầu kỳ.',
+  ])
 })

@@ -100,13 +100,14 @@ function normalizeSettings(value: unknown): ClassSettings {
   return {
     requireStudentApproval: getBoolProp(settings, 'requireStudentApproval', 'RequireStudentApproval'),
     allowStudentLeave: getBoolProp(settings, 'allowStudentLeave', 'AllowStudentLeave'),
-    allowStudentViewGrades: getBoolProp(settings, 'allowStudentViewGrades', 'AllowStudentViewGrades'),
     allowFeedActivity: getBoolProp(settings, 'allowFeedActivity', 'AllowFeedActivity'),
     sessionDurationMinutes,
     tuitionCycleMonths: typeof settings?.tuitionCycleMonths === "number" ? settings.tuitionCycleMonths : 1,
     tuitionCycleSessions: typeof settings?.tuitionCycleSessions === "number" ? settings.tuitionCycleSessions : 8,
     tuitionPerSessionPricing: settings?.tuitionPerSessionPricing === true,
     tuitionStartMonth: typeof settings?.tuitionStartMonth === "number" ? settings.tuitionStartMonth : 1,
+    tuitionStartDate: typeof settings?.tuitionStartDate === "string" ? settings.tuitionStartDate.slice(0, 10) : null,
+    tuitionEndDate: typeof settings?.tuitionEndDate === "string" ? settings.tuitionEndDate.slice(0, 10) : null,
   };
 }
 

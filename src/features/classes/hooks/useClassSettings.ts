@@ -1,4 +1,5 @@
 import { message, Modal } from "antd";
+import dayjs from "dayjs";
 import { tuitionApi } from '@/features/tuition';
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -82,7 +83,6 @@ export function useClassSettings(
   const [settings, setSettings] = useState<ClassSettings>({
     requireStudentApproval: true,
     allowStudentLeave: false,
-    allowStudentViewGrades: true,
     allowFeedActivity: true,
     sessionDurationMinutes: SESSION_DURATION_LIMITS.defaultValue,
   });
@@ -105,7 +105,6 @@ export function useClassSettings(
         ...data.settings,
         requireStudentApproval: Boolean(data.settings?.requireStudentApproval),
         allowStudentLeave: Boolean(data.settings?.allowStudentLeave),
-        allowStudentViewGrades: Boolean(data.settings?.allowStudentViewGrades),
         allowFeedActivity: Boolean(data.settings?.allowFeedActivity),
         sessionDurationMinutes: data.settings.sessionDurationMinutes,
       });
@@ -206,6 +205,11 @@ export function useClassSettings(
     if (feeType !== "Free" && (!Number.isInteger(tuitionCycle) || tuitionCycle < 1 || tuitionCycle > (feeType === "PerSession" ? 10000 : 120))) {
       errors.tuitionCycle = [feeType === "PerSession" ? "Chu kỳ phải là số nguyên dương từ 1 đến 10.000 buổi." : "Chu kỳ phải là số nguyên dương từ 1 đến 120 tháng."];
     }
+    if (feeType === "Monthly" && settings.tuitionStartDate && settings.tuitionEndDate) {
+      if (dayjs(settings.tuitionEndDate).isBefore(dayjs(settings.tuitionStartDate), "day")) {
+        errors.tuitionDates = ["Ngày kết thúc kỳ phải sau hoặc cùng ngày với ngày bắt đầu kỳ."];
+      }
+    }
     const sessionDurationError = validateSessionDurationMinutes(
       settings.sessionDurationMinutes,
     );
@@ -226,7 +230,12 @@ export function useClassSettings(
       feeType,
       feeAmount: feeType === "Free" ? 0 : feeAmount,
       status,
-      settings: { ...settings, tuitionCycleMonths: settings.tuitionPerSessionPricing ? 1 : settings.tuitionCycleMonths ?? 1 },
+      settings: {
+        ...settings,
+        tuitionCycleMonths: settings.tuitionCycleMonths ?? 1,
+        tuitionStartDate: settings.tuitionStartDate ?? null,
+        tuitionEndDate: settings.tuitionEndDate ?? null,
+      },
     };
 
     submitInFlight.current = true;
