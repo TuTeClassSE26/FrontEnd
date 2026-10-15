@@ -67,6 +67,7 @@ export const assignmentImportApi = {
       chapter: input.chapter,
       topics: input.topics,
       mcqCount: input.mcqCount,
+      trueFalseCount: input.trueFalseCount,
       essayCount: input.essayCount,
       totalScore: input.totalScore,
       difficultyDistribution: input.difficultyDistribution,

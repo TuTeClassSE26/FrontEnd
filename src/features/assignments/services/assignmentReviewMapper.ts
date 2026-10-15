@@ -99,9 +99,14 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
   const answerLabels = Array.isArray(raw.answers)
     ? raw.answers.filter((answer): answer is string => typeof answer === 'string').map((answer) => answer.trim().toUpperCase())
     : typeof raw.answer === 'string' ? raw.answer.split(',').map((answer) => answer.trim().toUpperCase()) : []
+  const isTrueFalse = raw.questionType === 'TRUE_FALSE'
   const options = raw.choices.map((choice, index) => {
     const orderIndex = Number(choice.orderIndex) || index + 1
-    const label = normalizeChoiceLabel(choice.label, orderIndex)
+    const label = isTrueFalse
+      ? (typeof choice.label === 'string' && /^[a-h]$/i.test(choice.label.trim())
+        ? choice.label.trim().toLowerCase()
+        : String.fromCharCode(97 + index))
+      : normalizeChoiceLabel(choice.label, orderIndex)
     return {
       optionId: requireString(choice.optionId, `choices[${index}].optionId`),
       label,
@@ -113,7 +118,7 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
   const correctCount = options.filter((option) => option.isCorrect).length
   return {
     questionId: requireString(raw.questionId, 'questionId'),
-    type: raw.questionType === 'MCQ' ? 'MULTIPLE_CHOICE' : 'ESSAY',
+    type: raw.questionType === 'ESSAY' ? 'ESSAY' : isTrueFalse ? 'TRUE_FALSE' : 'MULTIPLE_CHOICE',
     selectionMode: raw.questionType === 'MCQ' && correctCount > 1 ? 'MULTIPLE' : 'SINGLE',
     label: typeof raw.label === 'string' ? raw.label.trim() || null : null,
     sequence: Number.isInteger(raw.sequence) ? raw.sequence : null,

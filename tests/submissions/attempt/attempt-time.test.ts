@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRemainingTime, getRemainingSeconds } from '../src/features/submissions/utils/attemptTime'
+import { formatRemainingTime, getRemainingSeconds } from '../../../src/features/submissions/utils/attemptTime'
 
 describe('attempt time', () => {
   it('calculates remaining seconds from an absolute expiry time', () => {

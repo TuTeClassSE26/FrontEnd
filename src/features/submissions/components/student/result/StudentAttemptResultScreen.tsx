@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, FileTextOutlined } from '@ant-design/icons'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { parseTrueFalseAnswer } from '@/shared/components/question-content/trueFalseAnswer'
 import type { StudentAttemptResultResponse } from '../../../types/studentAttemptApi.types'
 
 interface Props {
@@ -85,7 +86,9 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
           {questions.length === 0 && <p>Chưa có dữ liệu câu hỏi để xem lại.</p>}
           {questions.map((q, index) => {
             const isEssay = (q.questionType || '').toUpperCase() === 'ESSAY'
+            const isTrueFalse = (q.questionType || '').toUpperCase() === 'TRUE_FALSE'
             const isSingleChoice = (q.questionType || '').toUpperCase() === 'SINGLE_CHOICE'
+            const statementVerdicts = isTrueFalse ? parseTrueFalseAnswer(q.answerText) : {}
             const selected = new Set(q.selectedOptionIds ?? (q.selectedOptionId ? [q.selectedOptionId] : []))
             const correctSet = new Set(showScores ? q.correctOptionIds ?? [] : [])
 
@@ -116,6 +119,26 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
                       )}
                       {!q.answerText && !q.answerImageUrl && <p>Chưa trả lời</p>}
                     </div>
+                  </div>
+                ) : isTrueFalse ? (
+                  <div className="options-list-stacked">
+                    {[...q.choices].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)).map((choice, choiceIndex) => {
+                      const label = String.fromCharCode(97 + choiceIndex)
+                      const studentValue = statementVerdicts[choice.optionId]
+                      const studentLabel = studentValue === true ? 'Đúng' : studentValue === false ? 'Sai' : 'Chưa chọn'
+                      const keyIsTrue = correctSet.has(choice.optionId)
+                      const matched = studentValue === keyIsTrue
+                      const rowStateClass = !showScores || studentValue === undefined
+                        ? ''
+                        : matched ? 'choice-selected-green' : 'choice-selected-red'
+                      return (
+                        <div key={choice.optionId} className={`choice-option-row ${rowStateClass}`.trim()}>
+                          <strong>{label}</strong>
+                          <AssignmentRichContent className="choice-text" content={choice.content} />
+                          <span>{studentLabel}{showScores ? ` · Đáp án ${keyIsTrue ? 'Đúng' : 'Sai'}` : ''}</span>
+                        </div>
+                      )
+                    })}
                   </div>
                 ) : (
                   <div className={isSingleChoice ? 'options-grid-horizontal' : 'options-list-stacked'}>
@@ -193,7 +216,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
                     })}
                   </div>
                 )}
-                {showScores && correctSet.size > 0 && (
+                {showScores && !isTrueFalse && correctSet.size > 0 && (
                   <div className="review-correct-answer-box">
                     <div className="correct-answer-title">Đáp án đúng:</div>
                     <div className="correct-answer-content">

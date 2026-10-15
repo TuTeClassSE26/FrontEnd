@@ -176,7 +176,7 @@ describe('assignment feature architecture', () => {
     const violations = [resolve(projectRoot, 'src'), resolve(projectRoot, 'tests')]
       .flatMap((directory) => filesUnder(directory))
       .filter((file) => /\.tsx?$/.test(file))
-      .filter((file) => file !== resolve(projectRoot, 'tests/assignment-architecture.test.ts'))
+      .filter((file) => file !== resolve(projectRoot, 'tests/assignments/list/assignment-architecture.test.ts'))
       .filter((file) => forbidden.test(readFileSync(file, 'utf8')))
     expect(violations).toEqual([])
   })

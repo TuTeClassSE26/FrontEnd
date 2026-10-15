@@ -72,6 +72,7 @@ function applyProposedQuestion(current: AssignmentQuestionDraft, proposed: ExamI
 }
 
 let draftOptionSequence = 0
+const statementLabel = (index: number) => String.fromCharCode(97 + index)
 const createOption = (questionId: string, index: number): AssignmentQuestionDraftOption => ({
   optionId: '',
   clientKey: `${questionId}-option-${++draftOptionSequence}`,
@@ -79,6 +80,11 @@ const createOption = (questionId: string, index: number): AssignmentQuestionDraf
   content: '',
   isCorrect: false,
   orderIndex: index + 1,
+})
+
+const createStatement = (questionId: string, index: number): AssignmentQuestionDraftOption => ({
+  ...createOption(questionId, index),
+  label: statementLabel(index),
 })
 
 function RichField({ label, value, onChange, compact }: { label: string; value: string; onChange: (value: string) => void; compact?: boolean }) {
@@ -122,6 +128,7 @@ function QuestionDraftFields({
   namePrefix: string
 }) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
+  const isTrueFalse = question.type === 'TRUE_FALSE'
   const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
   const changeType = (type: AssignmentQuestionType) => {
     if (type === question.type) return
@@ -135,25 +142,37 @@ function QuestionDraftFields({
       })
       return
     }
-    const options = question.preservedMcqOptions.length >= 2
+    const source = question.preservedMcqOptions.length >= 2
       ? question.preservedMcqOptions
-      : Array.from({ length: 4 }, (_, index) => createOption(question.questionId, index))
+      : Array.from({ length: 4 }, (_, index) => type === 'TRUE_FALSE'
+        ? createStatement(question.questionId, index)
+        : createOption(question.questionId, index))
+    const options = source.map((option, index) => ({
+      ...option,
+      label: type === 'TRUE_FALSE' ? statementLabel(index) : String.fromCharCode(65 + index),
+      orderIndex: index + 1,
+    }))
     change({
       type,
       options,
       explanation: question.preservedMcqExplanation,
       preservedEssayExplanation: question.explanation ?? '',
+      preservedMcqOptions: options,
       selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
     })
   }
   const updateOptions = (options: AssignmentQuestionDraftOption[]) => {
-    const normalized = options.map((option, index) => ({ ...option, label: String.fromCharCode(65 + index), orderIndex: index + 1 }))
+    const normalized = options.map((option, index) => ({
+      ...option,
+      label: question.type === 'TRUE_FALSE' ? statementLabel(index) : String.fromCharCode(65 + index),
+      orderIndex: index + 1,
+    }))
     change({ options: normalized, preservedMcqOptions: normalized })
   }
   const setCorrect = (clientKey: string) => updateOptions(question.options.map((option) => question.selectionMode === 'MULTIPLE'
     ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
     : { ...option, isCorrect: option.clientKey === clientKey }))
-  const setExplanation = (explanation: string) => change(isMultipleChoice
+  const setExplanation = (explanation: string) => change(isMultipleChoice || isTrueFalse
     ? { explanation, preservedMcqExplanation: explanation }
     : { explanation, preservedEssayExplanation: explanation })
 
@@ -161,7 +180,8 @@ function QuestionDraftFields({
     <QuestionMediaBridge imageKey={question.imageKey} imageUrl={question.imageUrl}>
       <div className="teacher-exam-import__question-type" role="group" aria-label={`${namePrefix} loại câu`}>
         <button type="button" className={isMultipleChoice ? 'is-active' : ''} aria-pressed={isMultipleChoice} aria-label={`${namePrefix} trắc nghiệm`} onClick={() => changeType('MULTIPLE_CHOICE')}>Trắc nghiệm</button>
-        <button type="button" className={!isMultipleChoice ? 'is-active' : ''} aria-pressed={!isMultipleChoice} aria-label={`${namePrefix} tự luận`} onClick={() => changeType('ESSAY')}>Tự luận</button>
+        <button type="button" className={isTrueFalse ? 'is-active' : ''} aria-pressed={isTrueFalse} aria-label={`${namePrefix} đúng sai`} onClick={() => changeType('TRUE_FALSE')}>Đúng/Sai</button>
+        <button type="button" className={question.type === 'ESSAY' ? 'is-active' : ''} aria-pressed={question.type === 'ESSAY'} aria-label={`${namePrefix} tự luận`} onClick={() => changeType('ESSAY')}>Tự luận</button>
       </div>
       <div className="teacher-exam-import__rich-field">
         <span>Nội dung câu hỏi</span>
@@ -207,10 +227,42 @@ function QuestionDraftFields({
           </div>
         </>
       ) : null}
+      {isTrueFalse ? (
+        <div className="teacher-exam-import__options">
+          <strong>Mệnh đề và khóa Đúng/Sai</strong>
+          {question.options.map((option, index) => (
+            <div key={option.clientKey} className="teacher-exam-import__option-block">
+              <div className="teacher-exam-import__option-row">
+                <span className="teacher-exam-import__option-letter">{statementLabel(index)}</span>
+                <RichField
+                  compact
+                  label={`${namePrefix} mệnh đề ${statementLabel(index)}`}
+                  value={option.content}
+                  onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))}
+                />
+                <Radio.Group
+                  aria-label={`${namePrefix} khóa mệnh đề ${statementLabel(index)}`}
+                  value={option.isCorrect ? 'true' : 'false'}
+                  onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey
+                    ? { ...item, isCorrect: event.target.value === 'true' }
+                    : item))}
+                >
+                  <Radio value="true">Đúng</Radio>
+                  <Radio value="false">Sai</Radio>
+                </Radio.Group>
+                <Button type="text" danger icon={<DeleteOutlined />} aria-label={`${namePrefix} xóa mệnh đề ${statementLabel(index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+              </div>
+            </div>
+          ))}
+          <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createStatement(question.questionId, question.options.length)])}>
+            Thêm mệnh đề
+          </Button>
+        </div>
+      ) : null}
       <div className="teacher-exam-import__rich-field">
-        <span>{isMultipleChoice ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}</span>
+        <span>{isMultipleChoice || isTrueFalse ? 'Lời giải' : 'Đáp án mẫu / gợi ý chấm'}</span>
         <RichField
-          label={`${namePrefix} ${isMultipleChoice ? 'lời giải' : 'đáp án mẫu / gợi ý chấm'}`}
+          label={`${namePrefix} ${isMultipleChoice || isTrueFalse ? 'lời giải' : 'đáp án mẫu / gợi ý chấm'}`}
           value={question.explanation ?? ''}
           onChange={setExplanation}
         />
@@ -237,6 +289,7 @@ export function QuestionEditor({
   prepareTeacherReferenceContext,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
+  const isTrueFalse = question.type === 'TRUE_FALSE'
   const [aiPrompt, setAiPrompt] = useState('')
   const [proposalDraft, setProposalDraft] = useState<AssignmentQuestionDraft | null>(null)
   const aiEdit = useQuestionAiEdit(jobId)
@@ -285,12 +338,20 @@ export function QuestionEditor({
       })
       return
     }
-    const options = question.preservedMcqOptions.length >= 2
+    const source = question.preservedMcqOptions.length >= 2
       ? question.preservedMcqOptions
-      : Array.from({ length: 4 }, (_, index) => createOption(question.questionId, index))
+      : Array.from({ length: 4 }, (_, index) => type === 'TRUE_FALSE'
+        ? createStatement(question.questionId, index)
+        : createOption(question.questionId, index))
+    const options = source.map((option, index) => ({
+      ...option,
+      label: type === 'TRUE_FALSE' ? statementLabel(index) : String.fromCharCode(65 + index),
+      orderIndex: index + 1,
+    }))
     change({
       type,
       options,
+      preservedMcqOptions: options,
       explanation: question.preservedMcqExplanation,
       preservedEssayExplanation: question.explanation ?? '',
       selectionMode: options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE',
@@ -305,7 +366,11 @@ export function QuestionEditor({
   })
 
   const updateOptions = (options: AssignmentQuestionDraftOption[]) => {
-    const normalized = options.map((option, index) => ({ ...option, label: String.fromCharCode(65 + index), orderIndex: index + 1 }))
+    const normalized = options.map((option, index) => ({
+      ...option,
+      label: question.type === 'TRUE_FALSE' ? statementLabel(index) : String.fromCharCode(65 + index),
+      orderIndex: index + 1,
+    }))
     change({ options: normalized, preservedMcqOptions: normalized })
   }
 
@@ -313,7 +378,7 @@ export function QuestionEditor({
     ? option.clientKey === clientKey ? { ...option, isCorrect: !option.isCorrect } : option
     : { ...option, isCorrect: option.clientKey === clientKey }))
 
-  const setExplanation = (explanation: string) => change(isMultipleChoice
+  const setExplanation = (explanation: string) => change(isMultipleChoice || isTrueFalse
     ? { explanation, preservedMcqExplanation: explanation }
     : { explanation, preservedEssayExplanation: explanation })
 
@@ -331,7 +396,8 @@ export function QuestionEditor({
         <strong>Câu {question.orderIndex}</strong>
         <div className="teacher-exam-import__question-type" role="group" aria-label={`Loại câu ${question.orderIndex}`}>
           <button type="button" className={isMultipleChoice ? 'is-active' : ''} aria-pressed={isMultipleChoice} onClick={() => changeType('MULTIPLE_CHOICE')}>Trắc nghiệm</button>
-          <button type="button" className={!isMultipleChoice ? 'is-active' : ''} aria-pressed={!isMultipleChoice} onClick={() => changeType('ESSAY')}>Tự luận</button>
+          <button type="button" className={isTrueFalse ? 'is-active' : ''} aria-pressed={isTrueFalse} onClick={() => changeType('TRUE_FALSE')}>Đúng/Sai</button>
+          <button type="button" className={question.type === 'ESSAY' ? 'is-active' : ''} aria-pressed={question.type === 'ESSAY'} onClick={() => changeType('ESSAY')}>Tự luận</button>
         </div>
         <label className="teacher-exam-import__score">
           <span>Điểm</span>
@@ -388,7 +454,40 @@ export function QuestionEditor({
         </>
       ) : null}
 
-      {isMultipleChoice ? (
+      {isTrueFalse ? (
+        <div className="teacher-exam-import__options">
+          <strong>Mệnh đề và khóa Đúng/Sai</strong>
+          {question.options.map((option, index) => (
+            <div key={option.clientKey} className="teacher-exam-import__option-block">
+              <div className="teacher-exam-import__option-row">
+                <span className="teacher-exam-import__option-letter">{statementLabel(index)}</span>
+                <RichField
+                  compact
+                  label={`Mệnh đề ${statementLabel(index)}`}
+                  value={option.content}
+                  onChange={(content) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey ? { ...item, content } : item))}
+                />
+                <Radio.Group
+                  aria-label={`Khóa mệnh đề ${statementLabel(index)}`}
+                  value={option.isCorrect ? 'true' : 'false'}
+                  onChange={(event) => updateOptions(question.options.map((item) => item.clientKey === option.clientKey
+                    ? { ...item, isCorrect: event.target.value === 'true' }
+                    : item))}
+                >
+                  <Radio value="true">Đúng</Radio>
+                  <Radio value="false">Sai</Radio>
+                </Radio.Group>
+                <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xóa mệnh đề ${statementLabel(index)}`} disabled={question.options.length <= 2} onClick={() => updateOptions(question.options.filter((item) => item.clientKey !== option.clientKey))} />
+              </div>
+            </div>
+          ))}
+          <Button className="teacher-exam-import__add-option" icon={<PlusOutlined />} disabled={question.options.length >= 8} onClick={() => updateOptions([...question.options, createStatement(question.questionId, question.options.length)])}>
+            Thêm mệnh đề
+          </Button>
+        </div>
+      ) : null}
+
+      {isMultipleChoice || isTrueFalse ? (
         labeled(
           'Lời giải',
           <RichField

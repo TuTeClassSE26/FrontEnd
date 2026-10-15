@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditSessionModal } from '@/features/schedules/components/edit/EditSessionModal'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
 import { buildSessionDetailViewModel } from '@/features/schedules/services/sessionDetailMapper'
-import { formatPatternUpdateSuccess } from '@/features/schedules/utils/patternUpdateResult.utils'
+import {
+  formatPatternUpdateSuccess,
+  formatScheduleSeriesSuccess,
+} from '@/features/schedules/utils/patternUpdateResult.utils'
 import type {
   SchedulePatternDetailDto,
   ScheduleSessionDetailDto,
@@ -16,6 +19,7 @@ import type {
 const mocks = vi.hoisted(() => ({
   updateSession: vi.fn(),
   updatePattern: vi.fn(),
+  convertToRecurring: vi.fn(),
   patternQuery: {
     data: undefined as SchedulePatternDetailDto | undefined,
     isLoading: false,
@@ -37,6 +41,10 @@ vi.mock('@/features/schedules/hooks/useSchedules', () => ({
   useUpdatePatternMutation: () => ({
     isPending: false,
     mutateAsync: mocks.updatePattern,
+  }),
+  useConvertToRecurringMutation: () => ({
+    isPending: false,
+    mutateAsync: mocks.convertToRecurring,
   }),
 }))
 
@@ -111,14 +119,59 @@ describe('schedule session edit recurrence rules', () => {
     mocks.calendarSessions = []
   })
 
-  it('does not offer recurrence for a session created without a pattern', async () => {
+  it('keeps a session without a pattern on single edit by default', async () => {
     renderEditor(singleSession)
 
-    expect(screen.queryByLabelText('Lặp lại')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Chỉ buổi này')).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
     await waitFor(() => expect(mocks.updateSession).toHaveBeenCalledOnce())
     expect(mocks.updatePattern).not.toHaveBeenCalled()
+    expect(mocks.convertToRecurring).not.toHaveBeenCalled()
+  })
+
+  it('converts a session without a pattern into a recurring schedule', async () => {
+    const result = {
+      patternId: 'pattern-new',
+      sourceSessionId: 'session-1',
+      generatedSessionsCount: 4,
+      message: 'Converted',
+    }
+    mocks.convertToRecurring.mockResolvedValue(result)
+    confirmImmediately()
+    const { onSuccess } = renderEditor(singleSession)
+
+    fireEvent.click(screen.getByLabelText('Chuyển thành lịch lặp'))
+    expect(screen.getByText(/Bắt đầu lặp từ 19\/08\/2026/i)).toBeInTheDocument()
+    expect(screen.getByText(/Dự kiến tạo 4 buổi/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'T4' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
+
+    await waitFor(() => expect(mocks.convertToRecurring).toHaveBeenCalledOnce())
+    expect(mocks.convertToRecurring).toHaveBeenCalledWith({
+      daysOfWeek: [3],
+      startTime: '09:00',
+      endTime: '10:30',
+      startDate: '2026-08-19',
+      repeatType: 'Occurrences',
+      occurrences: 4,
+      endDate: null,
+      location: 'Phòng của buổi',
+      meetingLink: 'https://meet.example.com/session',
+    })
+    expect(mocks.updatePattern).not.toHaveBeenCalled()
+    expect(mocks.updateSession).not.toHaveBeenCalled()
+    expect(onSuccess.mock.calls[0][1]).toBe(result)
+  })
+
+  it('previews the source day when converting onto a different weekday', () => {
+    renderEditor(singleSession)
+
+    fireEvent.click(screen.getByLabelText('Chuyển thành lịch lặp'))
+    fireEvent.click(screen.getByRole('button', { name: 'T6' }))
+
+    expect(screen.getByText(/Dự kiến tạo 5 buổi/i)).toBeInTheDocument()
+    expect(screen.getByText(/vẫn giữ ngày\s+hiện tại/i)).toBeInTheDocument()
   })
 
   it('defaults a pattern session to single edit and sends one weekday with original rule metadata', async () => {
@@ -432,6 +485,15 @@ describe('updated pattern result contract', () => {
       deletedCount: 0,
       message: 'Updated',
     })).toBe('Đã cập nhật 6 buổi. 2 buổi được giữ nguyên.')
+  })
+
+  it('formats a convert-to-recurring result for the success toast', () => {
+    expect(formatScheduleSeriesSuccess({
+      patternId: 'pattern-new',
+      sourceSessionId: 'session-1',
+      generatedSessionsCount: 5,
+      message: 'Converted',
+    })).toBe('Đã chuyển thành lịch lặp với 5 buổi.')
   })
 })
 

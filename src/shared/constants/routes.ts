@@ -25,6 +25,7 @@ export const ROUTES = {
   teacherAssignmentAiGenerate: '/teacher/assignments/ai-generate',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
+  studentDashboard: '/student/dashboard',
   studentSchedules: '/student/schedules',
   studentAssignments: '/student/assignments',
   studentChat: '/student/chat',

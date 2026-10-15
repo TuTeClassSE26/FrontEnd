@@ -79,6 +79,13 @@ export function RecurringSessionEditFields({
           , {editor.seriesStartTime.format('HH:mm')}–
           {editor.seriesEndTime.format('HH:mm')}.
         </p>
+        {editor.keepsSourceDateOnConvert && (
+          <p className="teacher-create-panel__note">
+            Buổi ngày {editor.startDayjs.format('DD/MM/YYYY')} vẫn giữ ngày
+            hiện tại và chỉ đổi khung giờ. Các buổi lặp sẽ rơi vào{' '}
+            {scheduleWeekdayFullLabels[editor.selectedDays[0]]}.
+          </p>
+        )}
       </div>
 
       <div className="teacher-create-panel__section">
@@ -112,7 +119,9 @@ export function RecurringSessionEditFields({
           </div>
         ) : (
           <div className="teacher-create-panel__field">
-            <label htmlFor="edit-series-occurrences">Số buổi còn lại</label>
+            <label htmlFor="edit-series-occurrences">
+              {editor.isConvertingToRecurring ? 'Số buổi lặp' : 'Số buổi còn lại'}
+            </label>
             <InputNumber
               id="edit-series-occurrences"
               min={1}

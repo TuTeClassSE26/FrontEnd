@@ -62,7 +62,7 @@ export function TeacherAttendanceModal({ sheet, receivedAt, className, onClose, 
     </span>
     <span>Điểm danh học sinh <span className="attendance-modal-title__separator">·</span> {className}</span>
   </div>} width={900} className="attendance-modal"
-    onCancel={() => discardThen(onClose)} maskClosable={!save.isPending && !confirmOpen}
+    onCancel={() => discardThen(onClose)} mask={{ closable: !save.isPending && !confirmOpen }}
     keyboard={!save.isPending && !confirmOpen} closable={!save.isPending && !confirmOpen}
     footer={<div className="attendance-footer">
       <Button disabled={save.isPending} onClick={() => discardThen(onClose)}>Đóng</Button>
