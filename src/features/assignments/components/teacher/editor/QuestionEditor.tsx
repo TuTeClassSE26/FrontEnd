@@ -17,6 +17,7 @@ AssignmentQuestionType,
 import type { ExamImportReviewQuestionResponseDto } from '../../../types/assignmentReview.types'
 import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { StemVisualReviewContainer } from './StemVisualReviewContainer'
 import { QuestionMediaBridge,useAssignmentEditorMedia } from './assignmentEditorMedia'
 import { ensureChoiceMathMarkdown,stripTrailingMcqChoiceDump } from './questionAiProposal'
 
@@ -33,6 +34,7 @@ interface QuestionEditorProps {
   showSaveIndicator?: boolean
   showAiAssist?: boolean
   jobId?: string
+  visualDirty?: boolean
   onRubricGeneratingChange?: (generating: boolean) => void
   teacherReferenceContext?: TeacherReferenceContext
   prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
@@ -87,8 +89,8 @@ const createStatement = (questionId: string, index: number): AssignmentQuestionD
   label: statementLabel(index),
 })
 
-function RichField({ label, value, onChange, compact }: { label: string; value: string; onChange: (value: string) => void; compact?: boolean }) {
-  return <AssignmentRichTextEditor label={label} value={value} onChange={onChange} compact={compact} />
+function RichField({ label, value, onChange, compact, toolbarExtra, contentBelow }: { label: string; value: string; onChange: (value: string) => void; compact?: boolean; toolbarExtra?: ReactNode; contentBelow?: ReactNode }) {
+  return <AssignmentRichTextEditor label={label} value={value} onChange={onChange} compact={compact} toolbarExtra={toolbarExtra} contentBelow={contentBelow} />
 }
 
 function ExistingIllustration({
@@ -232,7 +234,7 @@ function QuestionDraftFields({
           <strong>Mệnh đề và khóa Đúng/Sai</strong>
           {question.options.map((option, index) => (
             <div key={option.clientKey} className="teacher-exam-import__option-block">
-              <div className="teacher-exam-import__option-row">
+              <div className="teacher-exam-import__option-row teacher-exam-import__option-row--true-false">
                 <span className="teacher-exam-import__option-letter">{statementLabel(index)}</span>
                 <RichField
                   compact
@@ -284,6 +286,7 @@ export function QuestionEditor({
   showSaveIndicator = false,
   showAiAssist = false,
   jobId,
+  visualDirty = false,
   onRubricGeneratingChange,
   teacherReferenceContext,
   prepareTeacherReferenceContext,
@@ -408,14 +411,15 @@ export function QuestionEditor({
         {showSaveIndicator ? <EditorSaveIndicator dirty={dirty} saving={isSaving} /> : null}
       </header>
 
-      {labeled(
-        'Nội dung câu hỏi',
-        <RichField
-          label="Nội dung câu hỏi"
-          value={question.content}
-          onChange={(content) => change({ content })}
-        />,
-      )}
+      {jobId ? <StemVisualReviewContainer jobId={jobId} questionId={question.questionId}
+        revision={question.questionVersion} dirty={visualDirty}
+        hasExistingImage={Boolean(question.imageUrl || question.imageKey || containsMarkdownImage(question.content))}>
+        {({ toolbar, content }) => labeled('Nội dung câu hỏi',
+          <RichField label="Nội dung câu hỏi" value={question.content}
+            onChange={(value) => change({ content: value })} toolbarExtra={toolbar} contentBelow={content} />)}
+      </StemVisualReviewContainer> : labeled('Nội dung câu hỏi',
+        <RichField label="Nội dung câu hỏi" value={question.content}
+          onChange={(value) => change({ content: value })} />)}
 
       <ExistingIllustration question={question} onRemove={() => change({ imageKey: null, imageUrl: null })} />
 
@@ -459,7 +463,7 @@ export function QuestionEditor({
           <strong>Mệnh đề và khóa Đúng/Sai</strong>
           {question.options.map((option, index) => (
             <div key={option.clientKey} className="teacher-exam-import__option-block">
-              <div className="teacher-exam-import__option-row">
+              <div className="teacher-exam-import__option-row teacher-exam-import__option-row--true-false">
                 <span className="teacher-exam-import__option-letter">{statementLabel(index)}</span>
                 <RichField
                   compact

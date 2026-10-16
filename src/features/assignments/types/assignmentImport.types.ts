@@ -127,7 +127,7 @@ export type TeacherExamImportDraftStatus = 'ReviewRequired' | 'Verified'
 export interface TeacherExamImportDraftLessonDto {
   lessonId: string
   lessonNumber: number | null
-  title: string
+  title: string | null
 }
 
 export interface TeacherExamImportDraftSessionDto {

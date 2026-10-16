@@ -401,6 +401,12 @@
 .teacher-exam-import__option-row.is-correct .teacher-exam-import__option-letter { color: #fff; border-color: #15915e; background: #15915e; }
 .teacher-exam-import__option-row .ant-input { min-width: 0; width: 100%; }
 .teacher-exam-import__option-row > .ant-btn { grid-column: 4; width: 32px; min-width: 32px; padding: 0; align-self: center; }
+.teacher-exam-import__option-row--true-false { grid-template-columns: 34px minmax(0, 1fr) auto 32px; }
+.teacher-exam-import__option-row--true-false .ant-radio-group { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; padding: 0 4px; }
+.teacher-exam-import__option-row--true-false .ant-radio-wrapper { margin: 0; color: var(--tei-navy); font-size: 13px; font-weight: 600; }
+.teacher-exam-import__option-row--true-false .ant-radio-wrapper:hover .ant-radio-inner,
+.teacher-exam-import__option-row--true-false .ant-radio-checked .ant-radio-inner { border-color: var(--tei-orange); }
+.teacher-exam-import__option-row--true-false .ant-radio-checked .ant-radio-inner { background: var(--tei-orange); }
 .teacher-exam-import__add-option { justify-self: start; }
 .teacher-exam-import__ai-prompt { display: grid; gap: 6px; padding: 12px; border: 1px dashed #d7c4a8; border-radius: 12px; background: #fff8ef; }
 .teacher-exam-import__ai-prompt > strong { color: var(--tei-navy); font-size: 14px; }
@@ -640,6 +646,7 @@
   .teacher-assignment-workflow__header-actions { width: 100%; flex-wrap: wrap; }
   .teacher-exam-import__workspace-body { padding: 12px; }
   .teacher-exam-import__option-row { grid-template-columns: 20px 34px minmax(0, 1fr) 32px; gap: 6px; }
+  .teacher-exam-import__option-row--true-false { grid-template-columns: 34px minmax(0, 1fr) auto 32px; gap: 6px; }
 }
 
 .teacher-exam-import__batch-rubric-btn.is-generating {

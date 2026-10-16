@@ -12,6 +12,7 @@
 .assignment-source-editor .teacher-exam-import__question-card { min-height:0; scroll-snap-align:none; }
 .assignment-source-editor .teacher-exam-import__question-editor-list { scroll-snap-type:none; }
 .assignment-source-editor .teacher-exam-import__option-row { grid-template-columns:20px 34px minmax(0,1fr) 32px; }
+.assignment-source-editor .teacher-exam-import__option-row--true-false { grid-template-columns:34px minmax(0,1fr) auto 32px; }
 .assignment-source-editor .teacher-exam-import__review-workspace { display:flex; flex-direction:column; min-height:0; min-width:0; }
 .teacher-exam-import__review-workspace > .assignment-essay-batch-guard { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
 .assignment-question-workspace { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }

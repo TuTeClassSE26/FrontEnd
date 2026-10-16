@@ -202,6 +202,7 @@ export function AssignmentEditorScreen({
                       }
                       showSaveIndicator
                       jobId={review.job.jobId}
+                      visualDirty={record?.dirty || record?.saving}
                       question={question}
                       dirty={record?.dirty ?? false}
                       isSaving={record?.saving ?? false}
@@ -388,6 +389,7 @@ export function AssignmentEditorScreen({
                       updateSingleGenerating(question.questionId, generating)
                     }
                     jobId={effectiveJobId}
+                    visualDirty={draftFlow.records[question.questionId]?.dirty || draftFlow.records[question.questionId]?.saving}
                     scrollRef={active ? workspaceScrollRef : undefined}
                     question={question}
                     onStartEdit={() => setWorkspaceMode('edit')}
@@ -421,6 +423,7 @@ export function AssignmentEditorScreen({
                         }
                         showAiAssist
                         jobId={effectiveJobId}
+                        visualDirty={draftFlow.records[question.questionId]?.dirty || draftFlow.records[question.questionId]?.saving}
                         question={question}
                         errorMessage={
                           draftFlow.records[question.questionId]?.error ?? null
