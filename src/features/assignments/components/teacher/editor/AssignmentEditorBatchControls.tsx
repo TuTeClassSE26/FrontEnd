@@ -42,7 +42,7 @@ export function AssignmentEditorBatchControls({
           }
           onCancel={() => setBatchModalOpen(false)}
           closable={!batchSubmitting}
-          maskClosable={!batchSubmitting}
+          mask={{ closable: !batchSubmitting }}
           footer={
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <Button
