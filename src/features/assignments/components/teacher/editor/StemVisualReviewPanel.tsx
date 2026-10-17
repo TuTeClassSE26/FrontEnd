@@ -1,0 +1,208 @@
+import { DeleteOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Alert, Button, Modal, Spin, Tooltip } from 'antd'
+import { isAxiosError } from 'axios'
+import { useState, type ReactNode } from 'react'
+import type { VisualCandidate, VisualReview } from '../../../types/stemVisual.types'
+import './stem-visual.css'
+
+type VisualAction = 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
+const failedStatuses = new Set(['FAILED', 'UNSUPPORTED', 'BLOCKED_BY_QUESTION'])
+
+function visualFailureMessage(candidate?: VisualCandidate): string | null {
+  if (!candidate || !failedStatuses.has(candidate.status)) return null
+  const outcome = candidate.terminalOutcome
+  if (outcome && typeof outcome === 'object') {
+    const record = outcome as Record<string, unknown>
+    const reason = record.reason ?? record.decisionReason ?? record.errorMessage
+    if (typeof reason === 'string' && reason.trim()) return reason
+    const errorCode = typeof record.errorCode === 'string' ? record.errorCode : null
+    const detailCode = typeof record.detailCode === 'string' ? record.detailCode : null
+    const failedStage = typeof record.failedStage === 'string' ? record.failedStage : null
+    const codes = [errorCode, detailCode].filter(Boolean).join(' / ')
+    if (codes) return `Tạo hình thất bại${failedStage ? ` ở bước ${failedStage}` : ''}: ${codes}.`
+  }
+  return candidate.status === 'UNSUPPORTED'
+    ? 'Đề chưa khớp mẫu hình được hỗ trợ.'
+    : candidate.status === 'BLOCKED_BY_QUESTION'
+      ? 'Câu hỏi chưa đủ điều kiện tạo hình.'
+      : 'Tạo hình thất bại. Hãy thử tạo lại hoặc kiểm tra nội dung đề.'
+}
+
+interface Props {
+  review?: VisualReview
+  loading: boolean
+  loadError: boolean
+  refreshing: boolean
+  dirty: boolean
+  mode: 'edit' | 'preview'
+  hasExistingImage?: boolean
+  action: (input: { action: VisualAction; candidate?: VisualCandidate }) => void
+  actionPending: boolean
+  pendingAction?: VisualAction
+  actionError: Error | null
+  refresh: () => void
+  children?: (parts: { toolbar: ReactNode; content: ReactNode }) => ReactNode
+}
+
+export function StemVisualReviewPanel({ review, loading, loadError, refreshing, dirty,
+  mode, hasExistingImage, action, actionPending, pendingAction, actionError, refresh, children }: Props) {
+  const [confirmation, setConfirmation] = useState<{ action: 'confirm-question' | 'regenerate'; replacing: boolean } | null>(null)
+  const archived = [...(review?.candidates ?? [])].reverse().find(item =>
+    item.status === 'STALE' && Boolean(item.outputUrl))
+
+  if (mode === 'preview') {
+    if (!review) return null
+    const current = review.candidates.filter(item =>
+      item.questionVersion === review.questionVersion && item.snapshotHash === review.snapshotHash)
+    const candidate = [...current].reverse().find(item =>
+      ['REVIEW_REQUIRED', 'APPROVED'].includes(item.status) && Boolean(item.outputUrl))
+    if (dirty) return <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>
+    if (candidate?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview"><img src={candidate.outputUrl} alt="Hình minh họa câu hỏi" /></figure>
+    if (archived?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview">
+      <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
+    </figure>
+    if (current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))) {
+      return (
+        <div className="stem-visual-inline stem-visual-inline--preview">
+          <Spin spinning tip="Đang tạo hình minh họa bằng AI..." description="Đang tạo hình minh họa bằng AI..." size="large">
+            <div className="stem-visual-inline__placeholder" />
+          </Spin>
+        </div>
+      )
+    }
+    const failure = visualFailureMessage(current.at(-1))
+    if (failure) return <Alert type="warning" showIcon message={failure} />
+    return review.visual.activeOperationId === null
+      ? <span className="stem-visual-inline__note"></span>
+      : null
+  }
+
+  const current = review?.candidates.filter(item =>
+    item.questionVersion === review.questionVersion && item.snapshotHash === review.snapshotHash) ?? []
+  const candidate = [...current].reverse().find(item =>
+    ['REVIEW_REQUIRED', 'APPROVED'].includes(item.status) && Boolean(item.outputUrl))
+  const pending = current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))
+  const isGenerating = pending || Boolean(actionPending && (pendingAction === 'regenerate' || pendingAction === 'confirm-question'))
+  const failure = !candidate && !pending && !isGenerating ? visualFailureMessage(current.at(-1)) : null
+  const locked = dirty || loading || refreshing || actionPending || pending
+  const canConfirm = Boolean(review?.visual.canConfirmQuestion && !locked && !pending)
+  const canGenerate = Boolean((review?.visual.canRegenerate || canConfirm) && !locked && !pending)
+  const canRemove = Boolean((candidate || archived) && !locked && !isGenerating)
+  const currentDeleteAction: VisualAction = review?.visual.canRemove ? 'remove' : 'reject'
+  const errorData = isAxiosError(actionError) ? actionError.response?.data as { title?: string; message?: string } | undefined : undefined
+  const errorText = errorData?.title ?? errorData?.message ?? actionError?.message
+  const generateLabel = dirty ? 'Lưu câu hỏi trước khi tạo hình'
+    : isGenerating ? 'Hình đang được tạo'
+      : actionPending || loading || refreshing ? 'Đang cập nhật hình'
+        : review?.visual.canConfirmQuestion ? 'Tạo hình minh họa'
+          : !review ? 'Không tải được trạng thái hình; hãy thử lại'
+            : review.visual.cannotRegenerateReason ?? (!review.visual.canRegenerate ? 'Không thể tạo hình ở trạng thái hiện tại của đề' : 'Tạo hình minh họa')
+
+  const handleGenerateClick = () => {
+    setConfirmation({ action: review?.visual.canConfirmQuestion ? 'confirm-question' : 'regenerate', replacing: Boolean(candidate || archived) })
+  }
+
+  const toolbar = (!candidate && !archived && !hasExistingImage) ? <Tooltip title={generateLabel}>
+    <span><button type="button" className="assignment-prose-shell__image stem-visual-tool"
+      aria-label="Tạo hình minh họa" disabled={!canGenerate}
+      onMouseDown={event => event.preventDefault()}
+      onClick={handleGenerateClick}><PlusOutlined /></button></span>
+  </Tooltip> : null
+
+  const content = <div className="stem-visual-inline">
+    <Spin spinning={isGenerating} tip="Đang tạo hình minh họa bằng AI..." description="Đang tạo hình minh họa bằng AI..." size="large">
+      <div className="stem-visual-inline__body" inert={isGenerating || undefined} aria-busy={isGenerating}>
+        {candidate?.outputUrl && !dirty ? (
+          <div className="stem-visual-inline__row">
+            <img src={candidate.outputUrl} alt="Hình minh họa câu hỏi" />
+            <div className="stem-visual-inline__actions">
+              <Tooltip title={isGenerating ? 'Đang tạo hình...' : 'Tạo lại hình'}>
+                <Button
+                  type="text"
+                  icon={<ReloadOutlined />}
+                  aria-label="Tạo lại hình"
+                  loading={isGenerating}
+                  disabled={!canGenerate || isGenerating}
+                  onClick={handleGenerateClick}
+                />
+              </Tooltip>
+              {candidate && (
+                <Tooltip title={isGenerating ? 'Đang tạo hình...' : 'Xóa hình'}>
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="Xóa hình"
+                    disabled={isGenerating || !canRemove}
+                    onClick={() => action({ action: currentDeleteAction, candidate })}
+                  />
+                </Tooltip>
+              )}
+            </div>
+          </div>
+        ) : archived?.outputUrl && !dirty && !isGenerating ? (
+          <div className="stem-visual-inline__row">
+            <figure className="stem-visual-inline stem-visual-inline--preview">
+              <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
+            </figure>
+            <div className="stem-visual-inline__actions">
+              <Tooltip title="Tạo lại hình"><Button type="text" icon={<ReloadOutlined />}
+                aria-label="Tạo lại hình" disabled={!canGenerate} onClick={handleGenerateClick} /></Tooltip>
+              <Tooltip title="Xóa hình"><Button type="text" danger icon={<DeleteOutlined />}
+                aria-label="Xóa hình" disabled={!canRemove}
+                onClick={() => action({ action: 'reject', candidate: archived })} /></Tooltip>
+            </div>
+          </div>
+        ) : isGenerating ? (
+          <div className="stem-visual-inline__placeholder" />
+        ) : null}
+
+        {review?.visual.cannotRegenerateReason && current.at(-1)?.status !== 'DISABLED'
+          && !candidate && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&
+          <Alert type="warning" showIcon message={review.visual.cannotRegenerateReason} />}
+        {failure && !dirty && !isGenerating && <Alert type="warning" showIcon message={failure} />}
+        {!candidate && !pending && !failure && !dirty && review?.visual.activeOperationId === null && !isGenerating &&
+          <span className="stem-visual-inline__note">Chưa có yêu cầu tạo hình cho phiên bản câu hỏi này.</span>}
+        {loading && !isGenerating && <span className="stem-visual-inline__note">Đang tải hình...</span>}
+        {dirty && candidate && !isGenerating && <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>}
+        {loadError && !isGenerating && <Alert type="error" showIcon message="Không tải được hình" action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
+        {actionError && !isGenerating &&
+          <Alert type="error" showIcon message={errorText || 'Không thể thao tác với hình.'} />}
+      </div>
+    </Spin>
+    <Modal
+      centered
+      title={confirmation?.replacing
+          ? 'Tạo lại hình minh họa'
+          : 'Tạo hình minh họa'}
+      open={Boolean(confirmation) && !dirty}
+      onOk={() => {
+        if (confirmation && !actionPending) {
+          const nextAction = confirmation.action
+          setConfirmation(null)
+          action({ action: nextAction })
+        }
+      }}
+      onCancel={() => setConfirmation(null)}
+      okText={confirmation?.replacing
+          ? 'Tạo lại'
+          : 'Tạo hình'}
+      cancelText="Hủy"
+      confirmLoading={actionPending && (pendingAction === 'confirm-question' || pendingAction === 'regenerate')}
+      destroyOnHidden
+    >
+      <p style={{ marginBottom: 0 }}>
+        {confirmation?.replacing
+            ? 'Tạo lại hình minh họa STEM bằng AI cho câu hỏi này?'
+            : 'Tạo hình minh họa STEM bằng AI cho câu hỏi này?'}
+      </p>
+      {confirmation?.action === 'confirm-question' && (
+        <p style={{ marginTop: 8, marginBottom: 0 }}>
+          Phiên bản câu hỏi hiện tại sẽ được xác nhận khi tạo hình.
+        </p>
+      )}
+    </Modal>
+  </div>
+
+  return children ? <>{children({ toolbar, content })}</> : content
+}

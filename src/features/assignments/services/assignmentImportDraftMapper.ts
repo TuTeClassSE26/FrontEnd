@@ -32,7 +32,7 @@ function nullableLesson(value: unknown) {
   return {
     lessonId: text(raw.lessonId, 'session.lesson.lessonId'),
     lessonNumber: lessonNumber === null ? null : Number(lessonNumber),
-    title: text(raw.title, 'session.lesson.title'),
+    title: raw.title === null ? null : text(raw.title, 'session.lesson.title'),
   }
 }
 

@@ -1,6 +1,7 @@
 import { BookOutlined, DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { Image } from 'antd'
 import type { ReactNode } from 'react'
+import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 import { useContext, useRef } from 'react'
 import { AssignmentRichContent } from './AssignmentRichContent'
 import { parseTrueFalseAnswer } from './trueFalseAnswer'
@@ -33,6 +34,8 @@ interface AssignmentQuestionPlayerProps {
   questionLabel?: string
   score?: number
   content: string
+  visual?: PublishedStemVisual | null
+  afterStem?: ReactNode
   imageKey?: string | null
   imageUrl?: string | null
   figureUrls?: Record<string, string> | null
@@ -190,6 +193,13 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           figureUrls={props.figureUrls}
           figurePreviewUrls={props.figurePreviewUrls}
         />
+
+        {props.visual?.mimeType === 'image/svg+xml' && props.visual.placement === 'afterStemBeforeChoices' && (
+          <figure className="stem-visual-figure" aria-label="Hình minh họa câu hỏi">
+            <img src={props.visual.url} alt="Hình minh họa câu hỏi" />
+          </figure>
+        )}
+        {props.afterStem}
 
         {props.questionType === 'ESSAY' ? (
           (mode === 'interactive' || (readOnly && ((props.answerText ?? '').trim() || essayFiles.length > 0))) ? (

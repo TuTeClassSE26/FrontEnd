@@ -30,6 +30,8 @@ export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type'
 
 export interface AssignmentQuestion {
   questionId: string
+  questionVersion?: number
+  snapshotHash?: string
   assignmentId?: string
   type?: AssignmentQuestionType
   selectionMode?: AssignmentQuestionSelectionMode
@@ -51,6 +53,8 @@ export interface AssignmentQuestion {
 }
 
 export interface UpdateAssignmentQuestionInput {
+  expectedQuestionVersion?: number
+  expectedSnapshotHash?: string
   questionType: 'MCQ' | 'TRUE_FALSE' | 'ESSAY'
   selectionMode?: AssignmentQuestionSelectionMode
   orderIndex: number

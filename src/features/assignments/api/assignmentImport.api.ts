@@ -1,3 +1,4 @@
+import { stemVisualApi } from './stemVisual.api'
 import { apiClient } from '@/services/api/apiClient'
 import { mapTeacherExamImportDraftsResponse } from '../services/assignmentImportDraftMapper'
 import { mapAssignmentImportJobResponse, mapAssignmentReviewResponse } from '../services/assignmentReviewMapper'
@@ -82,7 +83,17 @@ export const assignmentImportApi = {
 
   async getReview(jobId: string, metadata?: Partial<TrackedAssignmentImportJob>): Promise<AssignmentReview> {
     const response = await apiClient.get<ExamImportReviewResponseDto>(assignmentEndpoints.review(jobId))
-    return mapAssignmentReviewResponse(response.data, metadata)
+    const review = mapAssignmentReviewResponse(response.data, metadata)
+    const questions = [] as typeof review.questions
+    for (let index = 0; index < review.questions.length; index += 4) {
+      const batch = review.questions.slice(index, index + 4)
+      questions.push(...await Promise.all(batch.map(async question => {
+        const visual = await stemVisualApi.review(jobId, question.questionId)
+        return { ...question, questionVersion: visual.questionVersion, snapshotHash: visual.snapshotHash }
+      })))
+    }
+    review.questions = questions
+    return review
   },
 
   async updateQuestionScores(jobId: string, input: UpdateExamImportQuestionScoresInput): Promise<UpdateExamImportQuestionScoresResponse> {

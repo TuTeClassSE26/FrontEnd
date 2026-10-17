@@ -72,7 +72,7 @@ function mapSession(value: unknown, expectedSessionId: string | null): Assignmen
     lesson = {
       lessonId: requireString(rawLesson.lessonId, 'session.lesson.lessonId'),
       lessonNumber: lessonNumber === null ? null : Number(lessonNumber),
-      title: requireString(rawLesson.title, 'session.lesson.title'),
+      title: nullableString(rawLesson.title, 'session.lesson.title'),
     }
   }
 

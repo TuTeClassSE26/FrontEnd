@@ -1,5 +1,7 @@
+import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 /** Student attempt presentation data, independent of the assignment editor. */
 export interface AttemptQuestion {
+  visual?: PublishedStemVisual | null
   questionId: string
   assignmentId?: string
   type?: 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY'
