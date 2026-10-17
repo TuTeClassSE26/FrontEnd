@@ -40,7 +40,8 @@ import dayjs from "dayjs";
 import { getApiErrorMessage } from "@/services/api/getApiErrorMessage";
 import { useTuition } from "../hooks/useTuition";
 import type { TuitionInvoice } from "../types/tuition.types";
-import { money, periodLabel } from "../utils/tuitionPresentation";
+import { money, periodLabel, tuitionIssueHint } from "../utils/tuitionPresentation";
+import { useTuitionClock } from "../hooks/useTuitionClock";
 import { TuitionStatus } from "./TuitionDisplay";
 import { TuitionRevenueChart } from "./TuitionRevenueChart";
 import { TuitionDatesModal } from "./TuitionDatesModal";
@@ -115,6 +116,8 @@ export function TeacherTuitionPanel({
   studentsLoading?: boolean;
 }) {
   const { query, action } = useTuition(classId);
+  const invoicesForClock = query.data ?? [];
+  const now = useTuitionClock(invoicesForClock.some((invoice) => invoice.status === "Review"));
 
   const [search, setSearch] = useState("");
   const [gradeSearch, setGradeSearch] = useState("");
@@ -562,8 +565,11 @@ export function TeacherTuitionPanel({
             },
             {
               title: "Thao tác",
-              render: (_, i) => (
+              render: (_, i) => {
+                const issueHint = tuitionIssueHint(i, now);
+                return (
                 <div className="tuition-row-actions">
+                  {issueHint && <span className="tuition-issue-hint">{issueHint}</span>}
                   <Button size="small" onClick={() => setDateStudent(i)}>
                     Ngày tính học phí
                   </Button>
@@ -620,7 +626,8 @@ export function TeacherTuitionPanel({
                     Chi tiết
                   </Button>
                 </div>
-              ),
+              );
+              },
             },
           ]}
         />
@@ -979,30 +986,21 @@ export function TeacherTuitionPanel({
               {details.studentName} · {periodLabel(details)}
             </h3>
             <p>
-              {details.units}{" "}
-              {details.sessions?.length || details.feeType === "PerSession"
-                ? "buổi"
-                : "tháng"}{" "}
-              × {money(details.unitAmount)} = {money(details.amount)}
+              {details.units} buổi × {money(details.unitAmount)} = {money(details.amount)}
             </p>
             <TuitionStatus invoice={details} />
             {details.publishedAt && details.status !== "Draft" && details.status !== "Review" && (
               <p>Đã phát hành ngày {dayjs(details.publishedAt).format("DD/MM/YYYY HH:mm")}.</p>
             )}
             {details.status === "Review" && details.reviewDeadline && (
-              <p>
-                Kiểm tra đến{" "}
-                {dayjs(details.reviewDeadline).format("DD/MM/YYYY HH:mm")}; sau
-                đó tự phát hành.
-              </p>
+              <p>{tuitionIssueHint(details, now)}</p>
             )}
             {!!details.sessions?.length && (
               <details>
                 <summary>Các buổi tính học phí</summary>
                 {details.sessions.map((s) => (
                   <p key={s.sessionId}>
-                    {dayjs(s.startDateTime).format("DD/MM/YYYY")} ·{" "}
-                    {money(s.unitAmount)}
+                    {dayjs(s.startDateTime).format("DD/MM/YYYY")} · {money(s.unitAmount)}
                   </p>
                 ))}
               </details>

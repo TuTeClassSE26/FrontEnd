@@ -1,5 +1,6 @@
 export { tuitionApi } from './api/tuition.api'
 export { useTuition } from './hooks/useTuition'
 export { TuitionDatesModal } from './components/TuitionDatesModal'
-export { money } from './utils/tuitionPresentation'
+export { money, formatTuitionCountdown, tuitionOverviewFigures, tuitionReleaseChip } from './utils/tuitionPresentation'
+export { useTuitionClock } from './hooks/useTuitionClock'
 export { TeacherTuitionPanel } from './components/TeacherTuitionPanel'

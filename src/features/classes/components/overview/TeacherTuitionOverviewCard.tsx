@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CreditCardOutlined } from '@ant-design/icons'
 import { useClassSettingsQuery } from '../../hooks/useClassSettingsQueries'
-import { useTuition, money } from '@/features/tuition'
+import { useTuition, useTuitionClock, money, formatTuitionCountdown, tuitionOverviewFigures, tuitionReleaseChip } from '@/features/tuition'
 import '@/features/tuition/tuition.css'
 
 export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
@@ -9,37 +9,33 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
   const { query } = useTuition(classId)
   const data = settings.data
   const invoices = query.data ?? []
-  const reviewDeadline = invoices
-    .filter(i => i.status === 'Review' && i.reviewDeadline)
-    .map(i => new Date(i.reviewDeadline!).getTime())
-    .filter(deadline => Number.isFinite(deadline) && deadline > Date.now())
-    .sort((a, b) => a - b)[0]
-  const canEditCycle = data?.feeType === 'PerSession' && reviewDeadline !== undefined
-  const total = data?.feeType === 'PerSession' ? data.settings.tuitionCycleSessions ?? 8 : null
-  const periods = invoices.filter(i => i.status === 'Draft' || i.status === 'Review')
-  const newestPeriodEnd = Math.max(0, ...invoices.map(i => Date.parse(i.periodEnd ?? '') || 0))
-  const latestIssuedInvoices = invoices.filter(i => (Date.parse(i.periodEnd ?? '') || 0) === newestPeriodEnd)
-  const progressInvoices = periods.length ? periods : latestIssuedInvoices
-  const progress = Math.min(total ?? Number.POSITIVE_INFINITY,
-    progressInvoices.length ? Math.max(...progressInvoices.map(i => i.units)) : 0)
-  return <article className={`teacher-overview-kpi teacher-overview-kpi--tuition${canEditCycle ? ' has-review-window' : ''}`}>
+  const hasReview = invoices.some(invoice => invoice.status === 'Review' && invoice.reviewDeadline)
+  const now = useTuitionClock(hasReview)
+  const figures = tuitionOverviewFigures(data?.feeType, data?.feeAmount ?? 0, invoices)
+  const chip = tuitionReleaseChip(invoices, now)
+  const tuitionLink = `/teacher/tuition?classId=${encodeURIComponent(classId)}`
+  const title = data?.feeType === 'PerSession' ? 'Học phí theo buổi' : data?.feeType === 'Monthly' ? 'Học phí theo tháng' : 'Học phí'
+  const caption = query.isLoading ? 'Đang tải học phí…' : query.isError ? 'Không thể tải học phí' : figures.caption
+  return <article className={`teacher-overview-kpi teacher-overview-kpi--tuition${chip ? ' has-release-chip' : ''}`}>
     <div className="teacher-overview-kpi-top">
       <span className="teacher-overview-icon teacher-overview-icon--amber"><CreditCardOutlined /></span>
       <Link to={`/classes/${encodeURIComponent(classId)}/settings#tuition-settings`}>Sửa</Link>
     </div>
-    <span>{data?.feeType === 'PerSession' ? 'Học phí mỗi buổi' : data?.feeType === 'Monthly' ? 'Học phí theo tháng' : 'Học phí'}</span>
-    <strong>{settings.isLoading ? 'Đang tải…' : settings.isError ? 'Không thể tải' : money(data?.feeAmount ?? 0)}</strong>
-    <span>{query.isLoading ? 'Đang tải số buổi…' : query.isError ? 'Không thể tải số buổi'
-      : `${progress}${total ? `/${total}` : ''} buổi${total ? '' : ' · Thu theo tháng'}`}</span>
+    <span>{title}</span>
+    <strong>{settings.isLoading ? 'Đang tải…' : settings.isError ? 'Không thể tải' : money(figures.amount)}</strong>
+    <span>{caption}</span>
     {data?.feeType === 'PerSession' && data.settings.tuitionEffectiveFrom && <small>
       Bắt đầu chu kỳ: {new Date(data.settings.tuitionEffectiveFrom).toLocaleDateString('vi-VN')}
     </small>}
-    {canEditCycle && <Link
+    {chip?.kind === 'countdown' && <Link
       className="teacher-tuition-review-window"
-      to={`/teacher/tuition?classId=${encodeURIComponent(classId)}`}
-      title={`Chỉnh sửa khoản học phí trước ${new Date(reviewDeadline).toLocaleString('vi-VN')}`}
+      to={tuitionLink}
+      title="Hết giờ kiểm tra thì khoản học phí được phát hành"
     >
-      Hạn sửa 2 ngày · {new Date(reviewDeadline).toLocaleDateString('vi-VN')}
+      Còn {formatTuitionCountdown(chip.deadline - now)}
+    </Link>}
+    {chip?.kind === 'published' && <Link className="teacher-tuition-review-window is-published" to={tuitionLink}>
+      Đã phát hành
     </Link>}
   </article>
 }

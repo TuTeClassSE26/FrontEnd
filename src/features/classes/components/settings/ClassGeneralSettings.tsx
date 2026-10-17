@@ -326,7 +326,7 @@ export function ClassGeneralSettings({
               <Radio value="Monthly" className="fee-radio-item">
                 <div className="radio-label-content">
                   <strong>Theo tháng</strong>
-                  <span>Thu theo số buổi hoàn thành trong chu kỳ tháng</span>
+                  <span>Thu theo số buổi hoàn thành trong kỳ, phát hành khi hết kỳ</span>
                 </div>
               </Radio>
               <Radio value="PerSession" className="fee-radio-item">
@@ -603,11 +603,11 @@ export function ClassGeneralSettings({
                   </div>
 
                   <span style={{ color: "#64748b", fontSize: 11 }}>
-                    Hệ thống sẽ chốt theo số buổi hoàn thành thực tế trong kỳ khi hết kỳ. Học sinh vắng vẫn tính, buổi hủy không tính. Hạn thanh toán là 7 ngày sau khi chốt kỳ.
+                    Học phí tháng = số buổi hoàn thành trong kỳ × giá một buổi. Hết ngày kết thúc kỳ thì khoản này được phát hành. Hạn thanh toán là 7 ngày sau khi phát hành.
                   </span>
                 </div>
                 <p className="fee-amount-hint">
-                  Chốt số buổi hoàn thành trong chu kỳ tháng × giá một buổi. Chỉ tính từ ngày tham gia lớp; vắng vẫn tính, hủy không tính. Hạn thanh toán là 7 ngày sau khi chốt kỳ.
+                  Ví dụ 5 buổi × 2.000đ = 10.000đ. Buổi hủy không tính. Khoản đã phát hành giữ nguyên số tiền.
                 </p>
               </div>
             )}
