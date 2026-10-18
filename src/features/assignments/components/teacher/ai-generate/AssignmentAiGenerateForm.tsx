@@ -1,7 +1,10 @@
-import { Alert, Button, Input, InputNumber, Select, Spin } from 'antd'
+import { Alert, Button, Input, InputNumber, Select, Spin, Tree } from 'antd'
 import { ArrowLeftOutlined, RobotOutlined } from '@ant-design/icons'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import type { Key } from 'react'
 import type { ClassSettingsDetail, TeacherOwnedClass } from '@/features/classes'
+import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import type { ScheduleSessionDto } from '@/features/schedules'
 import type { CreateAssignmentAiGenerateInput } from '../../../types/assignmentImport.types'
 import { DifficultyDistributionSlider, type DifficultyDistributionValue } from './DifficultyDistributionSlider'
@@ -34,24 +37,85 @@ export interface AssignmentAiGenerateFormProps {
   onBack: () => void
 }
 
+function checkedKeysOf(keys: Key[] | { checked: Key[]; halfChecked: Key[] }) {
+  const list = Array.isArray(keys) ? keys : keys.checked
+  return list.map(String)
+}
+
 export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
   const [examName, setExamName] = useState('')
   const [sessionId, setSessionId] = useState<string | null>(props.initialSessionId)
-  const [chapter, setChapter] = useState('')
-  const [topic, setTopic] = useState('')
+  const [textbookSeriesId, setTextbookSeriesId] = useState<string | null>(null)
+  const [checkedKeys, setCheckedKeys] = useState<string[]>([])
   const [mcqCount, setMcqCount] = useState(5)
   const [trueFalseCount, setTrueFalseCount] = useState(0)
   const [essayCount, setEssayCount] = useState(1)
   const [difficulty, setDifficulty] = useState<DifficultyDistributionValue>(DEFAULT_DIFFICULTY)
 
+  const subjectId = props.classDetail?.subject.subjectId
+  const gradeId = props.classDetail?.gradeLevel
+
   useEffect(() => {
     setSessionId(props.initialSessionId)
   }, [props.initialSessionId, props.selectedClassId])
 
+  useEffect(() => {
+    setTextbookSeriesId(null)
+    setCheckedKeys([])
+  }, [props.selectedClassId, subjectId, gradeId])
+
+  const seriesQuery = useQuery({
+    queryKey: ['curriculum-series', subjectId, gradeId],
+    queryFn: () => curriculumApi.listSeries(subjectId!, gradeId!),
+    enabled: Boolean(subjectId && gradeId),
+  })
+
+  useEffect(() => {
+    const series = seriesQuery.data ?? []
+    if (series.length === 0) {
+      setTextbookSeriesId(null)
+      return
+    }
+    setTextbookSeriesId((current) => current && series.some((item) => item.textbookSeriesId === current)
+      ? current
+      : series[0].textbookSeriesId)
+  }, [seriesQuery.data])
+
+  const treeQuery = useQuery({
+    queryKey: ['curriculum-tree', subjectId, gradeId, textbookSeriesId],
+    queryFn: () => curriculumApi.getTree(subjectId!, gradeId!, textbookSeriesId!),
+    enabled: Boolean(subjectId && gradeId && textbookSeriesId),
+  })
+
+  const knowledgeIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const chapter of treeQuery.data?.chapters ?? []) {
+      for (const lesson of chapter.lessons) {
+        for (const item of lesson.knowledge) ids.add(item.nodeId)
+      }
+    }
+    return ids
+  }, [treeQuery.data])
+
+  const selectedKnowledgeIds = checkedKeys.filter((key) => knowledgeIds.has(key))
+  const treeData = useMemo(() => (treeQuery.data?.chapters ?? []).map((chapter) => ({
+    key: chapter.nodeId,
+    title: chapter.name,
+    children: chapter.lessons.map((lesson) => ({
+      key: lesson.nodeId,
+      title: lesson.name,
+      children: lesson.knowledge.map((item) => ({
+        key: item.nodeId,
+        title: item.requirement ? `${item.name} — ${item.requirement}` : item.name,
+      })),
+    })),
+  })), [treeQuery.data])
+
   const totalQuestions = mcqCount + trueFalseCount + essayCount
   const canSubmit = Boolean(
     examName.trim()
-    && topic.trim()
+    && selectedKnowledgeIds.length > 0
+    && textbookSeriesId
     && props.selectedClassId
     && props.classDetail
     && sessionId
@@ -60,18 +124,15 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
   )
 
   const submit = async () => {
-    if (!canSubmit || !props.selectedClassId || !props.classDetail || !sessionId) return
+    if (!canSubmit || !props.selectedClassId || !props.classDetail || !sessionId || !textbookSeriesId) return
     await props.onSubmit({
       examName: examName.trim(),
       classId: props.selectedClassId,
       subjectId: props.classDetail.subject.subjectId,
       gradeId: props.classDetail.gradeLevel,
       sessionId,
-      chapter: chapter.trim() || undefined,
-      topics: topic
-        .split(/[,;]/)
-        .map((part) => part.trim())
-        .filter((part) => part.length > 0),
+      textbookSeriesId,
+      knowledgeNodeIds: selectedKnowledgeIds,
       mcqCount,
       trueFalseCount,
       essayCount,
@@ -80,46 +141,75 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
     })
   }
 
+  const curriculumNote = seriesQuery.isSuccess && (seriesQuery.data?.length ?? 0) === 0
+    ? 'Chưa có cây kiến thức cho môn và khối của lớp này.'
+    : null
+
   return (
     <main className="teacher-exam-import teacher-exam-import--upload">
       <header className="teacher-exam-import__page-head">
         <button type="button" onClick={props.onBack} aria-label="Quay lại"><ArrowLeftOutlined /></button>
         <div>
           <span>TẠO ĐỀ BẰNG AI</span>
-          <h1>Soạn bài tập từ chủ đề</h1>
-          <p>Chọn lớp, chủ đề và số câu. Hệ thống tạo đề trắc nghiệm, đúng/sai và tự luận để bạn kiểm tra trước khi giao.</p>
+          <h1>Soạn bài tập từ cây kiến thức</h1>
+          <p>Chọn bộ sách, chương và kiến thức. Hệ thống tạo đề trắc nghiệm, đúng/sai và tự luận để bạn kiểm tra trước khi giao.</p>
         </div>
       </header>
       <div className="teacher-exam-import__upload-layout">
         <section className="teacher-exam-import__upload-card">
-          <header><span>1</span><div><h2>Nội dung đề</h2><p>Trắc nghiệm, đúng/sai nhiều mệnh đề và tự luận. Tổng điểm mặc định 10.</p></div></header>
+          <header><span>1</span><div><h2>Nội dung đề</h2><p>Trắc nghiệm (TN), đúng/sai (DS) và tự luận (TL). Tổng điểm mặc định 10.</p></div></header>
           <label>Tên bài tập
-            <Input value={examName} maxLength={255} placeholder="Ví dụ: Kiểm tra chương 6" onChange={(event) => setExamName(event.target.value)} />
+            <Input value={examName} maxLength={255} placeholder="Ví dụ: Kiểm tra chương 1" onChange={(event) => setExamName(event.target.value)} />
           </label>
-          <label>Chương (tuỳ chọn)
-            <Input value={chapter} maxLength={255} placeholder="Ví dụ: Chương 6" onChange={(event) => setChapter(event.target.value)} />
-          </label>
-          <label>Chủ đề
-            <Input
-              value={topic}
-              maxLength={255}
-              placeholder="Ví dụ: Hàm số, Phương pháp tọa độ, Đại số tổ hợp"
-              onChange={(event) => setTopic(event.target.value)}
+          <label>Bộ sách
+            <Select
+              loading={seriesQuery.isLoading}
+              value={textbookSeriesId ?? undefined}
+              placeholder={subjectId ? 'Chọn bộ sách' : 'Chọn lớp trước'}
+              disabled={!subjectId || seriesQuery.isLoading || (seriesQuery.data?.length ?? 0) === 0}
+              options={(seriesQuery.data ?? []).map((item) => ({ value: item.textbookSeriesId, label: item.name }))}
+              onChange={(value) => {
+                setTextbookSeriesId(value)
+                setCheckedKeys([])
+              }}
             />
           </label>
+          {treeQuery.data?.programLabel && <small className="teacher-exam-import__field-note">Chương trình: {treeQuery.data.programLabel}</small>}
+          <label>Chương, bài và kiến thức
+            <div className="teacher-exam-import__curriculum-tree">
+              {treeQuery.isLoading && <Spin size="small" />}
+              {!treeQuery.isLoading && treeData.length > 0 && (
+                <Tree
+                  key={textbookSeriesId ?? 'curriculum'}
+                  checkable
+                  selectable={false}
+                  defaultExpandAll
+                  treeData={treeData}
+                  checkedKeys={checkedKeys}
+                  onCheck={(keys) => setCheckedKeys(checkedKeysOf(keys))}
+                />
+              )}
+              {!treeQuery.isLoading && treeData.length === 0 && (
+                <small className="teacher-exam-import__field-note">{curriculumNote ?? 'Chọn bộ sách để xem chương và kiến thức.'}</small>
+              )}
+            </div>
+          </label>
+          {selectedKnowledgeIds.length === 0 && textbookSeriesId && treeData.length > 0 && (
+            <small className="teacher-exam-import__field-note">Chọn ít nhất một nội dung kiến thức.</small>
+          )}
           <div className="teacher-exam-import__count-grid">
-            <label>Số câu trắc nghiệm
+            <label>Trắc nghiệm (TN)
               <InputNumber min={0} max={40} value={mcqCount} onChange={(value) => setMcqCount(Number(value ?? 0))} style={{ width: '100%' }} />
             </label>
-            <label>Số câu đúng/sai
+            <label>Đúng/sai (DS)
               <InputNumber min={0} max={20} value={trueFalseCount} onChange={(value) => setTrueFalseCount(Number(value ?? 0))} style={{ width: '100%' }} />
             </label>
-            <label>Số câu tự luận
+            <label>Tự luận (TL)
               <InputNumber min={0} max={10} value={essayCount} onChange={(value) => setEssayCount(Number(value ?? 0))} style={{ width: '100%' }} />
             </label>
           </div>
           <div className="teacher-exam-import__difficulty-field">
-            <strong>Phân bố độ khó</strong>
+            <strong>Mức độ nhận thức</strong>
             <DifficultyDistributionSlider
               totalQuestions={totalQuestions}
               value={difficulty}

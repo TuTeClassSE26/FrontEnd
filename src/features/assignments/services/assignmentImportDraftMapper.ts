@@ -22,6 +22,13 @@ function date(value: unknown, field: string): string {
   return result
 }
 
+function optionalTitle(value: unknown): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string') throw new Error('Phản hồi danh sách đề nháp có session.lesson.title không hợp lệ.')
+  const trimmed = value.trim()
+  return trimmed.length === 0 ? null : trimmed
+}
+
 function nullableLesson(value: unknown) {
   if (value === null) return null
   const raw = record(value, 'Thông tin bài học của đề nháp không hợp lệ.')
@@ -32,7 +39,7 @@ function nullableLesson(value: unknown) {
   return {
     lessonId: text(raw.lessonId, 'session.lesson.lessonId'),
     lessonNumber: lessonNumber === null ? null : Number(lessonNumber),
-    title: text(raw.title, 'session.lesson.title'),
+    title: optionalTitle(raw.title),
   }
 }
 

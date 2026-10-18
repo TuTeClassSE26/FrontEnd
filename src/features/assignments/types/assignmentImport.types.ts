@@ -50,8 +50,8 @@ export interface CreateAssignmentAiGenerateInput {
   subjectId: string
   gradeId: string
   sessionId: string
-  chapter?: string
-  topics: string[]
+  textbookSeriesId: string
+  knowledgeNodeIds: string[]
   mcqCount: number
   trueFalseCount: number
   essayCount: number
@@ -127,7 +127,7 @@ export type TeacherExamImportDraftStatus = 'ReviewRequired' | 'Verified'
 export interface TeacherExamImportDraftLessonDto {
   lessonId: string
   lessonNumber: number | null
-  title: string
+  title: string | null
 }
 
 export interface TeacherExamImportDraftSessionDto {

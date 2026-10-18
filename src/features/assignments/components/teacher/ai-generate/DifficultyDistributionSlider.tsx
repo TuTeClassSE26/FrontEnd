@@ -198,13 +198,13 @@ export function DifficultyDistributionSlider(props: DifficultyDistributionSlider
           beginDrag(event.clientX, 'auto')
         }}
       >
-        <Tooltip title={`Dễ: ${formatSegment(counts.easy, total)}`}>
+        <Tooltip title={`Nhận biết: ${formatSegment(counts.easy, total)}`}>
           <div className="difficulty-slider__segment is-easy" style={{ width: `${easyWidth}%` }} />
         </Tooltip>
-        <Tooltip title={`Trung bình: ${formatSegment(counts.medium, total)}`}>
+        <Tooltip title={`Thông hiểu: ${formatSegment(counts.medium, total)}`}>
           <div className="difficulty-slider__segment is-medium" style={{ width: `${mediumWidth}%` }} />
         </Tooltip>
-        <Tooltip title={`Khó: ${formatSegment(counts.hard, total)}`}>
+        <Tooltip title={`Vận dụng: ${formatSegment(counts.hard, total)}`}>
           <div className="difficulty-slider__segment is-hard" style={{ width: `${hardWidth}%` }} />
         </Tooltip>
 
@@ -234,9 +234,9 @@ export function DifficultyDistributionSlider(props: DifficultyDistributionSlider
         )}
       </div>
       <div className="difficulty-slider__meta">
-        <span className="is-easy">Dễ: {formatSegment(counts.easy, total)}</span>
-        <span className="is-medium">Trung bình: {formatSegment(counts.medium, total)}</span>
-        <span className="is-hard">Khó: {formatSegment(counts.hard, total)}</span>
+        <span className="is-easy">Nhận biết: {formatSegment(counts.easy, total)}</span>
+        <span className="is-medium">Thông hiểu: {formatSegment(counts.medium, total)}</span>
+        <span className="is-hard">Vận dụng: {formatSegment(counts.hard, total)}</span>
       </div>
     </div>
   )

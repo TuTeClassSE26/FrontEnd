@@ -153,6 +153,8 @@
 .teacher-exam-import__settings-card .ant-select-selector { border-color: #e7cfac; background: #fff; }
 .teacher-exam-import__readonly-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .teacher-exam-import__count-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.teacher-exam-import__curriculum-tree { max-height: 320px; overflow: auto; padding: 8px; border: 1px solid var(--tei-line); border-radius: 12px; background: #fff; }
+.teacher-exam-import__field-note { color: #748499; font-size: 12px; font-weight: 500; }
 .teacher-exam-import__difficulty-field { display: grid; gap: 10px; }
 .teacher-exam-import__difficulty-field > strong { color: #073d7b; }
 .teacher-exam-import__settings-card > .ant-btn { min-height: 44px; margin-top: 5px; font-weight: 800; }

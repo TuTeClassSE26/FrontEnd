@@ -43,6 +43,13 @@ function nullablePositiveInteger(value: unknown, field: string): number | null {
   return Number(value)
 }
 
+function optionalTitle(value: unknown, field: string): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string') throw new Error(`Phản hồi danh sách bài tập có ${field} không hợp lệ.`)
+  const trimmed = value.trim()
+  return trimmed.length === 0 ? null : trimmed
+}
+
 function nullableDate(value: unknown, field: string): string | null {
   if (value === null) return null
   const date = requireString(value, field)
@@ -72,7 +79,7 @@ function mapSession(value: unknown, expectedSessionId: string | null): Assignmen
     lesson = {
       lessonId: requireString(rawLesson.lessonId, 'session.lesson.lessonId'),
       lessonNumber: lessonNumber === null ? null : Number(lessonNumber),
-      title: requireString(rawLesson.title, 'session.lesson.title'),
+      title: optionalTitle(rawLesson.title, 'session.lesson.title'),
     }
   }
 
