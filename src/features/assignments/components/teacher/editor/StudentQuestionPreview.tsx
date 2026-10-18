@@ -2,6 +2,7 @@ import type { TeacherReferenceContext } from '@/features/grading'
 import { RubricEditor, normalizeRubricPayload } from '@/features/grading'
 import { AssignmentQuestionPlayer } from '@/shared/components/question-content/AssignmentQuestionPlayer'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { StemVisualReviewContainer } from './StemVisualReviewContainer'
 import { Radio } from 'antd'
 import { useMemo, type RefObject } from 'react'
 import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
@@ -14,6 +15,7 @@ import { getAssignmentQuestionLabel, getAssignmentQuestionNumber } from '../../.
 import { useAssignmentEditorMedia } from './assignmentEditorMedia'
 
 interface StudentQuestionPreviewProps {
+  visualDirty?: boolean
   question?: AssignmentQuestionDraft | AssignmentQuestion
   onChange?: (question: AssignmentQuestionDraft) => void
   onStartEdit?: () => void
@@ -30,6 +32,7 @@ function asDraft(question: AssignmentQuestionDraft | AssignmentQuestion): Assign
 
 export function StudentQuestionPreview({
   question,
+  visualDirty,
   onChange,
   scrollRef,
   onStartEdit,
@@ -96,6 +99,7 @@ export function StudentQuestionPreview({
           questionLabel={getAssignmentQuestionLabel(draft)}
           score={draft.score}
           content={draft.content}
+          afterStem={jobId ? <StemVisualReviewContainer mode="preview" jobId={jobId} questionId={draft.questionId} revision={draft.questionVersion} dirty={visualDirty} /> : undefined}
           imageKey={draft.imageKey}
           imageUrl={draft.imageUrl}
           figureUrls={media.figureUrls}

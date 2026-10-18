@@ -10,7 +10,7 @@ import { PaperClipOutlined } from '@ant-design/icons'
 import { EditorContent,useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import 'katex/dist/katex.min.css'
-import { lazy,Suspense,useEffect,useRef,useState } from 'react'
+import { lazy,Suspense,useEffect,useRef,useState,type ReactNode } from 'react'
 import './assignment-source-editor.css'
 import {
 EXAM_IMPORT_FIGURE_ACCEPT,
@@ -41,6 +41,8 @@ interface Props {
   /** Student essay uploads files outside this editor. Shows the paperclip without the teacher file tray. */
   onExternalAttach?: () => void
   externalAttachBusy?: boolean
+  toolbarExtra?: ReactNode
+  contentBelow?: ReactNode
 }
 
 interface FormulaRequest {
@@ -66,7 +68,7 @@ function composedMarkdown(doc: Parameters<typeof serializeTiptapDoc>[0], files: 
   return compactAssignmentMathDelimiters([body, ...images.map(file => `![${file.title.replace(/[\u005b\u005d]/g, '')}](${file.src})`)].filter(Boolean).join('\n\n'))
 }
 
-export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit, onExternalAttach, externalAttachBusy = false }: Props) {
+export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit, onExternalAttach, externalAttachBusy = false, toolbarExtra, contentBelow }: Props) {
   const media = useAssignmentEditorMedia()
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -181,11 +183,13 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
 
   return (
     <div className={`assignment-rich-editor assignment-math-editor${compact ? ' is-compact' : ''}`}>
-      <div className="assignment-prose-shell" onClick={readOnly ? onRequestEdit : undefined}>
+      <div className={`assignment-prose-shell${contentBelow ? ' has-visual-content' : ''}`} onClick={readOnly ? onRequestEdit : undefined}>
         <AttachmentPreviewContext.Provider value={resolveAttachment}>
           <EditorContent editor={editor} />
         </AttachmentPreviewContext.Provider>
+        {contentBelow}
         {!readOnly && <div className="assignment-rich-editor__tools">
+          {toolbarExtra}
           <button
             type="button"
             className="assignment-prose-shell__formula"

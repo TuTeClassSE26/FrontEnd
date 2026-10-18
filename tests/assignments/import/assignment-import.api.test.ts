@@ -3,6 +3,7 @@ import { apiClient } from '@/services/api/apiClient'
 import { assignmentImportApi } from '@/features/assignments/api/assignmentImport.api'
 import { assignmentsApi } from '@/features/assignments/api/assignments.api'
 import { assignmentPublicationApi } from '@/features/assignments/api/assignmentPublication.api'
+import { stemVisualApi } from '@/features/assignments/api/stemVisual.api'
 
 vi.mock('@/services/api/apiClient', () => ({ apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() } }))
 const get = vi.mocked(apiClient.get)
@@ -149,3 +150,18 @@ describe('teacher assignment APIs', () => {
     expect(patch.mock.calls[1][1]).toMatchObject({ questionType: 'ESSAY', choices: [], explanation: null })
   })
 })
+
+ it('sends question edit preconditions and refreshes the committed visual revision', async () => {
+   patch.mockResolvedValueOnce({ data: { questionId: 'q-1', questionType: 'ESSAY', content: 'Edited stem', score: 2, orderIndex: 1, explanation: null, choices: [], reviewIssues: [] } })
+   get.mockResolvedValueOnce({ data: { questionId: 'q-1', questionVersion: 3, snapshotHash: 'new-hash', verificationStatus: 'unverified', candidates: [] } })
+   const result = await assignmentsApi.updateQuestion('job-1', 'q-1', { questionType: 'ESSAY', orderIndex: 1, content: 'Edited stem', score: 2, options: [], expectedQuestionVersion: 2, expectedSnapshotHash: 'old-hash' })
+   expect(patch.mock.lastCall?.[1]).toMatchObject({ expectedQuestionVersion: 2, expectedSnapshotHash: 'old-hash' })
+   expect(get).toHaveBeenCalledWith('/api/exam-imports/job-1/questions/q-1/visuals')
+   expect(result).toMatchObject({ questionVersion: 3, snapshotHash: 'new-hash' })
+ })
+
+ it('surfaces a missing visual review instead of treating it as an empty review', async () => {
+   const error = { isAxiosError: true, response: { status: 404 } }
+   get.mockRejectedValueOnce(error)
+   await expect(stemVisualApi.review('job-1', 'q-1')).rejects.toBe(error)
+ })

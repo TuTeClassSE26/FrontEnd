@@ -1,3 +1,4 @@
+import { stemVisualApi } from './stemVisual.api'
 import { apiClient } from '@/services/api/apiClient'
 import { assignmentEndpoints } from './assignmentEndpoints'
 import type { TeacherAssignmentListItemResponseDto, TeacherAssignmentSummary } from '../types/assignment.types'
@@ -20,6 +21,8 @@ export const assignmentsApi = {
   async updateQuestion(jobId: string, questionId: string, input: UpdateAssignmentQuestionInput): Promise<AssignmentQuestion> {
     const response = await apiClient.patch<ExamImportReviewQuestionResponseDto>(assignmentEndpoints.question(jobId, questionId), {
       content: input.content,
+      expectedQuestionVersion: input.expectedQuestionVersion,
+      expectedSnapshotHash: input.expectedSnapshotHash,
       questionType: input.questionType,
       score: input.score,
       orderIndex: input.orderIndex,
@@ -28,11 +31,14 @@ export const assignmentsApi = {
       choices: input.options.map((option, index) => ({
         optionId: option.optionId || null,
         content: option.content,
+        label: option.label,
         isCorrect: Boolean(option.isCorrect),
         orderIndex: (option.orderIndex ?? 0) > 0 ? option.orderIndex! : index + 1,
       })),
     })
-    return mapAssignmentQuestionResponse(response.data)
+    const question = mapAssignmentQuestionResponse(response.data)
+    const visual = input.expectedQuestionVersion ? await stemVisualApi.review(jobId, questionId) : null
+    return visual ? { ...question, questionVersion: visual.questionVersion, snapshotHash: visual.snapshotHash } : question
   },
 
   async unpublish(assignmentId: string) {

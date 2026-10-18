@@ -26,7 +26,7 @@ describe('Exam Import draft mapper', () => {
     expect(result[0]).not.toHaveProperty('submittedCount')
   })
 
-  it('keeps a lesson when the backend omits an empty lesson title', () => {
+  it('retains an unnamed lesson in the draft list', () => {
     const [result] = mapTeacherExamImportDraftsResponse([{
       ...draft,
       session: {
@@ -34,7 +34,6 @@ describe('Exam Import draft mapper', () => {
         lesson: { lessonId: 'lesson-1', lessonNumber: null, title: null },
       },
     }])
-
     expect(result.session?.lesson).toEqual({ lessonId: 'lesson-1', lessonNumber: null, title: null })
   })
 

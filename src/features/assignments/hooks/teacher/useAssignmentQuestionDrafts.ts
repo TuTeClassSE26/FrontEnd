@@ -60,6 +60,8 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
   const questionType = draft.type === 'ESSAY' ? 'ESSAY' : draft.type === 'TRUE_FALSE' ? 'TRUE_FALSE' : 'MCQ'
   return {
     questionType,
+    expectedQuestionVersion: draft.questionVersion,
+    expectedSnapshotHash: draft.snapshotHash,
     selectionMode: draft.type === 'MULTIPLE_CHOICE' ? draft.selectionMode : undefined,
     orderIndex: draft.orderIndex,
     content: draft.content.trim(),
@@ -367,8 +369,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         const nextRecord: DraftRecord = changedDuringSave
           ? {
             ...currentRecord,
+            draft: { ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash },
             baseline: serializeDraft(merged),
-            dirty: serializeDraft(currentRecord.draft) !== serializeDraft(merged),
+            dirty: serializeDraft({ ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash }) !== serializeDraft(merged),
             saving: false,
             error: null,
           }
