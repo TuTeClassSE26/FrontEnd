@@ -229,23 +229,48 @@ export function EditSessionModal(props: EditSessionModalProps) {
         )}
 
         <div className="teacher-create-panel__field">
-          <label htmlFor="edit-location">Địa điểm</label>
-          <Input
-            id="edit-location"
-            value={editor.location}
-            onChange={(event) => editor.setLocation(event.target.value)}
-            className="teacher-create-panel__input"
-          />
+          <span id="edit-location-mode">Hình thức</span>
+          <Radio.Group
+            aria-labelledby="edit-location-mode"
+            value={editor.locationMode}
+            onChange={(event) => {
+              const mode = event.target.value as 'offline' | 'online';
+              editor.setLocationMode(mode);
+              if (mode === 'offline' && editor.location.trim().toLowerCase() === 'online') {
+                editor.setLocation('');
+              }
+            }}
+            className="teacher-create-panel__location-mode"
+          >
+            <Radio value="offline">Offline</Radio>
+            <Radio value="online">Online</Radio>
+          </Radio.Group>
         </div>
-        <div className="teacher-create-panel__field">
-          <label htmlFor="edit-meeting-link">Link buổi học (tùy chọn)</label>
-          <Input
-            id="edit-meeting-link"
-            value={editor.meetingLink}
-            onChange={(event) => editor.setMeetingLink(event.target.value)}
-            className="teacher-create-panel__input"
-          />
-        </div>
+        {editor.locationMode === 'offline' ? (
+          <div className="teacher-create-panel__field">
+            <label htmlFor="edit-location">Địa điểm</label>
+            <Input
+              id="edit-location"
+              value={editor.location}
+              placeholder="Nhập địa điểm"
+              onChange={(event) => editor.setLocation(event.target.value)}
+              className="teacher-create-panel__input"
+              maxLength={255}
+            />
+          </div>
+        ) : (
+          <div className="teacher-create-panel__field">
+            <label htmlFor="edit-meeting-link">Link buổi học (tùy chọn)</label>
+            <Input
+              id="edit-meeting-link"
+              value={editor.meetingLink}
+              placeholder="https://meet.google.com/..."
+              onChange={(event) => editor.setMeetingLink(event.target.value)}
+              className="teacher-create-panel__input"
+              maxLength={500}
+            />
+          </div>
+        )}
       </div>
 
       <footer className="teacher-create-panel__footer">

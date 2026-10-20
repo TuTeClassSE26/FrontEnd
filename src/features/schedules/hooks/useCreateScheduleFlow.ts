@@ -73,8 +73,9 @@ export function useCreateScheduleFlow({
   >('Occurrences')
   const [occurrences, setOccurrences] = useState<number>(1)
   const [endDate, setEndDate] = useState<Dayjs | null>(dayjs().add(1, 'month'))
-  const [location, setLocation] = useState<string>('Phòng A')
-  const [meetingLink, setMeetingLink] = useState<string>('')
+  const [locationMode, setLocationMode] = useState<'offline' | 'online'>('offline')
+  const [location, setLocation] = useState('')
+  const [meetingLink, setMeetingLink] = useState('')
 
   const createMutation = useCreateScheduleMutation()
 
@@ -125,6 +126,13 @@ export function useCreateScheduleFlow({
     addedGridCell,
     onDraftSessionsChange,
   ])
+
+  useEffect(() => {
+    if (!open) return
+    setLocationMode('offline')
+    setLocation('')
+    setMeetingLink('')
+  }, [open])
 
   // Handle cell clicks from grid with smart deduplication & start time update
   useEffect(() => {
@@ -236,8 +244,8 @@ export function useCreateScheduleFlow({
             startDateTime: startStr,
             endDateTime: endStr,
             status: 'Scheduled',
-            isOnline: Boolean(meetingLink),
-            location,
+            isOnline: locationMode === 'online',
+            location: locationMode === 'online' ? 'Online' : location,
           })
         })
       })
@@ -255,6 +263,7 @@ export function useCreateScheduleFlow({
     occurrences,
     endDate,
     classes,
+    locationMode,
     location,
     meetingLink,
     onDraftSessionsChange,
@@ -567,8 +576,8 @@ export function useCreateScheduleFlow({
       classId: selectedClassId,
       isRecurring,
       startDate: startDate.startOf('day').toISOString(),
-      location: location || null,
-      meetingLink: meetingLink || null,
+      location: locationMode === 'online' ? 'Online' : location.trim() || null,
+      meetingLink: locationMode === 'online' ? meetingLink.trim() || null : null,
       dailySchedules,
     }
 
@@ -630,6 +639,8 @@ export function useCreateScheduleFlow({
     setOccurrences,
     endDate,
     setEndDate,
+    locationMode,
+    setLocationMode,
     location,
     setLocation,
     meetingLink,
