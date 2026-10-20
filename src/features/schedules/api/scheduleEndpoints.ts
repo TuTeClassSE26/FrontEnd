@@ -6,6 +6,12 @@ export const scheduleEndpoints = {
   sessionDetail: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
   create: `${scheduleBase}/create`,
   updateSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
+  updateLessonContent: (sessionId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/content`,
+  sessionComments: (sessionId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments`,
+  sessionComment: (sessionId: string, commentId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments/${encodeURIComponent(commentId)}`,
   updateSessionStatus: (sessionId: string) =>
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/status`,
   patternDetail: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,

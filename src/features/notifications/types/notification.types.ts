@@ -5,6 +5,7 @@ import {
   studentAttemptResultPath,
   studentSchedulePath,
   teacherAssignmentGradingPath,
+  teacherSchedulePath,
 } from '@/shared/constants/routes'
 
 export type NotificationRole = 'Teacher' | 'Student'
@@ -64,8 +65,8 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
 
   switch (item.relatedEntityType) {
     case 'ClassSession':
-      if (isTeacher || !entityId) return null
-      return withParam(studentSchedulePath(classId), 'sessionId', entityId)
+      if (!entityId) return null
+      return withParam(isTeacher ? teacherSchedulePath(classId) : studentSchedulePath(classId), 'sessionId', entityId)
     case 'Class':
       return !isTeacher && item.group === 'schedule' ? studentSchedulePath(classId) : null
     case 'LearningMaterial':
@@ -81,6 +82,7 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
       if (!isTeacher || !entityId || !classId) return null
       return withParam(withParam(ROUTES.teacherStudents, 'classId', classId), 'studentId', entityId)
     case 'ClassStudent':
+      if (isTeacher && item.group === 'membership' && classId) return ROUTES.teacherClassApprovals(classId)
       return !isTeacher && item.group === 'attendance' && classId
         ? withParam(ROUTES.studentClasses, 'classId', classId)
         : null

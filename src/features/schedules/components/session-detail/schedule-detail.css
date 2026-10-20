@@ -431,6 +431,173 @@
   background: #f9fafb;
 }
 
+.sd-comment-input input:not(:disabled) {
+  color: var(--sd-ink);
+}
+
+.sd-empty-copy {
+  margin: 0;
+  color: var(--sd-muted);
+}
+
+.sd-lesson-form {
+  display: grid;
+  gap: 12px;
+}
+
+.sd-lesson-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sd-ink);
+}
+
+.sd-lesson-form input,
+.sd-lesson-form textarea {
+  width: 100%;
+  border: 1px solid var(--sd-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--sd-ink);
+}
+
+.sd-lesson-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sd-lesson-form-actions button,
+.sd-comment-input button {
+  border: 1px solid var(--sd-line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sd-lesson-form-actions button:last-child,
+.sd-comment-input button {
+  background: var(--sd-accent);
+  border-color: var(--sd-accent);
+  color: #fff;
+}
+
+.sd-comment-list {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.sd-comment-item {
+  display: flex;
+  gap: 12px;
+}
+
+.sd-comment-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.sd-comment-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sd-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.sd-comment-more {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-ink-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sd-comment-more:hover {
+  background: var(--sd-accent-soft);
+  color: var(--sd-accent);
+}
+
+.sd-comment-meta time,
+.sd-comment-meta span {
+  color: var(--sd-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sd-comment-item p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.sd-comment-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.sd-comment-actions button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--sd-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sd-comment-replies {
+  display: grid;
+  gap: 12px;
+  margin-left: 28px;
+  padding-left: 16px;
+  border-left: 2px solid var(--sd-line);
+}
+
+.sd-comment-thread {
+  display: grid;
+  gap: 10px;
+}
+
+.sd-comment-edit textarea,
+.sd-comment-reply-input input {
+  width: 100%;
+  border: 1px solid var(--sd-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--sd-ink);
+}
+
+.sd-comment-reply-input {
+  margin-left: 28px;
+  padding-left: 18px;
+}
+
+.sd-comment-reply-input button:first-of-type {
+  background: #fff;
+  color: var(--sd-ink-soft);
+  border-color: var(--sd-line);
+}
+
 .sd-unavailable {
   display: flex;
   align-items: center;

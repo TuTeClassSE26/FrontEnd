@@ -113,6 +113,10 @@ export function studentSchedulePath(classId?: string) {
   return classId ? `${ROUTES.studentSchedules}?classId=${encodeURIComponent(classId)}` : ROUTES.studentSchedules
 }
 
+export function teacherSchedulePath(classId?: string) {
+  return classId ? `${ROUTES.teacherSchedules}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherSchedules
+}
+
 export function studentAssignmentPath(classId?: string) {
   return classId ? `${ROUTES.studentAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.studentAssignments
 }

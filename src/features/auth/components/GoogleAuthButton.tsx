@@ -11,6 +11,35 @@ export function GoogleAuthButton(props: GoogleAuthButtonProps) {
   const text =
     props.mode === "register" ? "Đăng ký với Google" : "Đăng nhập bằng Google";
 
+  if (props.mode === "register") {
+    const showGoogleClickTarget = !props.disabled && !google.clientIdMissing;
+    return (
+      <div className="google-button-wrap google-button-wrap--register">
+        <button
+          type="button"
+          className="auth-btn-google google-fallback"
+          disabled={!showGoogleClickTarget}
+          aria-hidden={showGoogleClickTarget}
+          tabIndex={showGoogleClickTarget ? -1 : undefined}
+          title={
+            google.clientIdMissing
+              ? "Google chưa được cấu hình cho bản build này."
+              : undefined
+          }
+        >
+          <GoogleMark />
+          {text}
+        </button>
+        {showGoogleClickTarget && (
+          <div
+            ref={google.containerRef}
+            className="google-identity-button google-identity-button--overlay"
+          />
+        )}
+      </div>
+    );
+  }
+
   if (props.disabled || google.clientIdMissing) {
     return (
       <button

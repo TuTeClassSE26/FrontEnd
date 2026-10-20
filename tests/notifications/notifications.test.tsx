@@ -230,6 +230,18 @@ describe('notification target path', () => {
       ...base, role: 'Student', group: 'membership', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
     })).toBeNull()
   })
+
+  it('opens the teacher schedule for a commented session', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'schedule', relatedEntityType: 'ClassSession', relatedEntityId: 'session-1',
+    })).toBe('/teacher/schedules?classId=class-1&sessionId=session-1')
+  })
+
+  it('opens the class approval page for a teacher membership request', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'membership', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
+    })).toBe('/classes/class-1/approval-requests')
+  })
 })
 
 describe('app hub connection manager', () => {

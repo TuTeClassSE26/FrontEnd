@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import dayjs, { type Dayjs } from 'dayjs';
 import { message } from 'antd';
 import { confirmDialog } from '@/shared/components/ConfirmDialog';
@@ -43,6 +44,9 @@ export function TeacherScheduleScreen({
   ariaLabel = 'Giao diện Lịch dạy và học',
 }: TeacherScheduleScreenProps) {
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSessionId = searchParams.get('sessionId');
+  const requestedSessionQuery = useScheduleSessionDetail(requestedSessionId);
   const [currentDate, setCurrentDate] = useState(() => dayjs());
   const [viewMode, setViewMode] = useState<ScheduleViewMode>('week');
   const [isOpenDrawer, setIsOpenDrawer] = useState(false);
@@ -66,6 +70,22 @@ export function TeacherScheduleScreen({
     sessionId: string;
     mode: SessionStatusDialogMode;
   } | null>(null);
+
+  useEffect(() => {
+    if (!requestedSessionId || requestedSessionQuery.isLoading) return;
+    if (requestedSessionQuery.data) {
+      setCurrentDate(dayjs(requestedSessionQuery.data.startDateTime));
+      setSelectedSessionId(requestedSessionQuery.data.sessionId);
+    }
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('sessionId');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [requestedSessionId, requestedSessionQuery.data, requestedSessionQuery.isLoading, setSearchParams]);
 
   const isTeacher = true;
 
