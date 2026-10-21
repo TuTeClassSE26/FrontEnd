@@ -254,7 +254,6 @@ export function useCreateClassFlow(): CreateClassFlowController {
         settings: {
           requireStudentApproval: normalized.requireStudentApproval,
           allowStudentLeave: !normalized.preventStudentLeave,
-          allowStudentViewGrades: normalized.allowStudentViewGrades,
           allowFeedActivity: !normalized.disableFeed,
         },
       });

@@ -89,8 +89,17 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
-/* Ant Design Modal already centers via `centered`. Do not force
-   display:flex on .ant-modal-wrap — that keeps closed wraps clickable. */
+/* ==========================================================================
+   GLOBAL POPUP & MODAL DESIGN SYSTEM (ALWAYS CENTERED & HIGH-AESTHETICS)
+   ========================================================================== */
+
+/* Always position modals in the exact center of the screen */
+.ant-modal-wrap:not([style*='display: none']):not([aria-hidden='true']) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 .ant-modal-wrap[style*='display: none'],
 .ant-modal-wrap[aria-hidden='true'] {
   display: none !important;
@@ -102,8 +111,93 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none !important;
 }
 
+/* Modal layout & centering overrides */
 .ant-modal-wrap:not(.docx-submission-preview-modal):not(.submission-annotation-root) .ant-modal {
   top: 0 !important;
+  margin: auto !important;
   padding-bottom: 0 !important;
+}
+
+/* Enhanced Modal Card Styling */
+.ant-modal-content {
+  border-radius: 20px !important;
+  border: 1px solid #efd8b6 !important;
+  background: #fffdfb !important;
+  box-shadow: 0 20px 50px rgba(7, 61, 123, 0.16), 0 6px 16px rgba(0, 0, 0, 0.04) !important;
+  padding: 24px 28px !important;
+}
+
+/* Modal Header Accent & Typography */
+.ant-modal-header {
+  background: transparent !important;
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.ant-modal-title {
+  color: #073d7b !important;
+  font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif) !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
+/* Modal Close Button */
+.ant-modal-close {
+  top: 18px !important;
+  right: 18px !important;
+  border-radius: 8px !important;
+  color: #64748b !important;
+  transition: all 0.2s ease !important;
+}
+
+.ant-modal-close:hover {
+  background: #fff0df !important;
+  color: #ea580c !important;
+}
+
+/* Modal Footer Action Buttons */
+.ant-modal-footer {
+  margin-top: 22px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+
+.ant-modal-footer .ant-btn {
+  border-radius: 10px !important;
+  height: 40px !important;
+  padding: 0 20px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+
+.ant-modal-footer .ant-btn-primary {
+  background-color: #ea580c !important;
+  border-color: #ea580c !important;
+  color: #ffffff !important;
+}
+
+.ant-modal-footer .ant-btn-primary:hover {
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+/* READMEv1: Ant Design feedback stays centered in the viewport. */
+.ant-message {
+  top: 50% !important;
+  transform: translateY(-50%);
+}
+
+.ant-notification {
+  top: 50% !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -50%);
+  max-width: calc(100vw - 24px);
 }
 

@@ -31,8 +31,8 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
   const rawScore = exam.score ?? exam.earnedScore ?? exam.studentScore ?? exam.finalScore ?? exam.latestAttemptScore ?? null
   const parsedScore = rawScore != null && !isNaN(Number(rawScore)) ? Number(rawScore) : undefined
 
-  const allowViewScore = exam.allowViewScore ?? exam.canViewScore ?? exam.isScorePublished
   const allStudentsCompleted = exam.allStudentsCompleted ?? exam.allCompleted ?? exam.isCompletedAll
+  const canViewScore = exam.canViewScore ?? false
 
   return {
     assignmentId: exam.examId,
@@ -53,8 +53,8 @@ export function mapStudentExam(exam: StudentExamSummaryResponse, now = Date.now(
     attemptId: exam.latestAttemptId ?? undefined,
     score: parsedScore,
     primaryAction,
-    allowViewScore,
     allStudentsCompleted,
+    canViewScore,
   }
 }
 

@@ -18,7 +18,6 @@ export function createEmptyClassForm(): CreateClassFormValues {
     description: '',
     requireStudentApproval: false,
     preventStudentLeave: false,
-    allowStudentViewGrades: false,
     disableFeed: false,
     maxUses: null,
     expiresAt: null,
@@ -160,7 +159,6 @@ export function hasCreateClassDraftData(values: CreateClassFormValues) {
       || values.description.trim()
       || values.requireStudentApproval
       || values.preventStudentLeave
-      || values.allowStudentViewGrades
       || values.disableFeed
       || values.maxUses !== null
       || Boolean(values.expiresAt),

@@ -11,7 +11,7 @@ vi.mock('@/features/submissions/api/studentAttempts.api', () => ({
   getStudentAttempt: vi.fn(), getStudentAttemptResult: vi.fn(),
 }))
 const summary: StudentAttemptResultResponse = {
-  allStudentsCompleted: true, allowViewScore: false, attemptId: 'a', examId: 'e', examTitle: 'Actual exam', status: 'Graded',
+  allStudentsCompleted: true, canViewScore: true, attemptId: 'a', examId: 'e', examTitle: 'Actual exam', status: 'Graded',
   score: 0, totalScore: 2, correctCount: 0, wrongCount: 1, unansweredCount: 1,
   totalQuestions: 2, startedAt: '2026-09-01T10:00:00Z', submittedAt: null, durationSeconds: null,
 }
@@ -68,11 +68,11 @@ it('does not invent questions when details are empty', () => {
 })
 
 it('hides questions before the whole class submits even if cached payload includes them', () => {
-  render(<StudentAttemptResultScreen result={{ ...summary, allStudentsCompleted: false, questions }} onBack={() => {}} />)
+  render(<StudentAttemptResultScreen result={{ ...summary, allStudentsCompleted: false, canViewScore: false, questions }} onBack={() => {}} />)
   expect(screen.queryByText('Actual first question')).not.toBeInTheDocument()
 })
 it.each([false, true])('only colors correctness when scores are released: %s', (released) => {
-  render(<StudentAttemptResultScreen result={{ ...summary, allowViewScore: released,
+  render(<StudentAttemptResultScreen result={{ ...summary, canViewScore: true, status: released ? 'Graded' : 'Submitted',
     questions: [{ ...questions[0], selectedOptionId: 'y', correctOptionIds: ['x'], isCorrect: false }] }} onBack={() => {}} />)
   const wrong = screen.getByRole('radio', { name: 'Other' }).closest('.choice-option-row')
   const correct = screen.getByRole('radio', { name: '14' }).closest('.choice-option-row')

@@ -380,15 +380,6 @@ export function CreateClassForm({
                 }
               />
               <SettingRow
-                label="Cho phép học sinh xem bảng điểm"
-                description="Học sinh có thể xem kết quả học tập của mình."
-                checked={values.allowStudentViewGrades}
-                disabled={isSubmitting}
-                onChange={(checked) =>
-                  onFieldChange("allowStudentViewGrades", checked)
-                }
-              />
-              <SettingRow
                 label="Tắt hoạt động bảng tin"
                 description="Không cho đăng hoạt động mới lên bảng tin lớp."
                 checked={values.disableFeed}

@@ -14,6 +14,7 @@ import { Input, Modal, Popconfirm, QRCode } from "antd";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ClassSummaryCard, OverviewToneIcon } from "./ClassSummaryCard";
+import { TeacherTuitionOverviewCard } from './TeacherTuitionOverviewCard';
 import { TeacherClassSelector } from "./TeacherClassSelector";
 import type {
   NoteFormValues,
@@ -414,7 +415,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         </header>
 
         <section className="teacher-overview-kpis" aria-label="Chỉ số lớp học">
-          {kpis.map((kpi) => (
+          {kpis.map((kpi) => kpi.label === 'Học phí đã nộp' ? <TeacherTuitionOverviewCard key={kpi.label} classId={classId} /> : (
             <ClassSummaryCard
               key={kpi.label}
               item={kpi}
