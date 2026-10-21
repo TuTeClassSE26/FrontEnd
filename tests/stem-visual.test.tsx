@@ -226,6 +226,44 @@ describe('STEM visual delivery', () => {
     rerender(<StemVisualReviewPanel {...props} review={{ ...review, candidates: [] }} actionPending pendingAction="confirm-question">{content}</StemVisualReviewPanel>)
     expect(screen.queryByText('Tạo hình minh họa STEM bằng AI cho câu hỏi này?')).toBeNull()
   })
+  it('hides optional visual pipeline messages when the question does not need a figure', async () => {
+    vi.mocked(stemVisualApi.review).mockResolvedValue({
+      ...review,
+      snapshot: { visualRole: 'none', figureSource: null },
+      candidates: [{
+        ...candidate,
+        status: 'BLOCKED_BY_QUESTION',
+        necessity: 'optional',
+        outputUrl: null,
+        terminalOutcome: {
+          reason: "Upstream question verification status is 'needs_review', expected 'PASSED'",
+        },
+      }],
+    })
+    panel()
+    await waitFor(() => expect(stemVisualApi.review).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/needs_review/)).toBeNull()
+  })
+  it('hides unsupported-scope messages for optional auto visuals', async () => {
+    vi.mocked(stemVisualApi.review).mockResolvedValue({
+      ...review,
+      snapshot: { visualRole: 'none', figureSource: null },
+      candidates: [{
+        ...candidate,
+        status: 'UNSUPPORTED',
+        necessity: 'optional',
+        outputUrl: null,
+        terminalOutcome: {
+          reason: 'Question involves domain outside supported scope or unsupported visual request.',
+        },
+      }],
+    })
+    panel()
+    await waitFor(() => expect(stemVisualApi.review).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/supported scope/i)).toBeNull()
+  })
   it('does not show an alert for an automatic not-required decision', async () => {
     vi.mocked(stemVisualApi.review).mockResolvedValue({
       ...review,
