@@ -46,15 +46,39 @@ export function ClassGeneralSettings({
 }: ClassGeneralSettingsProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const scheduleLookupStart = dayjs().subtract(2, "year").format("YYYY-MM-DD");
+  const scheduleLookupEnd = dayjs().add(2, "year").format("YYYY-MM-DD");
+  const { data: scheduleData, isLoading: isScheduleLoading } = useScheduleCalendar(
+    scheduleLookupStart,
+    scheduleLookupEnd,
+    flow.classId,
+    Boolean(flow.classId && flow.feeType !== "Free")
+  );
+
+  const allClassSessions = useMemo(() => {
+    return (scheduleData?.sessions ?? [])
+      .filter((session) => session.classId === flow.classId && session.status !== "Cancelled")
+      .slice()
+      .sort((left, right) => left.startDateTime.localeCompare(right.startDateTime));
+  }, [flow.classId, scheduleData?.sessions]);
+
+  const firstSessionDate = allClassSessions[0]
+    ? dayjs(allClassSessions[0].startDateTime)
+    : null;
+  const firstSessionDateValue = firstSessionDate?.isValid()
+    ? firstSessionDate.format("YYYY-MM-DD")
+    : null;
+
   const periodStartDate = useMemo(() => {
     if (flow.settings.tuitionStartDate) {
       const parsed = dayjs(flow.settings.tuitionStartDate);
       if (parsed.isValid()) return parsed;
     }
-    const startMonth = flow.settings.tuitionStartMonth ?? (dayjs().month() + 1);
-    const currentYear = dayjs().year();
-    return dayjs().year(currentYear).month(startMonth - 1).startOf("month");
-  }, [flow.settings.tuitionStartDate, flow.settings.tuitionStartMonth]);
+    if (firstSessionDate && firstSessionDate.isValid()) {
+      return firstSessionDate.startOf("day");
+    }
+    return dayjs().startOf("month");
+  }, [flow.settings.tuitionStartDate, firstSessionDate]);
 
   const periodEndDate = useMemo(() => {
     if (flow.settings.tuitionEndDate) {
@@ -65,22 +89,15 @@ export function ClassGeneralSettings({
     return periodStartDate.add(cycleMonths - 1, "month").endOf("month");
   }, [flow.settings.tuitionEndDate, flow.settings.tuitionCycleMonths, periodStartDate]);
 
-  const startDateStr = periodStartDate.format("YYYY-MM-DD");
-  const endDateStr = periodEndDate.format("YYYY-MM-DD");
-
-  const { data: scheduleData, isLoading: isScheduleLoading } = useScheduleCalendar(
-    startDateStr,
-    endDateStr,
-    flow.classId,
-    Boolean(flow.classId && flow.feeType === "Monthly")
-  );
-
   const activeSessions = useMemo(() => {
-    if (!scheduleData?.sessions) return [];
-    return scheduleData.sessions.filter(
-      (s) => s.classId === flow.classId && s.status !== "Cancelled"
-    );
-  }, [scheduleData?.sessions, flow.classId]);
+    if (!allClassSessions.length) return [];
+    const startStr = periodStartDate.format("YYYY-MM-DD");
+    const endStr = periodEndDate.format("YYYY-MM-DD");
+    return allClassSessions.filter((s) => {
+      const sDate = s.startDateTime.slice(0, 10);
+      return sDate >= startStr && sDate <= endStr;
+    });
+  }, [allClassSessions, periodStartDate, periodEndDate]);
 
   const sessionCount = activeSessions.length;
   const estimatedTotal = sessionCount * flow.feeAmount;
@@ -93,6 +110,34 @@ export function ClassGeneralSettings({
         (periodEndDate.month() - periodStartDate.month()) +
         1
     );
+
+  const defaultedTuitionStart = useRef<string | null>(null);
+  useEffect(() => {
+    if (flow.feeType === "Free" || flow.settings.tuitionStartDate || !firstSessionDateValue) return;
+    const key = `${flow.classId}_${flow.feeType}_${firstSessionDateValue}`;
+    if (defaultedTuitionStart.current === key) return;
+    defaultedTuitionStart.current = key;
+
+    if (flow.feeType === "PerSession") {
+      flow.setSettings((current) => current.tuitionStartDate
+        ? current
+        : { ...current, tuitionStartDate: firstSessionDateValue, tuitionEndDate: null });
+    } else if (flow.feeType === "Monthly") {
+      const defaultCycleMonths = flow.settings.tuitionCycleMonths ?? 1;
+      const defaultEndDate = firstSessionDate
+        ? firstSessionDate.add(defaultCycleMonths - 1, "month").endOf("month").format("YYYY-MM-DD")
+        : null;
+      flow.setSettings((current) => current.tuitionStartDate
+        ? current
+        : {
+            ...current,
+            tuitionStartDate: firstSessionDateValue,
+            tuitionEndDate: current.tuitionEndDate ?? defaultEndDate,
+            tuitionStartMonth: firstSessionDate ? firstSessionDate.month() + 1 : current.tuitionStartMonth,
+            tuitionCycleMonths: defaultCycleMonths,
+          });
+    }
+  }, [firstSessionDate, firstSessionDateValue, flow.classId, flow.feeType, flow.settings.tuitionCycleMonths, flow.settings.tuitionStartDate, flow.setSettings]);
 
   const handleStartDateChange = (date: dayjs.Dayjs | null) => {
     if (!date) return;
@@ -123,70 +168,48 @@ export function ClassGeneralSettings({
     );
     flow.setSettings((current) => ({
       ...current,
+      tuitionStartDate: current.tuitionStartDate ?? periodStartDate.format("YYYY-MM-DD"),
       tuitionEndDate: newEnd.format("YYYY-MM-DD"),
       tuitionCycleMonths: diffMonths,
     }));
   };
 
-  const perSessionLookupStart = dayjs().subtract(1, "year").format("YYYY-MM-DD");
-  const perSessionLookupEnd = dayjs().add(1, "year").format("YYYY-MM-DD");
-  const { data: perSessionSchedule, isLoading: isPerSessionScheduleLoading } = useScheduleCalendar(
-    perSessionLookupStart,
-    perSessionLookupEnd,
-    flow.classId,
-    Boolean(flow.classId && flow.feeType === "PerSession"),
-  );
-  const perSessionSessions = useMemo(() => {
-    return (perSessionSchedule?.sessions ?? [])
-      .filter((session) => session.classId === flow.classId && session.status !== "Cancelled")
-      .slice()
-      .sort((left, right) => left.startDateTime.localeCompare(right.startDateTime));
-  }, [flow.classId, perSessionSchedule?.sessions]);
-  const firstSessionDate = perSessionSessions[0] ? dayjs(perSessionSessions[0].startDateTime) : null;
   const perSessionStartDate = flow.settings.tuitionStartDate
     ? dayjs(flow.settings.tuitionStartDate)
     : firstSessionDate;
-  const cycleSessions = flow.settings.tuitionCycleSessions ?? 8;
-  const sessionsInFirstPeriod = perSessionStartDate
-    ? perSessionSessions.filter((session) => !dayjs(session.startDateTime).isBefore(perSessionStartDate, "day"))
-    : perSessionSessions;
-  const firstPeriodEnd = sessionsInFirstPeriod[cycleSessions - 1]
-    ? dayjs(sessionsInFirstPeriod[cycleSessions - 1].startDateTime)
-    : null;
-
-  const defaultedPerSessionStart = useRef<string | null>(null);
-  const firstSessionDateValue = firstSessionDate?.isValid() ? firstSessionDate.format("YYYY-MM-DD") : null;
-  useEffect(() => {
-    if (flow.feeType !== "PerSession" || flow.settings.tuitionStartDate || !firstSessionDateValue) return;
-    if (defaultedPerSessionStart.current === flow.classId) return;
-    defaultedPerSessionStart.current = flow.classId;
-    flow.setSettings((current) => current.tuitionStartDate
-      ? current
-      : { ...current, tuitionStartDate: firstSessionDateValue, tuitionEndDate: null });
-  }, [firstSessionDateValue, flow.classId, flow.feeType, flow.settings.tuitionStartDate, flow.setSettings]);
 
   const handleFeeTypeChange = (feeType: FeeType) => {
     if (feeType === "Monthly") {
+      const start = flow.settings.tuitionStartDate
+        ? dayjs(flow.settings.tuitionStartDate)
+        : (firstSessionDate ?? dayjs().startOf("month"));
+      const cycle = flow.settings.tuitionCycleMonths ?? 1;
+      const end = flow.settings.tuitionEndDate
+        ? dayjs(flow.settings.tuitionEndDate)
+        : start.add(cycle - 1, "month").endOf("month");
       flow.setSettings((current) => ({
         ...current,
-        tuitionStartDate: current.tuitionStartDate ?? periodStartDate.format("YYYY-MM-DD"),
-        tuitionEndDate: current.tuitionEndDate ?? periodEndDate.format("YYYY-MM-DD"),
+        tuitionStartDate: current.tuitionStartDate ?? start.format("YYYY-MM-DD"),
+        tuitionEndDate: current.tuitionEndDate ?? end.format("YYYY-MM-DD"),
+        tuitionStartMonth: current.tuitionStartMonth ?? (start.month() + 1),
+        tuitionCycleMonths: cycle,
       }));
     }
     if (feeType === "PerSession") {
       flow.setSettings((current) => ({
         ...current,
         tuitionEndDate: null,
-        tuitionStartDate: current.tuitionStartDate ?? firstSessionDate?.format("YYYY-MM-DD") ?? null,
+        tuitionStartDate: current.tuitionStartDate ?? firstSessionDateValue ?? null,
       }));
     }
     flow.setFeeType(feeType);
   };
+
   const applyMonthsPreset = (monthsCount: number) => {
     const start =
       periodStartDate && periodStartDate.isValid()
         ? periodStartDate
-        : dayjs().startOf("month");
+        : (firstSessionDate?.isValid() ? firstSessionDate : dayjs().startOf("month"));
     const end = start.add(monthsCount - 1, "month").endOf("month");
     const diffMonths = Math.max(
       1,
@@ -510,20 +533,6 @@ export function ClassGeneralSettings({
                     <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
                   )}
                 </div>
-                <p className="fee-amount-hint" style={{ margin: 0, color: "#334155", fontSize: 12 }}>
-                  {isPerSessionScheduleLoading
-                    ? "Đang lấy buổi học đầu tiên..."
-                    : firstPeriodEnd
-                      ? `Kỳ đầu từ ${perSessionStartDate?.format("DD/MM/YYYY")} đến ${firstPeriodEnd.format("DD/MM/YYYY")}, là buổi thứ ${cycleSessions} kể từ ngày bắt đầu.`
-                      : `Kỳ đầu bắt đầu ${perSessionStartDate ? perSessionStartDate.format("DD/MM/YYYY") : "khi có buổi học"}. Ngày kết thúc là ngày của buổi thứ ${cycleSessions}; lịch hiện chưa đủ buổi.`}
-                  {" "}Kỳ sau bắt đầu sau buổi cuối của kỳ trước và không dùng lại buổi đã phát hành.
-                </p>
-                <p
-                  className="fee-amount-hint"
-                  style={{ margin: 0, color: "#64748b", fontSize: 12 }}
-                >
-                  Đủ số buổi của từng học sinh → kiểm tra 48 giờ → tự phát hành. Học sinh vắng vẫn tính tiền; buổi hủy không tính. Hạn nộp: 7 ngày sau phát hành.
-                </p>
               </div>
             )}
 
@@ -678,14 +687,7 @@ export function ClassGeneralSettings({
                       </div>
                     )}
                   </div>
-
-                  <span style={{ color: "#64748b", fontSize: 11 }}>
-                    Học phí tháng = số buổi hoàn thành trong kỳ × giá một buổi. Trong những ngày của kỳ, khoản vẫn là Tạm tính. Hết ngày kết thúc kỳ thì khoản được phát hành. Hạn nộp là 7 ngày sau ngày kết thúc kỳ.
-                  </span>
                 </div>
-                <p className="fee-amount-hint">
-                  Ví dụ 5 buổi × 2.000đ = 10.000đ. Buổi hủy không tính. Khoản đã phát hành giữ nguyên số tiền.
-                </p>
               </div>
             )}
           </div>

@@ -40,6 +40,49 @@ describe('tuition overview figures', () => {
     expect(tuitionReleaseChip('PerSession', [published, next], afterDue)).toEqual({ kind: 'provisional' })
   })
 
+  it('shows the configured monthly period and its full total before any session is billed', () => {
+    const now = Date.parse('2026-10-15T00:00:00Z')
+    expect(tuitionOverviewFigures('Monthly', 2000, [], 1, now, {
+      periodStart: '2026-10-01',
+      periodEnd: '2026-10-31',
+      scheduledSessions: 5,
+    })).toEqual({
+      amount: 10000,
+      caption: '5 buổi trong kỳ',
+      units: 5,
+      cycle: 0,
+      term: 'Kỳ 1 · 01/10/2026 – 31/10/2026',
+    })
+    expect(tuitionReleaseChip('Monthly', [], now)).toEqual({ kind: 'provisional' })
+  })
+
+  it('keeps the monthly overview on the period total while a draft only counts completed sessions', () => {
+    const now = Date.parse('2026-10-15T00:00:00Z')
+    expect(tuitionOverviewFigures('Monthly', 2000, [invoice({
+      feeType: 'Monthly', status: 'Draft', units: 2, amount: 4000, cycleSessions: 0,
+      periodNumber: 1, periodStart: '2026-10-01T00:00:00Z', periodEnd: '2026-10-31T17:00:00Z',
+    })], 1, now, {
+      periodStart: '2026-10-01',
+      periodEnd: '2026-10-31',
+      scheduledSessions: 5,
+    })).toMatchObject({
+      amount: 10000,
+      caption: '5 buổi trong kỳ',
+      term: 'Kỳ 1 · 01/10/2026 – 31/10/2026',
+    })
+  })
+
+  it('shows a per-session period from the class start date before invoices exist', () => {
+    expect(tuitionOverviewFigures('PerSession', 2000, [], 4, Date.parse('2026-10-15T00:00:00Z'), {
+      periodStart: '2026-10-18',
+      periodEnd: '2026-10-25',
+    })).toMatchObject({
+      amount: 0,
+      caption: '0/4 buổi',
+      term: 'Kỳ 1 · 18/10/2026 – 25/10/2026',
+    })
+  })
+
   it('shows per-session progress as X/N buổi without per-unit pricing', () => {
     expect(tuitionOverviewFigures('PerSession', 2000, [], 8, Date.parse('2026-10-15T00:00:00Z'))).toMatchObject({ amount: 0, caption: '0/8 buổi' })
     expect(tuitionOverviewFigures('PerSession', 2000, [invoice({ status: 'Draft', units: 2, amount: 4000, cycleSessions: 8 })])).toMatchObject({

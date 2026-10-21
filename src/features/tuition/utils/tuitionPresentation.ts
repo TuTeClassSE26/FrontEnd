@@ -60,6 +60,23 @@ function termLabel(invoice: OverviewInvoice | null, feeType: string | undefined)
   return start.isValid() && endText ? `${period} · ${start.format('DD/MM/YYYY')} – ${endText}` : period
 }
 
+export type TuitionOverviewScope = {
+  periodStart?: string | null
+  periodEnd?: string | null
+  scheduledSessions?: number
+}
+
+function calendarTerm(start?: string | null, end?: string | null, periodNumber = 1) {
+  if (!start) return ''
+  const startDate = dayjs(start)
+  if (!startDate.isValid()) return ''
+  const endDate = end ? dayjs(end) : null
+  const range = endDate?.isValid()
+    ? `${startDate.format('DD/MM/YYYY')} – ${endDate.format('DD/MM/YYYY')}`
+    : `từ ${startDate.format('DD/MM/YYYY')}`
+  return `Kỳ ${periodNumber} · ${range}`
+}
+
 function focusInvoices(feeType: string | undefined, invoices: OverviewInvoice[], now: number) {
   const relevant = invoices.filter(invoice => sameFee(feeType, invoice))
   const futureReview = relevant.filter(invoice => invoice.status === 'Review' && reviewMillis(invoice) > now)
@@ -82,7 +99,8 @@ export function tuitionOverviewFigures(
   feeAmount: number,
   invoices: OverviewInvoice[],
   cycleSessions = 8,
-  now = Date.now()
+  now = Date.now(),
+  scope?: TuitionOverviewScope,
 ) {
   if (feeType !== 'PerSession' && feeType !== 'Monthly') {
     return { amount: feeAmount, caption: 'Không thu học phí', units: 0, cycle: 0, term: '' }
@@ -93,9 +111,21 @@ export function tuitionOverviewFigures(
     ? ((lead?.cycleSessions && lead.cycleSessions > 0) ? lead.cycleSessions : cycleSessions)
     : 0
   const units = lead?.units ?? 0
+  const configuredTerm = calendarTerm(scope?.periodStart, scope?.periodEnd, lead?.periodNumber ?? 1)
+  const term = lead?.periodStart && lead?.periodEnd
+    ? termLabel(lead, feeType)
+    : configuredTerm || (focus.phase === 'provisional' ? 'Kỳ tiếp theo' : '')
+  if (feeType === 'Monthly') {
+    const scheduled = scope?.scheduledSessions
+    const showPeriodTotal = typeof scheduled === 'number' && focus.phase !== 'published'
+    const sessions = showPeriodTotal ? scheduled : (lead?.units ?? scheduled ?? 0)
+    const amount = showPeriodTotal
+      ? scheduled * feeAmount
+      : (lead?.amount ?? sessions * feeAmount)
+    return { amount, caption: `${sessions} buổi trong kỳ`, units: sessions, cycle: 0, term }
+  }
   const amount = lead?.amount ?? (units * (lead?.unitAmount ?? feeAmount))
-  const caption = feeType === 'PerSession' ? `${units}/${cycle} buổi` : `${units} buổi trong kỳ`
-  return { amount, caption, units, cycle, term: lead ? termLabel(lead, feeType) : focus.phase === 'provisional' ? 'Kỳ tiếp theo' : '' }
+  return { amount, caption: `${units}/${cycle} buổi`, units, cycle, term }
 }
 
 type ReleaseInvoice = {
