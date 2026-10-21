@@ -16,4 +16,7 @@ export const tuitionApi = {
   action: async (invoiceId: string, action: 'report-transfer' | 'received' | 'not-received' | 'cash', checkout?: TuitionCheckout) => {
     await apiClient.post(`/api/tuition/${invoiceId}/${action}`, checkout ? { bankBin: checkout.bankBin, accountNumber: checkout.accountNumber, accountHolder: checkout.accountHolder } : undefined)
   },
+  changeDueDate: async (invoiceId: string, dueDate: string) => {
+    await apiClient.put(`/api/tuition/${invoiceId}/due-date`, { dueDate })
+  },
 }

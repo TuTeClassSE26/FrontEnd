@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Button,
+  DatePicker,
   Dropdown,
   Input,
   InputNumber,
@@ -115,7 +116,7 @@ export function TeacherTuitionPanel({
   totalStudents?: number;
   studentsLoading?: boolean;
 }) {
-  const { query, action } = useTuition(classId);
+  const { query, action, changeDueDate } = useTuition(classId);
   const invoicesForClock = query.data ?? [];
   const now = useTuitionClock(invoicesForClock.some((invoice) => invoice.status === "Review"));
 
@@ -277,6 +278,16 @@ export function TeacherTuitionPanel({
     setEditingGrade(null);
     message.success(`Đã lưu điểm cho học viên ${updatedRow.studentName}`);
   };
+
+  async function saveDueDate(invoice: TuitionInvoice, date: dayjs.Dayjs | null) {
+    if (!date) return;
+    try {
+      await changeDueDate.mutateAsync({ invoiceId: invoice.invoiceId, dueDate: date.format("YYYY-MM-DD") });
+      message.success("Đã cập nhật hạn nộp.");
+    } catch (error) {
+      message.error(getApiErrorMessage(error));
+    }
+  }
 
   async function run(
     invoice: TuitionInvoice,
@@ -551,30 +562,40 @@ export function TeacherTuitionPanel({
             { title: "Khoản thu", render: (_, i) => periodLabel(i) },
             { title: "Số tiền", render: (_, i) => money(i.amount) },
             {
-              title: "Hạn thanh toán",
+              title: "Hạn nộp",
+              width: 170,
               render: (_, i) =>
                 i.status === "Review" && i.reviewDeadline
-                  ? `Hạn sửa còn ${formatTuitionCountdown(Date.parse(i.reviewDeadline) - now)}`
+                  ? `Hạn sửa còn ${formatTuitionCountdown(Math.max(0, Date.parse(i.reviewDeadline) - now))}`
                   : i.status === "Draft"
                     ? "Chưa phát hành"
-                    : i.isOverdue
-                      ? `Quá hạn · ${dayjs(i.dueDate).format("DD/MM/YYYY")}`
-                      : dayjs(i.dueDate).format("DD/MM/YYYY"),
+                    : i.status === "Unpaid" ? (
+                      <DatePicker
+                        size="small"
+                        format="DD/MM/YYYY"
+                        allowClear={false}
+                        value={i.dueDate ? dayjs(i.dueDate) : null}
+                        onChange={(date) => void saveDueDate(i, date)}
+                      />
+                    ) : i.dueDate
+                      ? dayjs(i.dueDate).format("DD/MM/YYYY")
+                      : "—",
             },
             {
               title: "Trạng thái",
-              render: (_, i) => <TuitionStatus invoice={i} />,
+              render: (_, i) => <TuitionStatus invoice={i} now={now} />,
             },
             {
               title: "Thao tác",
               render: (_, i) => {
-                const issueHint = tuitionIssueHint(i, now);
+                const editable = i.status === "Draft" || i.status === "Review";
                 return (
                 <div className="tuition-row-actions">
-                  {issueHint && <span className="tuition-issue-hint">{issueHint}</span>}
-                  <Button size="small" onClick={() => setDateStudent(i)}>
-                    Ngày tính học phí
-                  </Button>
+                  {editable && (
+                    <Button size="small" onClick={() => setDateStudent(i)}>
+                      Ngày tính học phí
+                    </Button>
+                  )}
                   {i.status === "Pending" ? (
                     <>
                       <TuitionPaymentConfirm
@@ -990,7 +1011,7 @@ export function TeacherTuitionPanel({
             <p>
               {details.units} buổi × {money(details.unitAmount)} = {money(details.amount)}
             </p>
-            <TuitionStatus invoice={details} />
+            <TuitionStatus invoice={details} now={now} />
             {details.publishedAt && details.status !== "Draft" && details.status !== "Review" && (
               <p>Đã phát hành ngày {dayjs(details.publishedAt).format("DD/MM/YYYY HH:mm")}.</p>
             )}

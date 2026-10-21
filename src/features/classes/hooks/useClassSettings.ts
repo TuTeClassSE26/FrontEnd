@@ -210,6 +210,9 @@ export function useClassSettings(
         errors.tuitionDates = ["Ngày kết thúc kỳ phải sau hoặc cùng ngày với ngày bắt đầu kỳ."];
       }
     }
+    if (feeType === "PerSession" && !settings.tuitionStartDate) {
+      errors.tuitionDates = ["Chọn ngày bắt đầu kỳ. Mặc định là ngày của buổi học đầu tiên."];
+    }
     const sessionDurationError = validateSessionDurationMinutes(
       settings.sessionDurationMinutes,
     );
@@ -233,8 +236,8 @@ export function useClassSettings(
       settings: {
         ...settings,
         tuitionCycleMonths: settings.tuitionCycleMonths ?? 1,
-        tuitionStartDate: settings.tuitionStartDate ?? null,
-        tuitionEndDate: settings.tuitionEndDate ?? null,
+        tuitionStartDate: feeType === "Free" ? null : settings.tuitionStartDate ?? null,
+        tuitionEndDate: feeType === "Monthly" ? settings.tuitionEndDate ?? null : null,
       },
     };
 

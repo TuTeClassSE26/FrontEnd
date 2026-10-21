@@ -11,7 +11,8 @@ const fixture = vi.hoisted(() => ({
     description: '', feeType: 'PerSession', feeAmount: 100000, status: 'Active',
     settings: { requireStudentApproval: false, allowStudentLeave: true,
       allowFeedActivity: true, sessionDurationMinutes: 90, tuitionCycleSessions: 6,
-      tuitionCycleMonths: 2, tuitionStartMonth: 3, tuitionPerSessionPricing: true },
+      tuitionCycleMonths: 2, tuitionStartMonth: 3, tuitionPerSessionPricing: true,
+      tuitionStartDate: '2026-10-18', tuitionEndDate: null },
   },
 }))
 vi.mock('@/features/tuition', () => ({ tuitionApi: { previewSettings: fixture.preview } }))

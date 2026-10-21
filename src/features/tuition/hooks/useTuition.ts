@@ -18,5 +18,9 @@ export function useTuition(classId: string | null) {
     mutationFn: ({ invoiceId, action, checkout }: { checkout?: TuitionCheckout; invoiceId: string; action: 'report-transfer' | 'received' | 'not-received' | 'cash' }) => tuitionApi.action(invoiceId, action, checkout),
     onSettled: () => cache.invalidateQueries({ queryKey: ['tuition'] }),
   })
-  return { query, action }
+  const changeDueDate = useMutation({
+    mutationFn: ({ invoiceId, dueDate }: { invoiceId: string; dueDate: string }) => tuitionApi.changeDueDate(invoiceId, dueDate),
+    onSettled: () => cache.invalidateQueries({ queryKey: ['tuition'] }),
+  })
+  return { query, action, changeDueDate }
 }

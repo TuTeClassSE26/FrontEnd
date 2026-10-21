@@ -17,7 +17,7 @@ import {
 } from "@ant-design/icons";
 import { Button, DatePicker, Input, InputNumber, Radio, Select, Spin, Switch, Tag } from "antd";
 import dayjs from "dayjs";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useScheduleCalendar } from "@/features/schedules";
 import type {
   ClassSettingsFlowController,
@@ -128,12 +128,56 @@ export function ClassGeneralSettings({
     }));
   };
 
+  const perSessionLookupStart = dayjs().subtract(1, "year").format("YYYY-MM-DD");
+  const perSessionLookupEnd = dayjs().add(1, "year").format("YYYY-MM-DD");
+  const { data: perSessionSchedule, isLoading: isPerSessionScheduleLoading } = useScheduleCalendar(
+    perSessionLookupStart,
+    perSessionLookupEnd,
+    flow.classId,
+    Boolean(flow.classId && flow.feeType === "PerSession"),
+  );
+  const perSessionSessions = useMemo(() => {
+    return (perSessionSchedule?.sessions ?? [])
+      .filter((session) => session.classId === flow.classId && session.status !== "Cancelled")
+      .slice()
+      .sort((left, right) => left.startDateTime.localeCompare(right.startDateTime));
+  }, [flow.classId, perSessionSchedule?.sessions]);
+  const firstSessionDate = perSessionSessions[0] ? dayjs(perSessionSessions[0].startDateTime) : null;
+  const perSessionStartDate = flow.settings.tuitionStartDate
+    ? dayjs(flow.settings.tuitionStartDate)
+    : firstSessionDate;
+  const cycleSessions = flow.settings.tuitionCycleSessions ?? 8;
+  const sessionsInFirstPeriod = perSessionStartDate
+    ? perSessionSessions.filter((session) => !dayjs(session.startDateTime).isBefore(perSessionStartDate, "day"))
+    : perSessionSessions;
+  const firstPeriodEnd = sessionsInFirstPeriod[cycleSessions - 1]
+    ? dayjs(sessionsInFirstPeriod[cycleSessions - 1].startDateTime)
+    : null;
+
+  const defaultedPerSessionStart = useRef<string | null>(null);
+  const firstSessionDateValue = firstSessionDate?.isValid() ? firstSessionDate.format("YYYY-MM-DD") : null;
+  useEffect(() => {
+    if (flow.feeType !== "PerSession" || flow.settings.tuitionStartDate || !firstSessionDateValue) return;
+    if (defaultedPerSessionStart.current === flow.classId) return;
+    defaultedPerSessionStart.current = flow.classId;
+    flow.setSettings((current) => current.tuitionStartDate
+      ? current
+      : { ...current, tuitionStartDate: firstSessionDateValue, tuitionEndDate: null });
+  }, [firstSessionDateValue, flow.classId, flow.feeType, flow.settings.tuitionStartDate, flow.setSettings]);
+
   const handleFeeTypeChange = (feeType: FeeType) => {
     if (feeType === "Monthly") {
       flow.setSettings((current) => ({
         ...current,
         tuitionStartDate: current.tuitionStartDate ?? periodStartDate.format("YYYY-MM-DD"),
         tuitionEndDate: current.tuitionEndDate ?? periodEndDate.format("YYYY-MM-DD"),
+      }));
+    }
+    if (feeType === "PerSession") {
+      flow.setSettings((current) => ({
+        ...current,
+        tuitionEndDate: null,
+        tuitionStartDate: current.tuitionStartDate ?? firstSessionDate?.format("YYYY-MM-DD") ?? null,
       }));
     }
     flow.setFeeType(feeType);
@@ -441,6 +485,39 @@ export function ClassGeneralSettings({
                     {flow.fieldErrors.tuitionCycle[0]}
                   </span>
                 )}
+                <div>
+                  <label htmlFor="per-session-start-date" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <CalendarOutlined style={{ color: "#2563eb" }} />
+                    <span><strong>Ngày bắt đầu kỳ</strong> <span className="req">*</span></span>
+                  </label>
+                  <DatePicker
+                    id="per-session-start-date"
+                    style={{ width: "100%" }}
+                    format="DD/MM/YYYY"
+                    placeholder="Ngày của buổi học đầu tiên"
+                    value={perSessionStartDate?.isValid() ? perSessionStartDate : null}
+                    allowClear={false}
+                    onChange={(date) => {
+                      if (!date) return;
+                      flow.setSettings((current) => ({
+                        ...current,
+                        tuitionStartDate: date.format("YYYY-MM-DD"),
+                        tuitionEndDate: null,
+                      }));
+                    }}
+                  />
+                  {flow.fieldErrors.tuitionDates && (
+                    <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
+                  )}
+                </div>
+                <p className="fee-amount-hint" style={{ margin: 0, color: "#334155", fontSize: 12 }}>
+                  {isPerSessionScheduleLoading
+                    ? "Đang lấy buổi học đầu tiên..."
+                    : firstPeriodEnd
+                      ? `Kỳ đầu từ ${perSessionStartDate?.format("DD/MM/YYYY")} đến ${firstPeriodEnd.format("DD/MM/YYYY")}, là buổi thứ ${cycleSessions} kể từ ngày bắt đầu.`
+                      : `Kỳ đầu bắt đầu ${perSessionStartDate ? perSessionStartDate.format("DD/MM/YYYY") : "khi có buổi học"}. Ngày kết thúc là ngày của buổi thứ ${cycleSessions}; lịch hiện chưa đủ buổi.`}
+                  {" "}Kỳ sau bắt đầu sau buổi cuối của kỳ trước và không dùng lại buổi đã phát hành.
+                </p>
                 <p
                   className="fee-amount-hint"
                   style={{ margin: 0, color: "#64748b", fontSize: 12 }}
@@ -603,7 +680,7 @@ export function ClassGeneralSettings({
                   </div>
 
                   <span style={{ color: "#64748b", fontSize: 11 }}>
-                    Học phí tháng = số buổi hoàn thành trong kỳ × giá một buổi. Hết ngày kết thúc kỳ thì khoản này được phát hành. Hạn thanh toán là 7 ngày sau khi phát hành.
+                    Học phí tháng = số buổi hoàn thành trong kỳ × giá một buổi. Trong những ngày của kỳ, khoản vẫn là Tạm tính. Hết ngày kết thúc kỳ thì khoản được phát hành. Hạn nộp là 7 ngày sau ngày kết thúc kỳ.
                   </span>
                 </div>
                 <p className="fee-amount-hint">
