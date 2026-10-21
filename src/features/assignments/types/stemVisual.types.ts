@@ -30,4 +30,8 @@ export interface VisualReview {
   snapshotHash: string
   verificationStatus: string
   candidates: VisualCandidate[]
+  snapshot?: {
+    visualRole?: string | null
+    figureSource?: string | null
+  } | null
 }

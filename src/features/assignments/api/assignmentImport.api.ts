@@ -65,13 +65,9 @@ export const assignmentImportApi = {
       subjectId: input.subjectId,
       gradeId: input.gradeId,
       sessionId: input.sessionId,
-      chapter: input.chapter,
-      topics: input.topics,
-      mcqCount: input.mcqCount,
-      trueFalseCount: input.trueFalseCount,
-      essayCount: input.essayCount,
+      textbookSeriesId: input.textbookSeriesId,
+      matrix: input.matrix,
       totalScore: input.totalScore,
-      difficultyDistribution: input.difficultyDistribution,
     })
     return response.data
   },
