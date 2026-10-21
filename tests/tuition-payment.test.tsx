@@ -30,7 +30,7 @@ describe('student tuition payment states', () => {
   it('shows an estimate without checkout or reporting', async () => {
     invoice.status = 'Review'; invoice.reviewDeadline = '2026-11-02T00:00:00Z'
     mount(<StudentTuitionCard classId="class-1" />)
-    await screen.findByText('Tạm tính')
+    await screen.findByText('Hạn sửa')
     fireEvent.click(screen.getByText('Xem học phí'))
     await screen.findByText('Học phí tạm tính — chưa yêu cầu thanh toán')
     expect(screen.queryByText('Mở VietQR')).toBeNull()

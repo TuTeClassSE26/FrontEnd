@@ -40,7 +40,7 @@ import dayjs from "dayjs";
 import { getApiErrorMessage } from "@/services/api/getApiErrorMessage";
 import { useTuition } from "../hooks/useTuition";
 import type { TuitionInvoice } from "../types/tuition.types";
-import { money, periodLabel, tuitionIssueHint } from "../utils/tuitionPresentation";
+import { formatTuitionCountdown, money, periodLabel, tuitionIssueHint } from "../utils/tuitionPresentation";
 import { useTuitionClock } from "../hooks/useTuitionClock";
 import { TuitionStatus } from "./TuitionDisplay";
 import { TuitionRevenueChart } from "./TuitionRevenueChart";
@@ -510,9 +510,9 @@ export function TeacherTuitionPanel({
               options={[
                 { value: "All", label: "Tất cả" },
                 { value: "Draft", label: "Tạm tính" },
-                { value: "Review", label: "Chờ kiểm tra 48 giờ" },
+                { value: "Review", label: "Hạn sửa" },
                 { value: "Unpaid", label: "Chưa nộp" },
-                { value: "Pending", label: "Chờ xác nhận" },
+                { value: "Pending", label: "Chờ giáo viên xác nhận" },
                 { value: "Paid", label: "Đã nộp" },
                 { value: "Overdue", label: "Quá hạn" },
               ]}
@@ -553,11 +553,13 @@ export function TeacherTuitionPanel({
             {
               title: "Hạn thanh toán",
               render: (_, i) =>
-                i.status === "Draft" || i.status === "Review"
-                  ? i.reviewDeadline
-                    ? `Kiểm tra đến ${dayjs(i.reviewDeadline).format("DD/MM HH:mm")}`
-                    : "Chưa phát hành"
-                  : dayjs(i.dueDate).format("DD/MM/YYYY"),
+                i.status === "Review" && i.reviewDeadline
+                  ? `Hạn sửa còn ${formatTuitionCountdown(Date.parse(i.reviewDeadline) - now)}`
+                  : i.status === "Draft"
+                    ? "Chưa phát hành"
+                    : i.isOverdue
+                      ? `Quá hạn · ${dayjs(i.dueDate).format("DD/MM/YYYY")}`
+                      : dayjs(i.dueDate).format("DD/MM/YYYY"),
             },
             {
               title: "Trạng thái",

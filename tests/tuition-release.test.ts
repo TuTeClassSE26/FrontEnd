@@ -16,22 +16,35 @@ const invoice = (overrides: Record<string, unknown>) => ({
 })
 
 describe('tuition overview figures', () => {
-  it('shows the monthly amount as completed sessions times the session price', () => {
-    expect(tuitionOverviewFigures('Monthly', 2000, [])).toEqual({
-      amount: 0,
-      caption: '0 buổi × 2.000đ · phát hành khi hết kỳ',
+  it('keeps a published term on the overview until the 7-day due date, then shows the next provisional term', () => {
+    const now = Date.parse('2026-10-15T00:00:00Z')
+    const published = invoice({
+      status: 'Unpaid', periodNumber: 1, units: 8, amount: 16000, cycleSessions: 8,
+      dueDate: '2026-10-22T00:00:00Z', periodStart: '2026-10-01T01:00:00Z', periodEnd: '2026-10-08T02:00:00Z',
     })
-    expect(tuitionOverviewFigures('Monthly', 2000, [invoice({ status: 'Draft', units: 5, amount: 10000, unitAmount: 2000 })])).toEqual({
-      amount: 10000,
-      caption: '5 buổi × 2.000đ · phát hành khi hết kỳ',
+    const next = invoice({
+      status: 'Draft', periodNumber: 2, units: 1, amount: 2000, cycleSessions: 8,
+      periodStart: '2026-10-09T01:00:00Z', periodEnd: '2026-10-09T02:00:00Z',
     })
+    expect(tuitionOverviewFigures('PerSession', 2000, [published, next], 8, now)).toMatchObject({
+      amount: 16000,
+      caption: '8/8 buổi',
+    })
+    expect(tuitionOverviewFigures('PerSession', 2000, [published, next], 8, now).term).toContain('Kỳ 1')
+    expect(tuitionReleaseChip('PerSession', [published, next], now)).toEqual({ kind: 'published' })
+    const afterDue = Date.parse('2026-10-22T00:00:00Z')
+    expect(tuitionOverviewFigures('PerSession', 2000, [published, next], 8, afterDue)).toMatchObject({
+      amount: 2000,
+      caption: '1/8 buổi',
+    })
+    expect(tuitionReleaseChip('PerSession', [published, next], afterDue)).toEqual({ kind: 'provisional' })
   })
 
-  it('grows per-session tuition with attended sessions and stays at zero before any session', () => {
-    expect(tuitionOverviewFigures('PerSession', 2000, [])).toMatchObject({ amount: 0, caption: '0 buổi × 2.000đ' })
-    expect(tuitionOverviewFigures('PerSession', 2000, [invoice({ status: 'Draft', units: 2, amount: 4000 })])).toMatchObject({
+  it('shows per-session progress as X/N buổi without per-unit pricing', () => {
+    expect(tuitionOverviewFigures('PerSession', 2000, [], 8, Date.parse('2026-10-15T00:00:00Z'))).toMatchObject({ amount: 0, caption: '0/8 buổi' })
+    expect(tuitionOverviewFigures('PerSession', 2000, [invoice({ status: 'Draft', units: 2, amount: 4000, cycleSessions: 8 })])).toMatchObject({
       amount: 4000,
-      caption: '2 buổi × 2.000đ',
+      caption: '2/8 buổi',
     })
   })
 })
@@ -41,15 +54,20 @@ describe('tuition release chip', () => {
 
   it('counts down the nearest 48-hour review and switches to published when the hour has passed', () => {
     const review = invoice({ status: 'Review', reviewDeadline: '2026-10-16T02:30:00Z' })
-    expect(tuitionReleaseChip([review], now)).toEqual({ kind: 'countdown', deadline: Date.parse('2026-10-16T02:30:00Z') })
+    expect(tuitionReleaseChip('PerSession', [review], now)).toEqual({ kind: 'countdown', deadline: Date.parse('2026-10-16T02:30:00Z') })
     expect(formatTuitionCountdown(Date.parse('2026-10-16T02:30:00Z') - now)).toBe('26:30:00')
     expect(formatTuitionCountdown(90_000)).toBe('0:01:30')
-    expect(tuitionReleaseChip([review], Date.parse('2026-10-16T02:30:00Z'))).toEqual({ kind: 'published' })
+    expect(tuitionReleaseChip('PerSession', [review], Date.parse('2026-10-16T02:30:00Z'))).toEqual({ kind: 'published' })
   })
 
-  it('shows published on the overview card after an invoice is issued', () => {
-    expect(tuitionReleaseChip([invoice({ status: 'Unpaid' })], now)).toEqual({ kind: 'published' })
-    expect(tuitionReleaseChip([invoice({ status: 'Draft' })], now)).toBeNull()
+  it('shows provisional for per-session when sessions are still accumulating or units < cycle', () => {
+    expect(tuitionReleaseChip('PerSession', [invoice({ status: 'Draft' })], now, 0, 8)).toEqual({ kind: 'provisional' })
+    expect(tuitionReleaseChip('PerSession', [invoice({ status: 'Unpaid', feeType: 'Monthly' })], now, 0, 1)).toEqual({ kind: 'provisional' })
+  })
+
+  it('shows published on the overview card after an invoice is issued and cycle reached', () => {
+    expect(tuitionReleaseChip('PerSession', [invoice({ status: 'Unpaid', feeType: 'PerSession' })], now, 8, 8)).toEqual({ kind: 'published' })
+    expect(tuitionReleaseChip('Monthly', [invoice({ status: 'Unpaid', feeType: 'Monthly' })], now)).toEqual({ kind: 'published' })
   })
 })
 

@@ -27,3 +27,5 @@
 .teacher-tuition-review-window:hover { color:#8b4200; background:#ffe5b4; }
 .teacher-tuition-review-window.is-published { color:#0b7a45; background:#e5f6ec; }
 .teacher-tuition-review-window.is-published:hover { color:#086338; background:#d3f0df; }
+.teacher-tuition-review-window.is-provisional { color:#b45309; background:#fffbeb; border:1px solid #fef08a; }
+.teacher-tuition-review-window.is-provisional:hover { color:#92400e; background:#fef3c7; }

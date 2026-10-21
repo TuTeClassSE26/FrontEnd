@@ -17,43 +17,114 @@ export function formatTuitionPeriodEnd(periodEnd?: string | null) {
   return end.isValid() ? end.subtract(1, 'minute').format('DD/MM/YYYY') : ''
 }
 
-type OverviewInvoice = { status: string; units: number; amount: number; unitAmount: number }
-
-export function tuitionOverviewFigures(feeType: string | undefined, feeAmount: number, invoices: OverviewInvoice[]) {
-  if (feeType === 'PerSession') {
-    const open = invoices.filter(invoice => invoice.status === 'Draft' || invoice.status === 'Review')
-    const lead = open.reduce<OverviewInvoice | null>((best, invoice) => !best || invoice.units > best.units ? invoice : best, null)
-    return {
-      amount: lead?.amount ?? 0,
-      caption: `${lead?.units ?? 0} buổi × ${money(lead?.unitAmount ?? feeAmount)}`,
-    }
-  }
-  if (feeType === 'Monthly') {
-    const open = invoices.filter(invoice => invoice.status === 'Draft' || invoice.status === 'Review')
-    const lead = open.reduce<OverviewInvoice | null>((best, invoice) => !best || invoice.units > best.units ? invoice : best, null)
-    const sessions = lead?.units ?? 0
-    const unit = lead?.unitAmount ?? feeAmount
-    return {
-      amount: lead?.amount ?? 0,
-      caption: `${sessions} buổi × ${money(unit)} · phát hành khi hết kỳ`,
-    }
-  }
-  return { amount: feeAmount, caption: 'Không thu học phí' }
+type OverviewInvoice = {
+  status: string
+  units?: number
+  amount?: number
+  unitAmount?: number
+  feeType?: string
+  cycleSessions?: number
+  periodNumber?: number
+  periodStart?: string
+  periodEnd?: string
+  dueDate?: string
+  reviewDeadline?: string | null
 }
 
-type ReleaseInvoice = { status: string; reviewDeadline?: string | null }
+const publishedStatuses = ['Unpaid', 'Pending', 'Paid']
 
-export function tuitionReleaseChip(invoices: ReleaseInvoice[], now: number): { kind: 'countdown'; deadline: number } | { kind: 'published' } | null {
-  const deadlines = invoices
-    .filter(invoice => invoice.status === 'Review' && invoice.reviewDeadline)
-    .map(invoice => Date.parse(invoice.reviewDeadline!))
-    .filter(deadline => Number.isFinite(deadline))
-  const nextDeadline = deadlines.filter(deadline => deadline > now).sort((left, right) => left - right)[0]
-  if (nextDeadline !== undefined) return { kind: 'countdown', deadline: nextDeadline }
-  const published = invoices.some(invoice =>
-    invoice.status === 'Unpaid' || invoice.status === 'Pending' || invoice.status === 'Paid'
-    || (invoice.status === 'Review' && invoice.reviewDeadline && Date.parse(invoice.reviewDeadline) <= now))
-  return published ? { kind: 'published' } : null
+function sameFee(feeType: string | undefined, invoice: OverviewInvoice) {
+  return !invoice.feeType || !feeType || invoice.feeType === feeType
+}
+
+function leadInvoice(invoices: OverviewInvoice[]) {
+  return invoices.reduce<OverviewInvoice | null>((best, invoice) => !best || (invoice.units ?? 0) > (best.units ?? 0) ? invoice : best, null)
+}
+
+function dueMillis(invoice: OverviewInvoice) {
+  const value = invoice.dueDate ? Date.parse(invoice.dueDate) : Number.NaN
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY
+}
+
+function reviewMillis(invoice: OverviewInvoice) {
+  const value = invoice.reviewDeadline ? Date.parse(invoice.reviewDeadline) : Number.NaN
+  return Number.isFinite(value) ? value : Number.NaN
+}
+
+function termLabel(invoice: OverviewInvoice | null, feeType: string | undefined) {
+  if (!invoice) return 'Kỳ tiếp theo'
+  const period = `Kỳ ${invoice.periodNumber ?? 1}`
+  if (!invoice.periodStart || !invoice.periodEnd) return period
+  const start = dayjs(invoice.periodStart)
+  const endText = feeType === 'Monthly' ? formatTuitionPeriodEnd(invoice.periodEnd) : dayjs(invoice.periodEnd).format('DD/MM/YYYY')
+  return start.isValid() && endText ? `${period} · ${start.format('DD/MM/YYYY')} – ${endText}` : period
+}
+
+function focusInvoices(feeType: string | undefined, invoices: OverviewInvoice[], now: number) {
+  const relevant = invoices.filter(invoice => sameFee(feeType, invoice))
+  const futureReview = relevant.filter(invoice => invoice.status === 'Review' && reviewMillis(invoice) > now)
+  if (futureReview.length > 0) return { invoices: futureReview, phase: 'countdown' as const }
+  const inWindow = relevant.filter(invoice => publishedStatuses.includes(invoice.status) && dueMillis(invoice) > now)
+  if (inWindow.length > 0) {
+    const period = Math.max(...inWindow.map(invoice => invoice.periodNumber ?? 0))
+    const group = period > 0 ? inWindow.filter(invoice => (invoice.periodNumber ?? 0) === period) : inWindow
+    return { invoices: group, phase: 'published' as const }
+  }
+  const expiredReview = relevant.filter(invoice => invoice.status === 'Review' && reviewMillis(invoice) <= now)
+  if (expiredReview.length > 0) return { invoices: expiredReview, phase: 'published' as const }
+  const drafts = relevant.filter(invoice => invoice.status === 'Draft')
+  if (drafts.length > 0) return { invoices: drafts, phase: 'provisional' as const }
+  return { invoices: [] as OverviewInvoice[], phase: relevant.length > 0 ? 'provisional' as const : null }
+}
+
+export function tuitionOverviewFigures(
+  feeType: string | undefined,
+  feeAmount: number,
+  invoices: OverviewInvoice[],
+  cycleSessions = 8,
+  now = Date.now()
+) {
+  if (feeType !== 'PerSession' && feeType !== 'Monthly') {
+    return { amount: feeAmount, caption: 'Không thu học phí', units: 0, cycle: 0, term: '' }
+  }
+  const focus = focusInvoices(feeType, invoices, now)
+  const lead = leadInvoice(focus.invoices)
+  const cycle = feeType === 'PerSession'
+    ? ((lead?.cycleSessions && lead.cycleSessions > 0) ? lead.cycleSessions : cycleSessions)
+    : 0
+  const units = lead?.units ?? 0
+  const amount = lead?.amount ?? (units * (lead?.unitAmount ?? feeAmount))
+  const caption = feeType === 'PerSession' ? `${units}/${cycle} buổi` : `${units} buổi trong kỳ`
+  return { amount, caption, units, cycle, term: lead ? termLabel(lead, feeType) : focus.phase === 'provisional' ? 'Kỳ tiếp theo' : '' }
+}
+
+type ReleaseInvoice = {
+  status: string
+  feeType?: string
+  reviewDeadline?: string | null
+  units?: number
+  cycleSessions?: number
+}
+
+export function tuitionReleaseChip(
+  feeType: string | undefined,
+  invoices: ReleaseInvoice[],
+  now: number,
+  _units = 0,
+  _cycle = 8
+): { kind: 'provisional' } | { kind: 'countdown'; deadline: number } | { kind: 'published' } | null {
+  if (feeType !== 'PerSession' && feeType !== 'Monthly') return null
+  const focus = focusInvoices(feeType, invoices, now)
+  if (focus.phase === 'countdown') {
+    const deadline = focus.invoices
+      .map(reviewMillis)
+      .filter(value => Number.isFinite(value) && value > now)
+      .sort((left, right) => left - right)[0]
+    return deadline === undefined ? { kind: 'published' } : { kind: 'countdown', deadline }
+  }
+  if (focus.phase === 'published') return { kind: 'published' }
+  if (focus.phase === 'provisional') return { kind: 'provisional' }
+  return feeType === 'PerSession' || feeType === 'Monthly' ? { kind: 'provisional' } : null
 }
 
 type IssueInvoice = {

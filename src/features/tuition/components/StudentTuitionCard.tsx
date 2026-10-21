@@ -41,8 +41,9 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
   }, [active, checkout])
 
   const unpaid = invoices.filter(i => i.status === 'Unpaid' || i.status === 'Pending')
+  const overdue = unpaid.filter(i => i.isOverdue && i.status !== 'Pending')
   const estimates = invoices.filter(i => i.status === 'Draft' || i.status === 'Review')
-  const latest = unpaid[0] ?? estimates[0] ?? invoices[0]
+  const latest = overdue[0] ?? unpaid[0] ?? estimates[0] ?? invoices[0]
 
 
   async function report() {
@@ -90,26 +91,30 @@ export function StudentTuitionCard({ classId }: { classId: string }) {
                     : '0đ'}
           </strong>
           <p className="student-card-sub">
-            {unpaid.length > 0
+            {overdue.length > 0
+              ? `${overdue.length} khoản quá hạn nộp`
+              : unpaid.length > 0
               ? `${unpaid.length} khoản thu chưa nộp`
               : estimates.length > 0
-                ? 'Tạm tính · Chưa phát hành'
-                : latest
-                ? `${periodLabel(latest)} · Hạn nộp: ${dayjs(latest.dueDate).format('DD/MM/YYYY')}`
-                : 'Chưa phát sinh học phí.'}
+                ? 'Tạm tính · Chưa đến hạn nộp'
+                : 'Chưa có học phí cần nộp.'}
           </p>
         </div>
 
         <div className="student-card-footer">
           <Button onClick={() => setOpen(true)}>Xem học phí</Button>
           <span className={`student-card-status-badge ${latest?.status?.toLowerCase() || 'none'}`}>
-            {latest?.status === 'Paid'
+            {overdue.length > 0
+              ? 'Quá hạn'
+              : latest?.status === 'Paid'
               ? 'Đã nộp'
               : latest?.status === 'Pending'
                 ? 'Chờ giáo viên xác nhận'
                 : latest?.status === 'Unpaid'
                   ? 'Chưa nộp'
-                  : estimates.length > 0 ? 'Tạm tính' : 'Chưa phát sinh'}
+                  : latest?.status === 'Review'
+                ? 'Hạn sửa'
+                : estimates.length > 0 ? 'Tạm tính' : 'Chưa có học phí'}
           </span>
         </div>
       </article>

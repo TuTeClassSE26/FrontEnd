@@ -11,8 +11,8 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
   const invoices = query.data ?? []
   const hasReview = invoices.some(invoice => invoice.status === 'Review' && invoice.reviewDeadline)
   const now = useTuitionClock(hasReview)
-  const figures = tuitionOverviewFigures(data?.feeType, data?.feeAmount ?? 0, invoices)
-  const chip = tuitionReleaseChip(invoices, now)
+  const figures = tuitionOverviewFigures(data?.feeType, data?.feeAmount ?? 0, invoices, data?.settings.tuitionCycleSessions ?? 8, now)
+  const chip = tuitionReleaseChip(data?.feeType, invoices, now, figures.units, figures.cycle)
   const tuitionLink = `/teacher/tuition?classId=${encodeURIComponent(classId)}`
   const title = data?.feeType === 'PerSession' ? 'Học phí theo buổi' : data?.feeType === 'Monthly' ? 'Học phí theo tháng' : 'Học phí'
   const caption = query.isLoading ? 'Đang tải học phí…' : query.isError ? 'Không thể tải học phí' : figures.caption
@@ -24,15 +24,20 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
     <span>{title}</span>
     <strong>{settings.isLoading ? 'Đang tải…' : settings.isError ? 'Không thể tải' : money(figures.amount)}</strong>
     <span>{caption}</span>
-    {data?.feeType === 'PerSession' && data.settings.tuitionEffectiveFrom && <small>
-      Bắt đầu chu kỳ: {new Date(data.settings.tuitionEffectiveFrom).toLocaleDateString('vi-VN')}
-    </small>}
+    {figures.term && <small>{figures.term}</small>}
+    {chip?.kind === 'provisional' && <Link
+      className="teacher-tuition-review-window is-provisional"
+      to={tuitionLink}
+      title="Khoản học phí tạm tính trong chu kỳ hiện tại"
+    >
+      Tạm tính
+    </Link>}
     {chip?.kind === 'countdown' && <Link
       className="teacher-tuition-review-window"
       to={tuitionLink}
       title="Hết giờ kiểm tra thì khoản học phí được phát hành"
     >
-      Còn {formatTuitionCountdown(chip.deadline - now)}
+      Hạn sửa còn {formatTuitionCountdown(chip.deadline - now)}
     </Link>}
     {chip?.kind === 'published' && <Link className="teacher-tuition-review-window is-published" to={tuitionLink}>
       Đã phát hành
