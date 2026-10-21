@@ -1,3 +1,4 @@
+import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 type StudentExamAttemptStatus = 'InProgress' | 'Submitted' | 'Graded' | 'Expired'
 import type { SessionStatus,SubmitReason } from './antiCheat.types'
 
@@ -21,6 +22,7 @@ export interface StudentChoiceResponse {
 }
 
 export interface StudentQuestionResponse {
+  visual?: PublishedStemVisual | null
   questionId: string
   orderIndex: number
   questionType: string

@@ -6,7 +6,7 @@ export type TeacherAssignmentApiStatus = 'Draft' | 'Published' | 'Closed'
 export interface AssignmentLessonSummary {
   lessonId: string
   lessonNumber: number | null
-  title: string
+  title: string | null
 }
 
 export interface AssignmentSessionSummary {
@@ -20,7 +20,7 @@ export interface AssignmentSessionSummary {
 export interface TeacherAssignmentLessonResponseDto {
   lessonId: string
   lessonNumber: number | null
-  title: string
+  title: string | null
 }
 
 export interface TeacherAssignmentSessionResponseDto {

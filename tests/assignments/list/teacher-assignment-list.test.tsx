@@ -73,6 +73,44 @@ const listScreenProps = {
 }
 
 describe('TeacherAssignmentTable', () => {
+  it('uses the session date when an assignment lesson has no title', () => {
+    const startDateTime = '2026-08-20T01:00:00Z'
+    const row = assignment({
+      session: {
+        sessionId: 'session-1',
+        startDateTime,
+        endDateTime: '2026-08-20T02:00:00Z',
+        status: 'Scheduled',
+        lesson: { lessonId: 'lesson-1', lessonNumber: null, title: null },
+      },
+    })
+    render(
+      <MemoryRouter>
+        <TeacherAssignmentTable assignments={[row]} drafts={[]} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(`Ngày ${new Intl.DateTimeFormat('vi-VN').format(new Date(startDateTime))}`)).toBeTruthy()
+  })
+
+  it('uses the session date when a draft lesson has no title', () => {
+    const startDateTime = '2026-08-21T01:00:00Z'
+    const draft: TeacherExamImportDraft = {
+      jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',
+      classId: 'class-1',
+      sessionId: 'session-draft',
+      examName: 'Đề chưa xuất bản',
+      status: 'ReviewRequired',
+      createdAt: '2026-08-21T02:00:00Z',
+      session: {
+        sessionId: 'session-draft', startDateTime, endDateTime: startDateTime,
+        status: 'Scheduled',
+        lesson: { lessonId: 'lesson-draft', lessonNumber: null, title: null },
+      },
+    }
+    render(<MemoryRouter><TeacherAssignmentTable assignments={[]} drafts={[draft]} /></MemoryRouter>)
+    expect(screen.getByText(`Ngày ${new Intl.DateTimeFormat('vi-VN').format(new Date(startDateTime))}`)).toBeTruthy()
+  })
+
   it('keeps the Exam Import draft as the canonical row when an Assignment Draft mirrors the same job', () => {
     const draft: TeacherExamImportDraft = {
       jobId: 'ffffffff-ffff-ffff-ffff-ffffffffff01',

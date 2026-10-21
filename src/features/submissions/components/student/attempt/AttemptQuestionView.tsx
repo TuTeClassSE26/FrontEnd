@@ -60,6 +60,7 @@ export function AttemptQuestionView({
       questionType={question.type}
       selectionMode={question.selectionMode}
       content={question.content}
+      visual={question.visual}
       imageKey={question.imageKey}
       imageUrl={question.imageUrl}
       figureUrls={question.figureUrls}

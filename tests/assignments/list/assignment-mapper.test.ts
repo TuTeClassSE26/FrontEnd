@@ -55,6 +55,34 @@ describe('assignmentMapper', () => {
     expect(result[3].session?.lesson).toEqual({ lessonId: 'lesson-1', lessonNumber: null, title: 'Hàm số bậc hai' })
   })
 
+  it('keeps unnamed lessons with their ID and accepts a named lesson in the same list', () => {
+    const [unnamed, named] = mapTeacherAssignmentsResponse([
+      assignmentDto({
+        lessonId: 'lesson-1',
+        session: {
+          sessionId: 'session-1',
+          startDateTime: '2026-08-30T01:00:00Z',
+          endDateTime: '2026-08-30T03:00:00Z',
+          status: 'Scheduled',
+          lesson: { lessonId: 'lesson-1', lessonNumber: null, title: null },
+        },
+      }),
+      assignmentDto({
+        assignmentId: 'assignment-2',
+        lessonId: 'lesson-2',
+        session: {
+          sessionId: 'session-1',
+          startDateTime: '2026-08-30T01:00:00Z',
+          endDateTime: '2026-08-30T03:00:00Z',
+          status: 'Scheduled',
+          lesson: { lessonId: 'lesson-2', lessonNumber: null, title: 'Hàm số' },
+        },
+      }),
+    ])
+    expect(unnamed.session?.lesson).toEqual({ lessonId: 'lesson-1', lessonNumber: null, title: null })
+    expect(named.session?.lesson?.title).toBe('Hàm số')
+  })
+
   it('keeps top-level sessionId when legacy nested session data is unavailable', () => {
     const [result] = mapTeacherAssignmentsResponse([assignmentDto({ session: null })])
     expect(result.sessionId).toBe('session-1')

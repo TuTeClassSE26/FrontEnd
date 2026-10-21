@@ -32,6 +32,7 @@ export function mapAttemptQuestions(response: StudentAttemptResponse): Assignmen
     order: question.orderIndex,
     score: question.score,
     content: question.content,
+    visual: question.visual ?? null,
     figureUrls,
     figurePreviewUrls,
     options: question.choices.map((choice, index) => ({
