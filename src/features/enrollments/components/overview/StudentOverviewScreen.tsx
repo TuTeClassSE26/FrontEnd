@@ -1,4 +1,4 @@
-import { StudentTuitionCard } from '@/features/tuition/components/StudentTuitionCard'
+import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   CalendarOutlined,
