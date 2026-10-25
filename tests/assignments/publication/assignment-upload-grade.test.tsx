@@ -18,7 +18,6 @@ const baseProps: AssignmentUploadFormProps = {
     settings: {
       requireStudentApproval: true,
       allowStudentLeave: false,
-      allowStudentViewGrades: true,
       allowFeedActivity: true,
       sessionDurationMinutes: 90,
     },

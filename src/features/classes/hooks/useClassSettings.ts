@@ -1,5 +1,8 @@
-import { message } from "antd";
-import { useEffect, useState } from "react";
+import { message, Modal } from "antd";
+import dayjs from "dayjs";
+import { tuitionApi } from '@/features/tuition';
+import { useEffect, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { teacherOverviewPath } from "@/shared/constants/routes";
 import { ClassSettingsApiError } from "../types/classSettings.errors";
@@ -55,7 +58,15 @@ export function useClassSettings(
 
   const { data, isLoading, isError, error } =
     useClassSettingsQuery(safeClassId);
+  useEffect(() => {
+    if (!isLoading && location.hash === "#tuition-settings") document.getElementById("tuition-settings")?.scrollIntoView({ block: "start" });
+  }, [isLoading, location.hash]);
   const updateMutation = useUpdateClassSettingsMutation();
+  const previewMutation = useMutation({
+    mutationFn: (input: Parameters<typeof tuitionApi.previewSettings>[1]) => tuitionApi.previewSettings(safeClassId, input),
+  });
+  const submitInFlight = useRef(false);
+  const [isCheckingTuition, setIsCheckingTuition] = useState(false);
   const deleteMutation = useDeleteClassMutation();
   const optionsQuery = useCreateClassOptions();
   const uploadImageMutation = useUploadClassImage();
@@ -72,7 +83,6 @@ export function useClassSettings(
   const [settings, setSettings] = useState<ClassSettings>({
     requireStudentApproval: true,
     allowStudentLeave: false,
-    allowStudentViewGrades: true,
     allowFeedActivity: true,
     sessionDurationMinutes: SESSION_DURATION_LIMITS.defaultValue,
   });
@@ -92,9 +102,9 @@ export function useClassSettings(
       setFeeAmount(data.feeType === "Free" ? 0 : data.feeAmount);
       setStatus(data.status);
       setSettings({
+        ...data.settings,
         requireStudentApproval: Boolean(data.settings?.requireStudentApproval),
         allowStudentLeave: Boolean(data.settings?.allowStudentLeave),
-        allowStudentViewGrades: Boolean(data.settings?.allowStudentViewGrades),
         allowFeedActivity: Boolean(data.settings?.allowFeedActivity),
         sessionDurationMinutes: data.settings.sessionDurationMinutes,
       });
@@ -177,6 +187,7 @@ export function useClassSettings(
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (submitInFlight.current) return;
     setFieldErrors({});
 
     const trimmedName = className.trim();
@@ -189,6 +200,18 @@ export function useClassSettings(
       errors.feeAmount = [
         "Số tiền học phí phải lớn hơn 0 khi chọn Theo tháng hoặc Theo buổi.",
       ];
+    }
+    const tuitionCycle = feeType === "PerSession" ? settings.tuitionCycleSessions ?? 8 : settings.tuitionCycleMonths ?? 1;
+    if (feeType !== "Free" && (!Number.isInteger(tuitionCycle) || tuitionCycle < 1 || tuitionCycle > (feeType === "PerSession" ? 10000 : 120))) {
+      errors.tuitionCycle = [feeType === "PerSession" ? "Chu kỳ phải là số nguyên dương từ 1 đến 10.000 buổi." : "Chu kỳ phải là số nguyên dương từ 1 đến 120 tháng."];
+    }
+    if (feeType === "Monthly" && settings.tuitionStartDate && settings.tuitionEndDate) {
+      if (dayjs(settings.tuitionEndDate).isBefore(dayjs(settings.tuitionStartDate), "day")) {
+        errors.tuitionDates = ["Ngày kết thúc kỳ phải sau hoặc cùng ngày với ngày bắt đầu kỳ."];
+      }
+    }
+    if (feeType === "PerSession" && !settings.tuitionStartDate) {
+      errors.tuitionDates = ["Chọn ngày bắt đầu kỳ. Mặc định là ngày của buổi học đầu tiên."];
     }
     const sessionDurationError = validateSessionDurationMinutes(
       settings.sessionDurationMinutes,
@@ -210,10 +233,28 @@ export function useClassSettings(
       feeType,
       feeAmount: feeType === "Free" ? 0 : feeAmount,
       status,
-      settings,
+      settings: {
+        ...settings,
+        tuitionCycleMonths: settings.tuitionCycleMonths ?? 1,
+        tuitionStartDate: feeType === "Free" ? null : settings.tuitionStartDate ?? null,
+        tuitionEndDate: feeType === "Monthly" ? settings.tuitionEndDate ?? null : null,
+      },
     };
 
+    submitInFlight.current = true;
+    setIsCheckingTuition(true);
     try {
+      if (feeType === 'PerSession' && (feeType !== data?.feeType || feeAmount !== data?.feeAmount || settings.tuitionCycleSessions !== data?.settings.tuitionCycleSessions)) {
+      const changes = await previewMutation.mutateAsync({ feeType, feeAmount, cycleSessions: settings.tuitionCycleSessions ?? 8 });
+      const confirmed = await new Promise<boolean>(resolve => {
+        Modal.confirm({ title: 'Kiểm tra thay đổi học phí', centered: true,
+          content: changes.length ? changes.map(c => `${c.studentName}: ${c.before.toLocaleString('vi-VN')}đ → ${c.after.toLocaleString('vi-VN')}đ (${c.units} buổi)`).join('; ')
+            : 'Áp dụng giá mỗi buổi và chu kỳ mới cho phần chưa phát hành. Khoản đã phát hành giữ nguyên.',
+          okText: 'Lưu thay đổi', cancelText: 'Quay lại', onOk: () => resolve(true), onCancel: () => resolve(false),
+          styles: { body: { maxHeight: '60dvh', overflowY: 'auto' } } });
+      });
+      if (!confirmed) return;
+      }
       await updateMutation.mutateAsync({
         classId: safeClassId,
         request: payload,
@@ -237,6 +278,9 @@ export function useClassSettings(
             : "Không thể cập nhật cài đặt lớp.",
         );
       }
+    } finally {
+      submitInFlight.current = false;
+      setIsCheckingTuition(false);
     }
   };
 
@@ -293,7 +337,7 @@ export function useClassSettings(
     handleRemoveImage,
     fieldErrors,
 
-    isSaving: updateMutation.isPending,
+    isSaving: updateMutation.isPending || isCheckingTuition,
     handleSubmit,
     handleReset,
 

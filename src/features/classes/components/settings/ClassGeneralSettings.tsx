@@ -1,5 +1,7 @@
 import {
-  BarChartOutlined,
+  CalendarOutlined,
+  CheckCircleOutlined,
+  WarningOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
   CommentOutlined,
@@ -13,8 +15,10 @@ import {
   UploadOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Input, InputNumber, Radio, Select, Switch } from "antd";
-import { useRef } from "react";
+import { Button, DatePicker, Input, InputNumber, Radio, Select, Spin, Switch, Tag } from "antd";
+import dayjs from "dayjs";
+import { useEffect, useMemo, useRef } from "react";
+import { useScheduleCalendar } from "@/features/schedules";
 import type {
   ClassSettingsFlowController,
   FeeType,
@@ -41,6 +45,184 @@ export function ClassGeneralSettings({
   subjectName,
 }: ClassGeneralSettingsProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const scheduleLookupStart = dayjs().subtract(2, "year").format("YYYY-MM-DD");
+  const scheduleLookupEnd = dayjs().add(2, "year").format("YYYY-MM-DD");
+  const { data: scheduleData, isLoading: isScheduleLoading } = useScheduleCalendar(
+    scheduleLookupStart,
+    scheduleLookupEnd,
+    flow.classId,
+    Boolean(flow.classId && flow.feeType !== "Free")
+  );
+
+  const allClassSessions = useMemo(() => {
+    return (scheduleData?.sessions ?? [])
+      .filter((session) => session.classId === flow.classId && session.status !== "Cancelled")
+      .slice()
+      .sort((left, right) => left.startDateTime.localeCompare(right.startDateTime));
+  }, [flow.classId, scheduleData?.sessions]);
+
+  const firstSessionDate = allClassSessions[0]
+    ? dayjs(allClassSessions[0].startDateTime)
+    : null;
+  const firstSessionDateValue = firstSessionDate?.isValid()
+    ? firstSessionDate.format("YYYY-MM-DD")
+    : null;
+
+  const periodStartDate = useMemo(() => {
+    if (flow.settings.tuitionStartDate) {
+      const parsed = dayjs(flow.settings.tuitionStartDate);
+      if (parsed.isValid()) return parsed;
+    }
+    if (firstSessionDate && firstSessionDate.isValid()) {
+      return firstSessionDate.startOf("day");
+    }
+    return dayjs().startOf("month");
+  }, [flow.settings.tuitionStartDate, firstSessionDate]);
+
+  const periodEndDate = useMemo(() => {
+    if (flow.settings.tuitionEndDate) {
+      const parsed = dayjs(flow.settings.tuitionEndDate);
+      if (parsed.isValid()) return parsed;
+    }
+    const cycleMonths = flow.settings.tuitionCycleMonths ?? 1;
+    return periodStartDate.add(cycleMonths - 1, "month").endOf("month");
+  }, [flow.settings.tuitionEndDate, flow.settings.tuitionCycleMonths, periodStartDate]);
+
+  const activeSessions = useMemo(() => {
+    if (!allClassSessions.length) return [];
+    const startStr = periodStartDate.format("YYYY-MM-DD");
+    const endStr = periodEndDate.format("YYYY-MM-DD");
+    return allClassSessions.filter((s) => {
+      const sDate = s.startDateTime.slice(0, 10);
+      return sDate >= startStr && sDate <= endStr;
+    });
+  }, [allClassSessions, periodStartDate, periodEndDate]);
+
+  const sessionCount = activeSessions.length;
+  const estimatedTotal = sessionCount * flow.feeAmount;
+  const daysDiff = periodEndDate.diff(periodStartDate, "day") + 1;
+  const cycleMonths =
+    flow.settings.tuitionCycleMonths ??
+    Math.max(
+      1,
+      (periodEndDate.year() - periodStartDate.year()) * 12 +
+        (periodEndDate.month() - periodStartDate.month()) +
+        1
+    );
+
+  const defaultedTuitionStart = useRef<string | null>(null);
+  useEffect(() => {
+    if (flow.feeType === "Free" || flow.settings.tuitionStartDate || !firstSessionDateValue) return;
+    const key = `${flow.classId}_${flow.feeType}_${firstSessionDateValue}`;
+    if (defaultedTuitionStart.current === key) return;
+    defaultedTuitionStart.current = key;
+
+    if (flow.feeType === "PerSession") {
+      flow.setSettings((current) => current.tuitionStartDate
+        ? current
+        : { ...current, tuitionStartDate: firstSessionDateValue, tuitionEndDate: null });
+    } else if (flow.feeType === "Monthly") {
+      const defaultCycleMonths = flow.settings.tuitionCycleMonths ?? 1;
+      const defaultEndDate = firstSessionDate
+        ? firstSessionDate.add(defaultCycleMonths - 1, "month").endOf("month").format("YYYY-MM-DD")
+        : null;
+      flow.setSettings((current) => current.tuitionStartDate
+        ? current
+        : {
+            ...current,
+            tuitionStartDate: firstSessionDateValue,
+            tuitionEndDate: current.tuitionEndDate ?? defaultEndDate,
+            tuitionStartMonth: firstSessionDate ? firstSessionDate.month() + 1 : current.tuitionStartMonth,
+            tuitionCycleMonths: defaultCycleMonths,
+          });
+    }
+  }, [firstSessionDate, firstSessionDateValue, flow.classId, flow.feeType, flow.settings.tuitionCycleMonths, flow.settings.tuitionStartDate, flow.setSettings]);
+
+  const handleStartDateChange = (date: dayjs.Dayjs | null) => {
+    if (!date) return;
+    const newStart = date;
+    let newEnd = periodEndDate;
+    if (newEnd.isBefore(newStart, "day")) {
+      newEnd = newStart.endOf("month");
+    }
+    const diffMonths = Math.max(
+      1,
+      (newEnd.year() - newStart.year()) * 12 + (newEnd.month() - newStart.month()) + 1
+    );
+    flow.setSettings((current) => ({
+      ...current,
+      tuitionStartDate: newStart.format("YYYY-MM-DD"),
+      tuitionEndDate: newEnd.format("YYYY-MM-DD"),
+      tuitionStartMonth: newStart.month() + 1,
+      tuitionCycleMonths: diffMonths,
+    }));
+  };
+
+  const handleEndDateChange = (date: dayjs.Dayjs | null) => {
+    if (!date) return;
+    const newEnd = date;
+    const diffMonths = Math.max(
+      1,
+      (newEnd.year() - periodStartDate.year()) * 12 + (newEnd.month() - periodStartDate.month()) + 1
+    );
+    flow.setSettings((current) => ({
+      ...current,
+      tuitionStartDate: current.tuitionStartDate ?? periodStartDate.format("YYYY-MM-DD"),
+      tuitionEndDate: newEnd.format("YYYY-MM-DD"),
+      tuitionCycleMonths: diffMonths,
+    }));
+  };
+
+  const perSessionStartDate = flow.settings.tuitionStartDate
+    ? dayjs(flow.settings.tuitionStartDate)
+    : firstSessionDate;
+
+  const handleFeeTypeChange = (feeType: FeeType) => {
+    if (feeType === "Monthly") {
+      const start = flow.settings.tuitionStartDate
+        ? dayjs(flow.settings.tuitionStartDate)
+        : (firstSessionDate ?? dayjs().startOf("month"));
+      const cycle = flow.settings.tuitionCycleMonths ?? 1;
+      const end = flow.settings.tuitionEndDate
+        ? dayjs(flow.settings.tuitionEndDate)
+        : start.add(cycle - 1, "month").endOf("month");
+      flow.setSettings((current) => ({
+        ...current,
+        tuitionStartDate: current.tuitionStartDate ?? start.format("YYYY-MM-DD"),
+        tuitionEndDate: current.tuitionEndDate ?? end.format("YYYY-MM-DD"),
+        tuitionStartMonth: current.tuitionStartMonth ?? (start.month() + 1),
+        tuitionCycleMonths: cycle,
+      }));
+    }
+    if (feeType === "PerSession") {
+      flow.setSettings((current) => ({
+        ...current,
+        tuitionEndDate: null,
+        tuitionStartDate: current.tuitionStartDate ?? firstSessionDateValue ?? null,
+      }));
+    }
+    flow.setFeeType(feeType);
+  };
+
+  const applyMonthsPreset = (monthsCount: number) => {
+    const start =
+      periodStartDate && periodStartDate.isValid()
+        ? periodStartDate
+        : (firstSessionDate?.isValid() ? firstSessionDate : dayjs().startOf("month"));
+    const end = start.add(monthsCount - 1, "month").endOf("month");
+    const diffMonths = Math.max(
+      1,
+      (end.year() - start.year()) * 12 + (end.month() - start.month()) + 1
+    );
+    flow.setSettings((current) => ({
+      ...current,
+      tuitionStartDate: start.format("YYYY-MM-DD"),
+      tuitionEndDate: end.format("YYYY-MM-DD"),
+      tuitionStartMonth: start.month() + 1,
+      tuitionCycleMonths: diffMonths,
+    }));
+  };
 
   return (
     <>
@@ -185,20 +367,20 @@ export function ClassGeneralSettings({
         </div>
       </section>
 
-      <div className="settings-three-cards-grid">
-        <section className="teacher-class-settings-card" aria-label="Học phí">
+      <div className="settings-grid-layout">
+        <section id="tuition-settings" className="teacher-class-settings-card" aria-label="Học phí">
           <div className="card-section-title">
             <DollarCircleOutlined className="icon-orange" />
             <span>HỌC PHÍ</span>
           </div>
           <div className="form-item">
             <label>
-              Hình thức học phí <span className="req">*</span>
+              Chu kỳ thu học phí <span className="req">*</span>
             </label>
             <Radio.Group
               value={flow.feeType}
               onChange={(event) =>
-                flow.setFeeType(event.target.value as FeeType)
+                handleFeeTypeChange(event.target.value as FeeType)
               }
               className="fee-type-radio-group"
             >
@@ -211,20 +393,20 @@ export function ClassGeneralSettings({
               <Radio value="Monthly" className="fee-radio-item">
                 <div className="radio-label-content">
                   <strong>Theo tháng</strong>
-                  <span>Học sinh đóng học phí định kỳ hàng tháng</span>
+                  <span>Thu theo số buổi hoàn thành trong kỳ, phát hành khi hết kỳ</span>
                 </div>
               </Radio>
               <Radio value="PerSession" className="fee-radio-item">
                 <div className="radio-label-content">
                   <strong>Theo buổi</strong>
-                  <span>Tính học phí dựa trên từng buổi học</span>
+                  <span>Đếm riêng từng học sinh, kiểm tra 48 giờ trước phát hành</span>
                 </div>
               </Radio>
             </Radio.Group>
           </div>
           <div className="form-item">
             <label htmlFor="fee-amount-input">
-              Số tiền (VNĐ) <span className="req">*</span>
+              {flow.feeType === "Free" ? "Số tiền (VNĐ)" : "Học phí một buổi (VNĐ)"} <span className="req">*</span>
             </label>
             <Input
               id="fee-amount-input"
@@ -242,142 +424,397 @@ export function ClassGeneralSettings({
                 {flow.fieldErrors.feeAmount[0]}
               </span>
             )}
-          </div>
-        </section>
 
-        <section
-          className="teacher-class-settings-card"
-          aria-label="Trạng thái lớp"
-        >
-          <div className="card-section-title">
-            <FlagOutlined className="icon-orange" />
-            <span>TRẠNG THÁI LỚP</span>
-          </div>
-          <div className="status-cards-wrapper">
-            <button
-              type="button"
-              className={`status-option-card ${flow.status === "Active" ? "selected" : ""}`}
-              onClick={() => flow.setStatus("Active")}
-            >
-              <div className="card-radio-indicator">
-                {flow.status === "Active" && <span className="radio-dot" />}
-              </div>
-              <div className="status-card-icon-wrapper active">
-                <CheckCircleFilled />
-              </div>
-              <strong className="status-card-title">Hoạt động</strong>
-              <span className="status-badge-tag active">Active</span>
-              <p className="status-card-desc">
-                Lớp đang hoạt động và hiển thị trong danh sách lớp.
-              </p>
-            </button>
-            <button
-              type="button"
-              className={`status-option-card ${flow.status === "Completed" ? "selected" : ""}`}
-              onClick={() => flow.setStatus("Completed")}
-            >
-              <div className="card-radio-indicator">
-                {flow.status === "Completed" && <span className="radio-dot" />}
-              </div>
-              <div className="status-card-icon-wrapper completed">
-                <HourglassOutlined />
-              </div>
-              <strong className="status-card-title">Hoàn thành</strong>
-              <span className="status-badge-tag completed">Completed</span>
-              <p className="status-card-desc">
-                Lớp đã hoàn thành nhưng vẫn hiển thị trong danh sách lớp.
-              </p>
-            </button>
-          </div>
-        </section>
-
-        <section
-          className="teacher-class-settings-card"
-          aria-label="Thiết lập lớp"
-        >
-          <div className="card-section-title">
-            <SettingOutlined className="icon-orange" />
-            <span>THIẾT LẬP LỚP</span>
-          </div>
-          <div className="toggles-list">
-            <div className="session-duration-field">
-              <label htmlFor="session-duration-minutes">
-                Thời lượng một buổi (phút)
-              </label>
-              <InputNumber
-                id="session-duration-minutes"
-                min={SESSION_DURATION_LIMITS.min}
-                max={SESSION_DURATION_LIMITS.max}
-                step={SESSION_DURATION_LIMITS.step}
-                value={flow.settings.sessionDurationMinutes}
-                status={flow.fieldErrors.sessionDurationMinutes ? "error" : ""}
-                onChange={flow.handleSessionDurationChange}
-              />
-              <span>Dùng để tạo ô trên lịch dạy.</span>
-              {flow.fieldErrors.sessionDurationMinutes && (
-                <span
-                  className="field-error-msg"
-                  role="alert"
-                  aria-live="polite"
+            {flow.feeType === "PerSession" && (
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: "14px 16px",
+                  background: "#f8fafc",
+                  borderRadius: 10,
+                  border: "1px solid #e2e8f0",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 8,
+                  }}
                 >
-                  {flow.fieldErrors.sessionDurationMinutes[0]}
-                </span>
-              )}
-            </div>
-            <SettingToggle
-              tone="green"
-              icon={<UserOutlined />}
-              title="Yêu cầu duyệt học sinh"
-              description="Học sinh cần được giáo viên duyệt trước khi vào lớp"
-              checked={flow.settings.requireStudentApproval}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  requireStudentApproval: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="blue"
-              icon={<ClockCircleOutlined />}
-              title="Cho phép học sinh tự rời lớp"
-              description="Học sinh có thể chủ động rời khỏi lớp"
-              checked={flow.settings.allowStudentLeave}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowStudentLeave: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="purple"
-              icon={<BarChartOutlined />}
-              title="Cho phép học sinh xem bảng điểm"
-              description="Học sinh được xem bảng điểm của mình"
-              checked={flow.settings.allowStudentViewGrades}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowStudentViewGrades: checked,
-                }))
-              }
-            />
-            <SettingToggle
-              tone="orange"
-              icon={<CommentOutlined />}
-              title="Cho phép hoạt động bảng tin"
-              description="Cho phép hoạt động và tương tác trên bảng tin"
-              checked={flow.settings.allowFeedActivity}
-              onChange={(checked) =>
-                flow.setSettings((current) => ({
-                  ...current,
-                  allowFeedActivity: checked,
-                }))
-              }
-            />
+                  <label
+                    htmlFor="tuition-cycle"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      color: "#1e293b",
+                      margin: 0,
+                    }}
+                  >
+                    <ClockCircleOutlined style={{ color: "#f97316" }} />
+                    <span>
+                      Chu kỳ thu học phí (buổi) <span className="req">*</span>
+                    </span>
+                  </label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {[4, 8, 12, 16].map((count) => (
+                      <Button
+                        key={count}
+                        size="small"
+                        type={
+                          (flow.settings.tuitionCycleSessions ?? 8) === count
+                            ? "primary"
+                            : "dashed"
+                        }
+                        onClick={() =>
+                          flow.setSettings((current) => ({
+                            ...current,
+                            tuitionCycleSessions: count,
+                          }))
+                        }
+                      >
+                        {count} buổi
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <InputNumber
+                  id="tuition-cycle"
+                  style={{ width: "100%" }}
+                  value={flow.settings.tuitionCycleSessions ?? 8}
+                  min={1}
+                  max={10000}
+                  step={1}
+                  addonAfter="buổi"
+                  status={flow.fieldErrors.tuitionCycle ? "error" : undefined}
+                  onChange={(value) =>
+                    flow.setSettings((current) => ({
+                      ...current,
+                      tuitionCycleSessions: value ?? 8,
+                    }))
+                  }
+                />
+                {flow.fieldErrors.tuitionCycle && (
+                  <span className="field-error-msg">
+                    {flow.fieldErrors.tuitionCycle[0]}
+                  </span>
+                )}
+                <div>
+                  <label htmlFor="per-session-start-date" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <CalendarOutlined style={{ color: "#2563eb" }} />
+                    <span><strong>Ngày bắt đầu kỳ</strong> <span className="req">*</span></span>
+                  </label>
+                  <DatePicker
+                    id="per-session-start-date"
+                    style={{ width: "100%" }}
+                    format="DD/MM/YYYY"
+                    placeholder="Ngày của buổi học đầu tiên"
+                    value={perSessionStartDate?.isValid() ? perSessionStartDate : null}
+                    allowClear={false}
+                    onChange={(date) => {
+                      if (!date) return;
+                      flow.setSettings((current) => ({
+                        ...current,
+                        tuitionStartDate: date.format("YYYY-MM-DD"),
+                        tuitionEndDate: null,
+                      }));
+                    }}
+                  />
+                  {flow.fieldErrors.tuitionDates && (
+                    <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {flow.feeType === "Monthly" && (
+              <div style={{ marginTop: 14 }}>
+                <div style={{ marginBottom: 12 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: 8,
+                      flexWrap: "wrap",
+                      gap: 6,
+                    }}
+                  >
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>
+                      Chọn khoảng kỳ học phí:
+                    </span>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {[3, 6, 8, 12].map((months) => {
+                        const isSelected =
+                          periodStartDate &&
+                          periodEndDate &&
+                          (periodEndDate.year() - periodStartDate.year()) * 12 +
+                            (periodEndDate.month() - periodStartDate.month()) +
+                            1 ===
+                            months;
+                        return (
+                          <Button
+                            key={months}
+                            size="small"
+                            type={isSelected ? "primary" : "dashed"}
+                            onClick={() => applyMonthsPreset(months)}
+                          >
+                            {months} tháng
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                    <div>
+                      <label htmlFor="tuition-start-date" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <CalendarOutlined style={{ color: "#2563eb" }} />
+                        <span><strong>Ngày bắt đầu kỳ</strong> <span className="req">*</span></span>
+                      </label>
+                      <DatePicker
+                        id="tuition-start-date"
+                        style={{ width: "100%" }}
+                        format="DD/MM/YYYY"
+                        placeholder="Chọn ngày bắt đầu kỳ"
+                        value={periodStartDate}
+                        allowClear={false}
+                        onChange={handleStartDateChange}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="tuition-end-date" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                        <CalendarOutlined style={{ color: "#2563eb" }} />
+                        <span><strong>Ngày kết thúc kỳ</strong> <span className="req">*</span></span>
+                      </label>
+                      <DatePicker
+                        id="tuition-end-date"
+                        style={{ width: "100%" }}
+                        format="DD/MM/YYYY"
+                        placeholder="Chọn ngày kết thúc kỳ"
+                        value={periodEndDate}
+                        allowClear={false}
+                        disabledDate={(current) =>
+                          periodStartDate ? current && current.isBefore(periodStartDate, "day") : false
+                        }
+                        onChange={handleEndDateChange}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {flow.fieldErrors.tuitionDates && (
+                  <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
+                )}
+
+                {flow.fieldErrors.tuitionCycle && (
+                  <span className="field-error-msg">{flow.fieldErrors.tuitionCycle[0]}</span>
+                )}
+
+                <div
+                  style={{
+                    padding: "12px 14px",
+                    background: "#f8fafc",
+                    borderRadius: 10,
+                    border: "1px solid #e2e8f0",
+                    fontSize: 13,
+                    marginBottom: 10,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <CalendarOutlined style={{ color: "#0284c7" }} />
+                      <strong style={{ color: "#0f172a" }}>Thông tin kỳ thu học phí:</strong>
+                    </div>
+                    {isScheduleLoading ? (
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        <Spin size="small" style={{ marginRight: 6 }} /> Đang tính số buổi...
+                      </span>
+                    ) : (
+                      <Tag color={sessionCount > 0 ? "blue" : "default"} style={{ margin: 0, fontWeight: 600 }}>
+                        {sessionCount} buổi học
+                      </Tag>
+                    )}
+                  </div>
+
+                  <div style={{ color: "#334155" }}>
+                    Kỳ học phí từ <strong>{periodStartDate.format("DD/MM/YYYY")}</strong> đến hết ngày <strong>{periodEndDate.format("DD/MM/YYYY")}</strong> (Tổng {daysDiff} ngày, tương đương ~{cycleMonths} tháng).
+                  </div>
+
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      background: sessionCount > 0 ? "#f0fdf4" : "#fffbeb",
+                      border: `1px solid ${sessionCount > 0 ? "#bbf7d0" : "#fef08a"}`,
+                      borderRadius: 8,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      {sessionCount > 0 ? (
+                        <CheckCircleOutlined style={{ color: "#16a34a" }} />
+                      ) : (
+                        <WarningOutlined style={{ color: "#d97706" }} />
+                      )}
+                      <span style={{ fontWeight: 600, color: sessionCount > 0 ? "#166534" : "#92400e" }}>
+                        {sessionCount > 0
+                          ? `Tính được ${sessionCount} buổi học theo lịch trong khoảng kỳ này`
+                          : "Chưa có buổi học nào được xếp lịch trong khoảng kỳ này"}
+                      </span>
+                    </div>
+
+                    {sessionCount > 0 ? (
+                      <div style={{ fontSize: 12, color: "#15803d" }}>
+                        Dự tính học phí cả kỳ: <strong>{sessionCount} buổi</strong> × {formatVnd(flow.feeAmount)} VNĐ = <strong style={{ color: "#047857" }}>{formatVnd(estimatedTotal)} VNĐ</strong>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: "#b45309" }}>
+                        Lớp chưa có buổi học nào được lên lịch từ {periodStartDate.format("DD/MM/YYYY")} đến {periodEndDate.format("DD/MM/YYYY")}. Bạn có thể xếp lịch tại mục Thời khóa biểu.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
+
+        <div className="settings-right-col">
+          <section
+            className="teacher-class-settings-card"
+            aria-label="Thiết lập lớp"
+          >
+            <div className="card-section-title">
+              <SettingOutlined className="icon-orange" />
+              <span>THIẾT LẬP LỚP</span>
+            </div>
+            <div className="toggles-list">
+              <div className="session-duration-field">
+                <label htmlFor="session-duration-minutes">
+                  Thời lượng một buổi (phút)
+                </label>
+                <InputNumber
+                  id="session-duration-minutes"
+                  min={SESSION_DURATION_LIMITS.min}
+                  max={SESSION_DURATION_LIMITS.max}
+                  step={SESSION_DURATION_LIMITS.step}
+                  value={flow.settings.sessionDurationMinutes}
+                  status={flow.fieldErrors.sessionDurationMinutes ? "error" : ""}
+                  onChange={flow.handleSessionDurationChange}
+                />
+                <span>Dùng để tạo ô trên lịch dạy.</span>
+                {flow.fieldErrors.sessionDurationMinutes && (
+                  <span
+                    className="field-error-msg"
+                    role="alert"
+                    aria-live="polite"
+                  >
+                    {flow.fieldErrors.sessionDurationMinutes[0]}
+                  </span>
+                )}
+              </div>
+              <SettingToggle
+                tone="green"
+                icon={<UserOutlined />}
+                title="Yêu cầu duyệt học sinh"
+                description="Học sinh cần được giáo viên duyệt trước khi vào lớp"
+                checked={flow.settings.requireStudentApproval}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    requireStudentApproval: checked,
+                  }))
+                }
+              />
+              <SettingToggle
+                tone="blue"
+                icon={<ClockCircleOutlined />}
+                title="Cho phép học sinh tự rời lớp"
+                description="Học sinh có thể chủ động rời khỏi lớp"
+                checked={flow.settings.allowStudentLeave}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    allowStudentLeave: checked,
+                  }))
+                }
+              />
+              <SettingToggle
+                tone="orange"
+                icon={<CommentOutlined />}
+                title="Cho phép hoạt động bảng tin"
+                description="Cho phép hoạt động và tương tác trên bảng tin"
+                checked={flow.settings.allowFeedActivity}
+                onChange={(checked) =>
+                  flow.setSettings((current) => ({
+                    ...current,
+                    allowFeedActivity: checked,
+                  }))
+                }
+              />
+            </div>
+          </section>
+
+          <section
+            className="teacher-class-settings-card"
+            aria-label="Trạng thái lớp"
+          >
+            <div className="card-section-title">
+              <FlagOutlined className="icon-orange" />
+              <span>TRẠNG THÁI LỚP</span>
+            </div>
+            <div className="status-cards-wrapper">
+              <button
+                type="button"
+                className={`status-option-card ${flow.status === "Active" ? "selected" : ""}`}
+                onClick={() => flow.setStatus("Active")}
+              >
+                <div className="card-radio-indicator">
+                  {flow.status === "Active" && <span className="radio-dot" />}
+                </div>
+                <div className="status-card-icon-wrapper active">
+                  <CheckCircleFilled />
+                </div>
+                <strong className="status-card-title">Hoạt động</strong>
+                <span className="status-badge-tag active">Active</span>
+                <p className="status-card-desc">
+                  Lớp đang hoạt động và hiển thị trong danh sách lớp.
+                </p>
+              </button>
+              <button
+                type="button"
+                className={`status-option-card ${flow.status === "Completed" ? "selected" : ""}`}
+                onClick={() => flow.setStatus("Completed")}
+              >
+                <div className="card-radio-indicator">
+                  {flow.status === "Completed" && <span className="radio-dot" />}
+                </div>
+                <div className="status-card-icon-wrapper completed">
+                  <HourglassOutlined />
+                </div>
+                <strong className="status-card-title">Hoàn thành</strong>
+                <span className="status-badge-tag completed">Completed</span>
+                <p className="status-card-desc">
+                  Lớp đã hoàn thành nhưng vẫn hiển thị trong danh sách lớp.
+                </p>
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
     </>
   );

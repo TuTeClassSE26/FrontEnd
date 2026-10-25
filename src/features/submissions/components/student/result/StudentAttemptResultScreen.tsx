@@ -31,14 +31,12 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
   }, [])
 
   const isGraded = ['graded', 'completed'].includes((result.status || '').trim().toLowerCase())
-  const showScores = isGraded && result.allowViewScore !== false && result.allStudentsCompleted !== false && result.score != null
-  const notice = result.allStudentsCompleted === false
-    ? 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh trong lớp hoàn thành bài thi.'
-    : result.allowViewScore === false
-      ? 'Bài làm đã được ghi nhận. Điểm số hiện đang tạm ẩn theo thiết lập của giáo viên.'
-      : !isGraded ? 'Bài làm đang chờ giáo viên chấm.' : null
+  const showScores = isGraded && result.canViewScore === true && result.score != null
+  const notice = result.canViewScore !== true
+    ? 'Bài làm đã được ghi nhận. Kết quả và điểm số chi tiết sẽ được hiển thị khi tất cả học sinh nộp bài hoặc bài thi hết hạn.'
+    : !isGraded ? 'Bài làm đang chờ giáo viên chấm.' : null
 
-  const questions = [...(result.allStudentsCompleted !== false ? result.questions ?? [] : [])].sort((a, b) => a.orderIndex - b.orderIndex)
+  const questions = [...(result.canViewScore === true ? result.questions ?? [] : [])].sort((a, b) => a.orderIndex - b.orderIndex)
 
   return (
     <main className="student-attempt-review-screen">

@@ -9,7 +9,9 @@ import {
   PhoneOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Form, Input } from "antd";
+import { Form, Input, Select } from "antd";
+import { useQuery } from "@tanstack/react-query";
+import { tuitionApi } from "@/features/tuition/api/tuition.api";
 import type { useProfileFlow } from "@/features/profile/hooks/useProfileFlow";
 import type {
   ProfileUpdate,
@@ -30,6 +32,7 @@ export function ProfileDetailsScreen({
   flow,
 }: ProfileDetailsScreenProps) {
   const teacher = profile.roleName === "Teacher";
+  const banks = useQuery({ queryKey: ["tuition-banks"], queryFn: tuitionApi.banks, enabled: teacher, staleTime: Infinity });
   const role = teacher ? "Giáo viên" : "Học sinh";
   const profileInitial: ProfileUpdate = {
     fullName: profile.fullName,
@@ -40,7 +43,7 @@ export function ProfileDetailsScreen({
     parentPhone: profile.studentProfile?.parentPhone ?? "",
   };
   const bankInitial: TeacherBankUpdate = {
-    bankName: profile.teacherBank?.bankName ?? "",
+    bankName: banks.data?.find(b => b.bin === profile.teacherBank?.bankName || b.name.toLowerCase() === profile.teacherBank?.bankName?.toLowerCase())?.bin ?? profile.teacherBank?.bankName ?? "",
     bankAccountNumber: profile.teacherBank?.bankAccountNumber ?? "",
     bankAccountHolderName: profile.teacherBank?.bankAccountHolderName ?? "",
   };
@@ -230,7 +233,7 @@ export function ProfileDetailsScreen({
               )}
             </header>
             <Form<TeacherBankUpdate>
-              key={`bank-${flow.editingBank}`}
+              key={`bank-${flow.editingBank}-${banks.data?.length ?? 0}`}
               initialValues={bankInitial}
               onFinish={(values) => flow.bank.mutate(values)}
             >
@@ -247,8 +250,12 @@ export function ProfileDetailsScreen({
                       {["Ngân hàng", "Số tài khoản", "Chủ tài khoản"][index]}
                     </label>
                     {flow.editingBank ? (
-                      <Form.Item name={name}>
-                        <Input
+                      <Form.Item name={name} rules={[
+                        { required: true, message: "Vui lòng nhập đầy đủ thông tin." },
+                        ...(name === "bankAccountNumber" ? [{ pattern: /^[0-9]{6,19}$/, message: "Số tài khoản gồm 6–19 chữ số." }] : []),
+                      ]}>
+                        {name === "bankName" ? <Select showSearch optionFilterProp="label" loading={banks.isLoading}
+                          placeholder="Chọn ngân hàng" options={(banks.data ?? []).map(bank => ({ value: bank.bin, label: bank.name }))} /> : <Input
                           placeholder={
                             [
                               "Ví dụ: Vietcombank",
@@ -256,10 +263,18 @@ export function ProfileDetailsScreen({
                               "Họ tên chủ tài khoản",
                             ][index]
                           }
-                        />
+                        />}
                       </Form.Item>
                     ) : (
-                      <strong>{shown(bankInitial[name])}</strong>
+                      <div className="profile-bank-field-card">
+                        <strong className={name === "bankAccountNumber" ? "bank-acc-num" : name === "bankAccountHolderName" ? "bank-acc-holder" : "bank-acc-name"}>
+                          {name === "bankName"
+                            ? shown(banks.data?.find((b) => b.bin === bankInitial.bankName)?.name ?? bankInitial.bankName)
+                            : name === "bankAccountHolderName" && bankInitial.bankAccountHolderName
+                              ? bankInitial.bankAccountHolderName.toUpperCase()
+                              : shown(bankInitial[name])}
+                        </strong>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -275,7 +290,7 @@ export function ProfileDetailsScreen({
                   <button
                     className="primary"
                     type="submit"
-                    disabled={flow.bank.isPending}
+                    disabled={flow.bank.isPending || !banks.data?.length}
                   >
                     Lưu thay đổi
                   </button>
@@ -283,6 +298,7 @@ export function ProfileDetailsScreen({
               )}
             </Form>
             <div className="bank-note">
+              {banks.isError && <p>Không tải được danh sách ngân hàng. <button type="button" onClick={() => void banks.refetch()}>Thử lại</button></p>}
               <InfoCircleOutlined /> Mỗi giáo viên chỉ có một bộ thông tin ngân
               hàng để nhận thanh toán.
             </div>

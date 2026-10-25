@@ -23,6 +23,7 @@ export function useUpdateClassSettingsMutation() {
       classSettingsApi.updateClassSettings(classId, request),
     onSuccess: (data, variables) => {
       queryClient.setQueryData(classSettingsQueryKey(variables.classId), data);
+      void queryClient.invalidateQueries({ queryKey: ["tuition", variables.classId] });
       void queryClient.invalidateQueries({ queryKey: teacherClassKeys.mine() });
     },
   });

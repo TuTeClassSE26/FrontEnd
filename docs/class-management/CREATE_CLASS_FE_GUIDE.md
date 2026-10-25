@@ -70,7 +70,6 @@ FormData.append('file', file)
   "settings": {
     "requireStudentApproval": false,
     "allowStudentLeave": true,
-    "allowStudentViewGrades": false,
     "allowFeedActivity": true
   }
 }

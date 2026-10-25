@@ -22,7 +22,6 @@ export interface StudentExamSummaryResponse {
   sessionNumber?: number | null
   lessonNumber?: number | null
   sessionTitle?: string | null
-  allowViewScore?: boolean
   canViewScore?: boolean
   isScorePublished?: boolean
   allStudentsCompleted?: boolean

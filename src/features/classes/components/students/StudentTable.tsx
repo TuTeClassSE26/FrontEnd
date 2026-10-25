@@ -13,6 +13,7 @@ interface StudentTableProps {
   onOpen: (studentId: string) => void;
   onOpenChangeClass: (student: TeacherStudentRow) => void;
   onOpenRemoveStudent: (student: TeacherStudentRow) => void;
+  onOpenTuitionDates?: (student: TeacherStudentRow) => void;
 }
 
 export function StudentTable({
@@ -20,6 +21,7 @@ export function StudentTable({
   onOpen,
   onOpenChangeClass,
   onOpenRemoveStudent,
+  onOpenTuitionDates,
 }: StudentTableProps) {
   const openOnKeyboard = (
     event: React.KeyboardEvent<HTMLTableRowElement>,
@@ -92,6 +94,7 @@ export function StudentTable({
                   student={student}
                   onOpenChangeClass={onOpenChangeClass}
                   onOpenRemoveStudent={onOpenRemoveStudent}
+                  onOpenTuitionDates={onOpenTuitionDates}
                 />
               </td>
             </tr>

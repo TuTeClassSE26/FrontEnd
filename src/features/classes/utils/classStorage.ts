@@ -34,7 +34,6 @@ function isCreateClassDraft(value: unknown): value is CreateClassDraft {
     && isString(item.description)
     && typeof item.requireStudentApproval === 'boolean'
     && typeof item.preventStudentLeave === 'boolean'
-    && typeof item.allowStudentViewGrades === 'boolean'
     && typeof item.disableFeed === 'boolean'
     && validMaxUses
     && validExpiresAt;
@@ -52,7 +51,6 @@ function isCreatedClass(value: unknown): value is CreatedClass {
     && isString(value.status)
     && typeof value.settings.requireStudentApproval === 'boolean'
     && typeof value.settings.allowStudentLeave === 'boolean'
-    && typeof value.settings.allowStudentViewGrades === 'boolean'
     && typeof value.settings.allowFeedActivity === 'boolean'
     && isString(value.createdAt)
     && !Number.isNaN(Date.parse(value.createdAt));
@@ -109,7 +107,6 @@ export function saveCreateClassDraft(values: CreateClassFormValues, step: Create
     description: values.description,
     requireStudentApproval: values.requireStudentApproval,
     preventStudentLeave: values.preventStudentLeave,
-    allowStudentViewGrades: values.allowStudentViewGrades,
     disableFeed: values.disableFeed,
     maxUses: values.maxUses,
     expiresAt: values.expiresAt,

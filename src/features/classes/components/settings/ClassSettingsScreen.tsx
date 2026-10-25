@@ -51,8 +51,7 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
           <div className="teacher-class-settings-header-content">
             <div>
               <h1 className="teacher-class-settings-title">
-                Cài đặt lớp –{" "}
-                <span className="title-class-name">{displayClassName}</span>
+                Cài đặt lớp <strong>{displayClassName}</strong>
               </h1>
               <p className="teacher-class-settings-sub">
                 Quản lý thông tin lớp học, quyền hoạt động và mã lời mời.
