@@ -2,6 +2,7 @@ import { Alert, Button, Input, Select, Spin } from 'antd'
 import { ArrowLeftOutlined, CloudUploadOutlined, LockOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState } from 'react'
 import type { ClassSettingsDetail, TeacherOwnedClass } from '@/features/classes'
+import type { TextbookSeriesItem } from '@/features/curriculum/curriculum.types'
 import type { ScheduleSessionDto } from '@/features/schedules'
 import type { CreateAssignmentImportInput } from '../../../types/assignmentImport.types'
 import { validateAssignmentFile } from '../../../utils/assignmentValidation'
@@ -20,10 +21,14 @@ export interface AssignmentUploadFormProps {
   isLoadingClassDetail: boolean
   isLoadingGradeLevels: boolean
   isLoadingSessions: boolean
+  series: TextbookSeriesItem[]
+  selectedSeriesId: string | null
+  isLoadingSeries: boolean
   isSubmitting: boolean
   errorMessage: string | null
   gradeLevelError: string | null
   onClassChange: (classId: string) => void
+  onSeriesChange: (seriesId: string) => void
   onSubmit: (input: CreateAssignmentImportInput) => Promise<void>
   onBack: () => void
 }
@@ -48,7 +53,7 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
   }
 
   const submit = async () => {
-    if (!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId) return
+    if (!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId || !props.selectedSeriesId) return
     await props.onSubmit({
       file,
       examName: examName.trim(),
@@ -56,6 +61,7 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
       subjectId: props.classDetail.subject.subjectId,
       gradeId: props.classDetail.gradeLevel,
       sessionId,
+      textbookSeriesId: props.selectedSeriesId,
     })
   }
 
@@ -99,6 +105,14 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
             }))}
             onChange={setSessionId}
           /></label>
+          <label>Bộ sách<Select
+            loading={props.isLoadingSeries}
+            value={props.selectedSeriesId ?? undefined}
+            placeholder={props.selectedClassId ? 'Chọn bộ sách' : 'Chọn lớp trước'}
+            disabled={!props.selectedClassId || props.isLoadingSeries || props.series.length === 0}
+            options={props.series.map((item) => ({ value: item.textbookSeriesId, label: item.name }))}
+            onChange={props.onSeriesChange}
+          /></label>
           {props.sessionErrorMessage && <small className="teacher-exam-import__field-error">{props.sessionErrorMessage}</small>}
           {props.selectedClassId && !props.isLoadingSessions && props.sessions.length === 0 && <small className="teacher-exam-import__field-note">Lớp này chưa có buổi học tương lai để tạo đề.</small>}
           <div className="teacher-exam-import__readonly-grid">
@@ -115,7 +129,7 @@ export function AssignmentUploadForm(props: AssignmentUploadFormProps) {
             />{props.gradeLevelError && <small className="teacher-exam-import__field-error">{props.gradeLevelError}</small>}</label>
           </div>
           {props.errorMessage && <Alert type="error" showIcon message="Không thể tải và phân tích đề" description={props.errorMessage} />}
-          <Button type="primary" size="large" icon={props.isSubmitting ? <Spin size="small" /> : <CloudUploadOutlined />} disabled={!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId || props.isSubmitting} onClick={() => void submit()}>
+          <Button type="primary" size="large" icon={props.isSubmitting ? <Spin size="small" /> : <CloudUploadOutlined />} disabled={!file || !examName.trim() || !props.selectedClassId || !props.classDetail || !sessionId || !props.selectedSeriesId || props.isSubmitting} onClick={() => void submit()}>
             {props.isSubmitting ? 'Đang tải lên...' : 'Tải lên và phân tích'}
           </Button>
           <small className="teacher-exam-import__submit-note">Sau khi tải lên, bạn có thể làm việc ở trang khác trong lúc hệ thống tạo đề.</small>

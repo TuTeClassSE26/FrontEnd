@@ -50,6 +50,16 @@ export interface AssignmentQuestion {
   explanation?: string | null
   rubric?: Rubric | null
   reviewIssues?: Array<{ code: string; message: string; severity: string; field: string | null }>
+  curriculumNodeId?: string | null
+  chapterNodeId?: string | null
+  chapterName?: string | null
+  lessonNodeId?: string | null
+  lessonName?: string | null
+  knowledgeName?: string | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
+  tagConfidence?: number | null
+  tagConfirmed?: boolean
 }
 
 export interface UpdateAssignmentQuestionInput {
@@ -63,4 +73,8 @@ export interface UpdateAssignmentQuestionInput {
   options: Array<Omit<AssignmentQuestionOption, 'optionId'> & { optionId: string | null }>
   explanation?: string | null
   rubric?: Rubric | null
+  updateTags?: boolean
+  curriculumNodeId?: string | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  tagConfirmed?: boolean
 }

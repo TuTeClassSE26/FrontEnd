@@ -28,6 +28,10 @@ export const assignmentsApi = {
       orderIndex: input.orderIndex,
       explanation: input.explanation ?? null,
       rubric: input.rubric ? JSON.stringify(input.rubric) : null,
+      updateTags: input.updateTags === true,
+      curriculumNodeId: input.curriculumNodeId ?? null,
+      cognitiveLevel: input.cognitiveLevel ?? null,
+      tagConfirmed: input.tagConfirmed === true,
       choices: input.options.map((option, index) => ({
         optionId: option.optionId || null,
         content: option.content,

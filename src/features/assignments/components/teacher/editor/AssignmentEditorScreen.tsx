@@ -204,6 +204,9 @@ export function AssignmentEditorScreen({
                       jobId={review.job.jobId}
                       visualDirty={record?.dirty || record?.saving}
                       question={question}
+                      subjectId={review.subjectId}
+                      gradeId={review.gradeLevel}
+                      textbookSeriesId={review.textbookSeriesId}
                       dirty={record?.dirty ?? false}
                       isSaving={record?.saving ?? false}
                       errorMessage={record?.error ?? null}
@@ -425,6 +428,9 @@ export function AssignmentEditorScreen({
                         jobId={effectiveJobId}
                         visualDirty={draftFlow.records[question.questionId]?.dirty || draftFlow.records[question.questionId]?.saving}
                         question={question}
+                        subjectId={review.subjectId}
+                        gradeId={review.gradeLevel}
+                        textbookSeriesId={review.textbookSeriesId}
                         errorMessage={
                           draftFlow.records[question.questionId]?.error ?? null
                         }

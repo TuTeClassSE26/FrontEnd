@@ -24,7 +24,15 @@ export interface AssignmentMatrixRowView {
   nodeId: string
   name: string
   requirement: string | null
+  requirementLines?: Array<{ text: string; level: string | null }>
   counts: AssignmentMatrixCounts
+}
+
+const LEVEL_LABEL: Record<string, string> = {
+  Recognize: 'Nhận biết',
+  Understand: 'Thông hiểu',
+  Apply: 'Vận dụng',
+  ApplyHigh: 'Vận dụng cao',
 }
 
 const COUNT_KEYS = ['recognize', 'understand', 'apply', 'mcq', 'trueFalse', 'essay'] as const
@@ -112,13 +120,28 @@ function CountCell(props: {
   )
 }
 
-function RequirementLines(props: { text: string | null }) {
-  const lines = (props.text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
-  if (lines.length === 0) return <span>—</span>
-  if (lines.length === 1) return <span>{lines[0]}</span>
+function RequirementLines(props: { text: string | null; lines?: Array<{ text: string; level: string | null }> }) {
+  const lines = (props.lines ?? []).filter((line) => line.text.trim())
+  if (lines.length === 0) {
+    const plain = (props.text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+    if (plain.length === 0) return <span>—</span>
+    if (plain.length === 1) return <span>{plain[0]}</span>
+    return (
+      <ul className="teacher-exam-import__requirement-list">
+        {plain.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
+      </ul>
+    )
+  }
   return (
     <ul className="teacher-exam-import__requirement-list">
-      {lines.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
+      {lines.map((line) => (
+        <li key={`${line.level ?? 'null'}-${line.text}`}>
+          <span className={line.level ? 'teacher-exam-import__level-tag' : 'teacher-exam-import__level-tag is-empty'}>
+            {line.level ? LEVEL_LABEL[line.level] ?? line.level : 'null'}
+          </span>
+          <span>{line.text}</span>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -154,7 +177,7 @@ export function AssignmentMatrixTable(props: AssignmentMatrixTableProps) {
               <td className="is-text">{row.name}</td>
               <td className="is-text">
                 <div className="teacher-exam-import__requirement-cell">
-                  <RequirementLines text={row.requirement} />
+                  <RequirementLines text={row.requirement} lines={row.requirementLines} />
                   <RequirementEditor
                     value={row.requirement?.trim() ?? ''}
                     onSave={(value) => props.onRequirementEdit(row.nodeId, value)}

@@ -42,6 +42,7 @@ export interface CreateAssignmentImportInput {
   subjectId: string
   gradeId: string
   sessionId: string
+  textbookSeriesId: string
 }
 
 export interface AssignmentAiMatrixRowInput {
