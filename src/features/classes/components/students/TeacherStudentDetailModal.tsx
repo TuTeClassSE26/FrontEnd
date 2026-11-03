@@ -1,22 +1,42 @@
 import {
-  CalendarOutlined,
-  MailOutlined,
-  PhoneOutlined,
-  TeamOutlined,
+  BarChartOutlined,
+  CloseOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  NodeIndexOutlined,
 } from "@ant-design/icons";
-import { Alert, Modal, Spin, Tabs } from "antd";
-import type { TeacherStudentDetail } from "@/features/classes/types/classStudent.types";
+import { Alert, Button, DatePicker, Modal, Spin, Tabs, Tooltip } from "antd";
+import dayjs from "dayjs";
+import type { AttendanceCounts, TeacherStudentDetail } from "@/features/classes/types/classStudent.types";
+import { formatOverviewGradeLevel } from "@/features/classes/utils/teacherOverviewPresentation";
+import { StudentOverviewTab } from "./StudentOverviewTab";
+import { StudentNotesTab } from "./StudentNotesTab";
+import { StudentProgressTabContainer } from "./StudentProgressTabContainer";
+import "./teacherStudentDetail.css";
+
+function UnavailableTab({ label }: { label: string }) {
+  return (
+    <Tooltip title="Chưa có dữ liệu">
+      <div className="teacher-student-detail__unavailable">
+        <h3>{label}</h3>
+        <p>Chưa có dữ liệu từ Backend cho nội dung này.</p>
+      </div>
+    </Tooltip>
+  );
+}
 
 export function TeacherStudentDetailModal({
   detail,
   isLoading,
   error,
+  attendanceCounts,
   onClose,
   onRetry,
 }: {
   detail?: TeacherStudentDetail;
   isLoading: boolean;
   error: Error | null;
+  attendanceCounts: AttendanceCounts | null;
   onClose(): void;
   onRetry(): void;
 }) {
@@ -26,10 +46,22 @@ export function TeacherStudentDetailModal({
       centered
       title={null}
       footer={null}
-      width={900}
+      closable={false}
+      width={1040}
       onCancel={onClose}
       className="teacher-student-detail"
     >
+      {!detail && (
+        <div className="teacher-student-detail__bar">
+          <Button
+            type="text"
+            className="teacher-student-detail__close"
+            aria-label="Đóng"
+            icon={<CloseOutlined />}
+            onClick={onClose}
+          />
+        </div>
+      )}
       {isLoading && (
         <div className="teacher-student-detail__loading">
           <Spin size="large" />
@@ -41,9 +73,9 @@ export function TeacherStudentDetailModal({
           showIcon
           message={error.message}
           action={
-            <button type="button" onClick={onRetry}>
+            <Button size="small" onClick={onRetry}>
               Thử lại
-            </button>
+            </Button>
           }
         />
       )}
@@ -57,64 +89,75 @@ export function TeacherStudentDetailModal({
                 detail.initials
               )}
             </div>
-            <div>
+            <div className="teacher-student-detail__identity">
               <h2>{detail.fullName}</h2>
               <p>
-                <MailOutlined /> {detail.email}
+                {[detail.className, formatOverviewGradeLevel(detail.gradeLevel)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-              <p>
-                <PhoneOutlined /> {detail.phone || "Chưa cập nhật"} ·{" "}
-                <CalendarOutlined /> Tham gia{" "}
-                {new Intl.DateTimeFormat("vi-VN").format(
-                  new Date(detail.joinedAt),
-                )}
-              </p>
-              <span
-                className={`teacher-student-list__status teacher-student-list__status--${detail.enrollmentStatus.toLowerCase()}`}
-              >
-                {detail.enrollmentLabel}
+            </div>
+            <Tooltip title="Đang phát triển">
+              <span className="teacher-student-detail__range">
+                <DatePicker.RangePicker
+                  disabled
+                  format="DD/MM/YYYY"
+                  aria-label="Khoảng thời gian đang xem"
+                  value={[dayjs(detail.joinedAt), dayjs()]}
+                />
               </span>
-            </div>
+            </Tooltip>
+            <Button
+              type="text"
+              className="teacher-student-detail__close"
+              aria-label="Đóng"
+              icon={<CloseOutlined />}
+              onClick={onClose}
+            />
           </header>
-          <section className="teacher-student-detail__profile">
-            <div>
-              <small>Lớp học</small>
-              <strong>
-                <TeamOutlined /> {detail.className}
-              </strong>
-            </div>
-            <div>
-              <small>Khối lớp</small>
-              <strong>{detail.gradeLevel}</strong>
-            </div>
-            <div>
-              <small>Trường học</small>
-              <strong>{detail.profile.schoolName || "Chưa cập nhật"}</strong>
-            </div>
-            <div>
-              <small>Phụ huynh</small>
-              <strong>{detail.profile.parentName || "Chưa cập nhật"}</strong>
-            </div>
-          </section>
           <Tabs
+            className="teacher-student-detail__tabs"
+            defaultActiveKey="overview"
+            destroyOnHidden
             items={[
-              "Tổng quan",
-              "Tiến độ",
-              "Bài tập",
-              "Trao đổi",
-              "Học phí",
-              "Ghi chú",
-            ].map((label) => ({
-              key: label,
-              label,
-              children: (
-                <div className="teacher-student-detail__unavailable">
-                  <TeamOutlined />
-                  <h3>{label}</h3>
-                  <p>Chưa có dữ liệu từ Backend cho nội dung này.</p>
-                </div>
-              ),
-            }))}
+              {
+                key: "overview",
+                icon: <HomeOutlined />,
+                label: "Tổng quan",
+                children: <StudentOverviewTab />,
+              },
+              {
+                key: "progress",
+                icon: <BarChartOutlined />,
+                label: "Quá trình học tập",
+                children: (
+                  <StudentProgressTabContainer
+                    classId={detail.classId}
+                    studentId={detail.studentId}
+                    joinedAt={detail.joinedAt}
+                    attendanceCounts={attendanceCounts}
+                  />
+                ),
+              },
+              {
+                key: "path",
+                icon: <NodeIndexOutlined />,
+                label: "Lộ trình",
+                children: <UnavailableTab label="Lộ trình" />,
+              },
+              {
+                key: "notes",
+                icon: <FileTextOutlined />,
+                label: "Ghi chú",
+                children: (
+                  <StudentNotesTab
+                    key={`${detail.classId}:${detail.studentId}`}
+                    classId={detail.classId}
+                    studentId={detail.studentId}
+                  />
+                ),
+              },
+            ]}
           />
         </>
       )}

@@ -37,4 +37,6 @@ export const classEndpoints = {
   leaveClass: (classId: string) => `${classResource(classId)}/leave`,
   deleteClass: classResource,
   class: classResource,
+  sessionAttendance: (sessionId: string) =>
+    `/api/schedules/sessions/${encodeURIComponent(sessionId)}/attendance`,
 } as const

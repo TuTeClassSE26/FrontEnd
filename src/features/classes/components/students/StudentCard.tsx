@@ -3,19 +3,32 @@ import {
   SwapOutlined,
   UserDeleteOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown } from "antd";
+import { Button, Dropdown, Tooltip } from "antd";
 import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
-import { formatClassJoinedDate } from "@/features/classes/utils/class.utils";
+import { getAvatarTone } from "@/features/classes/utils/class.utils";
 
 export function MetricUnavailable() {
   return (
-    <span className="teacher-student-list__unavailable">Chưa có dữ liệu</span>
+    <Tooltip title="Chưa có dữ liệu">
+      <span
+        className="teacher-student-list__unavailable"
+        aria-label="Chưa có dữ liệu"
+        onClick={(event) => event.stopPropagation()}
+      >
+        —
+      </span>
+    </Tooltip>
   );
 }
 
-export function AttendanceCount({ student }: { student: TeacherStudentRow }) {
-  const counts = student.metrics.attendanceCounts;
-  return <span>{counts ? `${counts.presentSessions}/${counts.completedSessions}` : '—'}</span>;
+export function StudentStatus({ student }: { student: TeacherStudentRow }) {
+  return (
+    <span
+      className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}
+    >
+      {student.enrollmentLabel}
+    </span>
+  );
 }
 
 export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
@@ -24,7 +37,12 @@ export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
       {student.avatarUrl ? (
         <img src={student.avatarUrl} alt="" />
       ) : (
-        <span aria-hidden="true">{student.initials}</span>
+        <span
+          aria-hidden="true"
+          className={`teacher-student-list__avatar--tone-${getAvatarTone(student.studentId)}`}
+        >
+          {student.initials}
+        </span>
       )}
       <div>
         <strong>{student.fullName}</strong>
@@ -119,19 +137,20 @@ export function StudentCard({
       >
         <StudentIdentity student={student} />
         <div className="teacher-student-list__grid-meta">
-          <span
-            className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}
-          >
-            {student.enrollmentLabel}
-          </span>
-          <span>Tham gia {formatClassJoinedDate(student.joinedAt)}</span>
+          <StudentStatus student={student} />
         </div>
         <div className="teacher-student-list__grid-metrics">
           <span>
-            Chuyên cần <AttendanceCount student={student} />
+            Học lực <MetricUnavailable />
           </span>
           <span>
             Điểm TB <MetricUnavailable />
+          </span>
+          <span>
+            Cần chú ý <MetricUnavailable />
+          </span>
+          <span>
+            Ghi chú <MetricUnavailable />
           </span>
         </div>
       </button>
