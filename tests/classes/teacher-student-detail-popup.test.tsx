@@ -1,0 +1,196 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getStudentSessionAttendance } from '@/features/classes/api/studentProgress.api';
+import { TeacherStudentDetailModal } from '@/features/classes/components/students/TeacherStudentDetailModal';
+import type { TeacherStudentDetail } from '@/features/classes/types/classStudent.types';
+import { useScheduleCalendar, useScheduleSessionDetail } from '@/features/schedules';
+import type { ScheduleSessionDetailDto } from '@/features/schedules';
+
+vi.mock('@/features/schedules', () => ({
+  useScheduleCalendar: vi.fn(),
+  useScheduleSessionDetail: vi.fn(),
+}));
+
+vi.mock('@/features/classes/api/studentProgress.api', () => ({
+  getStudentSessionAttendance: vi.fn(),
+}));
+
+const detail: TeacherStudentDetail = {
+  classId: 'class-1',
+  className: 'Toán 9A',
+  gradeLevel: 'Grade9',
+  studentId: 'student-1',
+  fullName: 'Bảo Khang',
+  email: 'bao@example.com',
+  phone: null,
+  avatarUrl: null,
+  initials: 'BK',
+  enrollmentStatus: 'Active',
+  enrollmentLabel: 'Đang học',
+  joinedAt: '2026-08-16T00:00:00Z',
+  profile: {
+    dateOfBirth: null,
+    schoolName: null,
+    parentName: null,
+    parentPhone: null,
+  },
+  summary: {
+    score: { available: false },
+    attendance: { available: false },
+    rank: { available: false },
+  },
+  tabs: {
+    overview: { available: false },
+    progress: { available: false },
+    homework: { available: false },
+    messages: { available: false },
+    tuition: { available: false },
+    notes: { available: false },
+  },
+};
+
+const sessionDetails: Record<string, Pick<ScheduleSessionDetailDto, 'lesson' | 'assignments'>> = {
+  'session-1': {
+    lesson: { lessonId: 'lesson-1', title: 'Phương trình bậc nhất' },
+    assignments: [{
+      assignmentId: 'assignment-1',
+      title: 'detoan1trang',
+      isExam: false,
+      assignmentType: null,
+      deadline: null,
+      durationMinutes: null,
+      totalScore: null,
+      status: 'Published',
+      submittedCount: null,
+      totalStudentCount: null,
+    }],
+  },
+  'session-2': {
+    lesson: { lessonId: 'lesson-2', title: 'Ôn tập' },
+    assignments: [],
+  },
+};
+
+function renderPopup() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return render(
+    <TeacherStudentDetailModal
+      detail={detail}
+      isLoading={false}
+      error={null}
+      attendanceCounts={{ presentSessions: 20, completedSessions: 27 }}
+      onClose={vi.fn()}
+      onRetry={vi.fn()}
+    />,
+    { wrapper },
+  );
+}
+
+describe('teacher student detail popup', () => {
+  beforeEach(() => {
+    vi.mocked(useScheduleCalendar).mockReturnValue({
+      data: {
+        dateRange: { startDate: '2026-08-16', endDate: '2026-11-03' },
+        classes: [],
+        sessions: [
+          {
+            sessionId: 'session-1',
+            classId: 'class-1',
+            className: 'Toán 9A',
+            startDateTime: '2026-10-01T01:00:00Z',
+            endDateTime: '2026-10-01T02:00:00Z',
+            isOnline: false,
+            status: 'Completed',
+          },
+          {
+            sessionId: 'session-2',
+            classId: 'class-1',
+            className: 'Toán 9A',
+            startDateTime: '2026-10-20T01:00:00Z',
+            endDateTime: '2026-10-20T02:00:00Z',
+            isOnline: false,
+            status: 'Completed',
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useScheduleCalendar>);
+    vi.mocked(useScheduleSessionDetail).mockImplementation((sessionId) => ({
+      data: sessionId ? sessionDetails[sessionId] : undefined,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }) as unknown as ReturnType<typeof useScheduleSessionDetail>);
+    vi.mocked(getStudentSessionAttendance).mockResolvedValue('Present');
+  });
+
+  it('opens on the overview tab with the student identity and dimmed analytics', () => {
+    renderPopup();
+
+    expect(screen.getByRole('heading', { name: 'Bảo Khang' })).toBeInTheDocument();
+    expect(screen.getByText('Toán 9A · Khối 9')).toBeInTheDocument();
+    expect(screen.getByText('/ 10')).toBeInTheDocument();
+    expect(screen.getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
+    expect(screen.getByText('Chọn một điểm trên biểu đồ để xem chi tiết bài')).toBeInTheDocument();
+    const dateInputs = screen.getAllByLabelText('Khoảng thời gian đang xem');
+    expect(dateInputs).toHaveLength(2);
+    dateInputs.forEach((input) => expect(input).toBeDisabled());
+    expect(screen.getByRole('tab', { name: /Tổng quan/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows real attendance and session detail, then clears the assignment analysis', async () => {
+    renderPopup();
+    fireEvent.click(screen.getByRole('tab', { name: /Quá trình học tập/ }));
+
+    expect(screen.getByLabelText('Đi học 74%')).toBeInTheDocument();
+    expect(screen.getByText('20/27 buổi')).toBeInTheDocument();
+    expect(screen.getByText('Buổi 1')).toBeInTheDocument();
+    expect(screen.getByText('Chọn một buổi học để xem chi tiết bài tập.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Buổi 1'));
+    expect(screen.getByText('Nội dung: Phương trình bậc nhất')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /detoan1trang/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Đi học')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /detoan1trang/ }));
+    expect(screen.getByRole('heading', { name: /Chi tiết bài tập/ })).toBeInTheDocument();
+    expect(screen.getByText('Chưa có dữ liệu')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Buổi 2'));
+    expect(screen.queryByRole('heading', { name: /Chi tiết bài tập/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Buổi này chưa có bài tập.')).toBeInTheDocument();
+  });
+
+  it('shows the learning path as unavailable', () => {
+    renderPopup();
+    fireEvent.click(screen.getByRole('tab', { name: /Lộ trình/ }));
+
+    expect(screen.getByRole('heading', { name: 'Lộ trình' })).toBeInTheDocument();
+    expect(screen.getByText('Chưa có dữ liệu từ Backend cho nội dung này.')).toBeInTheDocument();
+  });
+
+  it('keeps notes empty and the save action disabled until a notes API exists', () => {
+    renderPopup();
+    fireEvent.click(screen.getByRole('tab', { name: /Ghi chú/ }));
+
+    expect(screen.getByText('Thêm ghi chú đầu tiên cho học sinh này.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tìm trong ghi chú')).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Thêm ghi chú/ }));
+    expect(screen.getByRole('heading', { name: /Thêm ghi chú/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu ghi chú' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    expect(screen.getByText('Thêm ghi chú đầu tiên cho học sinh này.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lưu ghi chú' })).not.toBeInTheDocument();
+  });
+});

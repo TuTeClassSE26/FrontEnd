@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useScheduleCalendar, useScheduleSessionDetail } from "@/features/schedules";
+import { createLogger } from "@/services/logger";
 import { getStudentSessionAttendance } from "../api/studentProgress.api";
 import type {
   StudentLearningProcessController,
@@ -9,6 +10,8 @@ import type {
   StudentProgressAssignment,
 } from "../types/studentProgress.types";
 import { buildProgressSessions, summarizeAttendance } from "../utils/studentProgress.utils";
+
+const logger = createLogger("TeacherStudentDetail");
 
 export function useStudentLearningProcess(
   input: StudentLearningProcessInput,
@@ -48,6 +51,11 @@ export function useStudentLearningProcess(
     selectSession: (sessionId) => {
       setSelectedSessionId(sessionId);
       if (sessionId !== selectedSessionId) setSelectedAssignmentId(null);
+      logger.info("progress.session.selected", {
+        classId: input.classId,
+        studentId: input.studentId,
+        sessionId,
+      });
     },
     selectedSession,
     lessonTitle: sessionDetail.data?.lesson?.title?.trim() || null,
@@ -65,6 +73,13 @@ export function useStudentLearningProcess(
     },
     selectedAssignmentId: selectedAssignment ? selectedAssignmentId : null,
     selectedAssignment,
-    selectAssignment: setSelectedAssignmentId,
+    selectAssignment: (assignmentId) => {
+      setSelectedAssignmentId(assignmentId);
+      logger.info("progress.assignment.selected", {
+        classId: input.classId,
+        studentId: input.studentId,
+        assignmentId,
+      });
+    },
   };
 }

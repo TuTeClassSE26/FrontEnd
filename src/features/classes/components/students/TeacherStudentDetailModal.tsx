@@ -5,14 +5,18 @@ import {
   HomeOutlined,
   NodeIndexOutlined,
 } from "@ant-design/icons";
+import { useEffect } from "react";
 import { Alert, Button, DatePicker, Modal, Spin, Tabs, Tooltip } from "antd";
 import dayjs from "dayjs";
 import type { AttendanceCounts, TeacherStudentDetail } from "@/features/classes/types/classStudent.types";
 import { formatOverviewGradeLevel } from "@/features/classes/utils/teacherOverviewPresentation";
+import { createLogger } from "@/services/logger";
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentNotesTab } from "./StudentNotesTab";
 import { StudentProgressTabContainer } from "./StudentProgressTabContainer";
 import "./teacherStudentDetail.css";
+
+const logger = createLogger("TeacherStudentDetail");
 
 function UnavailableTab({ label }: { label: string }) {
   return (
@@ -40,6 +44,13 @@ export function TeacherStudentDetailModal({
   onClose(): void;
   onRetry(): void;
 }) {
+  const classId = detail?.classId;
+  const studentId = detail?.studentId;
+  useEffect(() => {
+    if (!classId || !studentId) return;
+    logger.info("popup.opened", { classId, studentId });
+  }, [classId, studentId]);
+
   return (
     <Modal
       open
@@ -119,6 +130,14 @@ export function TeacherStudentDetailModal({
             className="teacher-student-detail__tabs"
             defaultActiveKey="overview"
             destroyOnHidden
+            onChange={(tab) => {
+              if (!detail) return;
+              logger.info("popup.tab.changed", {
+                classId: detail.classId,
+                studentId: detail.studentId,
+                tab,
+              });
+            }}
             items={[
               {
                 key: "overview",

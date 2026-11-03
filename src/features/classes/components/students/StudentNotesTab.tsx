@@ -8,6 +8,9 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import { Button, Input, Modal, Tooltip } from "antd";
+import { createLogger } from "@/services/logger";
+
+const logger = createLogger("TeacherStudentDetail");
 
 const CONTENT_LIMIT = 500;
 
@@ -47,6 +50,7 @@ export function StudentNotesTab({
     setEditingId(null);
     setTitle("");
     setContent("");
+    logger.info("notes.form.opened", { classId, studentId, mode: "add" });
   };
 
   const openEdit = (note: StudentClassNote) => {
@@ -61,6 +65,7 @@ export function StudentNotesTab({
     setEditingId(null);
     setTitle("");
     setContent("");
+    logger.info("notes.form.closed", { classId, studentId });
   };
 
   return (
