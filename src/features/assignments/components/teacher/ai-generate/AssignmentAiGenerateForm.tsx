@@ -15,7 +15,7 @@ import {
   matrixTypeTotal,
   type AssignmentMatrixCounts,
 } from './AssignmentMatrixTable'
-import { allocateLessons, spreadLessonCounts, type AllocationRatios } from './allocateLessonMatrix'
+import { allocateLessons, assignedQuestionLevel, requirementLevelMatches, spreadLessonCounts, type AllocationRatios } from './allocateLessonMatrix'
 import { TripleShareSlider } from './TripleShareSlider'
 import '../assignment-workflow.css'
 
@@ -173,6 +173,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
           knowledge: lesson.knowledge.map((item) => ({
             nodeId: item.nodeId,
             requirement: requirementText(lesson.name, item),
+            level: item.requirementLevel ?? null,
           })),
         })
       }
@@ -205,10 +206,24 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
       if (!lesson || !counts) return []
       const selectedIds = new Set(allocated.knowledgeNodeIds)
       const knowledge = lesson.knowledge.filter((item) => selectedIds.has(item.nodeId))
+      const coveredIds = new Set(
+        spreadLessonCounts(
+          knowledge.map((item) => item.nodeId),
+          counts,
+          knowledge.map((item) => item.level),
+        )
+          .filter((node) => matrixTypeTotal(node.counts) > 0)
+          .map((node) => node.knowledgeNodeId),
+      )
+      const covered = knowledge.filter((item) => coveredIds.has(item.nodeId))
+      const shown = covered.length > 0 ? covered : knowledge
       return [{
         nodeId: lesson.lessonId,
         name: lesson.name,
-        requirement: requirementEdits[lesson.lessonId] ?? joinedRequirement(knowledge.map((item) => item.requirement)),
+        requirement: requirementEdits[lesson.lessonId] ?? joinedRequirement(shown.map((item) => item.requirement)),
+        requirementLines: shown
+          .filter((item) => item.requirement)
+          .map((item) => ({ text: item.requirement as string, level: item.level })),
         counts,
       }]
     })
@@ -254,8 +269,13 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
 
   const allocate = () => {
     if (!canAllocate) return
+    const levelByNode = new Map(catalogLessons.flatMap((lesson) => lesson.knowledge.map((item) => [item.nodeId, item.level])))
     const result = allocateLessons(
-      selectedLessons.map((lesson) => ({ lessonId: lesson.lessonId, knowledgeNodeIds: lesson.knowledgeNodeIds })),
+      selectedLessons.map((lesson) => ({
+        lessonId: lesson.lessonId,
+        knowledgeNodeIds: lesson.knowledgeNodeIds,
+        requirementLevels: lesson.knowledgeNodeIds.map((id) => levelByNode.get(id) ?? null),
+      })),
       questionQuota,
       ratios,
     )
@@ -321,13 +341,24 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
       const lesson = byId.get(row.nodeId)
       if (!lesson) return []
       const edited = requirementEdits[lesson.lessonId]?.trim()
-      return spreadLessonCounts(lesson.knowledgeNodeIds, row.counts)
+      const catalogLesson = catalogLessons.find((item) => item.lessonId === lesson.lessonId)
+      const knowledgeById = new Map((catalogLesson?.knowledge ?? []).map((item) => [item.nodeId, item]))
+      return spreadLessonCounts(
+        lesson.knowledgeNodeIds,
+        row.counts,
+        lesson.knowledgeNodeIds.map((id) => knowledgeById.get(id)?.level ?? null),
+      )
         .filter((node) => matrixTypeTotal(node.counts) > 0)
-        .map((node) => ({
-          knowledgeNodeId: node.knowledgeNodeId,
-          ...node.counts,
-          ...(edited ? { requirementText: edited } : {}),
-        }))
+        .map((node) => {
+          const source = knowledgeById.get(node.knowledgeNodeId)
+          const matched = requirementLevelMatches(source?.level, assignedQuestionLevel(node.counts))
+          const topic = matched ? edited : (catalogLesson?.name || row.name)
+          return {
+            knowledgeNodeId: node.knowledgeNodeId,
+            ...node.counts,
+            ...(topic ? { requirementText: topic } : {}),
+          }
+        })
     })
     await props.onSubmit({
       examName: examName.trim(),

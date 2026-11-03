@@ -37,6 +37,7 @@ export interface AssignmentReview {
   reviewIssues: AssignmentReviewIssue[]
   blocks: AssignmentReviewBlock[]
   figureUrls?: Record<string, string>
+  textbookSeriesId?: string | null
 }
 
 export interface ExamImportReviewResponseDto {
@@ -53,6 +54,7 @@ export interface ExamImportReviewResponseDto {
   reviewIssues: ExamImportReviewIssueResponseDto[]
   blocks?: ExamImportReviewBlockResponseDto[]
   figureUrls?: Record<string, string> | null
+  textbookSeriesId?: string | null
 }
 
 export interface ExamImportReviewIssueResponseDto {
@@ -94,6 +96,16 @@ export interface ExamImportReviewQuestionResponseDto {
   rubric?: string | object | null
   choices: Array<{ optionId: string; label?: string; content: string; isCorrect?: boolean; orderIndex: number }>
   reviewIssues: ExamImportReviewIssueResponseDto[]
+  curriculumNodeId?: string | null
+  chapterNodeId?: string | null
+  chapterName?: string | null
+  lessonNodeId?: string | null
+  lessonName?: string | null
+  knowledgeName?: string | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
+  tagConfidence?: number | null
+  tagConfirmed?: boolean
 }
 
 export type QuestionAiEditStatus = 'queued' | 'processing' | 'completed' | 'failed'

@@ -17,6 +17,7 @@ AssignmentQuestionType,
 import type { ExamImportReviewQuestionResponseDto } from '../../../types/assignmentReview.types'
 import { AssignmentRichTextEditor } from './AssignmentRichTextEditor'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { QuestionTagEditor, QuestionTagSummary } from './QuestionTagEditor'
 import { StemVisualReviewContainer } from './StemVisualReviewContainer'
 import { QuestionMediaBridge,useAssignmentEditorMedia } from './assignmentEditorMedia'
 import { ensureChoiceMathMarkdown,stripTrailingMcqChoiceDump } from './questionAiProposal'
@@ -38,6 +39,9 @@ interface QuestionEditorProps {
   onRubricGeneratingChange?: (generating: boolean) => void
   teacherReferenceContext?: TeacherReferenceContext
   prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
+  subjectId?: string
+  gradeId?: string
+  textbookSeriesId?: string | null
 }
 
 const AI_CHIPS = [
@@ -290,6 +294,9 @@ export function QuestionEditor({
   onRubricGeneratingChange,
   teacherReferenceContext,
   prepareTeacherReferenceContext,
+  subjectId,
+  gradeId,
+  textbookSeriesId,
 }: QuestionEditorProps) {
   const isMultipleChoice = question.type === 'MULTIPLE_CHOICE'
   const isTrueFalse = question.type === 'TRUE_FALSE'
@@ -410,6 +417,21 @@ export function QuestionEditor({
         </label>
         {showSaveIndicator ? <EditorSaveIndicator dirty={dirty} saving={isSaving} /> : null}
       </header>
+      {textbookSeriesId ? (
+        <QuestionTagEditor
+          question={question}
+          subjectId={subjectId}
+          gradeId={gradeId}
+          textbookSeriesId={textbookSeriesId}
+          onChange={onChange}
+        />
+      ) : (
+        <QuestionTagSummary
+          chapterName={question.chapterName}
+          lessonName={question.lessonName}
+          cognitiveLevel={question.cognitiveLevel}
+        />
+      )}
 
       {jobId ? <StemVisualReviewContainer jobId={jobId} questionId={question.questionId}
         revision={question.questionVersion} dirty={visualDirty}
