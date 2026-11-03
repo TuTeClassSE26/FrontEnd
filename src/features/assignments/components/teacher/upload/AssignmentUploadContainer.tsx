@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { useClassSettingsQuery, useCreateClassOptions, useTeacherClasses } from '@/features/classes'
+import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import { useScheduleCalendar } from '@/features/schedules'
+import { useQuery } from '@tanstack/react-query'
 import { env } from '@/config/env.config'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentUpload } from '../../../hooks/teacher/useAssignmentUpload'
@@ -18,6 +20,7 @@ interface AssignmentUploadContainerProps {
 
 export function AssignmentUploadContainer(props: AssignmentUploadContainerProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [textbookSeriesId, setTextbookSeriesId] = useState<string | null>(null)
   const classesQuery = useTeacherClasses()
   const selectedClassId = classesQuery.data?.some((item) => item.classId === props.requestedClassId)
     ? props.requestedClassId
@@ -56,6 +59,23 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     ? 'Buổi học được chọn không còn khả dụng. Vui lòng chọn buổi học tương lai khác.'
     : null
   const upload = useAssignmentUpload()
+  const subjectId = classDetailQuery.data?.subject.subjectId
+  const gradeId = classDetailQuery.data?.gradeLevel
+  const seriesQuery = useQuery({
+    queryKey: ['curriculum-series', subjectId, gradeId],
+    queryFn: () => curriculumApi.listSeries(subjectId!, gradeId!),
+    enabled: Boolean(subjectId && gradeId),
+  })
+  useEffect(() => {
+    const series = seriesQuery.data ?? []
+    if (series.length === 0) {
+      setTextbookSeriesId(null)
+      return
+    }
+    setTextbookSeriesId((current) => current && series.some((item) => item.textbookSeriesId === current)
+      ? current
+      : series[0].textbookSeriesId)
+  }, [seriesQuery.data])
 
   useEffect(() => {
     if (selectedClassId && props.requestedClassId !== selectedClassId) props.onClassChange(selectedClassId, true)
@@ -84,12 +104,16 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
     isLoadingClassDetail={classDetailQuery.isLoading}
     isLoadingGradeLevels={classOptionsQuery.isLoading && !gradeLevelLabel}
     isLoadingSessions={sessionsQuery.isLoading}
+    series={seriesQuery.data ?? []}
+    selectedSeriesId={textbookSeriesId}
+    isLoadingSeries={seriesQuery.isLoading}
     isSubmitting={upload.isPending}
     errorMessage={errorMessage
       ?? (classDetailQuery.error ? getApiErrorMessage(classDetailQuery.error, 'Không thể tải thông tin lớp.') : null)
       ?? (sessionsQuery.error ? getApiErrorMessage(sessionsQuery.error, 'Không thể tải danh sách buổi học.') : null)}
     gradeLevelError={gradeLevelError}
     onClassChange={props.onClassChange}
+    onSeriesChange={setTextbookSeriesId}
     onSubmit={submit}
     onBack={() => props.onBack(selectedClassId ?? undefined)}
   />

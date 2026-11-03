@@ -4,13 +4,33 @@ import 'katex/contrib/mhchem'
 
 const FORMULA_CLASS = 'assignment-prose-formula'
 const MATH_TOKEN = /\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\\begin\{(equation\*?|align\*?|aligned|gather\*?|gathered|cases)\}[\s\S]*?\\end\{\5\}/g
+const BROKEN_LATEX_TAIL: Record<string, string> = {
+  ightarrow: '\\rightarrow',
+  ight: '\\right',
+  abla: '\\nabla',
+  eq: '\\neq',
+  ho: '\\rho',
+}
 
 export type ProseToken =
   | { kind: 'text'; value: string }
   | { kind: 'math'; latex: string; display: boolean }
 
+function restoreBrokenLatexCommands(markdown: string) {
+  return markdown.replace(
+    /(^|\n)(ightarrow|ight|abla|eq|ho)(?=$|[^A-Za-zÀ-ỹ])/g,
+    (match, _lead: string, tail: string, offset: number, source: string) => {
+      if (tail === 'ho') {
+        const rest = source.slice(offset + match.length).trimStart()
+        if (!rest || /^[A-Za-zÀ-ỹ]/.test(rest)) return match
+      }
+      return BROKEN_LATEX_TAIL[tail]
+    },
+  )
+}
+
 export function tokenizeProse(markdown: string): ProseToken[] {
-  const source = compactAssignmentMathDelimiters((markdown ?? '').replace(/```(?:latex|math|tex)\s*\n([\s\S]*?)\n```/gi, (_, body: string) => {
+  const source = compactAssignmentMathDelimiters(restoreBrokenLatexCommands(markdown ?? '').replace(/```(?:latex|math|tex)\s*\n([\s\S]*?)\n```/gi, (_, body: string) => {
     const math = body.trim()
     return math.startsWith('$') || math.startsWith('\\[') || math.startsWith('\\(') ? math : `$$${math}$$`
   }))

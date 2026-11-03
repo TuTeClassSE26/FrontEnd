@@ -135,6 +135,20 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
       ? (() => { try { return JSON.parse(raw.rubric) } catch { return null } })()
       : (typeof raw.rubric === 'object' && raw.rubric !== null ? raw.rubric as any : null),
     reviewIssues: raw.reviewIssues,
+    curriculumNodeId: typeof raw.curriculumNodeId === 'string' ? raw.curriculumNodeId : null,
+    chapterNodeId: typeof raw.chapterNodeId === 'string' ? raw.chapterNodeId : null,
+    chapterName: typeof raw.chapterName === 'string' ? raw.chapterName : null,
+    lessonNodeId: typeof raw.lessonNodeId === 'string' ? raw.lessonNodeId : null,
+    lessonName: typeof raw.lessonName === 'string' ? raw.lessonName : null,
+    knowledgeName: typeof raw.knowledgeName === 'string' ? raw.knowledgeName : null,
+    cognitiveLevel: raw.cognitiveLevel === 'Recognize' || raw.cognitiveLevel === 'Understand' || raw.cognitiveLevel === 'Apply'
+      ? raw.cognitiveLevel
+      : null,
+    tagSource: raw.tagSource === 'Matrix' || raw.tagSource === 'AiSuggested' || raw.tagSource === 'Teacher'
+      ? raw.tagSource
+      : null,
+    tagConfidence: typeof raw.tagConfidence === 'number' ? raw.tagConfidence : null,
+    tagConfirmed: raw.tagConfirmed === true,
   }
 }
 
@@ -170,5 +184,6 @@ export function mapAssignmentReviewResponse(value: unknown, metadata?: Partial<T
     figureUrls: raw.figureUrls && typeof raw.figureUrls === 'object'
       ? Object.fromEntries(Object.entries(raw.figureUrls).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
       : {},
+    textbookSeriesId: typeof raw.textbookSeriesId === 'string' ? raw.textbookSeriesId : null,
   }
 }

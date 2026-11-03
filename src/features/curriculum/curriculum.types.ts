@@ -4,10 +4,13 @@ export interface TextbookSeriesItem {
   name: string
 }
 
+export type RequirementCognitiveLevel = 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh'
+
 export interface CurriculumKnowledgeNode {
   nodeId: string
   name: string
   requirement: string | null
+  requirementLevel: RequirementCognitiveLevel | null
   sortOrder: number
 }
 
