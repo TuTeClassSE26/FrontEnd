@@ -309,8 +309,8 @@ describe('TeacherAssignmentListScreen', () => {
     )
 
     expect(screen.getByText('Bài đã giao').closest('div')?.querySelector('dd')).toHaveTextContent('1')
+    expect(screen.getByText('Bản nháp', { selector: '.teacher-assignments__overview-card dt' }).closest('div')?.querySelector('dd')).toHaveTextContent('1')
     expect(screen.getByText('Cần chấm').closest('div')?.querySelector('dd')).toHaveTextContent('3')
-    expect(screen.getByText('Chưa nộp').closest('div')?.querySelector('dd')).toHaveTextContent('10')
   })
 
   it('shows empty state when class has no assignments', () => {
