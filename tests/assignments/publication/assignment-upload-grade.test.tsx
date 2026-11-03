@@ -35,6 +35,10 @@ const baseProps: AssignmentUploadFormProps = {
   errorMessage: null,
   gradeLevelError: null,
   onClassChange: vi.fn(),
+  onSeriesChange: vi.fn(),
+  series: [],
+  selectedSeriesId: null,
+  isLoadingSeries: false,
   onSubmit: vi.fn(),
   onBack: vi.fn(),
 }
