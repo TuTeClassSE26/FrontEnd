@@ -7,6 +7,7 @@ import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
+import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import '@/shared/layouts/TeacherLayout/teacher-workspace.css'
 
 function TeacherTopbarItem({ label, icon, to, end = false }: { label: string; icon: ReactNode; to?: string; end?: boolean }) {
@@ -17,6 +18,7 @@ function TeacherTopbarItem({ label, icon, to, end = false }: { label: string; ic
 export function TeacherLayout() {
   const profile = useProfileDetails()
   const location = useLocation()
+  const headerHidden = useScrollAwareHeader(location.pathname)
   const classId = new URLSearchParams(location.search).get('classId')
   const overviewPath = teacherOverviewPath(classId ?? undefined)
   const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
@@ -25,10 +27,11 @@ export function TeacherLayout() {
   const isOverview = location.pathname === ROUTES.teacherClasses
   const isStudents = location.pathname === ROUTES.teacherStudents
   const isChat = location.pathname === ROUTES.teacherChat
+  const isAssignmentList = location.pathname === ROUTES.teacherAssignments
 
   return (
     <div className="teacher-workspace">
-      <header className="teacher-workspace__topbar">
+      <header className={`teacher-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
         <NavLink to={overviewPath} className="teacher-workspace__brand" aria-label="TuteClass Teacher Workspace">
           <img src="/assets/lam/logo-rmbg.png" alt="TuteClass" />
         </NavLink>
@@ -38,18 +41,15 @@ export function TeacherLayout() {
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <TeacherTopbarItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.teacherMaterials} />
+          <TeacherTopbarItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={ROUTES.teacherLearningPath} />
         </nav>
-        <label className="teacher-workspace__search">
-          <WorkspaceIcon name="search" />
-          <input disabled aria-label="Tìm kiếm lớp, học sinh, bài tập" placeholder="Tìm kiếm lớp, học sinh, bài tập..." />
-        </label>
         <div className="teacher-workspace__actions">
           <NavLink to={ROUTES.teacherCreateClass} className="teacher-workspace__create-class"><span aria-hidden="true">+</span> Tạo lớp</NavLink>
           <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
           <UserDropdown profile={profile.data} profilePath={ROUTES.teacherProfile} />
         </div>
       </header>
-      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}`}>
+      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}${isAssignmentList ? ' teacher-workspace__main--assignment-list' : ''}`}>
         <Outlet />
       </div>
       <AssignmentJobTracker />

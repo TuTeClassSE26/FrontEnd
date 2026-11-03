@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 export type WorkspaceIconName =
   | 'home' | 'calendar' | 'people' | 'file' | 'folder' | 'chart' | 'search' | 'bell'
-  | 'grid' | 'card' | 'book' | 'message' | 'sparkles'
+  | 'grid' | 'card' | 'book' | 'route' | 'message' | 'sparkles'
 
 const paths: Record<WorkspaceIconName, ReactNode> = {
   home: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></>,
@@ -16,6 +16,7 @@ const paths: Record<WorkspaceIconName, ReactNode> = {
   grid: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
   card: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></>,
   book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>,
+  route: <><circle cx="5" cy="5" r="2" /><circle cx="19" cy="19" r="2" /><path d="M5 7v4a4 4 0 0 0 4 4h6a4 4 0 0 1 4 4" /></>,
   message: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   sparkles: <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />,
 }

@@ -73,6 +73,28 @@ const listScreenProps = {
 }
 
 describe('TeacherAssignmentTable', () => {
+  it('shows four sessions per page', () => {
+    const rows = Array.from({ length: 5 }, (_, index) => assignment({
+      assignmentId: `assignment-${index}`,
+      sessionId: `session-${index}`,
+      session: session(`session-${index}`, `2026-08-${String(index + 1).padStart(2, '0')}T01:00:00Z`, { lessonNumber: index + 1, title: `Buổi số ${index + 1}` }),
+    }))
+    render(<MemoryRouter><TeacherAssignmentTable assignments={rows} /></MemoryRouter>)
+    expect(document.querySelectorAll('.teacher-assignments__session')).toHaveLength(4)
+    expect(screen.queryByText('Buổi số 1')).not.toBeInTheDocument()
+    fireEvent.click(document.querySelector('.teacher-assignments__pagination .ant-pagination-next')!)
+    expect(document.querySelectorAll('.teacher-assignments__session')).toHaveLength(1)
+    expect(screen.getByText('Buổi số 1')).toBeInTheDocument()
+  })
+
+  it('keeps all assignments of one session on the same page', () => {
+    const rows = Array.from({ length: 5 }, (_, index) => assignment({ assignmentId: `assignment-${index}`, title: `Bài ${index + 1}` }))
+    render(<MemoryRouter><TeacherAssignmentTable assignments={rows} /></MemoryRouter>)
+    expect(document.querySelectorAll('.teacher-assignments__assignment-row')).toHaveLength(5)
+    expect(screen.getByRole('button', { expanded: true })).toHaveTextContent('5 bài tập')
+    expect(document.querySelector('.teacher-assignments__pagination')).toBeNull()
+  })
+
   it('uses the session date when an assignment lesson has no title', () => {
     const startDateTime = '2026-08-20T01:00:00Z'
     const row = assignment({
@@ -146,9 +168,6 @@ describe('TeacherAssignmentTable', () => {
     )
 
     const sessionToggle = screen.getByRole('button', { name: /Phương trình bậc hai/ })
-    expect(sessionToggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: /Đề đang chỉnh sửa/ })).not.toBeInTheDocument()
-    fireEvent.click(sessionToggle)
     expect(sessionToggle).toHaveAttribute('aria-expanded', 'true')
     const rows = Array.from(document.querySelectorAll('.teacher-assignments__assignment-row'))
     expect(rows[0]).toHaveTextContent('Đề đang chỉnh sửa')
@@ -207,7 +226,6 @@ describe('TeacherAssignmentTable', () => {
         ]} />
       </MemoryRouter>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Phương trình bậc hai/ }))
     const link = screen.getByRole('link', { name: /Nháp — Ôn tập/i })
     expect(link).toHaveAttribute(
       'href',
@@ -234,7 +252,6 @@ describe('TeacherAssignmentTable', () => {
         ]} />
       </MemoryRouter>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Phương trình bậc hai/ }))
     expect(screen.getByRole('link', { name: /Đề đã giao/i })).toHaveAttribute(
       'href',
       '/teacher/assignments/published-1/grading?classId=class-1',

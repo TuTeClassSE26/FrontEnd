@@ -6,6 +6,7 @@ import {
 } from '@/shared/constants/routes'
 import {
   CheckCircleOutlined,
+  CalendarOutlined,
   DownOutlined,
   FileTextOutlined,
   FormOutlined,
@@ -13,7 +14,7 @@ import {
   ThunderboltOutlined,
   UndoOutlined,
 } from '@ant-design/icons'
-import { Button, Tag } from 'antd'
+import { Button, Pagination, Tag } from 'antd'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
@@ -84,6 +85,7 @@ function AssignmentRow({
           assignment.classId,
         )
       : null
+  const rowClassName = `teacher-assignments__assignment-row${assignment.status === 'DRAFT' ? ' is-draft' : ''}${canBatchGradeAi ? ' has-ai-action' : ''}`
 
   const body = (
     <>
@@ -96,13 +98,10 @@ function AssignmentRow({
         <strong title={assignment.title}>{assignment.title}</strong>
         <span>{assignmentMeta(assignment)}</span>
       </div>
-      <div className="teacher-assignments__assignment-stats">
+      <div className="teacher-assignments__row-status">
         <AssignmentStatusBadge status={assignment.status} />
-        <span>
-          {assignment.submittedCount}/{assignment.totalStudentCount} đã nộp
-        </span>
-        {/* {assignment.needsGradingCount > 0 && <em>{assignment.needsGradingCount} cần chấm</em>} */}
       </div>
+      {assignment.status !== 'DRAFT' && <span className="teacher-assignments__row-progress">{assignment.submittedCount}/{assignment.totalStudentCount} đã nộp</span>}
       {canBatchGradeAi ? (
         <Button
           htmlType="button"
@@ -153,7 +152,7 @@ function AssignmentRow({
   if (draftHref) {
     return (
       <Link
-        className="teacher-assignments__assignment-row is-clickable"
+        className={`${rowClassName} is-clickable`}
         to={draftHref}
       >
         {body}
@@ -164,7 +163,7 @@ function AssignmentRow({
   if (gradingHref) {
     return (
       <Link
-        className="teacher-assignments__assignment-row is-clickable"
+        className={`${rowClassName} is-clickable`}
         to={gradingHref}
       >
         {body}
@@ -173,7 +172,7 @@ function AssignmentRow({
   }
 
   return (
-    <article className="teacher-assignments__assignment-row">{body}</article>
+    <article className={rowClassName}>{body}</article>
   )
 }
 
@@ -232,26 +231,25 @@ function ExamImportDraftRow({
   }, [draft.jobId])
 
   const stats = (
-    <div className="teacher-assignments__assignment-stats">
-      <AssignmentStatusBadge status="DRAFT" />
-      {isPending ? (
+    <>
+      <div className="teacher-assignments__row-status"><AssignmentStatusBadge status="DRAFT" /></div>
+      {(isPending || isCompleted) && <div className="teacher-assignments__row-progress">{isPending ? (
         <Tag color="purple" icon={<SyncOutlined spin />}>
           Đang tạo Barem AI...
         </Tag>
-      ) : isCompleted ? (
+      ) : (
         <Tag color="green" icon={<CheckCircleOutlined />}>
           Đã có Barem AI
         </Tag>
-      ) : null}
-      {/* <span>Chưa xuất bản</span> */}
-    </div>
+      )}</div>}
+    </>
   )
 
   if (onOpen)
     return (
       <button
         type="button"
-        className="teacher-assignments__assignment-row is-clickable is-import-draft"
+        className={`teacher-assignments__assignment-row is-clickable is-import-draft is-draft${isPending || isCompleted ? ' has-aux-status' : ''}`}
         disabled={opening}
         onClick={() => onOpen(draft)}
       >
@@ -267,7 +265,7 @@ function ExamImportDraftRow({
     )
   return (
     <Link
-      className="teacher-assignments__assignment-row is-clickable is-import-draft"
+      className={`teacher-assignments__assignment-row is-clickable is-import-draft is-draft${isPending || isCompleted ? ' has-aux-status' : ''}`}
       to={teacherAssignmentWorkflowPath(draft.jobId, draft.classId, 'editor')}
     >
       <span className="teacher-assignments__file-type is-exam">
@@ -288,9 +286,8 @@ export function TeacherAssignmentTable({
   openingDraftId,
   onOpenDraft,
 }: TeacherAssignmentTableProps) {
-  const [expandedSessions, setExpandedSessions] = useState<Set<string>>(
-    () => new Set(),
-  )
+  const [expandedSessions, setExpandedSessions] = useState<Set<string> | null>(null)
+  const [page, setPage] = useState(1)
   const groupsBySession = new Map<
     string,
     {
@@ -336,6 +333,9 @@ export function TeacherAssignmentTable({
       : 0
     return rightTime - leftTime
   })
+  const pageSize = 4
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(groups.length / pageSize)))
+  const pageGroups = groups.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   if (!groups.length)
     return (
@@ -346,7 +346,7 @@ export function TeacherAssignmentTable({
 
   return (
     <div className="teacher-assignments__sessions">
-      {groups.map(
+      {pageGroups.map(
         ({
           sessionId,
           session,
@@ -354,15 +354,14 @@ export function TeacherAssignmentTable({
           drafts: sessionDrafts,
         }) => {
           const lessonNumber = session?.lesson?.lessonNumber
-          const sessionTitle =
-            session?.lesson?.title ??
-            (session
-              ? `Ngày ${new Intl.DateTimeFormat('vi-VN').format(new Date(session.startDateTime))}`
-              : 'Buổi học — Chưa có thông tin lịch')
-          const isExpanded = expandedSessions.has(sessionId)
+          const sessionTitle = session?.lesson?.title
+          const sessionDate = session
+            ? new Intl.DateTimeFormat('vi-VN').format(new Date(session.startDateTime))
+            : 'Buổi học — Chưa có thông tin lịch'
+          const isExpanded = expandedSessions?.has(sessionId) ?? (pageGroups[0]?.sessionId === sessionId)
           const toggleSession = () =>
             setExpandedSessions((previous) => {
-              const next = new Set(previous)
+              const next = new Set(previous ?? (pageGroups[0] ? [pageGroups[0].sessionId] : []))
               if (next.has(sessionId)) next.delete(sessionId)
               else next.add(sessionId)
               return next
@@ -381,27 +380,20 @@ export function TeacherAssignmentTable({
                   }
                 }}
               >
-                <span
-                  className={`teacher-assignments__session-badge${session ? ` is-${session.status.toLowerCase()}` : ''}`}
-                >
-                  {lessonNumber
-                    ? `Buổi ${String(lessonNumber).padStart(2, '0')}`
-                    : 'Buổi học'}
-                </span>
+                <span className="teacher-assignments__session-badge" aria-hidden="true"><CalendarOutlined /></span>
                 <div>
                   <span className="teacher-assignments__session-toggle">
-                    <strong>{sessionTitle}</strong>
-                    <DownOutlined
-                      style={{
-                        transform: isExpanded ? 'rotate(180deg)' : undefined,
-                      }}
-                    />
+                    <strong>{sessionDate}</strong>
+                    {session && !sessionTitle && <span className="teacher-assignments__visually-hidden">Ngày {sessionDate}</span>}
+                    {sessionTitle && <span className="teacher-assignments__visually-hidden">{sessionTitle}</span>}
+                    {lessonNumber && <span className="teacher-assignments__visually-hidden">Buổi {String(lessonNumber).padStart(2, '0')}</span>}
                   </span>
                   {/* {sessionTime && <small><CalendarOutlined /> {sessionTime}</small>} */}
                 </div>
-                <span>
+                <span className="teacher-assignments__session-count">
                   {sessionAssignments.length + sessionDrafts.length} bài tập
                 </span>
+                <DownOutlined className={`teacher-assignments__session-chevron${isExpanded ? ' is-expanded' : ''}`} />
               </header>
               <div hidden={!isExpanded}>
                 {sessionDrafts.map((draft) => (
@@ -423,6 +415,7 @@ export function TeacherAssignmentTable({
           )
         },
       )}
+      {groups.length > pageSize && <Pagination className="teacher-assignments__pagination" current={currentPage} pageSize={pageSize} total={groups.length} onChange={(nextPage) => { setPage(nextPage); setExpandedSessions(null) }} showSizeChanger={false} showTotal={(total, range) => `${range[0]}–${range[1]} / ${total} buổi`} />}
     </div>
   )
 }
