@@ -3,3 +3,22 @@
 @media(max-width:560px){.student-workspace__brand img{width:94px}.student-workspace__nav{gap:3px}.student-workspace__nav-link:nth-child(n+3){display:none}}
 .student-workspace__join-class{display:inline-flex;height:38px;align-items:center;gap:6px;padding:0 15px;border:0;border-radius:12px;color:#fff;background:#073a78;box-shadow:0 5px 10px rgb(7 58 120 / 16%);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}.student-workspace__join-class span{font-size:22px;font-weight:400;line-height:1}.student-workspace__join-class:hover{color:#fff;background:#0b4c96}
 @media(max-width:820px){.student-workspace__join-class{display:none}}
+/* Keep student navigation and account controls on the same spacing scale. */
+.student-workspace__topbar { gap: clamp(12px, 1.5vw, 24px); padding-inline: clamp(16px, 2vw, 32px); }
+.student-workspace__nav { gap: clamp(12px, 1.6vw, 24px); }
+.student-workspace__nav-link { gap: 7px; font-family: inherit; font-size: 14px; line-height: 20px; }
+.student-workspace__nav-link .workspace-icon { flex: none; }
+.student-workspace__actions { gap: 10px; }
+@media (max-width: 1200px) { .student-workspace__search { display: none; } .student-workspace__nav { margin-inline: auto; } .student-workspace__actions { margin-left: 0; } }
+@media (max-width: 900px) { .student-workspace__nav { gap: 10px; } }
+@media (max-width: 560px) { .student-workspace__topbar { padding-inline: 12px; } .student-workspace__nav { gap: 4px; } .student-workspace__actions { gap: 7px; } }
+/* Match the signed-in teacher header after removing inactive search. */
+.student-workspace__topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 20px; padding-inline: 24px; }
+.student-workspace__brand { justify-self: start; }
+.student-workspace__nav { justify-self: center; gap: 20px; }
+.student-workspace__actions { justify-self: end; margin-left: 0; }
+@media (max-width: 1100px) {
+  .student-workspace__topbar { display: flex; gap: 16px; padding-inline: 16px; }
+  .student-workspace__nav { margin-inline: auto; gap: 14px; }
+}
+@media (max-width: 560px) { .student-workspace__topbar { gap: 10px; padding-inline: 12px; } .student-workspace__nav { gap: 4px; } }

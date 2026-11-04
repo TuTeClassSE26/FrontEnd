@@ -18,3 +18,36 @@
   pointer-events: auto;
 }
 
+/* Small handle that reads as part of the dock surface. */
+.workspace-dock__toggle {
+  bottom: 52px;
+  width: 30px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #e5d5bf;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  color: #0b3d7a;
+  background: #fffdf9;
+  box-shadow: 0 -2px 8px rgb(7 58 120 / 9%);
+  opacity: 1;
+  transition: bottom .24s ease, opacity .18s ease, color .18s ease;
+}
+.workspace-dock__chevron {
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .2s ease, margin .2s ease;
+}
+.workspace-dock__toggle:hover,
+.workspace-dock__toggle:focus-visible { color: #ff5d13; background: #fff4e9; }
+.workspace-dock__toggle:focus-visible { outline: 2px solid #ff5d13; outline-offset: 3px; }
+.workspace-dock-shell.is-collapsed .workspace-dock__toggle { bottom: 0; opacity: 1; }
+.workspace-dock-shell.is-collapsed .workspace-dock__chevron { margin-top: 3px; transform: rotate(225deg); }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dock__toggle, .workspace-dock__chevron { transition: none; }
+}

@@ -5,8 +5,18 @@
 @media (max-width:1100px) { .teacher-workspace__topbar { gap:16px; }.teacher-workspace__nav { gap:16px; }.teacher-workspace__search { max-width:240px; } }
 @media (max-width:820px) { .teacher-workspace__topbar { padding:0 16px; }.teacher-workspace__brand img { width:108px; }.teacher-workspace__nav-link span,.teacher-workspace__search,.teacher-workspace .user-header-info,.teacher-workspace .header-v-divider { display:none; }.teacher-workspace__nav { gap:10px; }.teacher-workspace__nav-link { width:34px; justify-content:center; }.teacher-workspace__actions { margin-left:auto; } }
 @media (max-width:820px) { .teacher-workspace__create-class { display:none; } }
+
+/* Center the main navigation now that the inactive search field is gone. */
+.teacher-workspace__topbar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+.teacher-workspace__nav { justify-self:center; }
+.teacher-workspace__actions { justify-self:end; margin-left:0; }
+@media (max-width:1100px) {
+  .teacher-workspace__topbar { display:flex; }
+  .teacher-workspace__nav { margin-inline:auto; }
+  .teacher-workspace__actions { margin-left:0; }
+}
 @media (max-width:560px) { .teacher-workspace__topbar { gap:10px; }.teacher-workspace__brand img { width:96px; }.teacher-workspace__nav { gap:3px; }.teacher-workspace__nav-link:nth-child(n+4) { display:none; }.teacher-workspace .notification-bell { width:42px; height:42px; }.teacher-workspace .user-header-avatar { width:39px; height:39px; }.teacher-workspace-dock { width:min(524px,100vw); }.teacher-workspace-dock__nav { width:392px; max-width:calc(100vw - 16px); gap:4px; }.teacher-workspace-dock__item { width:37px; height:37px; }.teacher-workspace-dock__item .teacher-workspace-icon { width:18px; height:18px; } }
-.teacher-workspace__main--overview,.teacher-workspace__main--students,.teacher-workspace__main--chat { padding-bottom:0; }
+.teacher-workspace__main--overview,.teacher-workspace__main--students,.teacher-workspace__main--chat,.teacher-workspace__main--assignment-list { padding-bottom:0; }
 .teacher-workspace__main--chat { overflow:hidden; }
 .teacher-workspace__create-class { display:inline-flex; height:38px; align-items:center; gap:6px; padding:0 15px; border-radius:12px; color:#fff; background:#073a78; box-shadow:0 5px 10px rgb(7 58 120 / 16%); font-size:13px; font-weight:700; text-decoration:none; white-space:nowrap; }.teacher-workspace__create-class span { font-size:22px; font-weight:400; line-height:1; }.teacher-workspace__create-class:hover { color:#fff; background:#0b4c96; }
 .teacher-workspace-dock-shell { position:fixed; z-index:35; bottom:0; left:50%; width:min(524px,100vw); height:84px; transform:translateX(-50%); }
@@ -19,3 +29,59 @@
 .teacher-workspace-dock-shell.is-collapsed .teacher-workspace-dock__toggle svg { transform:rotate(180deg); }
 @media (max-width:820px) { .teacher-workspace__create-class { display:none; } }
 
+/* Header spacing shared across desktop and compact widths. */
+.teacher-workspace__topbar { column-gap: clamp(12px, 1.5vw, 24px); padding-inline: clamp(16px, 2vw, 32px); }
+.teacher-workspace__nav { gap: clamp(12px, 1.6vw, 24px); }
+.teacher-workspace__nav-link { gap: 7px; font-family: inherit; font-size: 14px; line-height: 20px; }
+.teacher-workspace__nav-link .workspace-icon { display: block; width: 20px; height: 20px; flex: none; }
+.teacher-workspace__actions { gap: 10px; }
+@media (max-width: 1280px) {
+  .teacher-workspace__topbar { display: flex; }
+  .teacher-workspace__nav { gap: 12px; margin-inline: auto; }
+  .teacher-workspace__actions { margin-left: 0; }
+}
+@media (max-width: 1000px) {
+  .teacher-workspace__nav-link span, .teacher-workspace .user-header-info, .teacher-workspace .header-v-divider { display: none; }
+  .teacher-workspace__nav-link { width: 36px; justify-content: center; }
+  .teacher-workspace__nav { gap: 10px; }
+}
+@media (max-width: 560px) {
+  .teacher-workspace__topbar { padding-inline: 12px; }
+  .teacher-workspace__nav { gap: 4px; }
+  .teacher-workspace__actions { gap: 7px; }
+}
+/* Coordinated hover and keyboard focus for teacher header actions. */
+.teacher-workspace__actions .teacher-workspace__create-class,
+.teacher-workspace__actions .notification-bell,
+.teacher-workspace__actions .workspace-user {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.teacher-workspace__actions .teacher-workspace__create-class:hover,
+.teacher-workspace__actions .teacher-workspace__create-class:focus-visible {
+  color: #fff;
+  background: #0b4c96;
+  box-shadow: 0 8px 18px rgb(7 58 120 / 20%);
+  transform: translateY(-2px);
+}
+.teacher-workspace__actions .notification-bell:hover,
+.teacher-workspace__actions .notification-bell:focus-visible,
+.teacher-workspace__actions .workspace-user:hover,
+.teacher-workspace__actions .workspace-user:focus-visible,
+.teacher-workspace__actions .workspace-user[aria-expanded="true"] {
+  color: var(--tw-navy);
+  border-color: #f5ad80;
+  background: #fff1e7;
+  box-shadow: 0 8px 18px rgb(7 58 120 / 12%);
+  transform: translateY(-2px);
+}
+.teacher-workspace__actions .teacher-workspace__create-class:focus-visible,
+.teacher-workspace__actions .notification-bell:focus-visible,
+.teacher-workspace__actions .workspace-user:focus-visible {
+  outline: 2px solid #ff5d13;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .teacher-workspace__actions .teacher-workspace__create-class,
+  .teacher-workspace__actions .notification-bell,
+  .teacher-workspace__actions .workspace-user { transition: none; }
+}

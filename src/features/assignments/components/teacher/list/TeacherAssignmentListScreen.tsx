@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Empty, Modal, Skeleton, Tabs, message } from 'antd'
+import { Alert, Button, Empty, Modal, Pagination, Skeleton, message } from 'antd'
 import {
+  BarChartOutlined,
   CloudUploadOutlined,
   DatabaseOutlined,
   FileAddOutlined,
   RobotOutlined,
   TeamOutlined,
-  WarningOutlined,
 } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -19,7 +19,6 @@ import type { TeacherExamImportDraft } from '../../../types/assignmentImport.typ
 import { DeletedAssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
 import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
-import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
 import './teacher-assignment-list.css'
 
 export interface TeacherAssignmentListScreenProps {
@@ -47,9 +46,11 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
   const [isSourceChooserOpen, setIsSourceChooserOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
   const [sortBy, setSortBy] = useState('newest')
+  const [deletedPage, setDeletedPage] = useState(1)
   const selectedClass = props.classes.find((item) => item.classId === props.selectedClassId)
   const visibleAssignments = useMemo(() => {
     const filtered = props.assignments.filter((item) => {
+      if (statusFilter === 'deleted') return false
       if (statusFilter === 'draft') return item.status === 'DRAFT'
       if (statusFilter === 'published') return item.status === 'PUBLISHED'
       if (statusFilter === 'needs-grading') return item.status !== 'DRAFT' && item.needsGradingCount > 0
@@ -69,25 +70,11 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
     })
   }, [props.assignments, sortBy, statusFilter])
   const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? props.drafts : []
-  const urgent = props.assignments
-    .filter((item) => item.status !== 'DRAFT' && item.deadline && new Date(item.deadline).getTime() > Date.now())
-    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
-    .slice(0, 3)
-  const tabItems = [
-    {
-      key: 'session',
-      label: 'Theo buổi',
-      children: <TeacherAssignmentTable assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />,
-    },
-    {
-      key: 'deleted',
-      label: 'Bài tập đã xóa',
-      children: props.deletedAssignments?.length
-        ? <div className="teacher-assignments__course-list">{props.deletedAssignments.map((item) => <DeletedAssignmentRow key={item.assignmentId} assignment={item} onRestore={props.onRestoreAssignment ?? (() => undefined)} />)}</div>
-        : <div className="teacher-assignments__empty">Chưa có bài tập đã xóa.</div>,
-    },
-  ]
-
+  const draftJobIds = new Set(props.drafts.map((draft) => draft.jobId))
+  const draftCount = props.drafts.length + props.assignments.filter((item) => item.status === 'DRAFT' && (!item.importJobId || !draftJobIds.has(item.importJobId))).length
+  const deletedAssignments = props.deletedAssignments ?? []
+  const deletedPageSize = 6
+  const currentDeletedPage = Math.min(deletedPage, Math.max(1, Math.ceil(deletedAssignments.length / deletedPageSize)))
   return (
     <main className={`teacher-assignments${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <div className="teacher-assignments__content">
@@ -174,37 +161,32 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         <div className="teacher-assignments__layout">
         <section className="teacher-assignments__main-panel">
           <div className="teacher-assignments__toolbar">
-            <div><strong>Danh sách bài tập</strong><span>{visibleAssignments.length + visibleDrafts.length} bài</span></div>
+            <div><strong>Danh sách bài tập</strong><span>{statusFilter === 'deleted' ? deletedAssignments.length : visibleAssignments.length + visibleDrafts.length} bài</span></div>
             <TeacherAssignmentFilters status={statusFilter} sort={sortBy} onStatusChange={setStatusFilter} onSortChange={setSortBy} />
           </div>
           {props.isAssignmentsLoading
             ? <Skeleton active paragraph={{ rows: 8 }} />
             : !props.selectedClassId
               ? <Empty description="Chọn lớp để xem bài tập" />
-              : props.assignments.length === 0 && (props.deletedAssignments?.length ?? 0) === 0 && props.drafts.length === 0
+              : statusFilter === 'deleted'
+                ? deletedAssignments.length
+                  ? <><div className="teacher-assignments__course-list">{deletedAssignments.slice((currentDeletedPage - 1) * deletedPageSize, currentDeletedPage * deletedPageSize).map((item) => <DeletedAssignmentRow key={item.assignmentId} assignment={item} onRestore={props.onRestoreAssignment ?? (() => undefined)} />)}</div>{deletedAssignments.length > deletedPageSize && <Pagination className="teacher-assignments__pagination" current={currentDeletedPage} pageSize={deletedPageSize} total={deletedAssignments.length} onChange={setDeletedPage} showSizeChanger={false} showTotal={(total, range) => `${range[0]}–${range[1]} / ${total} bài`} />}</>
+                  : <div className="teacher-assignments__empty">Chưa có bài tập đã xóa.</div>
+                : props.assignments.length === 0 && props.drafts.length === 0
                 ? <AssignmentEmptyState />
-                : <Tabs defaultActiveKey="session" items={tabItems} />}
+                : <TeacherAssignmentTable key={`${props.selectedClassId}-${statusFilter}-${sortBy}`} assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />}
         </section>
         <aside className="teacher-assignments__sidebar">
           {selectedClass && <section className="teacher-assignments__class-card">
             <div className="teacher-assignments__class-avatar">{selectedClass.className.slice(0, 2).toUpperCase()}</div>
             <div><span>Lớp đang chọn</span><h2 title={selectedClass.className}>{selectedClass.className}</h2><p><TeamOutlined /> {selectedClass.studentCount} học viên</p></div>
           </section>}
-          <section>
-            <header><h2>Sắp cần xử lý</h2><WarningOutlined /></header>
-            {urgent.length ? urgent.map((item) => (
-              <article key={item.assignmentId}>
-                <strong title={item.title}>{item.title}</strong><AssignmentStatusBadge status={item.status} />
-                <span>{item.needsGradingCount ? `${item.needsGradingCount} bài cần chấm` : `${item.totalStudentCount - item.submittedCount} học sinh chưa nộp`}</span>
-              </article>
-            )) : <p>Không có bài cần xử lý gần đây.</p>}
-          </section>
-          <section className="teacher-assignments__summary">
-            <header><h2>Tổng quan</h2></header>
+          <section className="teacher-assignments__overview-card">
+            <header><BarChartOutlined /><h2>Tình hình lớp</h2></header>
             <dl>
               <div><dt>Bài đã giao</dt><dd>{props.assignments.filter((item) => item.status !== 'DRAFT').length}</dd></div>
+              <div><dt>Bản nháp</dt><dd>{draftCount}</dd></div>
               <div><dt>Cần chấm</dt><dd>{props.assignments.reduce((sum, item) => item.status === 'DRAFT' ? sum : sum + item.needsGradingCount, 0)}</dd></div>
-              <div><dt>Chưa nộp</dt><dd>{props.assignments.reduce((sum, item) => item.status === 'PUBLISHED' ? sum + Math.max(0, item.totalStudentCount - item.submittedCount) : sum, 0)}</dd></div>
             </dl>
           </section>
         </aside>

@@ -17,11 +17,12 @@ export function TeacherAssignmentFilters(props: TeacherAssignmentFiltersProps) {
       { value: 'needs-grading', label: 'Cần chấm' },
       { value: 'missing', label: 'Có học sinh chưa nộp' },
       { value: 'closed', label: 'Đã đóng' },
+      { value: 'deleted', label: 'Đã xóa' },
     ]} />
-    <Select prefix={<SortAscendingOutlined />} aria-label="Sắp xếp bài tập" value={props.sort} onChange={props.onSortChange} options={[
+    {props.status !== 'deleted' && <Select prefix={<SortAscendingOutlined />} aria-label="Sắp xếp bài tập" value={props.sort} onChange={props.onSortChange} options={[
       { value: 'newest', label: 'Buổi mới nhất' },
       { value: 'deadline', label: 'Hạn gần nhất' },
       { value: 'name', label: 'Tên A–Z' },
-    ]} />
+    ]} />}
   </div>
 }
