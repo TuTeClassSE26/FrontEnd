@@ -18,7 +18,8 @@ function formatScheduleLocalDateLabel(iso: string): string {
 
 function buildTitle(session: ScheduleSessionDetailDto): string {
   const topic = session.lesson?.title?.trim();
-  return topic || 'Chi tiết buổi học';
+  if (topic) return `Chi tiết buổi học – ${topic}`;
+  return 'Chi tiết buổi học';
 }
 
 export function buildSessionDetailViewModel(

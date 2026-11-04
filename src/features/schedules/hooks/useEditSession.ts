@@ -52,26 +52,6 @@ export interface UseEditSessionOptions {
   onCalendarSlotSelectionEnabledChange?: (enabled: boolean) => void;
 }
 
-function resolveLocationMode(
-  location: string | null | undefined,
-  meetingLink: string | null | undefined,
-): 'offline' | 'online' {
-  if (meetingLink?.trim() || location?.trim().toLowerCase() === 'online') {
-    return 'online';
-  }
-  return 'offline';
-}
-
-function placePayload(
-  mode: 'offline' | 'online',
-  location: string,
-  meetingLink: string,
-) {
-  return mode === 'online'
-    ? { location: 'Online', meetingLink: meetingLink.trim() || null }
-    : { location: location.trim() || null, meetingLink: null };
-}
-
 export function useEditSession(options: UseEditSessionOptions) {
   const {
     open,
@@ -87,7 +67,6 @@ export function useEditSession(options: UseEditSessionOptions) {
   const [date, setDate] = useState<Dayjs | null>(null);
   const [startTime, setStartTime] = useState<Dayjs | null>(null);
   const [endTime, setEndTime] = useState<Dayjs | null>(null);
-  const [locationMode, setLocationMode] = useState<'offline' | 'online'>('offline');
   const [location, setLocation] = useState('');
   const [meetingLink, setMeetingLink] = useState('');
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
@@ -234,7 +213,6 @@ export function useEditSession(options: UseEditSessionOptions) {
     setStartTime(startDayjs);
     setEndTime(endDayjs);
     setHasCalendarDraft(false);
-    setLocationMode(resolveLocationMode(session.location, session.meetingLink));
     setLocation(session.location ?? '');
     setMeetingLink(session.meetingLink ?? '');
     setSelectedDays([startDayjs.day()]);
@@ -309,7 +287,6 @@ export function useEditSession(options: UseEditSessionOptions) {
         date: date?.format('YYYY-MM-DD'),
         start: startTime?.format('HH:mm'),
         end: endTime?.format('HH:mm'),
-        locationMode,
         location,
         meetingLink,
         ...(isRecurring
@@ -328,7 +305,6 @@ export function useEditSession(options: UseEditSessionOptions) {
       endTime,
       isRecurring,
       location,
-      locationMode,
       meetingLink,
       occurrences,
       repeatUntilType,
@@ -388,7 +364,6 @@ export function useEditSession(options: UseEditSessionOptions) {
     setDate(startDayjs);
     setStartTime(startDayjs);
     setEndTime(endDayjs);
-    setLocationMode(resolveLocationMode(session.location, session.meetingLink));
     setLocation(session.location ?? '');
     setMeetingLink(session.meetingLink ?? '');
     setHasCalendarDraft(false);
@@ -534,7 +509,7 @@ export function useEditSession(options: UseEditSessionOptions) {
     }
   };
   const validateMeetingLink = () => {
-    if (locationMode !== 'online' || !meetingLink.trim()) return true;
+    if (!meetingLink.trim()) return true;
     try {
       new URL(meetingLink.trim());
       return true;
@@ -593,7 +568,8 @@ export function useEditSession(options: UseEditSessionOptions) {
         repeatUntilType === 'UntilDate' && seriesEndDate
           ? seriesEndDate.format('YYYY-MM-DD')
           : null,
-      ...placePayload(locationMode, location, meetingLink),
+      location: location.trim() || null,
+      meetingLink: meetingLink.trim() || null,
       startDate: seriesStartDate.format('YYYY-MM-DD'),
       effectiveFrom: startDayjs.format('YYYY-MM-DD'),
     };
@@ -611,7 +587,8 @@ export function useEditSession(options: UseEditSessionOptions) {
         repeatUntilType === 'UntilDate' && seriesEndDate
           ? seriesEndDate.format('YYYY-MM-DD')
           : null,
-      ...placePayload(locationMode, location, meetingLink),
+      location: location.trim() || null,
+      meetingLink: meetingLink.trim() || null,
     };
   };
   const submitSingle = async () => {
@@ -646,7 +623,8 @@ export function useEditSession(options: UseEditSessionOptions) {
     const payload: UpdateSessionPayload = {
       startDateTime: combineScheduleLocalDateTimeToUtcIso(date, startTime),
       endDateTime: combineScheduleLocalDateTimeToUtcIso(date, endTime),
-      ...placePayload(locationMode, location, meetingLink),
+      location: location.trim() || null,
+      meetingLink: meetingLink.trim() || null,
     };
 
     setErrorMsg(null);
@@ -698,8 +676,6 @@ export function useEditSession(options: UseEditSessionOptions) {
     startTime,
     endTime,
     setEndTime,
-    locationMode,
-    setLocationMode,
     location,
     setLocation,
     meetingLink,

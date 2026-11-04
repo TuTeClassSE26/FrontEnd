@@ -15,8 +15,6 @@ import type {
   UpdatePatternResultDto,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
-  UpdateLessonContentPayload,
-  LessonCommentDto,
 } from '../types/schedule.types';
 
 export const schedulesApi = {
@@ -111,52 +109,6 @@ export const schedulesApi = {
       payload
     );
     return response.data;
-  },
-
-  updateLessonContent: async (
-    sessionId: string,
-    payload: UpdateLessonContentPayload
-  ): Promise<ScheduleSessionDetailDto> => {
-    const response = await apiClient.patch<ScheduleSessionDetailDto>(
-      scheduleEndpoints.updateLessonContent(sessionId),
-      payload
-    );
-    return response.data;
-  },
-
-  getLessonComments: async (sessionId: string): Promise<LessonCommentDto[]> => {
-    const response = await apiClient.get<LessonCommentDto[]>(
-      scheduleEndpoints.sessionComments(sessionId)
-    );
-    return response.data;
-  },
-
-  createLessonComment: async (
-    sessionId: string,
-    content: string,
-    parentCommentId?: string | null
-  ): Promise<LessonCommentDto> => {
-    const response = await apiClient.post<LessonCommentDto>(
-      scheduleEndpoints.sessionComments(sessionId),
-      { content, parentCommentId: parentCommentId ?? null }
-    );
-    return response.data;
-  },
-
-  updateLessonComment: async (
-    sessionId: string,
-    commentId: string,
-    content: string
-  ): Promise<LessonCommentDto> => {
-    const response = await apiClient.patch<LessonCommentDto>(
-      scheduleEndpoints.sessionComment(sessionId, commentId),
-      { content }
-    );
-    return response.data;
-  },
-
-  deleteLessonComment: async (sessionId: string, commentId: string): Promise<void> => {
-    await apiClient.delete(scheduleEndpoints.sessionComment(sessionId, commentId));
   },
 
   deleteSession: async (sessionId: string): Promise<DeleteSessionResultDto> => {

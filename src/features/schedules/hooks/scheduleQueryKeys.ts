@@ -7,8 +7,6 @@ export const scheduleQueryKeys = {
     [...scheduleQueryKeys.calendars(), { startDate, endDate, classId }] as const,
   sessionDetail: (sessionId: string) =>
     [...scheduleQueryKeys.all, 'sessionDetail', sessionId] as const,
-  sessionComments: (sessionId: string) =>
-    [...scheduleQueryKeys.all, 'sessionComments', sessionId] as const,
   patternDetail: (patternId: string) =>
     [...scheduleQueryKeys.all, 'patternDetail', patternId] as const,
 };

@@ -202,19 +202,3 @@ export interface DeleteSessionResultDto {
   message: string;
 }
 
-export interface UpdateLessonContentPayload {
-  title: string;
-  contentSummary?: string | null;
-  teacherNote?: string | null;
-}
-
-export interface LessonCommentDto {
-  commentId: string;
-  authorUserId: string;
-  authorName: string;
-  content: string;
-  createdAt: string;
-  parentCommentId?: string | null;
-  updatedAt?: string | null;
-}
-

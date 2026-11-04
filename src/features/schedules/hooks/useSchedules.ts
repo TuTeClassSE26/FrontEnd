@@ -5,7 +5,6 @@ import type {
   ConvertToRecurringPayload,
   CreateScheduleInputDto,
   UpdatePatternPayload,
-  UpdateLessonContentPayload,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
 } from '../types/schedule.types';
@@ -63,63 +62,6 @@ export function useSchedulePattern(patternId?: string | null, enabled = true) {
     queryKey: scheduleQueryKeys.patternDetail(patternId ?? ''),
     queryFn: () => schedulesApi.getPattern(patternId!),
     enabled: Boolean(patternId) && enabled,
-  });
-}
-
-export function useUpdateLessonContentMutation(sessionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: UpdateLessonContentPayload) =>
-      schedulesApi.updateLessonContent(sessionId, payload),
-    onSuccess: async () => {
-      await refreshScheduleQueries(queryClient, { sessionId });
-    },
-  });
-}
-
-export function useLessonComments(sessionId?: string | null) {
-  return useQuery({
-    queryKey: scheduleQueryKeys.sessionComments(sessionId ?? ''),
-    queryFn: () => schedulesApi.getLessonComments(sessionId!),
-    enabled: Boolean(sessionId),
-  });
-}
-
-function refreshLessonComments(queryClient: QueryClient, sessionId: string) {
-  return queryClient.invalidateQueries({
-    queryKey: scheduleQueryKeys.sessionComments(sessionId),
-  });
-}
-
-export function useCreateLessonCommentMutation(sessionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { content: string; parentCommentId?: string | null }) =>
-      schedulesApi.createLessonComment(sessionId, input.content, input.parentCommentId),
-    onSuccess: async () => {
-      await refreshLessonComments(queryClient, sessionId);
-    },
-  });
-}
-
-export function useUpdateLessonCommentMutation(sessionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { commentId: string; content: string }) =>
-      schedulesApi.updateLessonComment(sessionId, input.commentId, input.content),
-    onSuccess: async () => {
-      await refreshLessonComments(queryClient, sessionId);
-    },
-  });
-}
-
-export function useDeleteLessonCommentMutation(sessionId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (commentId: string) => schedulesApi.deleteLessonComment(sessionId, commentId),
-    onSuccess: async () => {
-      await refreshLessonComments(queryClient, sessionId);
-    },
   });
 }
 

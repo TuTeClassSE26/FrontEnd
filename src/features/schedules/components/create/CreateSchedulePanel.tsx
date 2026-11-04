@@ -35,8 +35,6 @@ export function CreateSchedulePanel({
     setOccurrences,
     endDate,
     setEndDate,
-    locationMode,
-    setLocationMode,
     location,
     setLocation,
     meetingLink,
@@ -261,44 +259,32 @@ export function CreateSchedulePanel({
           </>
         )}
 
+        {/* Location & Meeting Link */}
         <div className="teacher-create-panel__field">
-          <span id="create-location-mode">Hình thức</span>
-          <Radio.Group
-            aria-labelledby="create-location-mode"
-            value={locationMode}
-            onChange={(event) => setLocationMode(event.target.value)}
-            className="teacher-create-panel__location-mode"
+          <label htmlFor="create-location">Địa điểm</label>
+          <Select
+            id="create-location"
+            value={location}
+            onChange={setLocation}
+            className="teacher-create-panel__input"
           >
-            <Radio value="offline">Offline</Radio>
-            <Radio value="online">Online</Radio>
-          </Radio.Group>
+            <Select.Option value="Phòng A">📍 Phòng A</Select.Option>
+            <Select.Option value="Phòng 101">📍 Phòng 101</Select.Option>
+            <Select.Option value="Phòng 202">📍 Phòng 202</Select.Option>
+            <Select.Option value="Online">🟢 Online</Select.Option>
+          </Select>
         </div>
 
-        {locationMode === 'offline' ? (
-          <div className="teacher-create-panel__field">
-            <label htmlFor="create-location">Địa điểm</label>
-            <Input
-              id="create-location"
-              value={location}
-              placeholder="Nhập địa điểm"
-              onChange={(event) => setLocation(event.target.value)}
-              className="teacher-create-panel__input"
-              maxLength={255}
-            />
-          </div>
-        ) : (
-          <div className="teacher-create-panel__field">
-            <label htmlFor="create-meeting-link">Link buổi học (tùy chọn)</label>
-            <Input
-              id="create-meeting-link"
-              value={meetingLink}
-              placeholder="https://meet.google.com/..."
-              onChange={(event) => setMeetingLink(event.target.value)}
-              className="teacher-create-panel__input"
-              maxLength={500}
-            />
-          </div>
-        )}
+        <div className="teacher-create-panel__field">
+          <label htmlFor="create-meeting-link">Link buổi học (tùy chọn)</label>
+          <Input
+            id="create-meeting-link"
+            value={meetingLink}
+            placeholder="https://meet.google.com/..."
+            onChange={(e) => setMeetingLink(e.target.value)}
+            className="teacher-create-panel__input"
+          />
+        </div>
       </div>
 
       {/* Footer Buttons */}
