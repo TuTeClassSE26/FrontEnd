@@ -4,17 +4,18 @@ import {
   CalendarOutlined,
   FileTextOutlined,
   HomeOutlined,
-  SearchOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
+import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import '@/shared/layouts/AppLayout/workspace.css'
 
 export function WorkspaceLayout({ role }: { role: 'teacher' | 'student' }) {
   const profile = useProfileDetails()
   const location = useLocation()
+  const headerHidden = useScrollAwareHeader(location.pathname)
   const teacher = role === 'teacher'
   const isProfile = location.pathname.includes('/profile')
   const home = teacher ? '/classes' : '/student/classes'
@@ -22,7 +23,7 @@ export function WorkspaceLayout({ role }: { role: 'teacher' | 'student' }) {
 
   return (
     <div className={`workspace-shell workspace-shell--${role}`}>
-      <header className="workspace-header">
+      <header className={`workspace-header${headerHidden ? ' is-scrolling-down' : ''}`}>
         <NavLink to={home} className="workspace-logo">
           <img src="/assets/lam/logo-rmbg.png" alt="TuteClass" />
         </NavLink>
@@ -33,12 +34,10 @@ export function WorkspaceLayout({ role }: { role: 'teacher' | 'student' }) {
           <a className="disabled" title="Đang phát triển"><FileTextOutlined /><span>Bài tập</span></a>
           <a className="disabled" title="Đang phát triển"><BookOutlined /><span>Tài liệu</span></a>
         </nav>
-        <label className="workspace-search">
-          <SearchOutlined />
-          <input placeholder="Tìm kiếm lớp, học sinh, bài tập..." disabled />
-        </label>
-        <button className="workspace-bell" type="button" disabled title="Đang phát triển"><BellOutlined /></button>
-        <UserDropdown profile={profile.data} profilePath={profilePath} />
+        <div className="workspace-header__actions">
+          <button className="workspace-bell" type="button" disabled title="Đang phát triển"><BellOutlined /></button>
+          <UserDropdown profile={profile.data} profilePath={profilePath} />
+        </div>
       </header>
       <div className="workspace-body">
         <main className={`workspace-content${isProfile ? ' workspace-content--profile' : ''}`}><Outlet /></main>

@@ -157,11 +157,12 @@ describe('assignment soft-delete mock', () => {
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
   })
 
-  it('renders deleted assignments in their own tab and restores them', () => {
+  it('shows deleted assignments through the status filter and restores them', () => {
     const onRestoreAssignment = vi.fn()
     render(<MemoryRouter><TeacherAssignmentListScreen {...listProps} deletedAssignments={[assignment]} onRestoreAssignment={onRestoreAssignment} /></MemoryRouter>)
 
-    fireEvent.click(screen.getByText('Bài tập đã xóa'))
+    fireEvent.mouseDown(screen.getByLabelText('Lọc bài tập'))
+    fireEvent.click(screen.getByText('Đã xóa'))
     expect(screen.getByText('Bài tập đã xóa mẫu')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Khôi phục/i }))
     expect(onRestoreAssignment).toHaveBeenCalledWith('published-1')
@@ -199,7 +200,7 @@ describe('assignment soft-delete mock', () => {
 
   it('links a restored draft to the mock editor instead of grading', () => {
     render(<MemoryRouter><TeacherAssignmentTable assignments={[{ ...assignment, status: 'DRAFT', mockLifecycle: 'restored_draft' }]} /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bài tập đã xóa mẫu/i })).toHaveAttribute('href', '/teacher/assignments/published-1/restore-editor?classId=class-1')
   })
 })

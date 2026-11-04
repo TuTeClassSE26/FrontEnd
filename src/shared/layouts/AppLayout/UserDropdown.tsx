@@ -1,11 +1,14 @@
-import { BarChartOutlined, BellOutlined, CreditCardOutlined, DesktopOutlined, DownOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { BarChartOutlined, BellOutlined, CreditCardOutlined, DesktopOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
+import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useSessionControls } from '@/features/auth'
 import type { UserProfile } from '@/features/profile'
 import { ROUTES } from '@/shared/constants/routes'
+import './user-dropdown.css'
 
 export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; profilePath: string }) {
+  const [open, setOpen] = useState(false)
   const controls = useSessionControls()
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
@@ -32,5 +35,5 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
     { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]
-  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu"><button type="button" className="workspace-user"><span className="workspace-avatar">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials}</span><span><b>{profile.fullName}</b><small>{profile.roleName === 'Teacher' ? 'Giáo viên' : 'Học sinh'}</small></span><DownOutlined /></button></Dropdown>
+  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu" open={open} onOpenChange={setOpen}><button type="button" className="workspace-user" aria-label={`Tài khoản ${profile.fullName}`} aria-expanded={open} aria-haspopup="menu" title={profile.fullName}><span className="workspace-avatar">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials}</span></button></Dropdown>
 }

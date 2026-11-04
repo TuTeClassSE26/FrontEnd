@@ -1,4 +1,3 @@
-import { DownOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import './workspace-dock.css'
@@ -112,7 +111,7 @@ export function WorkspaceDock({ ariaLabel, items, storageKey, compact = false }:
         </nav>
       </div>
       <button type="button" className="workspace-dock__toggle" onClick={toggle} aria-label={isCollapsed ? 'Mở thanh điều hướng nhanh' : 'Thu gọn thanh điều hướng nhanh'}>
-        <DownOutlined />
+        <span className="workspace-dock__chevron" aria-hidden="true" />
       </button>
     </div>
   )
