@@ -4,6 +4,7 @@ import {
   FileTextOutlined,
   LineChartOutlined,
   QuestionOutlined,
+  ReloadOutlined,
   TrophyOutlined,
   WarningFilled,
 } from "@ant-design/icons";
@@ -11,6 +12,38 @@ import { Button, Tooltip } from "antd";
 
 const CHART_TICKS = [10, 8, 6, 4, 2, 0];
 const RANK_LEVELS = "Xuất sắc, Giỏi, Khá, Trung bình, Kém, dựa trên điểm trung bình các bài đã chấm trong khoảng thời gian đang xem.";
+
+export interface OverviewInsightItem {
+  topicName: string;
+  correctRate: number | null;
+}
+
+export type OverviewInsights =
+  | { status: "unavailable" }
+  | {
+      status: "ready";
+      strengths: OverviewInsightItem[];
+      weaknesses: OverviewInsightItem[];
+      isStale: boolean;
+    };
+
+function formatInsightRate(value: number) {
+  return `${Math.round(value * 100)}%`;
+}
+
+function InsightTopics({ items }: { items: OverviewInsightItem[] }) {
+  if (items.length === 0) return <Unavailable>Chưa có dữ liệu</Unavailable>;
+  return (
+    <ul>
+      {items.map((item, index) => (
+        <li key={`${item.topicName}-${index}`}>
+          <span>{item.topicName}</span>
+          {item.correctRate === null ? null : <b>{formatInsightRate(item.correctRate)}</b>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function Unavailable({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -20,7 +53,12 @@ function Unavailable({ children, className = "" }: { children: React.ReactNode; 
   );
 }
 
-export function StudentOverviewTab() {
+export function StudentOverviewTab({
+  insights = { status: "unavailable" },
+}: {
+  insights?: OverviewInsights;
+} = {}) {
+  const hasEvaluation = insights.status === "ready";
   return (
     <div className="teacher-student-overview">
       <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
@@ -62,19 +100,41 @@ export function StudentOverviewTab() {
         </article>
       </section>
 
-      <section className="teacher-student-overview__insights" aria-label="Nhận định">
-        <article className="teacher-student-overview__insight teacher-student-overview__insight--good">
-          <h3>
-            <CheckSquareFilled /> Điểm mạnh nổi bật
-          </h3>
-          <Unavailable>Chưa có dữ liệu</Unavailable>
-        </article>
-        <article className="teacher-student-overview__insight teacher-student-overview__insight--bad">
-          <h3>
-            <WarningFilled /> Cần cải thiện
-          </h3>
-          <Unavailable>Chưa có dữ liệu</Unavailable>
-        </article>
+      <section className="teacher-student-overview__insight-block" aria-label="Nhận định">
+        <div className="teacher-student-overview__insight-bar">
+          {hasEvaluation && insights.isStale ? (
+            <p>Đã có bài mới. Hãy tạo lại đánh giá.</p>
+          ) : null}
+          {hasEvaluation ? (
+            <Button
+              className={`teacher-student-overview__regen${insights.isStale ? " is-stale" : ""}`}
+              aria-label="Tạo lại đánh giá"
+              icon={<ReloadOutlined />}
+            />
+          ) : (
+            <Tooltip title="Chưa có dữ liệu">
+              <span>
+                <Button type="primary" disabled>
+                  Tạo đánh giá
+                </Button>
+              </span>
+            </Tooltip>
+          )}
+        </div>
+        <div className="teacher-student-overview__insights">
+          <article className="teacher-student-overview__insight teacher-student-overview__insight--good">
+            <h3>
+              <CheckSquareFilled /> Điểm mạnh nổi bật
+            </h3>
+            {hasEvaluation ? <InsightTopics items={insights.strengths} /> : <Unavailable>Chưa có dữ liệu</Unavailable>}
+          </article>
+          <article className="teacher-student-overview__insight teacher-student-overview__insight--bad">
+            <h3>
+              <WarningFilled /> Cần cải thiện
+            </h3>
+            {hasEvaluation ? <InsightTopics items={insights.weaknesses} /> : <Unavailable>Chưa có dữ liệu</Unavailable>}
+          </article>
+        </div>
       </section>
 
       <section className="teacher-student-overview__charts">

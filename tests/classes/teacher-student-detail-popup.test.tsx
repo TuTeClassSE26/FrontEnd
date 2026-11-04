@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStudentSessionAttendance } from '@/features/classes/api/studentProgress.api';
+import { StudentOverviewTab } from '@/features/classes/components/students/StudentOverviewTab';
 import { TeacherStudentDetailModal } from '@/features/classes/components/students/TeacherStudentDetailModal';
 import type { TeacherStudentDetail } from '@/features/classes/types/classStudent.types';
 import { useScheduleCalendar, useScheduleSessionDetail } from '@/features/schedules';
@@ -141,6 +142,8 @@ describe('teacher student detail popup', () => {
     expect(screen.getByText('/ 10')).toBeInTheDocument();
     expect(screen.getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
     expect(screen.getByText('Chọn một điểm trên biểu đồ để xem chi tiết bài')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo đánh giá' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Tạo lại đánh giá' })).not.toBeInTheDocument();
     const dateInputs = screen.getAllByLabelText('Khoảng thời gian đang xem');
     expect(dateInputs).toHaveLength(2);
     dateInputs.forEach((input) => expect(input).toBeDisabled());
@@ -192,5 +195,28 @@ describe('teacher student detail popup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
     expect(screen.getByText('Thêm ghi chú đầu tiên cho học sinh này.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu ghi chú' })).not.toBeInTheDocument();
+  });
+});
+
+describe('overview insight evaluation', () => {
+  it('keeps the old topics and asks for a new evaluation when the current one is stale', () => {
+    render(
+      <StudentOverviewTab
+        insights={{
+          status: 'ready',
+          isStale: true,
+          strengths: [{ topicName: 'Giải phương trình bậc nhất', correctRate: 0.9 }],
+          weaknesses: [{ topicName: 'Bất đẳng thức', correctRate: 0.45 }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tạo lại đánh giá' })).toHaveClass('is-stale');
+    expect(screen.getByText('Giải phương trình bậc nhất')).toBeInTheDocument();
+    expect(screen.getByText('90%')).toBeInTheDocument();
+    expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
+    expect(screen.getByText('45%')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Tạo đánh giá' })).not.toBeInTheDocument();
   });
 });
