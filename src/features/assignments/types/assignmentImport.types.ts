@@ -42,6 +42,18 @@ export interface CreateAssignmentImportInput {
   subjectId: string
   gradeId: string
   sessionId: string
+  textbookSeriesId: string
+}
+
+export interface AssignmentAiMatrixRowInput {
+  knowledgeNodeId: string
+  recognize: number
+  understand: number
+  apply: number
+  mcq: number
+  trueFalse: number
+  essay: number
+  requirementText?: string
 }
 
 export interface CreateAssignmentAiGenerateInput {
@@ -50,17 +62,9 @@ export interface CreateAssignmentAiGenerateInput {
   subjectId: string
   gradeId: string
   sessionId: string
-  chapter?: string
-  topics: string[]
-  mcqCount: number
-  trueFalseCount: number
-  essayCount: number
+  textbookSeriesId: string
+  matrix: AssignmentAiMatrixRowInput[]
   totalScore: number
-  difficultyDistribution: {
-    easy: number
-    medium: number
-    hard: number
-  }
 }
 
 export interface CreateAssignmentImportResponse {

@@ -21,6 +21,7 @@ export const ROUTES = {
   teacherAssignments: '/teacher/assignments',
   teacherChat: '/teacher/chat',
   teacherMaterials: '/teacher/materials',
+  teacherLearningPath: '/teacher/learning-path',
   teacherAssignmentImport: '/teacher/assignments/import',
   teacherAssignmentAiGenerate: '/teacher/assignments/ai-generate',
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,

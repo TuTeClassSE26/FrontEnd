@@ -8,8 +8,10 @@ import './stem-visual.css'
 type VisualAction = 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
 const failedStatuses = new Set(['FAILED', 'UNSUPPORTED', 'BLOCKED_BY_QUESTION'])
 
-function visualFailureMessage(candidate?: VisualCandidate): string | null {
+function visualFailureMessage(candidate?: VisualCandidate, review?: VisualReview): string | null {
   if (!candidate || !failedStatuses.has(candidate.status)) return null
+  const figureIsRequired = review?.snapshot?.visualRole === 'data' || candidate.necessity === 'required'
+  if (!figureIsRequired) return null
   const outcome = candidate.terminalOutcome
   if (outcome && typeof outcome === 'object') {
     const record = outcome as Record<string, unknown>
@@ -28,6 +30,17 @@ function visualFailureMessage(candidate?: VisualCandidate): string | null {
       : 'Tạo hình thất bại. Hãy thử tạo lại hoặc kiểm tra nội dung đề.'
 }
 
+function FigureDataNote({ review }: { review?: VisualReview }) {
+  const source = review?.snapshot?.visualRole === 'data' ? review.snapshot.figureSource?.trim() : ''
+  if (!source) return null
+  return (
+    <div className="stem-visual-inline__figure-data">
+      <span className="stem-visual-inline__figure-data-label">Dữ kiện của hình (học sinh không thấy đoạn này)</span>
+      <span>{source}</span>
+    </div>
+  )
+}
+
 interface Props {
   review?: VisualReview
   loading: boolean
@@ -44,6 +57,32 @@ interface Props {
   children?: (parts: { toolbar: ReactNode; content: ReactNode }) => ReactNode
 }
 
+function previewVisual(review: VisualReview, dirty: boolean, archived?: VisualCandidate): ReactNode {
+  const current = review.candidates.filter(item =>
+    item.questionVersion === review.questionVersion && item.snapshotHash === review.snapshotHash)
+  const candidate = [...current].reverse().find(item =>
+    ['REVIEW_REQUIRED', 'APPROVED'].includes(item.status) && Boolean(item.outputUrl))
+  if (dirty) return <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>
+  if (candidate?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview"><img src={candidate.outputUrl} alt="Hình minh họa câu hỏi" /></figure>
+  if (archived?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview">
+    <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
+  </figure>
+  if (current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))) {
+    return (
+      <div className="stem-visual-inline stem-visual-inline--preview">
+        <Spin spinning tip="Đang tạo hình minh họa bằng AI..." description="Đang tạo hình minh họa bằng AI..." size="large">
+          <div className="stem-visual-inline__placeholder" />
+        </Spin>
+      </div>
+    )
+  }
+  const failure = visualFailureMessage(current.at(-1), review)
+  if (failure) return <Alert type="warning" showIcon message={failure} />
+  return review.visual.activeOperationId === null
+    ? <span className="stem-visual-inline__note"></span>
+    : null
+}
+
 export function StemVisualReviewPanel({ review, loading, loadError, refreshing, dirty,
   mode, hasExistingImage, action, actionPending, pendingAction, actionError, refresh, children }: Props) {
   const [confirmation, setConfirmation] = useState<{ action: 'confirm-question' | 'regenerate'; replacing: boolean } | null>(null)
@@ -52,29 +91,8 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
 
   if (mode === 'preview') {
     if (!review) return null
-    const current = review.candidates.filter(item =>
-      item.questionVersion === review.questionVersion && item.snapshotHash === review.snapshotHash)
-    const candidate = [...current].reverse().find(item =>
-      ['REVIEW_REQUIRED', 'APPROVED'].includes(item.status) && Boolean(item.outputUrl))
-    if (dirty) return <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>
-    if (candidate?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview"><img src={candidate.outputUrl} alt="Hình minh họa câu hỏi" /></figure>
-    if (archived?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview">
-      <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
-    </figure>
-    if (current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))) {
-      return (
-        <div className="stem-visual-inline stem-visual-inline--preview">
-          <Spin spinning tip="Đang tạo hình minh họa bằng AI..." description="Đang tạo hình minh họa bằng AI..." size="large">
-            <div className="stem-visual-inline__placeholder" />
-          </Spin>
-        </div>
-      )
-    }
-    const failure = visualFailureMessage(current.at(-1))
-    if (failure) return <Alert type="warning" showIcon message={failure} />
-    return review.visual.activeOperationId === null
-      ? <span className="stem-visual-inline__note"></span>
-      : null
+    const preview = previewVisual(review, dirty, archived)
+    return <>{preview}<FigureDataNote review={review} /></>
   }
 
   const current = review?.candidates.filter(item =>
@@ -83,7 +101,9 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
     ['REVIEW_REQUIRED', 'APPROVED'].includes(item.status) && Boolean(item.outputUrl))
   const pending = current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))
   const isGenerating = pending || Boolean(actionPending && (pendingAction === 'regenerate' || pendingAction === 'confirm-question'))
-  const failure = !candidate && !pending && !isGenerating ? visualFailureMessage(current.at(-1)) : null
+  const failure = !candidate && !pending && !isGenerating
+    ? visualFailureMessage(current.at(-1), review)
+    : null
   const locked = dirty || loading || refreshing || actionPending || pending
   const canConfirm = Boolean(review?.visual.canConfirmQuestion && !locked && !pending)
   const canGenerate = Boolean((review?.visual.canRegenerate || canConfirm) && !locked && !pending)
@@ -156,6 +176,8 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
         ) : isGenerating ? (
           <div className="stem-visual-inline__placeholder" />
         ) : null}
+
+        <FigureDataNote review={review} />
 
         {review?.visual.cannotRegenerateReason && current.at(-1)?.status !== 'DISABLED'
           && !candidate && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&

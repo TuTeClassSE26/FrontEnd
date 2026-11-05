@@ -52,6 +52,7 @@ export const assignmentImportApi = {
     body.append('subjectId', input.subjectId)
     body.append('gradeId', input.gradeId)
     body.append('sessionId', input.sessionId)
+    body.append('textbookSeriesId', input.textbookSeriesId)
     const response = await apiClient.post<CreateAssignmentImportResponse>(assignmentEndpoints.imports, body, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 60_000,
@@ -65,13 +66,9 @@ export const assignmentImportApi = {
       subjectId: input.subjectId,
       gradeId: input.gradeId,
       sessionId: input.sessionId,
-      chapter: input.chapter,
-      topics: input.topics,
-      mcqCount: input.mcqCount,
-      trueFalseCount: input.trueFalseCount,
-      essayCount: input.essayCount,
+      textbookSeriesId: input.textbookSeriesId,
+      matrix: input.matrix,
       totalScore: input.totalScore,
-      difficultyDistribution: input.difficultyDistribution,
     })
     return response.data
   },

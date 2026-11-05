@@ -12,6 +12,7 @@ const routes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
+
 export function AppRouter() {
   return useRoutes(routes)
 }

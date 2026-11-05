@@ -1,0 +1,63 @@
+.workspace-user,
+.workspace-header .workspace-user,
+.teacher-workspace .workspace-user,
+.student-workspace .workspace-user {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.workspace-user .workspace-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background: linear-gradient(#073d7b, #073d7b) padding-box,
+    conic-gradient(#4285f4 0deg, #a142f4 55deg, #ea4335 115deg, #fbbc05 180deg, #34a853 245deg, #00bcd4 305deg, #4285f4 360deg) border-box;
+  font-weight: 800;
+}
+
+.workspace-user .workspace-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.workspace-user:hover,
+.workspace-user[aria-expanded="true"] { background: #fff1e7; box-shadow: 0 6px 14px rgb(7 58 120 / 12%); }
+.workspace-user:focus-visible { outline: 2px solid #ff5d13; outline-offset: 3px; }
+
+.workspace-user-menu {
+  width: 225px !important;
+  min-width: 225px !important;
+  box-sizing: border-box;
+}
+
+.workspace-user-menu .ant-dropdown-menu {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #ecd8bb;
+  border-radius: 16px;
+  background: #fffdf9;
+  box-shadow: 0 14px 30px rgb(7 58 120 / 14%);
+}
+.workspace-user-menu .ant-dropdown-menu-item { margin-bottom: 2px; border-radius: 10px; font-size: 13px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-user { transition: none; }
+}

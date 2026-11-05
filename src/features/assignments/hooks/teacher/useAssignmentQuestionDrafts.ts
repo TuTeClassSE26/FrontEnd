@@ -77,6 +77,10 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
       : [],
     explanation: draft.explanation.trim() || null,
     rubric: draft.rubric ?? null,
+    updateTags: true,
+    curriculumNodeId: draft.curriculumNodeId ?? null,
+    cognitiveLevel: draft.cognitiveLevel ?? null,
+    tagConfirmed: draft.tagConfirmed === true,
   }
 }
 

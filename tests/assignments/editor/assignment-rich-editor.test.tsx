@@ -243,6 +243,15 @@ Khẳng định nào sau đây là đúng?`
     expect(editor?.textContent).not.toContain('$A, B, C, D$')
   })
 
+  it('rejoins latex commands that were split into a newline and a command tail', () => {
+    const broken = '$\\left(3\\sqrt{3}\night)\\vec i$, $x \neq 0$'
+    const tokens = tokenizeProse(broken)
+    const math = tokens.filter((token) => token.kind === 'math').map((token) => token.latex)
+    expect(math[0]).toContain('\\right')
+    expect(math[1]).toContain('\\neq')
+    expect(tokenizeProse('Xem\nho học sinh')[0]).toMatchObject({ kind: 'text', value: 'Xem\nho học sinh' })
+  })
+
   it('round trips mixed Vietnamese text and formulas through the prose serializer', () => {
     const markdown = 'Cho số đúng $\\bar{a}$ và số gần đúng $a$.\nSai số tuyệt đối là:'
     const host = document.createElement('div')
