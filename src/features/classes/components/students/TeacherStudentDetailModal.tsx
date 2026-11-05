@@ -150,6 +150,7 @@ export function TeacherStudentDetailModal({
                     classId={detail.classId}
                     studentId={detail.studentId}
                     joinedAt={detail.joinedAt}
+                    attendanceCounts={attendanceCounts}
                   />
                 ),
               },

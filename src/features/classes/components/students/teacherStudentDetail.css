@@ -135,6 +135,7 @@
 
 .teacher-student-overview__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .teacher-student-overview__help { margin-left: auto; color: var(--sd-muted); }
+.teacher-student-overview__score-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .teacher-student-overview__score { display: flex; align-items: baseline; gap: 6px; }
 .teacher-student-overview__score strong { color: var(--sd-navy); font-size: 34px; line-height: 1; }
 .teacher-student-overview__score span { font-size: 18px; }
@@ -265,6 +266,7 @@
 .teacher-student-overview__trend div { display: grid; gap: 2px; }
 .teacher-student-overview__trend strong { color: var(--sd-navy); font-size: 16px; }
 .teacher-student-overview__trend small { font-size: 12.5px; }
+.teacher-student-overview__attendance { margin: 0; color: var(--sd-navy); font-size: 28px; font-weight: 800; line-height: 1.2; }
 
 .teacher-student-overview__insight-block { display: grid; gap: 10px; }
 .teacher-student-overview__insight-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 32px; }
