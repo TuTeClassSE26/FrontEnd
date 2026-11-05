@@ -380,14 +380,15 @@ export const studentAssessmentApi = {
     studentId: string,
     from: string,
     to: string,
+    force = true,
   ): Promise<GenerateAssessmentCommentResult> {
     const operationId = createOperationId('student-assessment-comment');
-    logger.info('comment.started', { classId, studentId, from, to }, operationId);
+    logger.info('comment.started', { classId, studentId, from, to, force }, operationId);
     try {
       const response = await apiClient.post<GenerateAssessmentCommentResponseDto>(
         classEndpoints.studentAssessmentComment(classId, studentId),
         undefined,
-        { params: { from, to } },
+        { params: { from, to, force } },
       );
       const data = normalizeGenerateCommentResult(response.data);
       logger.info(
