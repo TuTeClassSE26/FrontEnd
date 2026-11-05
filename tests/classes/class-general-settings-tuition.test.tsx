@@ -26,10 +26,18 @@ const mockSessions = [
   },
 ]
 
+const mockInvoices: any[] = []
+
 vi.mock('@/features/schedules', () => ({
   useScheduleCalendar: () => ({
     data: { sessions: mockSessions },
     isLoading: false,
+  }),
+}))
+
+vi.mock('@/features/tuition', () => ({
+  useTuition: () => ({
+    query: { data: mockInvoices, isLoading: false, isError: false },
   }),
 }))
 
@@ -129,3 +137,4 @@ describe('ClassGeneralSettings tuition start date', () => {
     })
   })
 })
+

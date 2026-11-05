@@ -19,6 +19,7 @@ import { Button, DatePicker, Input, InputNumber, Radio, Select, Spin, Switch, Ta
 import dayjs from "dayjs";
 import { useEffect, useMemo, useRef } from "react";
 import { useScheduleCalendar } from "@/features/schedules";
+import { useTuition } from "@/features/tuition";
 import type {
   ClassSettingsFlowController,
   FeeType,
@@ -54,6 +55,40 @@ export function ClassGeneralSettings({
     flow.classId,
     Boolean(flow.classId && flow.feeType !== "Free")
   );
+
+  const { query: tuitionQuery } = useTuition(flow.classId || null);
+  const invoices = tuitionQuery.data ?? [];
+
+  const lockedInvoices = useMemo(() => {
+    return invoices.filter((inv) => inv.status !== "Draft");
+  }, [invoices]);
+
+  const latestLockedDate = useMemo(() => {
+    if (lockedInvoices.length === 0) return null;
+    let maxDate: dayjs.Dayjs | null = null;
+    for (const inv of lockedInvoices) {
+      if (inv.periodEnd) {
+        const pEnd = dayjs(inv.periodEnd);
+        if (pEnd.isValid() && (!maxDate || pEnd.isAfter(maxDate))) {
+          maxDate = pEnd;
+        }
+      }
+      if (inv.sessions && inv.sessions.length > 0) {
+        for (const s of inv.sessions) {
+          const sDate = dayjs(s.startDateTime);
+          if (sDate.isValid() && (!maxDate || sDate.isAfter(maxDate))) {
+            maxDate = sDate;
+          }
+        }
+      }
+    }
+    return maxDate;
+  }, [lockedInvoices]);
+
+  const isDateLocked = (current: dayjs.Dayjs | null) => {
+    if (!current || !latestLockedDate) return false;
+    return current.isBefore(latestLockedDate, "day") || current.isSame(latestLockedDate, "day");
+  };
 
   const allClassSessions = useMemo(() => {
     return (scheduleData?.sessions ?? [])
@@ -206,10 +241,13 @@ export function ClassGeneralSettings({
   };
 
   const applyMonthsPreset = (monthsCount: number) => {
-    const start =
+    let start =
       periodStartDate && periodStartDate.isValid()
         ? periodStartDate
         : (firstSessionDate?.isValid() ? firstSessionDate : dayjs().startOf("month"));
+    if (latestLockedDate && (start.isBefore(latestLockedDate, "day") || start.isSame(latestLockedDate, "day"))) {
+      start = latestLockedDate.add(1, "day");
+    }
     const end = start.add(monthsCount - 1, "month").endOf("month");
     const diffMonths = Math.max(
       1,
@@ -425,6 +463,7 @@ export function ClassGeneralSettings({
               </span>
             )}
 
+
             {flow.feeType === "PerSession" && (
               <div
                 style={{
@@ -520,6 +559,7 @@ export function ClassGeneralSettings({
                     placeholder="Ngày của buổi học đầu tiên"
                     value={perSessionStartDate?.isValid() ? perSessionStartDate : null}
                     allowClear={false}
+                    disabledDate={isDateLocked}
                     onChange={(date) => {
                       if (!date) return;
                       flow.setSettings((current) => ({
@@ -529,6 +569,7 @@ export function ClassGeneralSettings({
                       }));
                     }}
                   />
+
                   {flow.fieldErrors.tuitionDates && (
                     <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
                   )}
@@ -588,8 +629,10 @@ export function ClassGeneralSettings({
                         placeholder="Chọn ngày bắt đầu kỳ"
                         value={periodStartDate}
                         allowClear={false}
+                        disabledDate={isDateLocked}
                         onChange={handleStartDateChange}
                       />
+
                     </div>
                     <div>
                       <label htmlFor="tuition-end-date" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
@@ -603,9 +646,14 @@ export function ClassGeneralSettings({
                         placeholder="Chọn ngày kết thúc kỳ"
                         value={periodEndDate}
                         allowClear={false}
-                        disabledDate={(current) =>
-                          periodStartDate ? current && current.isBefore(periodStartDate, "day") : false
-                        }
+                        disabledDate={(current) => {
+                          if (!current) return false;
+                          if (periodStartDate && current.isBefore(periodStartDate, "day")) return true;
+                          if (latestLockedDate && (current.isBefore(latestLockedDate, "day") || current.isSame(latestLockedDate, "day"))) {
+                            return true;
+                          }
+                          return false;
+                        }}
                         onChange={handleEndDateChange}
                       />
                     </div>
