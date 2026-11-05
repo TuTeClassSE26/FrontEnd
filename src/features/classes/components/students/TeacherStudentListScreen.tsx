@@ -210,6 +210,7 @@ export function TeacherStudentListScreen({
               <StudentTable
                 students={data.items}
                 onOpen={flow.openStudentDetail}
+                onOpenNotes={(studentId) => flow.openStudentDetail(studentId, "notes")}
                 onOpenChangeClass={flow.openChangeClassModal}
                 onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
@@ -225,6 +226,7 @@ export function TeacherStudentListScreen({
                     key={student.studentId}
                     student={student}
                     onOpen={flow.openStudentDetail}
+                    onOpenNotes={(studentId) => flow.openStudentDetail(studentId, "notes")}
                     onOpenChangeClass={flow.openChangeClassModal}
                     onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
@@ -257,6 +259,7 @@ export function TeacherStudentListScreen({
           detail={flow.studentDetail}
           isLoading={flow.isStudentDetailLoading}
           error={flow.studentDetailError}
+          initialTab={flow.studentDetailInitialTab}
           attendanceCounts={
             data?.items.find((student) => student.studentId === flow.selectedStudentId)
               ?.metrics.attendanceCounts ?? null

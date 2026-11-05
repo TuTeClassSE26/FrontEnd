@@ -1,6 +1,9 @@
 import {
-  MetricUnavailable,
+  StudentAcademicLevel,
+  StudentAttentionReasons,
+  StudentAverageScore,
   StudentIdentity,
+  StudentNoteIndicator,
   StudentRowActions,
   StudentStatus,
 } from "@/features/classes/components/students/StudentCard";
@@ -9,6 +12,7 @@ import type { TeacherStudentRow } from "@/features/classes/types/classStudent.ty
 interface StudentTableProps {
   students: TeacherStudentRow[];
   onOpen: (studentId: string) => void;
+  onOpenNotes?: (studentId: string) => void;
   onOpenChangeClass: (student: TeacherStudentRow) => void;
   onOpenRemoveStudent: (student: TeacherStudentRow) => void;
   onOpenTuitionDates?: (student: TeacherStudentRow) => void;
@@ -17,6 +21,7 @@ interface StudentTableProps {
 export function StudentTable({
   students,
   onOpen,
+  onOpenNotes,
   onOpenChangeClass,
   onOpenRemoveStudent,
   onOpenTuitionDates,
@@ -64,16 +69,16 @@ export function StudentTable({
                 <StudentStatus student={student} />
               </td>
               <td>
-                <MetricUnavailable />
+                <StudentAcademicLevel student={student} />
               </td>
               <td>
-                <MetricUnavailable />
+                <StudentAverageScore student={student} />
               </td>
               <td>
-                <MetricUnavailable />
+                <StudentAttentionReasons student={student} />
               </td>
               <td className="teacher-student-list__note-column">
-                <MetricUnavailable />
+                <StudentNoteIndicator student={student} onOpenNotes={onOpenNotes} />
               </td>
               <td className="teacher-student-list__actions-column">
                 <StudentRowActions

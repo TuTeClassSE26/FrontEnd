@@ -34,6 +34,7 @@ export function TeacherStudentDetailModal({
   isLoading,
   error,
   attendanceCounts,
+  initialTab = "overview",
   onClose,
   onRetry,
 }: {
@@ -41,6 +42,7 @@ export function TeacherStudentDetailModal({
   isLoading: boolean;
   error: Error | null;
   attendanceCounts: AttendanceCounts | null;
+  initialTab?: "overview" | "notes";
   onClose(): void;
   onRetry(): void;
 }) {
@@ -128,7 +130,7 @@ export function TeacherStudentDetailModal({
           </header>
           <Tabs
             className="teacher-student-detail__tabs"
-            defaultActiveKey="overview"
+            defaultActiveKey={initialTab}
             destroyOnHidden
             onChange={(tab) => {
               if (!detail) return;
@@ -143,7 +145,13 @@ export function TeacherStudentDetailModal({
                 key: "overview",
                 icon: <HomeOutlined />,
                 label: "Tổng quan",
-                children: <StudentOverviewTab />,
+                children: (
+                  <StudentOverviewTab
+                    classId={detail.classId}
+                    studentId={detail.studentId}
+                    joinedAt={detail.joinedAt}
+                  />
+                ),
               },
               {
                 key: "progress",

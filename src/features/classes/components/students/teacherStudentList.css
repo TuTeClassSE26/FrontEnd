@@ -85,6 +85,43 @@
   font-weight: 600;
   cursor: help;
 }
+.teacher-student-list__dash { color: #c2cad6; font-weight: 600; }
+.teacher-student-list__score { color: var(--ts-navy); font-weight: 700; }
+.teacher-student-list__level {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.teacher-student-list__level--excellent { color: #0f5ea8; background: #e3f0ff; }
+.teacher-student-list__level--good { color: #14804a; background: #e5f8ee; }
+.teacher-student-list__level--fair { color: #2876ef; background: #e8f1ff; }
+.teacher-student-list__level--average { color: #6d5a00; background: #fff6df; }
+.teacher-student-list__level--weak { color: #b42318; background: #ffe8e8; }
+.teacher-student-list__attention-none { color: #8090a4; font-weight: 600; }
+.teacher-student-list__attention-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.teacher-student-list__attention-chip {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.teacher-student-list__attention-chip--lowacademic { color: #b54708; background: #fff0e3; }
+.teacher-student-list__attention-chip--frequentabsence { color: #b42318; background: #ffe8e8; }
+.teacher-student-list__note-button {
+  width: 32px;
+  height: 32px;
+  color: #4775c5;
+}
+.teacher-student-list__note-button:hover,
+.teacher-student-list__note-button:focus-visible {
+  color: var(--ts-orange) !important;
+  background: #fff0e3 !important;
+}
 
 .teacher-student-list__toolbar {
   display: grid;

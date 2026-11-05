@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
+import { studentAssessmentApi } from "@/features/classes/api/studentAssessment.api";
+import { teacherClassKeys } from "@/features/classes/hooks/teacherClassKeys";
 import { useScheduleCalendar, useScheduleSessionDetail } from "@/features/schedules";
 import { createLogger } from "@/services/logger";
 import { getStudentSessionAttendance } from "../api/studentProgress.api";
@@ -12,6 +14,11 @@ import type {
 import { buildProgressSessions, summarizeAttendance } from "../utils/studentProgress.utils";
 
 const logger = createLogger("TeacherStudentDetail");
+
+function isUngradedError(error: unknown) {
+  const status = (error as { status?: number } | null)?.status;
+  return status === 409 || status === 404;
+}
 
 export function useStudentLearningProcess(
   input: StudentLearningProcessInput,
@@ -32,12 +39,81 @@ export function useStudentLearningProcess(
     enabled: Boolean(selectedSessionId),
   });
 
-  const assignments: StudentProgressAssignment[] = (sessionDetail.data?.assignments ?? []).map((item) => ({
-    assignmentId: item.assignmentId,
-    title: item.title,
-  }));
+  const sessionAssignments = sessionDetail.data?.assignments ?? [];
+  const analysisQueries = useQueries({
+    queries: sessionAssignments.map((item) => ({
+      queryKey: teacherClassKeys.studentAssignmentAnalysis(
+        input.classId,
+        input.studentId,
+        item.assignmentId,
+      ),
+      enabled: Boolean(selectedSessionId && item.assignmentId),
+      retry: false,
+      queryFn: async () => {
+        try {
+          return await studentAssessmentApi.getAssignmentAnalysis(
+            input.classId,
+            input.studentId,
+            item.assignmentId,
+          );
+        } catch (error) {
+          if (isUngradedError(error)) return null;
+          throw error;
+        }
+      },
+    })),
+  });
+
+  const assignments: StudentProgressAssignment[] = sessionAssignments.map((item, index) => {
+    const query = analysisQueries[index];
+    if (query?.isLoading || query?.isFetching) {
+      return {
+        assignmentId: item.assignmentId,
+        title: item.title,
+        gradingStatus: "Loading",
+        score: null,
+        teacherComment: null,
+        topics: [],
+        thinkingLevels: [],
+      };
+    }
+    if (query?.error) {
+      return {
+        assignmentId: item.assignmentId,
+        title: item.title,
+        gradingStatus: "Error",
+        score: null,
+        teacherComment: null,
+        topics: [],
+        thinkingLevels: [],
+      };
+    }
+    const analysis = query?.data;
+    if (!analysis) {
+      return {
+        assignmentId: item.assignmentId,
+        title: item.title,
+        gradingStatus: "Ungraded",
+        score: null,
+        teacherComment: null,
+        topics: [],
+        thinkingLevels: [],
+      };
+    }
+    return {
+      assignmentId: item.assignmentId,
+      title: item.title,
+      gradingStatus: "Graded",
+      score: analysis.score,
+      teacherComment: analysis.teacherComment,
+      topics: analysis.topics,
+      thinkingLevels: analysis.thinkingLevels,
+    };
+  });
+
   const selectedSession = sessions.find((session) => session.sessionId === selectedSessionId) ?? null;
-  const selectedAssignment = assignments.find((item) => item.assignmentId === selectedAssignmentId) ?? null;
+  const selectedAssignment =
+    assignments.find((item) => item.assignmentId === selectedAssignmentId) ?? null;
 
   return {
     sessions,

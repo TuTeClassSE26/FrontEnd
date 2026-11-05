@@ -5,6 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStudentSessionAttendance } from '@/features/classes/api/studentProgress.api';
 import { StudentOverviewTab } from '@/features/classes/components/students/StudentOverviewTab';
 import { TeacherStudentDetailModal } from '@/features/classes/components/students/TeacherStudentDetailModal';
+import {
+  useAssignmentAnalysis,
+  useGenerateAssessmentComment,
+  useStudentClassNotes,
+  useStudentClassNotesMutations,
+  useStudentOverview,
+} from '@/features/classes/hooks/useStudentAssessment';
 import type { TeacherStudentDetail } from '@/features/classes/types/classStudent.types';
 import { useScheduleCalendar, useScheduleSessionDetail } from '@/features/schedules';
 import type { ScheduleSessionDetailDto } from '@/features/schedules';
@@ -16,6 +23,14 @@ vi.mock('@/features/schedules', () => ({
 
 vi.mock('@/features/classes/api/studentProgress.api', () => ({
   getStudentSessionAttendance: vi.fn(),
+}));
+
+vi.mock('@/features/classes/hooks/useStudentAssessment', () => ({
+  useStudentOverview: vi.fn(),
+  useAssignmentAnalysis: vi.fn(),
+  useGenerateAssessmentComment: vi.fn(),
+  useStudentClassNotes: vi.fn(),
+  useStudentClassNotesMutations: vi.fn(),
 }));
 
 const detail: TeacherStudentDetail = {
@@ -74,7 +89,13 @@ const sessionDetails: Record<string, Pick<ScheduleSessionDetailDto, 'lesson' | '
   },
 };
 
-function renderPopup() {
+const noteMutations = {
+  createMutation: { mutateAsync: vi.fn(), isPending: false },
+  updateMutation: { mutateAsync: vi.fn(), isPending: false },
+  deleteMutation: { mutateAsync: vi.fn(), isPending: false },
+};
+
+function renderPopup(initialTab?: 'overview' | 'notes') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -86,6 +107,7 @@ function renderPopup() {
       detail={detail}
       isLoading={false}
       error={null}
+      initialTab={initialTab}
       attendanceCounts={{ presentSessions: 20, completedSessions: 27 }}
       onClose={vi.fn()}
       onRetry={vi.fn()}
@@ -96,6 +118,40 @@ function renderPopup() {
 
 describe('teacher student detail popup', () => {
   beforeEach(() => {
+    vi.mocked(useStudentOverview).mockReturnValue({
+      data: {
+        averageScore: null,
+        academicLevel: null,
+        trend: 'Insufficient',
+        scoreDelta: null,
+        strengths: [],
+        weaknesses: [],
+        points: [],
+        aiInputHash: '',
+        savedComment: null,
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useStudentOverview>);
+    vi.mocked(useAssignmentAnalysis).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useAssignmentAnalysis>);
+    vi.mocked(useGenerateAssessmentComment).mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+    vi.mocked(useStudentClassNotes).mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useStudentClassNotes>);
+    vi.mocked(useStudentClassNotesMutations).mockReturnValue(noteMutations);
+
     vi.mocked(useScheduleCalendar).mockReturnValue({
       data: {
         dateRange: { startDate: '2026-08-16', endDate: '2026-11-03' },
@@ -134,7 +190,7 @@ describe('teacher student detail popup', () => {
     vi.mocked(getStudentSessionAttendance).mockResolvedValue('Present');
   });
 
-  it('opens on the overview tab with the student identity and dimmed analytics', () => {
+  it('opens on the overview tab with the student identity and overview KPIs', () => {
     renderPopup();
 
     expect(screen.getByRole('heading', { name: 'Bảo Khang' })).toBeInTheDocument();
@@ -181,20 +237,30 @@ describe('teacher student detail popup', () => {
     expect(screen.getByText('Chưa có dữ liệu từ Backend cho nội dung này.')).toBeInTheDocument();
   });
 
-  it('keeps notes empty and the save action disabled until a notes API exists', () => {
+  it('loads notes from the API and enables save when the form is valid', () => {
     renderPopup();
     fireEvent.click(screen.getByRole('tab', { name: /Ghi chú/ }));
 
     expect(screen.getByText('Thêm ghi chú đầu tiên cho học sinh này.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Tìm trong ghi chú')).toBeDisabled();
+    expect(screen.getByLabelText('Tìm trong ghi chú')).not.toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: /Thêm ghi chú/ }));
     expect(screen.getByRole('heading', { name: /Thêm ghi chú/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lưu ghi chú' })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    fireEvent.change(screen.getByPlaceholderText(/Nhập tiêu đề ngắn/), {
+      target: { value: 'Cần luyện thêm' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Nhập nhận xét/), {
+      target: { value: 'Học sinh cần chú ý trình bày.' },
+    });
+    expect(screen.getByRole('button', { name: 'Lưu ghi chú' })).not.toBeDisabled();
+  });
+
+  it('opens directly on the notes tab when requested', () => {
+    renderPopup('notes');
+    expect(screen.getByRole('tab', { name: /Ghi chú/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Thêm ghi chú đầu tiên cho học sinh này.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lưu ghi chú' })).not.toBeInTheDocument();
   });
 });
 
@@ -218,5 +284,91 @@ describe('overview insight evaluation', () => {
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tạo đánh giá' })).not.toBeInTheDocument();
+  });
+
+  it('shows overview strengths/weaknesses and enables AI evaluation when graded points exist', () => {
+    const mutate = vi.fn();
+    vi.mocked(useStudentOverview).mockReturnValue({
+      data: {
+        averageScore: 8.2,
+        academicLevel: 'Good',
+        trend: 'Up',
+        scoreDelta: 0.5,
+        strengths: [{ topicName: 'Phương trình bậc nhất', correctRate: 0.88 }],
+        weaknesses: [{ topicName: 'Bất đẳng thức', correctRate: 0.4 }],
+        points: [
+          {
+            assignmentId: 'a1',
+            title: 'KT 1',
+            gradedAt: '2026-10-01T10:00:00Z',
+            score: 8,
+          },
+        ],
+        aiInputHash: 'hash-current',
+        savedComment: null,
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useStudentOverview>);
+    vi.mocked(useGenerateAssessmentComment).mockReturnValue({
+      mutate,
+      isPending: false,
+    } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+
+    renderPopup();
+
+    expect(screen.getByText('Phương trình bậc nhất')).toBeInTheDocument();
+    expect(screen.getByText('88%')).toBeInTheDocument();
+    expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
+    expect(screen.getByText('40%')).toBeInTheDocument();
+    const createButton = screen.getByRole('button', { name: 'Tạo đánh giá' });
+    expect(createButton).not.toBeDisabled();
+    fireEvent.click(createButton);
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows saved AI comment and a stale regen control when input hash drifts', () => {
+    const mutate = vi.fn();
+    vi.mocked(useStudentOverview).mockReturnValue({
+      data: {
+        averageScore: 7,
+        academicLevel: 'Fair',
+        trend: 'Stable',
+        scoreDelta: 0,
+        strengths: [{ topicName: 'Căn thức', correctRate: 0.8 }],
+        weaknesses: [],
+        points: [
+          {
+            assignmentId: 'a7',
+            title: 'KT căn',
+            gradedAt: '2026-10-20T10:00:00Z',
+            score: 7,
+          },
+        ],
+        aiInputHash: 'hash-new',
+        savedComment: {
+          inputHash: 'hash-old',
+          generatedAt: '2026-10-18T10:00:00Z',
+          output: { nhanXetChung: 'Em tiến bộ rõ ở phần căn thức.' },
+        },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useStudentOverview>);
+    vi.mocked(useGenerateAssessmentComment).mockReturnValue({
+      mutate,
+      isPending: false,
+    } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+
+    renderPopup();
+
+    expect(screen.getByText('Em tiến bộ rõ ở phần căn thức.')).toBeInTheDocument();
+    expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
+    const regen = screen.getByRole('button', { name: 'Tạo lại đánh giá' });
+    expect(regen).toHaveClass('is-stale');
+    fireEvent.click(regen);
+    expect(mutate).toHaveBeenCalledTimes(1);
   });
 });

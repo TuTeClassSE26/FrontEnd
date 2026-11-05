@@ -8,9 +8,16 @@ export interface StudentProgressSession {
   startDateTime: string;
 }
 
+export type ProgressGradingStatus = "Graded" | "Ungraded" | "Loading" | "Error";
+
 export interface StudentProgressAssignment {
   assignmentId: string;
   title: string;
+  gradingStatus: ProgressGradingStatus;
+  score: number | null;
+  teacherComment: string | null;
+  topics: { topicName: string; correctRate: number | null }[];
+  thinkingLevels: { level: string; correctRate: number | null }[];
 }
 
 export interface StudentAttendanceSummary {

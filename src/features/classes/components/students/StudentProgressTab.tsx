@@ -9,14 +9,21 @@ import { Alert, Button, Spin, Tooltip } from "antd";
 import type {
   SessionAttendanceStatus,
   StudentLearningProcessController,
+  StudentProgressAssignment,
 } from "@/features/classes/types/studentProgress.types";
+import {
+  formatAssessmentScore,
+  formatCorrectRate,
+  labelThinkingLevel,
+} from "@/features/classes/utils/studentAssessmentPresentation";
 import { formatProgressDate } from "@/features/classes/utils/studentProgress.utils";
+import type { ThinkingLevel } from "@/features/classes/types/studentAssessment.types";
 
-const THINKING_LEVELS = [
-  { key: "remember", label: "Nhận biết", tone: "remember" },
-  { key: "understand", label: "Thông hiểu", tone: "understand" },
-  { key: "apply", label: "Vận dụng", tone: "apply" },
-] as const;
+const THINKING_LEVELS: { key: ThinkingLevel; tone: string }[] = [
+  { key: "Remember", tone: "remember" },
+  { key: "Understand", tone: "understand" },
+  { key: "Apply", tone: "apply" },
+];
 
 const ATTENDANCE_LABEL: Record<SessionAttendanceStatus, string> = {
   Present: "Đi học",
@@ -31,6 +38,29 @@ function UnavailableValue({ label = "—" }: { label?: string }) {
         {label}
       </span>
     </Tooltip>
+  );
+}
+
+function AssignmentGradeLabels({ assignment }: { assignment: StudentProgressAssignment }) {
+  if (assignment.gradingStatus === "Loading") {
+    return <Spin size="small" />;
+  }
+  if (assignment.gradingStatus === "Error") {
+    return <UnavailableValue label="Lỗi tải" />;
+  }
+  if (assignment.gradingStatus === "Ungraded") {
+    return (
+      <>
+        <UnavailableValue label="Chưa chấm" />
+        <UnavailableValue label="—/10" />
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="teacher-student-progress__graded">Đã chấm</span>
+      <strong>{formatAssessmentScore(assignment.score)}/10</strong>
+    </>
   );
 }
 
@@ -215,8 +245,7 @@ export function StudentProgressTab({ flow }: { flow: StudentLearningProcessContr
                           onClick={() => flow.selectAssignment(assignment.assignmentId)}
                         >
                           <strong>{assignment.title}</strong>
-                          <UnavailableValue label="Chưa chấm" />
-                          <UnavailableValue label="—/10" />
+                          <AssignmentGradeLabels assignment={assignment} />
                         </button>
                       </li>
                     );
@@ -229,24 +258,56 @@ export function StudentProgressTab({ flow }: { flow: StudentLearningProcessContr
                 <h3><FileTextOutlined /> Chi tiết bài tập</h3>
                 <div className="teacher-student-progress__assignment-head">
                   <strong>{flow.selectedAssignment.title}</strong>
-                  <UnavailableValue label="Đã chấm" />
-                  <UnavailableValue label="—/10" />
+                  <AssignmentGradeLabels assignment={flow.selectedAssignment} />
                 </div>
                 <div className="teacher-student-progress__topics">
-                  <UnavailableValue label="Chủ đề" />
+                  {flow.selectedAssignment.gradingStatus === "Graded"
+                  && flow.selectedAssignment.topics.length > 0 ? (
+                    <ul>
+                      {flow.selectedAssignment.topics.map((topic) => (
+                        <li key={topic.topicName}>
+                          <span>{topic.topicName}</span>
+                          <b>{formatCorrectRate(topic.correctRate)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <UnavailableValue label="Chủ đề" />
+                  )}
                 </div>
                 <h4>Mức độ tư duy</h4>
                 <ul className="teacher-student-progress__levels">
-                  {THINKING_LEVELS.map((level) => (
-                    <li key={level.key}>
-                      <span>{level.label}</span>
-                      <i className={`teacher-student-progress__bar teacher-student-progress__bar--${level.tone}`} />
-                      <UnavailableValue />
-                    </li>
-                  ))}
+                  {THINKING_LEVELS.map((level) => {
+                    const row = flow.selectedAssignment?.thinkingLevels.find(
+                      (item) => item.level === level.key,
+                    );
+                    return (
+                      <li key={level.key}>
+                        <span>{labelThinkingLevel(level.key)}</span>
+                        <i
+                          className={`teacher-student-progress__bar teacher-student-progress__bar--${level.tone}`}
+                          style={{
+                            width:
+                              row?.correctRate == null
+                                ? "0%"
+                                : `${Math.round(row.correctRate * 100)}%`,
+                          }}
+                        />
+                        {row ? (
+                          <strong>{formatCorrectRate(row.correctRate)}</strong>
+                        ) : (
+                          <UnavailableValue />
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <h4>Nhận xét của giáo viên</h4>
-                <UnavailableValue label="Chưa có dữ liệu" />
+                {flow.selectedAssignment.teacherComment ? (
+                  <p>{flow.selectedAssignment.teacherComment}</p>
+                ) : (
+                  <UnavailableValue label="Chưa có dữ liệu" />
+                )}
               </article>
             ) : null}
           </>

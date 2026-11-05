@@ -6,6 +6,12 @@ export const teacherClassKeys = {
   todos: (classId: string) => [...teacherClassKeys.all, classId, 'todos'] as const,
   students: (classId: string, query: object) => [...teacherClassKeys.all, classId, 'students', query] as const,
   student: (classId: string, studentId: string) => [...teacherClassKeys.all, classId, 'students', studentId] as const,
+  studentOverview: (classId: string, studentId: string, range: { from: string; to: string }) =>
+    [...teacherClassKeys.all, classId, 'students', studentId, 'overview', range] as const,
+  studentAssignmentAnalysis: (classId: string, studentId: string, assignmentId: string) =>
+    [...teacherClassKeys.all, classId, 'students', studentId, 'analysis', assignmentId] as const,
+  studentClassNotes: (classId: string, studentId: string, q?: string) =>
+    [...teacherClassKeys.all, classId, 'students', studentId, 'notes', q ?? ''] as const,
   joinRequests: (classId: string, query: object) => [...teacherClassKeys.all, classId, 'join-requests', query] as const,
   settings: (classId: string) => [...teacherClassKeys.all, classId, 'settings'] as const,
   createOptions: () => [...teacherClassKeys.all, 'create-options'] as const,

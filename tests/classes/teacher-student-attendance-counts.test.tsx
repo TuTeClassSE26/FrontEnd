@@ -30,12 +30,12 @@ describe('teacher student attendance counts', () => {
     const { unmount } = render(<StudentTable students={[student]} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
     expect(screen.queryByText('19/20')).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText('Chưa có dữ liệu').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Không').length).toBeGreaterThan(0);
     unmount();
     render(<StudentCard student={student} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
     expect(screen.queryByText('19/20')).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText('Chưa có dữ liệu').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Không').length).toBeGreaterThan(0);
   });
 
   it('uses a dash when the older API has no counts', () => {

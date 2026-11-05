@@ -47,6 +47,9 @@ export function useClassStudents(): TeacherStudentListController {
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     null,
   );
+  const [studentDetailInitialTab, setStudentDetailInitialTab] = useState<
+    'overview' | 'notes'
+  >('overview');
   const requestedStudentId = searchParams.get("studentId")?.trim() || null;
   useEffect(() => {
     if (!requestedStudentId) return;
@@ -267,6 +270,7 @@ export function useClassStudents(): TeacherStudentListController {
     isFetching: query.isFetching,
     error: query.error instanceof Error ? query.error : null,
     selectedStudentId,
+    studentDetailInitialTab,
     isStudentDetailOpen: Boolean(selectedStudentId),
     studentDetail: detailQuery.data,
     isStudentDetailLoading: detailQuery.isLoading,
@@ -318,8 +322,14 @@ export function useClassStudents(): TeacherStudentListController {
       setIsClassDrawerOpen(false);
       setSelectedStudentId(null);
     },
-    openStudentDetail: (studentId) => setSelectedStudentId(studentId),
-    closeStudentDetail: () => setSelectedStudentId(null),
+    openStudentDetail: (studentId, initialTab = 'overview') => {
+      setStudentDetailInitialTab(initialTab);
+      setSelectedStudentId(studentId);
+    },
+    closeStudentDetail: () => {
+      setSelectedStudentId(null);
+      setStudentDetailInitialTab('overview');
+    },
     retryStudentDetail: () => {
       void detailQuery.refetch();
     },
