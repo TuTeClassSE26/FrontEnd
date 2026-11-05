@@ -38,21 +38,6 @@ import {
   academicLevelCssModifier,
 } from "@/features/classes/utils/studentAssessmentPresentation";
 
-/** Mock tạm để xem ba thẻ KPI. Xóa hằng này khi giao diện được xác nhận. */
-const KPI_PREVIEW_MOCK: {
-  averageScore: number;
-  academicLevel: AcademicLevel;
-  trend: ScoreTrend;
-  scoreDelta: number;
-  absentSessions: number;
-} | null = {
-  averageScore: 7.9,
-  academicLevel: "Fair",
-  trend: "Stable",
-  scoreDelta: 0.1,
-  absentSessions: 1,
-};
-
 const CHART_TICKS = [10, 8, 6, 4, 2, 0];
 const RANK_LEVELS =
   "Xuất sắc, Giỏi, Khá, Trung bình, Kém, dựa trên điểm trung bình các bài đã chấm trong khoảng thời gian đang xem.";
@@ -103,14 +88,12 @@ function OverviewKpis({
   absentSessions?: number | null;
   unavailable?: boolean;
 }) {
-  const preview = KPI_PREVIEW_MOCK;
-  const score = preview?.averageScore ?? averageScore;
-  const level = preview?.academicLevel ?? academicLevel;
-  const trendValue = preview?.trend ?? trend;
-  const deltaValue = preview?.scoreDelta ?? scoreDelta;
-  const absent = preview ? preview.absentSessions : absentSessions;
-  const dimmed = !preview && unavailable;
-  const trendDelta = formatScoreDelta(deltaValue);
+  const score = averageScore;
+  const level = academicLevel;
+  const trendValue = trend;
+  const absent = absentSessions;
+  const dimmed = unavailable;
+  const trendDelta = formatScoreDelta(scoreDelta);
   const levelModifier = academicLevelCssModifier(level);
 
   const scoreRow = (
