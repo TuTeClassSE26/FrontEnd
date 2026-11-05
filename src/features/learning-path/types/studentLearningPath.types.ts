@@ -18,6 +18,8 @@ export interface StudentLearningStage {
   dateRange: string
   variant: StageNodeVariant
   hasTopCheckBadge?: boolean
+  statusFooterText?: string
+  showProgressBar?: boolean
   completedCount: number
   totalCount: number
   /** Map position in percentage (x, y) */
@@ -36,14 +38,23 @@ export interface StudentLearningPathState {
   overallProgressPercent: number
   completedTasksTotal: number
   tasksTotal: number
+  streakDays: number
+  streakGoalHint: string
   targetScore: string
   targetScoreMax: string
+  targetScoreProgressText: string
+  targetSummary: string
   targetDescription: string
-  streakDays: number
+  remainingWeeksLabel: string
+  remainingDateRange: string
+  weaknesses: string[]
+  strengths: string[]
+  completedStagesCount: number
+  totalStagesCount: number
+  rewardsReceivedCount: number
   earnedMedalsCount: number
   selectedStageId: number
   chestUnlocked: boolean
   chestClaimed: boolean
   stages: StudentLearningStage[]
 }
-
