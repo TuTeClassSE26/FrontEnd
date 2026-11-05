@@ -29,6 +29,7 @@ export const ROUTES = {
   studentDashboard: '/student/dashboard',
   studentSchedules: '/student/schedules',
   studentAssignments: '/student/assignments',
+  studentLearningPath: '/student/learning-path',
   studentChat: '/student/chat',
   studentAttempt: '/student/assignments/:assignmentId/attempts/:attemptId',
   studentAttemptResult: '/student/attempts/:attemptId/result',
@@ -116,6 +117,10 @@ export function studentSchedulePath(classId?: string) {
 
 export function studentAssignmentPath(classId?: string) {
   return classId ? `${ROUTES.studentAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.studentAssignments
+}
+
+export function studentLearningPathPath(classId?: string) {
+  return classId ? `${ROUTES.studentLearningPath}?classId=${encodeURIComponent(classId)}` : ROUTES.studentLearningPath
 }
 
 export function studentAttemptPath(assignmentId: string, attemptId: string, classId?: string) {

@@ -1,0 +1,166 @@
+.gamification-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.gamification-icon__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+}
+
+.gamification-icon--xs {
+  width: 20px;
+  height: 20px;
+}
+
+.gamification-icon--sm {
+  width: 28px;
+  height: 28px;
+}
+
+.gamification-icon--md {
+  width: 40px;
+  height: 40px;
+}
+
+.gamification-icon--lg {
+  width: 64px;
+  height: 64px;
+}
+
+.gamification-icon--xl {
+  width: 84px;
+  height: 84px;
+}
+
+.gamification-icon--glow .gamification-icon__img {
+  filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.42));
+}
+
+.gamification-icon--interactive:hover .gamification-icon__img {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.gamification-icon--grayscale .gamification-icon__img {
+  filter: grayscale(0.75) opacity(0.68);
+}
+
+/* Chest with golden wing aura and lock badge like the UI reference */
+.reward-chest-visual {
+  position: relative;
+  width: 78px;
+  height: 74px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-chest-visual__aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, rgba(251, 191, 36, 0.08) 55%, transparent 75%);
+  pointer-events: none;
+}
+
+.reward-chest-visual__wings {
+  position: absolute;
+  width: 82px;
+  height: 52px;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.reward-chest-visual__img {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(217, 119, 6, 0.26));
+  transition: transform 0.25s ease;
+}
+
+.reward-chest-visual:hover .reward-chest-visual__img {
+  transform: scale(1.05);
+}
+
+.reward-chest-visual__lock {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #64748b;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+}
+
+.reward-chest-visual__lock--unlocked {
+  background: #16a34a;
+}
+
+/* Reusable Pill Badges (Streak & Medal) for multi-page usage */
+.gamification-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 7px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: default;
+}
+
+.gamification-pill--clickable {
+  cursor: pointer;
+}
+
+.gamification-pill--clickable:hover {
+  transform: translateY(-1px);
+}
+
+.gamification-pill--streak {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: #fed7aa;
+  color: #c2410c;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.08);
+}
+
+.gamification-pill--medal {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  border-color: #fde68a;
+  color: #b45309;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.08);
+}
+
+.gamification-pill__count {
+  font-weight: 800;
+}
+
+.gamification-pill__label {
+  font-weight: 600;
+  opacity: 0.9;
+}
+

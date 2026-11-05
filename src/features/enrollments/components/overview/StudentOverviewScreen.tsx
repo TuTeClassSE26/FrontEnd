@@ -1,5 +1,7 @@
 import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { GamificationIcon } from '@/shared/components/gamification'
+import { studentLearningPathPath } from '@/shared/constants/routes'
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -11,6 +13,7 @@ import {
 } from '@ant-design/icons'
 import { Alert, Button, Modal, Spin, message } from 'antd'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import type { useStudentOverview } from '../../hooks/useStudentOverview'
 import { useOpenJoinClass } from '@/shared/layouts/StudentLayout/StudentJoinClassContext'
 import { ClassMembersModal } from '../membership/ClassMembersModal'
@@ -22,6 +25,7 @@ import './student-overview.css'
 type Flow = ReturnType<typeof useStudentOverview>
 
 export function StudentOverviewScreen({ flow }: { flow: Flow }) {
+  const navigate = useNavigate()
   const openJoinClass = useOpenJoinClass()
   const [isMembersOpen, setMembersOpen] = useState(false)
   const { isLeaving, query, selectedClass, selectedClassId, overview } = flow
@@ -172,6 +176,46 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               <p>{metric?.detail || 'Chưa có dữ liệu'}</p>
             </article>
           ))}
+        </section>
+        <section
+          style={{
+            background: 'linear-gradient(135deg, #fffaf3 0%, #fff0e5 100%)',
+            border: '1px solid #fed7aa',
+            borderRadius: 16,
+            padding: '14px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 16,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <GamificationIcon type="chest" size="md" glow />
+            <div>
+              <strong style={{ display: 'block', fontSize: 15, color: '#162b4d' }}>
+                Hành trình học tập của bạn · Lộ trình 8 tuần
+              </strong>
+              <span style={{ fontSize: 13, color: '#64748b' }}>
+                Đã hoàn thành 32% (8/24 nhiệm vụ) · Chặng hiện tại: Củng cố nền tảng
+              </span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#c2410c', fontSize: 13 }}>
+              <GamificationIcon type="streak" size="sm" glow /> 7 ngày liên tiếp
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309', fontSize: 13 }}>
+              <GamificationIcon type="medal" size="sm" glow /> 2 huân chương
+            </span>
+            <Button
+              type="primary"
+              style={{ background: '#ea580c', borderColor: '#ea580c', fontWeight: 600 }}
+              onClick={() => navigate(studentLearningPathPath(selectedClassId))}
+            >
+              Vào bản đồ lộ trình →
+            </Button>
+          </div>
         </section>
         <section className="student-overview-panels">
           <article className="student-overview-panel">
