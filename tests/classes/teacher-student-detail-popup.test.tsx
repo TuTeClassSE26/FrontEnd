@@ -197,6 +197,7 @@ describe('teacher student detail popup', () => {
     expect(screen.getByText('Toán 9A · Khối 9')).toBeInTheDocument();
     expect(screen.getByText('/ 10')).toBeInTheDocument();
     expect(screen.getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
+    expect(screen.getByText('7 buổi vắng')).toBeInTheDocument();
     expect(screen.getByText('Chọn một điểm trên biểu đồ để xem chi tiết bài')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tạo đánh giá' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Tạo lại đánh giá' })).not.toBeInTheDocument();

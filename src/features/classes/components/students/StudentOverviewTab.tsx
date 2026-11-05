@@ -4,8 +4,8 @@ import {
   ArrowUpOutlined,
   BarChartOutlined,
   CheckSquareFilled,
+  CalendarOutlined,
   FileTextOutlined,
-  LineChartOutlined,
   MinusOutlined,
   QuestionOutlined,
   ReloadOutlined,
@@ -18,12 +18,15 @@ import {
   useGenerateAssessmentComment,
   useStudentOverview,
 } from "@/features/classes/hooks/useStudentAssessment";
+import type { AttendanceCounts } from "@/features/classes/types/classStudent.types";
 import type {
+  AcademicLevel,
   OverviewPoint,
   OverviewSavedComment,
   ScoreTrend,
   TopicRate,
 } from "@/features/classes/types/studentAssessment.types";
+import { summarizeAttendance } from "@/features/classes/utils/studentProgress.utils";
 import {
   formatAssessmentDate,
   formatAssessmentScore,
@@ -62,6 +65,108 @@ function Unavailable({ children, className = "" }: { children: ReactNode; classN
     <Tooltip title="Chưa có dữ liệu">
       <div className={`teacher-student-overview__unavailable ${className}`.trim()}>{children}</div>
     </Tooltip>
+  );
+}
+
+function attendanceText(absentSessions: number) {
+  if (absentSessions <= 0) return "Đi học đầy đủ";
+  return `${absentSessions} buổi vắng`;
+}
+
+function OverviewKpis({
+  averageScore = null,
+  academicLevel = null,
+  trend = null,
+  scoreDelta = null,
+  absentSessions = null,
+  unavailable = false,
+}: {
+  averageScore?: number | null;
+  academicLevel?: AcademicLevel | null;
+  trend?: ScoreTrend | null;
+  scoreDelta?: number | null;
+  absentSessions?: number | null;
+  unavailable?: boolean;
+}) {
+  const score = averageScore;
+  const level = academicLevel;
+  const trendValue = trend;
+  const absent = absentSessions;
+  const dimmed = unavailable;
+  const trendDelta = formatScoreDelta(scoreDelta);
+  const levelModifier = academicLevelCssModifier(level);
+
+  const scoreRow = (
+    <div className="teacher-student-overview__score-row">
+      <div className="teacher-student-overview__score">
+        <strong>{formatAssessmentScore(score)}</strong>
+        <span>/ 10</span>
+      </div>
+      {trendValue ? (
+        <div className="teacher-student-overview__trend">
+          <TrendVisual trend={trendValue} />
+          <div>
+            <strong>{labelScoreTrend(trendValue)}</strong>
+            {trendValue === "Insufficient" ? (
+              <small>Cần thêm bài đã chấm để xác định xu hướng</small>
+            ) : trendDelta ? (
+              <small>Biến động: {trendDelta} điểm</small>
+            ) : (
+              <small>So với giai đoạn trước trong khoảng thời gian</small>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="teacher-student-overview__trend">
+          <span className="teacher-student-overview__trend-icon">—</span>
+          <div>
+            <strong>Chưa đủ dữ liệu</strong>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
+      <article className="teacher-student-overview__card">
+        <h3>
+          <TrophyOutlined /> Điểm trung bình
+        </h3>
+        {dimmed ? <Unavailable>{scoreRow}</Unavailable> : scoreRow}
+      </article>
+      <article className="teacher-student-overview__card">
+        <h3>
+          <BarChartOutlined /> Xếp loại
+          <Tooltip title={RANK_LEVELS}>
+            <Button
+              size="small"
+              shape="circle"
+              className="teacher-student-overview__help"
+              aria-label="Giải thích xếp loại"
+              icon={<QuestionOutlined />}
+            />
+          </Tooltip>
+        </h3>
+        {dimmed ? (
+          <Unavailable className="teacher-student-overview__rank">—</Unavailable>
+        ) : (
+          <div className={`teacher-student-overview__rank teacher-student-overview__rank--${levelModifier}`.trim()}>
+            {labelAcademicLevel(level)}
+          </div>
+        )}
+      </article>
+      <article className="teacher-student-overview__card">
+        <h3>
+          <CalendarOutlined /> Chuyên cần
+        </h3>
+        {dimmed || absent == null ? (
+          <Unavailable className="teacher-student-overview__attendance">—</Unavailable>
+        ) : (
+          <p className="teacher-student-overview__attendance">{attendanceText(absent)}</p>
+        )}
+      </article>
+    </section>
   );
 }
 
@@ -453,44 +558,7 @@ function buildInsightsFromOverview(
 function PlaceholderOverview({ insights }: { insights: OverviewInsights }) {
   return (
     <div className="teacher-student-overview">
-      <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
-        <article className="teacher-student-overview__card">
-          <h3>
-            <TrophyOutlined /> Điểm trung bình
-          </h3>
-          <Unavailable className="teacher-student-overview__score">
-            <strong>—</strong>
-            <span>/ 10</span>
-          </Unavailable>
-        </article>
-        <article className="teacher-student-overview__card">
-          <h3>
-            <BarChartOutlined /> Xếp loại
-            <Tooltip title={RANK_LEVELS}>
-              <Button
-                size="small"
-                shape="circle"
-                className="teacher-student-overview__help"
-                aria-label="Giải thích xếp loại"
-                icon={<QuestionOutlined />}
-              />
-            </Tooltip>
-          </h3>
-          <Unavailable className="teacher-student-overview__rank">—</Unavailable>
-        </article>
-        <article className="teacher-student-overview__card">
-          <h3>
-            <LineChartOutlined /> Xu hướng
-          </h3>
-          <Unavailable className="teacher-student-overview__trend">
-            <span className="teacher-student-overview__trend-icon">—</span>
-            <div>
-              <strong>Chưa đủ dữ liệu</strong>
-              <small>Cần thêm bài đã chấm để xác định xu hướng</small>
-            </div>
-          </Unavailable>
-        </article>
-      </section>
+      <OverviewKpis unavailable />
 
       <InsightEvaluationBlock insights={insights} />
 
@@ -527,10 +595,12 @@ function LiveOverview({
   classId,
   studentId,
   joinedAt,
+  attendanceCounts,
 }: {
   classId: string;
   studentId: string;
   joinedAt: string;
+  attendanceCounts: AttendanceCounts | null;
 }) {
   const overviewQuery = useStudentOverview(classId, studentId, joinedAt);
   const generateComment = useGenerateAssessmentComment(classId, studentId, joinedAt);
@@ -578,8 +648,6 @@ function LiveOverview({
   const overview = overviewQuery.data;
   if (!overview) return null;
 
-  const trendDelta = formatScoreDelta(overview.scoreDelta);
-  const levelModifier = academicLevelCssModifier(overview.academicLevel);
   const insights = buildInsightsFromOverview(
     overview.strengths,
     overview.weaknesses,
@@ -589,54 +657,13 @@ function LiveOverview({
 
   return (
     <div className="teacher-student-overview">
-      <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
-        <article className="teacher-student-overview__card">
-          <h3>
-            <TrophyOutlined /> Điểm trung bình
-          </h3>
-          <div className="teacher-student-overview__score">
-            <strong>{formatAssessmentScore(overview.averageScore)}</strong>
-            <span>/ 10</span>
-          </div>
-        </article>
-        <article className="teacher-student-overview__card">
-          <h3>
-            <BarChartOutlined /> Xếp loại
-            <Tooltip title={RANK_LEVELS}>
-              <Button
-                size="small"
-                shape="circle"
-                className="teacher-student-overview__help"
-                aria-label="Giải thích xếp loại"
-                icon={<QuestionOutlined />}
-              />
-            </Tooltip>
-          </h3>
-          <div
-            className={`teacher-student-overview__rank teacher-student-overview__rank--${levelModifier}`.trim()}
-          >
-            {labelAcademicLevel(overview.academicLevel)}
-          </div>
-        </article>
-        <article className="teacher-student-overview__card">
-          <h3>
-            <LineChartOutlined /> Xu hướng
-          </h3>
-          <div className="teacher-student-overview__trend">
-            <TrendVisual trend={overview.trend} />
-            <div>
-              <strong>{labelScoreTrend(overview.trend)}</strong>
-              {overview.trend === "Insufficient" ? (
-                <small>Cần thêm bài đã chấm để xác định xu hướng</small>
-              ) : trendDelta ? (
-                <small>Biến động: {trendDelta} điểm</small>
-              ) : (
-                <small>So với giai đoạn trước trong khoảng thời gian</small>
-              )}
-            </div>
-          </div>
-        </article>
-      </section>
+      <OverviewKpis
+        averageScore={overview.averageScore}
+        academicLevel={overview.academicLevel}
+        trend={overview.trend}
+        scoreDelta={overview.scoreDelta}
+        absentSessions={summarizeAttendance(attendanceCounts)?.absentSessions ?? null}
+      />
 
       <InsightEvaluationBlock
         insights={insights}
@@ -682,16 +709,25 @@ export function StudentOverviewTab({
   classId,
   studentId,
   joinedAt,
+  attendanceCounts = null,
   insights = { status: "unavailable" },
 }: {
   classId?: string;
   studentId?: string;
   joinedAt?: string;
+  attendanceCounts?: AttendanceCounts | null;
   insights?: OverviewInsights;
 } = {}) {
   if (!classId || !studentId || !joinedAt) {
     return <PlaceholderOverview insights={insights} />;
   }
 
-  return <LiveOverview classId={classId} studentId={studentId} joinedAt={joinedAt} />;
+  return (
+    <LiveOverview
+      classId={classId}
+      studentId={studentId}
+      joinedAt={joinedAt}
+      attendanceCounts={attendanceCounts}
+    />
+  );
 }
