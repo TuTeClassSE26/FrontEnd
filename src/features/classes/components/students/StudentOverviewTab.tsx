@@ -133,7 +133,7 @@ function ScoreChart({
     // Labels sit in a HTML column; SVG only covers the plot — keep Y pads in sync with labelTopPct.
     const width = 560;
     const height = 190;
-    const padLeft = 4;
+    const padLeft = 28;
     const padRight = 8;
     const padTop = 10;
     const padBottom = 10;
@@ -301,17 +301,19 @@ function AssignmentAnalysisPanel({
         <h4>{analysis.title}</h4>
         <small>{formatAssessmentDate(analysis.gradedAt)}</small>
       </header>
-      <p className="teacher-student-overview__analysis-score">
-        <strong>{formatAssessmentScore(analysis.score)}</strong>
-        <span>/ 10</span>
-      </p>
-      <p className="teacher-student-overview__analysis-trend">
-        <TrendVisual trend={analysis.trend} />
-        <span>
-          {labelScoreTrend(analysis.trend)}
-          {delta ? ` (${delta})` : ""}
-        </span>
-      </p>
+      <div className="teacher-student-overview__analysis-headline">
+        <p className="teacher-student-overview__analysis-score">
+          <strong>{formatAssessmentScore(analysis.score)}</strong>
+          <span>/ 10</span>
+        </p>
+        <p className={`teacher-student-overview__analysis-trend teacher-student-overview__analysis-trend--${analysis.trend.toLowerCase()}`}>
+          <TrendVisual trend={analysis.trend} />
+          <span>
+            {labelScoreTrend(analysis.trend)}
+            {delta ? ` (${delta})` : ""}
+          </span>
+        </p>
+      </div>
       {analysis.topics.length > 0 ? (
         <section>
           <h5>Chủ đề</h5>

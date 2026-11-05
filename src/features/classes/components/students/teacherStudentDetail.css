@@ -10,6 +10,7 @@
 .ant-modal-wrap.teacher-student-detail .ant-modal {
   height: calc(100dvh - 48px);
   max-height: calc(100dvh - 48px);
+  max-width: calc(100vw - 48px);
   padding-bottom: 0;
 }
 .teacher-student-detail .ant-modal-container,
@@ -225,19 +226,24 @@
 .teacher-student-overview__analysis { display: grid; gap: 10px; min-height: 190px; align-content: start; }
 .teacher-student-overview__analysis header h4 { margin: 0; color: var(--sd-navy); font-size: 14px; }
 .teacher-student-overview__analysis header small { color: var(--sd-muted); font-size: 12px; }
+.teacher-student-overview__analysis-headline { display: flex; align-items: center; gap: 16px; }
 .teacher-student-overview__analysis-score { display: flex; align-items: baseline; gap: 4px; margin: 0; }
 .teacher-student-overview__analysis-score strong { font-size: 28px; color: var(--sd-navy); }
 .teacher-student-overview__analysis-trend { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--sd-muted); font-size: 13px; }
+.teacher-student-overview__analysis-trend span { white-space: nowrap; }
+.teacher-student-overview__analysis-trend--up { color: #14804a; }
+.teacher-student-overview__analysis-trend--down { color: #b42318; }
 .teacher-student-overview__analysis h5 { margin: 8px 0 6px; color: var(--sd-navy); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
 .teacher-student-overview__levels { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .teacher-student-overview__levels li {
   display: grid;
-  grid-template-columns: 84px 1fr 36px;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   color: var(--sd-muted);
   font-size: 13px;
 }
+.teacher-student-overview__levels strong { white-space: nowrap; }
 .teacher-student-overview__bar { display: block; height: 8px; max-width: 100%; border-radius: 999px; background: #e6ebf3; }
 .teacher-student-overview__bar--remember { background: #b7ebc9; }
 .teacher-student-overview__bar--understand { background: #c5dcff; }
@@ -454,7 +460,8 @@
 .teacher-student-progress__assignment-head strong { flex: 1; }
 .teacher-student-progress__topics { margin-top: 10px; }
 .teacher-student-progress__levels { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.teacher-student-progress__levels li { display: grid; grid-template-columns: 84px 1fr 24px; gap: 8px; align-items: center; color: var(--sd-muted); font-size: 13px; }
+.teacher-student-progress__levels li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--sd-muted); font-size: 13px; }
+.teacher-student-progress__levels strong { white-space: nowrap; }
 .teacher-student-progress__bar { display: block; height: 8px; border-radius: 999px; background: #e6ebf3; opacity: .55; }
 .teacher-student-progress__bar--remember { background: #b7ebc9; }
 .teacher-student-progress__bar--understand { background: #c5dcff; }

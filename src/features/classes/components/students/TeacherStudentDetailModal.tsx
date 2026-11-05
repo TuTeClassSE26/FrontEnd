@@ -60,7 +60,7 @@ export function TeacherStudentDetailModal({
       title={null}
       footer={null}
       closable={false}
-      width={1040}
+      width={1280}
       onCancel={onClose}
       className="teacher-student-detail"
     >
