@@ -1,8 +1,10 @@
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
+import { StudentFlashcardLessonView } from './StudentFlashcardLessonView'
 import { StudentLearningPathHeader } from './StudentLearningPathHeader'
 import { StudentLearningPathMap } from './StudentLearningPathMap'
 import { StudentLearningPathModals } from './StudentLearningPathModals'
 import { StudentLearningPathSidebar } from './StudentLearningPathSidebar'
+import { StudentStageDetailView } from './StudentStageDetailView'
 
 interface StudentLearningPathScreenProps {
   flow: StudentLearningPathFlow
@@ -16,6 +18,7 @@ export function StudentLearningPathScreen({
   const {
     state,
     selectedStage,
+    viewMode,
     mapFilter,
     setMapFilter,
     activeModal,
@@ -28,22 +31,33 @@ export function StudentLearningPathScreen({
   return (
     <div className="slp-page">
       <div className="slp-container">
-        <StudentLearningPathHeader state={state} />
+        {viewMode === 'overview' ? (
+          <>
+            <StudentLearningPathHeader state={state} />
 
-        <div className="slp-main-grid">
-          <StudentLearningPathMap
-            stages={state.stages}
-            selectedStageId={selectedStage.id}
-            mapFilter={mapFilter}
-            onFilterChange={setMapFilter}
-            onSelectStage={selectStage}
-          />
+            <div className="slp-main-grid">
+              <StudentLearningPathMap
+                stages={state.stages}
+                selectedStageId={selectedStage.id}
+                mapFilter={mapFilter}
+                onFilterChange={setMapFilter}
+                onSelectStage={selectStage}
+              />
 
-          <StudentLearningPathSidebar
-            state={state}
-            onOpenModal={setActiveModal}
+              <StudentLearningPathSidebar
+                state={state}
+                onOpenModal={setActiveModal}
+              />
+            </div>
+          </>
+        ) : viewMode === 'stage-detail' ? (
+          <StudentStageDetailView
+            flow={flow}
+            onNavigateAssignments={onNavigateAssignments}
           />
-        </div>
+        ) : (
+          <StudentFlashcardLessonView flow={flow} />
+        )}
       </div>
 
       <StudentLearningPathModals
@@ -58,4 +72,5 @@ export function StudentLearningPathScreen({
     </div>
   )
 }
+
 

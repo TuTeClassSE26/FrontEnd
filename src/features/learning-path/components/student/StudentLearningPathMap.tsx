@@ -67,7 +67,8 @@ export function StudentLearningPathMap({
         const isCompleted = stage.variant === 'completed'
         const isActive = stage.variant === 'active'
         const barPercent =
-          stage.totalCount > 0 ? Math.round((stage.completedCount / stage.totalCount) * 100) : 0
+          stage.overviewBarPercent ??
+          (stage.totalCount > 0 ? Math.round((stage.completedCount / stage.totalCount) * 100) : 0)
 
         const dimmed =
           (mapFilter === 'completed' && !isCompleted) ||
@@ -117,7 +118,7 @@ export function StudentLearningPathMap({
               {stage.showProgressBar ? (
                 <>
                   <span className="slp-stage-node__meta">
-                    {stage.completedCount}/{stage.totalCount} nhiệm vụ
+                    {stage.overviewMetaText ?? `${stage.completedCount}/${stage.totalCount} nhiệm vụ`}
                   </span>
                   <span className="slp-stage-node__bar" aria-hidden="true">
                     <span

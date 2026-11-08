@@ -2,13 +2,43 @@ import './gamification.css'
 
 export const GAMIFICATION_ASSETS = {
   islandMap: '/assets/gamification/island-map.jpg',
+  stageTrailMap: '/assets/gamification/stage-trail-map.jpg',
+  studentHeroBoy: '/assets/gamification/student-hero-boy.png',
+  flashcardLakeBg: '/assets/gamification/flashcard-lake-bg.jpg',
+  flashcardMascot: '/assets/gamification/flashcard-mascot.png',
+  flashcardPillFrame: '/assets/gamification/flashcard-pill-frame.png',
+  flashcardBalconyBg: '/assets/gamification/flashcard-balcony-bg.jpg',
+  flashcardBoyTablet: '/assets/gamification/flashcard-boy-tablet.png',
+  flashcardBooksCorner: '/assets/gamification/flashcard-books-corner.png',
   rewardChest: '/assets/gamification/reward-chest.png',
   streakFire: '/assets/gamification/streak-fire.png',
   achievementMedal: '/assets/gamification/achievement-medal.png',
+  taskLessonDone: '/assets/gamification/task-lesson-done.png',
+  taskLessonLocked: '/assets/gamification/task-lesson-locked.png',
+  taskExamDone: '/assets/gamification/task-exam-done.png',
+  taskExamLocked: '/assets/gamification/task-exam-locked.png',
+  taskVideoActive: '/assets/gamification/task-video-active.png',
+  taskVideoLocked: '/assets/gamification/task-video-locked.png',
+  taskPracticeActive: '/assets/gamification/task-practice-active.png',
+  taskPracticeLocked: '/assets/gamification/task-practice-locked.png',
+  badgeFirstWeek: '/assets/gamification/badge-first-week.png',
+  badgePerfectScore: '/assets/gamification/badge-perfect-score.png',
+  badgeStreak3d: '/assets/gamification/badge-streak-3d.png',
+  badgeTopicCrown: '/assets/gamification/badge-topic-crown.png',
 } as const
 
-export type GamificationAssetType = 'chest' | 'streak' | 'medal'
+export type GamificationAssetType =
+  | 'chest'
+  | 'streak'
+  | 'medal'
+  | 'badge-first-week'
+  | 'badge-perfect-score'
+  | 'badge-streak-3d'
+  | 'badge-topic-crown'
+
 export type GamificationAssetSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+export type GamificationItemStatus = 'locked' | 'active' | 'completed'
+export type LearningTaskKind = 'lesson' | 'exam' | 'video' | 'practice'
 
 const ASSET_MAP: Record<GamificationAssetType, { src: string; defaultAlt: string }> = {
   chest: {
@@ -23,6 +53,22 @@ const ASSET_MAP: Record<GamificationAssetType, { src: string; defaultAlt: string
     src: GAMIFICATION_ASSETS.achievementMedal,
     defaultAlt: 'Huân chương đạt được',
   },
+  'badge-first-week': {
+    src: GAMIFICATION_ASSETS.badgeFirstWeek,
+    defaultAlt: 'Hoàn thành tuần đầu',
+  },
+  'badge-perfect-score': {
+    src: GAMIFICATION_ASSETS.badgePerfectScore,
+    defaultAlt: 'Làm bài đúng 100%',
+  },
+  'badge-streak-3d': {
+    src: GAMIFICATION_ASSETS.badgeStreak3d,
+    defaultAlt: 'Học liên tục 3 ngày',
+  },
+  'badge-topic-crown': {
+    src: GAMIFICATION_ASSETS.badgeTopicCrown,
+    defaultAlt: 'Hoàn thành 1 chủ đề',
+  },
 }
 
 export interface GamificationIconProps {
@@ -31,6 +77,7 @@ export interface GamificationIconProps {
   glow?: boolean
   interactive?: boolean
   grayscale?: boolean
+  checked?: boolean
   alt?: string
   className?: string
 }
@@ -41,6 +88,7 @@ export function GamificationIcon({
   glow = false,
   interactive = false,
   grayscale = false,
+  checked = false,
   alt,
   className = '',
 }: GamificationIconProps) {
@@ -48,7 +96,7 @@ export function GamificationIcon({
   const classes = [
     'gamification-icon',
     `gamification-icon--${size}`,
-    glow ? 'gamification-icon--glow' : '',
+    glow && !grayscale ? 'gamification-icon--glow' : '',
     interactive ? 'gamification-icon--interactive' : '',
     grayscale ? 'gamification-icon--grayscale' : '',
     className,
@@ -59,20 +107,100 @@ export function GamificationIcon({
   return (
     <span className={classes}>
       <img src={asset.src} alt={alt ?? asset.defaultAlt} className="gamification-icon__img" loading="lazy" />
+      {checked && !grayscale && (
+        <span className="gamification-icon__check" aria-label="Đã hoàn thành">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </span>
+      )}
     </span>
+  )
+}
+
+export interface TaskPedestalProps {
+  kind: LearningTaskKind
+  status: GamificationItemStatus
+  size?: 'sm' | 'md'
+  className?: string
+}
+
+export function TaskPedestal({ kind, status, size = 'md', className = '' }: TaskPedestalProps) {
+  const isLocked = status === 'locked'
+  const isActive = status === 'active'
+  const isCompleted = status === 'completed'
+
+  let src: string = GAMIFICATION_ASSETS.taskLessonDone
+  if (kind === 'lesson') {
+    src = isLocked ? GAMIFICATION_ASSETS.taskLessonLocked : GAMIFICATION_ASSETS.taskLessonDone
+  } else if (kind === 'exam') {
+    src = isLocked ? GAMIFICATION_ASSETS.taskExamLocked : GAMIFICATION_ASSETS.taskExamDone
+  } else if (kind === 'video') {
+    src = isLocked ? GAMIFICATION_ASSETS.taskVideoLocked : GAMIFICATION_ASSETS.taskVideoActive
+  } else if (kind === 'practice') {
+    src = isLocked ? GAMIFICATION_ASSETS.taskPracticeLocked : GAMIFICATION_ASSETS.taskPracticeActive
+  }
+
+  // Note: lesson-done & exam-done already have a built-in green checkmark at bottom center.
+  // When status is 'active', we overlay an orange active badge at bottom center;
+  // For 'video' & 'practice' when 'completed', we overlay the green checkmark badge at bottom center.
+  const showActiveBadge = isActive
+  const showCompletedOverlay = isCompleted && (kind === 'video' || kind === 'practice')
+
+  return (
+    <div
+      className={[
+        'task-pedestal',
+        size === 'sm' ? 'task-pedestal--sm' : '',
+        `task-pedestal--${status}`,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="task-pedestal__visual">
+        {isActive && <span className="task-pedestal__aura" aria-hidden="true" />}
+        <img src={src} alt="" className="task-pedestal__img" loading="lazy" />
+
+        {showActiveBadge && (
+          <span className="task-pedestal__status-badge task-pedestal__status-badge--active" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 22h14" />
+              <path d="M5 2h14" />
+              <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+              <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
+            </svg>
+          </span>
+        )}
+
+        {showCompletedOverlay && (
+          <span className="task-pedestal__status-badge task-pedestal__status-badge--completed" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+        )}
+      </div>
+    </div>
   )
 }
 
 export interface RewardChestVisualProps {
   locked?: boolean
+  completed?: boolean
   onClick?: () => void
   className?: string
 }
 
-export function RewardChestVisual({ locked = true, onClick, className = '' }: RewardChestVisualProps) {
+export function RewardChestVisual({
+  locked = true,
+  completed = false,
+  onClick,
+  className = '',
+}: RewardChestVisualProps) {
   return (
     <div
-      className={`reward-chest-visual ${className}`.trim()}
+      className={`reward-chest-visual ${locked ? 'reward-chest-visual--locked' : ''} ${className}`.trim()}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -97,20 +225,22 @@ export function RewardChestVisual({ locked = true, onClick, className = '' }: Re
         alt="Rương báu lộ trình"
         className="reward-chest-visual__img"
       />
-      <span
-        className={`reward-chest-visual__lock ${!locked ? 'reward-chest-visual__lock--unlocked' : ''}`.trim()}
-        aria-label={locked ? 'Đang khóa' : 'Đã mở khóa'}
-      >
-        {locked ? (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-6 6.73V17a1 1 0 1 0 2 0v-1.27a2 2 0 1 0-2 0ZM10 9V7a2 2 0 1 1 4 0v2h-4Z" />
-          </svg>
-        ) : (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        )}
-      </span>
+      {(locked || completed) && (
+        <span
+          className={`reward-chest-visual__lock ${completed && !locked ? 'reward-chest-visual__lock--unlocked' : ''}`.trim()}
+          aria-label={locked ? 'Đang khóa' : 'Đã hoàn thành'}
+        >
+          {locked ? (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-6 6.73V17a1 1 0 1 0 2 0v-1.27a2 2 0 1 0-2 0ZM10 9V7a2 2 0 1 1 4 0v2h-4Z" />
+            </svg>
+          ) : (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          )}
+        </span>
+      )}
     </div>
   )
 }
@@ -160,4 +290,3 @@ export function AchievementMedalBadge({ count, label = 'huân chương', onClick
     </span>
   )
 }
-

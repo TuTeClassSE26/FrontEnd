@@ -157,18 +157,53 @@ export function StudentLearningPathModals({
             </div>
           </div>
 
+          <h4 className="slp-modal-section-title">Huy hiệu Thành tích cá nhân</h4>
+          <div className="slp-medals-grid slp-medals-grid--spaced">
+            {state.achievements.map((ach) => {
+              const isLocked = ach.status === 'locked'
+              const isCompleted = ach.status === 'completed'
+              return (
+                <div key={ach.id} className="slp-medal-row">
+                  <GamificationIcon
+                    type={ach.badgeType}
+                    size="md"
+                    glow={!isLocked}
+                    grayscale={isLocked}
+                    checked={isCompleted}
+                  />
+                  <div>
+                    <strong>{ach.title}</strong>
+                    <small>
+                      {isCompleted
+                        ? 'Đã hoàn thành ✓'
+                        : ach.status === 'active'
+                          ? 'Đang thực hiện'
+                          : 'Chưa mở khóa 🔒'}
+                    </small>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
           <h4 className="slp-modal-section-title">Danh sách Huân chương theo 8 Chặng</h4>
           <div className="slp-medals-grid">
             {state.stages.map((stage) => {
               const achieved = stage.completedCount >= stage.totalCount
               return (
                 <div key={stage.id} className="slp-medal-row">
-                  <GamificationIcon type="medal" size="md" glow={achieved} grayscale={!achieved} />
+                  <GamificationIcon
+                    type="medal"
+                    size="md"
+                    glow={achieved}
+                    grayscale={!achieved}
+                    checked={achieved}
+                  />
                   <div>
                     <strong>{stage.rewardMedalTitle}</strong>
                     <small>
                       Chặng {stage.id} ({stage.weekLabel}) ·{' '}
-                      {achieved ? 'Đã nhận thưởng' : `${stage.completedCount}/${stage.totalCount} nhiệm vụ`}
+                      {achieved ? 'Đã nhận thưởng ✓' : `${stage.completedCount}/${stage.totalCount} nhiệm vụ`}
                     </small>
                   </div>
                 </div>

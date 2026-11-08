@@ -26,8 +26,8 @@
 }
 
 .gamification-icon--md {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
 }
 
 .gamification-icon--lg {
@@ -49,10 +49,110 @@
 }
 
 .gamification-icon--grayscale .gamification-icon__img {
-  filter: grayscale(0.75) opacity(0.68);
+  filter: grayscale(1) opacity(0.58);
 }
 
-/* Chest with golden wing aura and lock badge like the UI reference */
+.gamification-icon__check {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(22, 163, 74, 0.35);
+  z-index: 2;
+}
+
+/* Task Pedestal 3D Asset Component (reusable across stage maps & modals) */
+.task-pedestal {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.task-pedestal__visual {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.task-pedestal--sm .task-pedestal__visual {
+  width: 68px;
+  height: 64px;
+}
+
+.task-pedestal__aura {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.42) 0%, rgba(251, 191, 36, 0.14) 55%, transparent 75%);
+  animation: pedestalPulse 2.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes pedestalPulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.task-pedestal__img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.task-pedestal--locked .task-pedestal__img {
+  filter: grayscale(1) drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+}
+
+.task-pedestal__status-badge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 8px rgba(15, 23, 42, 0.25);
+}
+
+.task-pedestal__status-badge--completed {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+}
+
+.task-pedestal__status-badge--active {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+}
+
+/* Chest with golden wing aura and status badge */
 .reward-chest-visual {
   position: relative;
   width: 78px;
@@ -71,6 +171,10 @@
   pointer-events: none;
 }
 
+.reward-chest-visual--locked .reward-chest-visual__aura {
+  display: none;
+}
+
 .reward-chest-visual__wings {
   position: absolute;
   width: 82px;
@@ -82,6 +186,11 @@
   opacity: 0.9;
 }
 
+.reward-chest-visual--locked .reward-chest-visual__wings {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
 .reward-chest-visual__img {
   position: relative;
   z-index: 1;
@@ -89,7 +198,11 @@
   height: 56px;
   object-fit: contain;
   filter: drop-shadow(0 6px 12px rgba(217, 119, 6, 0.26));
-  transition: transform 0.25s ease;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.reward-chest-visual--locked .reward-chest-visual__img {
+  filter: grayscale(1) opacity(0.68);
 }
 
 .reward-chest-visual:hover .reward-chest-visual__img {
@@ -125,6 +238,7 @@
   gap: 6px;
   padding: 4px 11px 4px 7px;
   border-radius: 999px;
+  font-family: var(--tc-font-display);
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.2;
@@ -163,4 +277,3 @@
   font-weight: 600;
   opacity: 0.9;
 }
-

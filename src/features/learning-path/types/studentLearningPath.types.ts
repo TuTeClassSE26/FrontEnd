@@ -1,3 +1,9 @@
+import type {
+  GamificationAssetType,
+  GamificationItemStatus,
+  LearningTaskKind,
+} from '@/shared/components/gamification'
+
 export type StageNodeVariant = 'completed' | 'active' | 'locked' | 'final-locked'
 
 export interface StudentStageTask {
@@ -5,8 +11,9 @@ export interface StudentStageTask {
   title: string
   subject: string
   duration: string
-  type: 'exam' | 'lesson' | 'practice'
+  type: LearningTaskKind
   description: string
+  criteria?: string[]
   completed: boolean
   score?: string
 }
@@ -19,6 +26,8 @@ export interface StudentLearningStage {
   variant: StageNodeVariant
   hasTopCheckBadge?: boolean
   statusFooterText?: string
+  overviewMetaText?: string
+  overviewBarPercent?: number
   showProgressBar?: boolean
   completedCount: number
   totalCount: number
@@ -31,7 +40,42 @@ export interface StudentLearningStage {
   tasks: StudentStageTask[]
 }
 
+export interface StudentAchievementBadge {
+  id: string
+  title: string
+  badgeType: Extract<
+    GamificationAssetType,
+    'badge-first-week' | 'badge-perfect-score' | 'badge-streak-3d' | 'badge-topic-crown'
+  >
+  status: GamificationItemStatus
+}
+
+export interface StudentFlashcardItem {
+  id: string
+  order: number
+  sidebarTitle: string
+  question: string
+  hintText: string
+  answerFormula: string
+  answerExplanation: string
+  answerExample: string
+  completed: boolean
+}
+
+export interface StudentFlashcardDeck {
+  taskId: string
+  headerTitle: string
+  badgeLabel: string
+  subtitle: string
+  xpReward: string
+  taskTypeLabel: string
+  estimatedDuration: string
+  difficultyLabel: string
+  cards: StudentFlashcardItem[]
+}
+
 export interface StudentLearningPathState {
+  studentName: string
   title: string
   subjectName: string
   durationSummary: string
@@ -47,6 +91,10 @@ export interface StudentLearningPathState {
   targetDescription: string
   remainingWeeksLabel: string
   remainingDateRange: string
+  fullDateRange: string
+  averageScore: string
+  selfStudyHours: string
+  weeksStudied: number
   weaknesses: string[]
   strengths: string[]
   completedStagesCount: number
@@ -56,5 +104,7 @@ export interface StudentLearningPathState {
   selectedStageId: number
   chestUnlocked: boolean
   chestClaimed: boolean
+  achievements: StudentAchievementBadge[]
+  flashcardDeck: StudentFlashcardDeck
   stages: StudentLearningStage[]
 }
