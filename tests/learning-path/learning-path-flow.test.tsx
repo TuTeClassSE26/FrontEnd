@@ -281,7 +281,7 @@ describe('learning path flow', () => {
     expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()
     fireEvent.click(dialog.getByRole('radio', { name: /^T7 / }))
     fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(screen.getByText('Đã đổi thứ của buổi học.')).toBeInTheDocument()
+    expect(screen.getByText('Đã lưu buổi học.')).toBeInTheDocument()
     // the moved session is now the last one of the week and the others are renumbered
     const lastCard = document.querySelectorAll('.lp-bp-session')[4]
     expect(lastCard).toHaveTextContent(/Buổi 5 · T7/)
@@ -414,13 +414,15 @@ describe('learning path flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xóa buổi 1' }))
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa buổi' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
-    expect(screen.getByRole('heading', { name: 'Xác nhận trước khi giao' })).toBeInTheDocument()
-    expect(screen.getByText('14 buổi', { selector: '.lp-review-meta span' })).toBeInTheDocument()
-    expect(screen.getByText('Kế hoạch cân đối')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Phê duyệt & giao (demo)' }))
+    expect(screen.getByRole('region', { name: 'Xem trước lộ trình học sinh nhận được' })).toBeInTheDocument()
+    expect(screen.getByText(/^14 buổi · \d+ nhiệm vụ$/)).toBeInTheDocument()
+    expect(
+      document.querySelector('.lp-rv-status')?.textContent,
+    ).toMatch(/vẫn có thể giao được|sẵn sàng để giao/)
+    fireEvent.click(screen.getByRole('button', { name: 'Phê duyệt và giao' }))
     expect(screen.getByText(/Chưa học sinh nào nhận được lộ trình/, { selector: '.lp-publish-state' })).toBeInTheDocument()
     expect(localStorage.getItem('teacher-learning-path-draft-v1')).toContain('"purpose":"review"')
-    fireEvent.click(screen.getAllByRole('button', { name: /Sửa buổi →/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Sửa buổi \d+ tuần \d+$/ })[0])
     expect(screen.getByRole('tab', { name: /Kế hoạch theo tuần/ })).toBeInTheDocument()
   })
 })
