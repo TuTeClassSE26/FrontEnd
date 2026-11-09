@@ -3170,3 +3170,639 @@
     width: 90%;
   }
 }
+
+/* =========================================================
+   FULLSCREEN BALCONY LAKE FLASHCARD VIEW (.slp-fc-fs*)
+   ========================================================= */
+
+.slp-fc-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--tc-font-display);
+  background: #0b2447;
+}
+
+.slp-fc-fs button {
+  font-family: inherit;
+}
+
+.slp-fc-fs__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+}
+
+.slp-fc-fs__books-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  width: clamp(240px, 24.8vw, 370px);
+  height: auto;
+  pointer-events: none;
+  display: block;
+}
+
+/* Top Bar in Fullscreen */
+.slp-fc-fs__topbar {
+  position: relative;
+  z-index: 30;
+  padding: 18px 26px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.slp-fc-fs__top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slp-fc-fs__back-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fc-fs__back-circle:hover {
+  background: #ffffff;
+  transform: scale(1.05);
+}
+
+.slp-fc-fs__topic-pill {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  padding: 7px 18px 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.15);
+  transition: transform 0.16s ease;
+}
+
+.slp-fc-fs__topic-pill:hover {
+  transform: translateY(-1px);
+}
+
+.slp-fc-fs__topic-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e0f2fe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slp-fc-fs__topic-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.slp-fc-fs__topic-text small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284c7;
+}
+
+.slp-fc-fs__topic-text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fc-fs__topic-chevron {
+  color: #334155;
+  margin-left: 2px;
+}
+
+/* Top-Center Progress Pill with Treasure Chest */
+.slp-fc-fs__progress {
+  flex: 1;
+  max-width: 460px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  padding: 9px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+}
+
+.slp-fc-fs__progress-track-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slp-fc-fs__progress-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fc-fs__progress-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  overflow: hidden;
+}
+
+.slp-fc-fs__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%);
+  transition: width 0.3s ease;
+}
+
+.slp-fc-fs__progress-chest {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin-left: -4px;
+  filter: drop-shadow(0 3px 6px rgba(245, 158, 11, 0.35));
+}
+
+.slp-fc-fs__progress-count {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f2952;
+  white-space: nowrap;
+}
+
+/* Top-Right Gamification Stats Pill + Exit Button */
+.slp-fc-fs__top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.slp-fc-fs__stats-pill {
+  background: rgba(15, 41, 82, 0.56);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  padding: 6px 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+}
+
+.slp-fc-fs__stat-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.slp-fc-fs__stat-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
+}
+
+.slp-fc-fs__stat-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.25));
+}
+
+.slp-fc-fs__stat-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.slp-fc-fs__stat-meta strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.slp-fc-fs__stat-meta span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.slp-fc-fs__exit-btn {
+  background: rgba(19, 39, 58, 0.68);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  padding: 9px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fc-fs__exit-btn:hover {
+  background: rgba(15, 23, 42, 0.85);
+  transform: translateY(-1px);
+}
+
+/* Right Floating Action Column */
+.slp-fc-fs__side-actions {
+  position: absolute;
+  right: 26px;
+  top: 98px;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.slp-fc-fs__side-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.slp-fc-fs__side-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fc-fs__side-circle:hover {
+  background: #ffffff;
+  transform: scale(1.06);
+}
+
+.slp-fc-fs__side-label {
+  background: rgba(15, 41, 82, 0.45);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Center Stacked 3D Flashcard + Navigation + Bottom Controls */
+.slp-fc-fs__center {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  transform: translate(-50%, -48%);
+  z-index: 24;
+  width: min(86vw, 880px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.slp-fc-fs__card-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.slp-fc-fs__arrow-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.slp-fc-fs__arrow-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fc-fs__arrow-btn:hover:not(:disabled) {
+  background: #ffffff;
+  transform: scale(1.07);
+}
+
+.slp-fc-fs__arrow-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slp-fc-fs__arrow-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.65);
+}
+
+/* 3D Stacked Card Scene in Fullscreen */
+.slp-fc-fs__scene {
+  position: relative;
+  width: min(68vw, 620px);
+  height: clamp(270px, 39vh, 345px);
+  perspective: 1500px;
+}
+
+.slp-fc-fs__stack {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.slp-fc-fs__stack--1 {
+  transform: translateY(10px) scaleX(0.97) rotate(-1.1deg);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.slp-fc-fs__stack--2 {
+  transform: translateY(19px) scaleX(0.94) rotate(1.2deg);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.slp-fc-fs__stack--3 {
+  transform: translateY(27px) scaleX(0.91);
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+}
+
+.slp-fc-fs__face {
+  border-radius: 26px;
+  padding: 24px 34px;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.18);
+}
+
+.slp-fc-fs__card-num-badge {
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slp-fc-fs__wm {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+.slp-fc-fs__wm--hourglass {
+  left: 36px;
+  top: 44%;
+  font-size: 32px;
+  opacity: 0.13;
+  transform: rotate(-14deg);
+}
+
+.slp-fc-fs__wm--bulb {
+  right: 40px;
+  top: 42%;
+  font-size: 32px;
+  opacity: 0.13;
+  transform: rotate(14deg);
+}
+
+.slp-fc-fs__wm--q-left {
+  left: 52px;
+  bottom: 26px;
+  font-size: 46px;
+  font-weight: 800;
+  color: rgba(59, 130, 246, 0.13);
+  transform: rotate(-10deg);
+}
+
+.slp-fc-fs__wm--q-right {
+  right: 54px;
+  bottom: 24px;
+  font-size: 46px;
+  font-weight: 800;
+  color: rgba(59, 130, 246, 0.13);
+  transform: rotate(8deg);
+}
+
+.slp-fc-fs__question-title {
+  margin: 0;
+  font-size: clamp(22px, 2.35vw, 30px);
+  font-weight: 800;
+  color: #0f2952;
+  line-height: 1.36;
+  max-width: 490px;
+}
+
+/* Pagination Dots below Stacked Card */
+.slp-fc-fs__dots {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.slp-fc-fs__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.slp-fc-fs__dot--active {
+  width: 11px;
+  height: 11px;
+  background: #2563eb;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75);
+}
+
+/* White Rounded Hint Pill */
+.slp-fc-fs__hint-pill {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  padding: 8px 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.15);
+}
+
+.slp-fc-fs__hint-bulb {
+  font-size: 16px;
+}
+
+/* Large Blue Flip CTA Button */
+.slp-fc-fs__flip-btn {
+  min-width: 310px;
+  height: 54px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(147, 197, 253, 0.65);
+  background: linear-gradient(180deg, #1d7dfa 0%, #0b63e5 100%);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(11, 99, 229, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.slp-fc-fs__flip-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 32px rgba(11, 99, 229, 0.55);
+}
+
+/* Bottom-Left Hero Boy with Tablet & Speech Bubble */
+.slp-fc-fs__hero-area {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  z-index: 25;
+  width: clamp(190px, 19.5vw, 275px);
+  pointer-events: none;
+}
+
+.slp-fc-fs__boy-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.35));
+}
+
+.slp-fc-fs__speech {
+  position: absolute;
+  right: -76px;
+  top: 22%;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 9px 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+.slp-fc-fs__speech::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: 12px;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border-left: 1.5px solid #e2e8f0;
+  border-bottom: 1.5px solid #e2e8f0;
+  transform: rotate(45deg);
+}
+
+.slp-fc-fs__speech strong,
+.slp-fc-fs__speech span {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f2952;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* Bottom-Left Tùy chọn Pill Button */
+.slp-fc-fs__options-btn {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 32;
+  background: rgba(19, 34, 53, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.slp-fc-fs__options-btn:hover {
+  background: rgba(15, 23, 42, 0.88);
+  transform: translateY(-1px);
+}
