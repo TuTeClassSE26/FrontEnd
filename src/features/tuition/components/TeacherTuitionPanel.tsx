@@ -10,15 +10,21 @@ import {
   Select,
   Spin,
   Table,
+  Tag,
   message,
 } from "antd";
 import {
+  BankOutlined,
   BookOutlined,
   CalendarOutlined,
+  CheckCircleOutlined,
   CheckOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
   CloseOutlined,
   DollarOutlined,
   FileTextOutlined,
+  HistoryOutlined,
   LineChartOutlined,
   MoreOutlined,
   PlusOutlined,
@@ -26,6 +32,8 @@ import {
   RiseOutlined,
   SearchOutlined,
   TeamOutlined,
+  UserOutlined,
+  WalletOutlined,
 } from "@ant-design/icons";
 import {
   Area,
@@ -124,7 +132,6 @@ export function TeacherTuitionPanel({
   const [gradeSearch, setGradeSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [details, setDetails] = useState<TuitionInvoice | null>(null);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [dateStudent, setDateStudent] = useState<TuitionInvoice | null>(null);
 
   // States for Editing and Viewing Grades
@@ -302,15 +309,6 @@ export function TeacherTuitionPanel({
       );
     } catch (error) {
       message.error(getApiErrorMessage(error, "Không thể cập nhật khoản thu."));
-    }
-  }
-
-  async function handleSyncTuition() {
-    setIsSyncing(true);
-    try {
-      await query.refetch();
-    } finally {
-      setIsSyncing(false);
     }
   }
 
@@ -499,15 +497,6 @@ export function TeacherTuitionPanel({
           </div>
 
           <div className="tuition-toolbar">
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              loading={isSyncing}
-              onClick={handleSyncTuition}
-              className="btn-tuition-sync"
-            >
-              Cập nhật học phí
-            </Button>
             <Input
               prefix={<SearchOutlined />}
               placeholder="Tìm kiếm học viên..."
@@ -995,68 +984,227 @@ export function TeacherTuitionPanel({
 
       {/* Details Modal */}
       <Modal
-        className="tuition-modal"
+        className="tuition-modal tuition-details-modal"
         centered
-        styles={{ body: { maxHeight: "calc(100dvh - 180px)", overflowY: "auto" } }}
-        title="Chi tiết khoản học phí"
+        width={620}
+        styles={{ body: { maxHeight: "calc(100dvh - 120px)", overflowY: "auto", padding: "10px 18px 12px" } }}
+        title={
+          <div className="tuition-modal-header-title">
+            <span className="tuition-modal-icon-badge orange">
+              <FileTextOutlined />
+            </span>
+            <div>
+              <div className="tuition-modal-main-title">Chi tiết khoản học phí</div>
+              <div className="tuition-modal-sub-title">
+                {details ? `${details.studentName} · ${periodLabel(details)}` : "Thông tin chi tiết"}
+              </div>
+            </div>
+          </div>
+        }
         open={Boolean(details)}
         onCancel={() => setDetails(null)}
-        footer={<Button onClick={() => setDetails(null)}>Đóng</Button>}
+        footer={
+          <Button type="primary" onClick={() => setDetails(null)}>
+            Đóng
+          </Button>
+        }
       >
         {details && (
-          <>
-            <h3>
-              {details.studentName} · {periodLabel(details)}
-            </h3>
-            <p>
-              {details.units} buổi × {money(details.unitAmount)} = {money(details.amount)}
-            </p>
-            <TuitionStatus invoice={details} now={now} />
-            {details.publishedAt && details.status !== "Draft" && details.status !== "Review" && (
-              <p>Đã phát hành ngày {dayjs(details.publishedAt).format("DD/MM/YYYY HH:mm")}.</p>
-            )}
-            {details.status === "Review" && details.reviewDeadline && (
-              <p>{tuitionIssueHint(details, now)}</p>
-            )}
-            {!!details.sessions?.length && (
-              <details>
-                <summary>Các buổi tính học phí</summary>
-                {details.sessions.map((s) => (
-                  <p key={s.sessionId}>
-                    {dayjs(s.startDateTime).format("DD/MM/YYYY")} · {money(s.unitAmount)}
-                  </p>
-                ))}
-              </details>
-            )}
-            <h4>Lịch sử thanh toán</h4>
-            {details.payments.length === 0 ? (
-              <p>Chưa có giao dịch.</p>
-            ) : (
-              details.payments.map((p) => (
-                <div key={p.paymentId} className="tuition-history">
-                  <b>
-                    {p.paymentMethod === "Cash" ? "Tiền mặt" : "VietQR"} ·{" "}
-                    {p.status === "Confirmed"
-                      ? "Đã nhận"
-                      : p.status === "Rejected"
-                        ? "Chưa nhận"
-                        : "Chờ xác nhận"}
-                  </b>
-                  <p>
-                    {dayjs(p.reportedAt).format("DD/MM/YYYY HH:mm")}
-                    {p.reviewedAt &&
-                      ` · Xử lý: ${dayjs(p.reviewedAt).format("DD/MM/YYYY HH:mm")}`}
-                  </p>
-                  {p.bankAccountNumber && (
-                    <p>
-                      {p.bankAccountHolderName} · {p.bankAccountNumber} ·{" "}
-                      {p.transferContent}
-                    </p>
-                  )}
+          <div className="tuition-details-container">
+            {/* Header Profile & Status Card */}
+            <div className="tuition-profile-card">
+              <div className="tuition-profile-info">
+                <div className="tuition-profile-name">
+                  <UserOutlined className="profile-icon" />
+                  <span>{details.studentName}</span>
                 </div>
-              ))
+                <div className="tuition-profile-tags">
+                  <Tag color="orange" icon={<CalendarOutlined />}>
+                    {periodLabel(details)}
+                  </Tag>
+                  <TuitionStatus invoice={details} now={now} />
+                </div>
+              </div>
+              <div className="tuition-profile-amount-block">
+                <span className="amount-label">Tổng học phí</span>
+                <span className="amount-value">{money(details.amount)}</span>
+              </div>
+            </div>
+
+            {/* Stat Cards Grid */}
+            <div className="tuition-stats-grid">
+              <div className="tuition-stat-box">
+                <span className="stat-label">Số buổi tính phí</span>
+                <span className="stat-value">{details.units} buổi</span>
+                <span className="stat-sub">
+                  {details.cycleSessions ? `Chu kỳ ${details.cycleSessions} buổi` : "Theo lịch học"}
+                </span>
+              </div>
+              <div className="tuition-stat-box">
+                <span className="stat-label">Đơn giá / buổi</span>
+                <span className="stat-value">{money(details.unitAmount)}</span>
+                <span className="stat-sub">{details.units} buổi × {money(details.unitAmount)}</span>
+              </div>
+              <div className="tuition-stat-box">
+                <span className="stat-label">Hạn nộp</span>
+                <span className="stat-value">
+                  {details.status === "Review"
+                    ? "Đang rà soát"
+                    : details.status === "Draft"
+                      ? "Chưa phát hành"
+                      : details.dueDate
+                        ? dayjs(details.dueDate).format("DD/MM/YYYY")
+                        : "—"}
+                </span>
+                <span className="stat-sub">
+                  {details.dueDate && details.status !== "Draft" && details.status !== "Review"
+                    ? details.isOverdue ? "Đã quá hạn thanh toán" : "Hạn đóng học phí"
+                    : "Tự động sau kỳ rà soát"}
+                </span>
+              </div>
+              <div className="tuition-stat-box">
+                <span className="stat-label">Trạng thái phát hành</span>
+                <span className="stat-value">
+                  {details.status === "Draft"
+                    ? "Bản nháp"
+                    : details.status === "Review"
+                      ? "Đang rà soát"
+                      : "Đã phát hành"}
+                </span>
+                <span className="stat-sub">
+                  {details.publishedAt
+                    ? dayjs(details.publishedAt).format("DD/MM/YYYY HH:mm")
+                    : "Chưa đến hạn phát hành"}
+                </span>
+              </div>
+            </div>
+
+            {/* Review Deadline Alert */}
+            {details.status === "Review" && details.reviewDeadline && (
+              <Alert
+                type="warning"
+                showIcon
+                className="tuition-modal-banner"
+                message="Đang trong thời gian rà soát trước khi phát hành"
+                description={tuitionIssueHint(details, now)}
+              />
             )}
-          </>
+
+            {/* Sessions List */}
+            {!!details.sessions?.length && (
+              <div className="tuition-section-card">
+                <div className="tuition-section-header">
+                  <div className="tuition-section-title">
+                    <CalendarOutlined />
+                    <span>Danh sách buổi học tính phí</span>
+                  </div>
+                  <Tag color="blue">{details.sessions.length} buổi</Tag>
+                </div>
+                <div className="tuition-sessions-list">
+                  {details.sessions.map((s, idx) => (
+                    <div key={s.sessionId} className="tuition-session-row">
+                      <div className="session-left">
+                        <span className="session-index">Buổi {idx + 1}</span>
+                        <span className="session-date">
+                          {dayjs(s.startDateTime).format("DD/MM/YYYY · HH:mm")}
+                        </span>
+                      </div>
+                      <span className="session-price">{money(s.unitAmount)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Payment History */}
+            <div className="tuition-section-card">
+              <div className="tuition-section-header">
+                <div className="tuition-section-title">
+                  <HistoryOutlined />
+                  <span>Lịch sử thanh toán</span>
+                </div>
+                <Tag>{details.payments.length} giao dịch</Tag>
+              </div>
+
+              {details.payments.length === 0 ? (
+                <div className="tuition-empty-payments">
+                  <WalletOutlined className="empty-icon" />
+                  <p className="empty-title">Chưa có giao dịch thanh toán nào</p>
+                  <p className="empty-desc">
+                    Khi học sinh chuyển khoản VietQR hoặc giáo viên thu tiền mặt, thông tin sẽ được lưu tại đây.
+                  </p>
+                </div>
+              ) : (
+                <div className="tuition-payments-list">
+                  {details.payments.map((p) => {
+                    const isConfirmed = p.status === "Confirmed";
+                    const isRejected = p.status === "Rejected";
+                    const isVietQR = p.paymentMethod === "VietQR";
+
+                    return (
+                      <div
+                        key={p.paymentId}
+                        className={`tuition-payment-item ${p.status.toLowerCase()}`}
+                      >
+                        <div className="payment-top-row">
+                          <div className="payment-method-group">
+                            {isVietQR ? (
+                              <Tag color="blue" icon={<BankOutlined />}>
+                                VietQR
+                              </Tag>
+                            ) : (
+                              <Tag color="cyan" icon={<WalletOutlined />}>
+                                Tiền mặt
+                              </Tag>
+                            )}
+                            {isConfirmed ? (
+                              <Tag color="success" icon={<CheckCircleOutlined />}>
+                                Đã nhận tiền
+                              </Tag>
+                            ) : isRejected ? (
+                              <Tag color="error" icon={<CloseCircleOutlined />}>
+                                Chưa nhận / Từ chối
+                              </Tag>
+                            ) : (
+                              <Tag color="warning" icon={<ClockCircleOutlined />}>
+                                Chờ xác nhận
+                              </Tag>
+                            )}
+                          </div>
+                          <span className="payment-date">
+                            {dayjs(p.reportedAt).format("DD/MM/YYYY HH:mm")}
+                          </span>
+                        </div>
+
+                        {p.reviewedAt && (
+                          <div className="payment-review-time">
+                            Thời gian xử lý: {dayjs(p.reviewedAt).format("DD/MM/YYYY HH:mm")}
+                          </div>
+                        )}
+
+                        {isVietQR && p.bankAccountNumber && (
+                          <div className="payment-bank-details">
+                            <div className="bank-info-item">
+                              <span className="bank-label">Tài khoản:</span>
+                              <span className="bank-val">
+                                {p.bankAccountHolderName} · {p.bankAccountNumber}
+                              </span>
+                            </div>
+                            {p.transferContent && (
+                              <div className="bank-info-item">
+                                <span className="bank-label">Nội dung CK:</span>
+                                <span className="bank-val code">{p.transferContent}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         )}
       </Modal>
     </div>

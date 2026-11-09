@@ -3,7 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { JoinClassModal } from '@/features/enrollments/components/membership/JoinClassModal'
 import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
-import { ROUTES, studentAssignmentPath } from '@/shared/constants/routes'
+import { AchievementMedalBadge, StreakFireBadge } from '@/shared/components/gamification'
+import { ROUTES, studentAssignmentPath, studentLearningPathPath } from '@/shared/constants/routes'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
@@ -26,17 +27,21 @@ export function StudentLayout() {
   const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const assignmentsPath = studentAssignmentPath(classId ?? undefined)
+  const learningPath = studentLearningPathPath(classId ?? undefined)
   return (
     <div className="student-workspace">
       <header className={`student-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
         <NavLink to={overview} className="student-workspace__brand"><img src="/assets/lam/logo-rmbg.png" alt="TuteClass" /></NavLink>
         <nav className="student-workspace__nav" aria-label="Điều hướng học sinh">
           <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
+          <StudentNavItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={learningPath} />
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={`${ROUTES.studentDashboard}?section=materials`} current={location.pathname === ROUTES.studentDashboard && new URLSearchParams(location.search).get('section') === 'materials'} />
         </nav>
         <div className="student-workspace__actions">
+          <StreakFireBadge days={7} label="ngày" onClick={() => navigate(learningPath)} />
+          <AchievementMedalBadge count={2} label="" onClick={() => navigate(learningPath)} />
           <button type="button" className="student-workspace__join-class" onClick={() => setJoinOpen(true)}><span aria-hidden="true">+</span> Tham gia lớp</button>
           <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
           <UserDropdown profile={profile.data} profilePath={ROUTES.studentProfile} />

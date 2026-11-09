@@ -1,0 +1,279 @@
+.gamification-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.gamification-icon__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+}
+
+.gamification-icon--xs {
+  width: 20px;
+  height: 20px;
+}
+
+.gamification-icon--sm {
+  width: 28px;
+  height: 28px;
+}
+
+.gamification-icon--md {
+  width: 42px;
+  height: 42px;
+}
+
+.gamification-icon--lg {
+  width: 64px;
+  height: 64px;
+}
+
+.gamification-icon--xl {
+  width: 84px;
+  height: 84px;
+}
+
+.gamification-icon--glow .gamification-icon__img {
+  filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.42));
+}
+
+.gamification-icon--interactive:hover .gamification-icon__img {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.gamification-icon--grayscale .gamification-icon__img {
+  filter: grayscale(1) opacity(0.58);
+}
+
+.gamification-icon__check {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #16a34a;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(22, 163, 74, 0.35);
+  z-index: 2;
+}
+
+/* Task Pedestal 3D Asset Component (reusable across stage maps & modals) */
+.task-pedestal {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.task-pedestal__visual {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.task-pedestal--sm .task-pedestal__visual {
+  width: 68px;
+  height: 64px;
+}
+
+.task-pedestal__aura {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.42) 0%, rgba(251, 191, 36, 0.14) 55%, transparent 75%);
+  animation: pedestalPulse 2.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes pedestalPulse {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.task-pedestal__img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.22));
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.task-pedestal--locked .task-pedestal__img {
+  filter: grayscale(1) drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+}
+
+.task-pedestal__status-badge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 8px rgba(15, 23, 42, 0.25);
+}
+
+.task-pedestal__status-badge--completed {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+}
+
+.task-pedestal__status-badge--active {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+}
+
+/* Chest with golden wing aura and status badge */
+.reward-chest-visual {
+  position: relative;
+  width: 78px;
+  height: 74px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reward-chest-visual__aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.34) 0%, rgba(251, 191, 36, 0.08) 55%, transparent 75%);
+  pointer-events: none;
+}
+
+.reward-chest-visual--locked .reward-chest-visual__aura {
+  display: none;
+}
+
+.reward-chest-visual__wings {
+  position: absolute;
+  width: 82px;
+  height: 52px;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.reward-chest-visual--locked .reward-chest-visual__wings {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.reward-chest-visual__img {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(217, 119, 6, 0.26));
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.reward-chest-visual--locked .reward-chest-visual__img {
+  filter: grayscale(1) opacity(0.68);
+}
+
+.reward-chest-visual:hover .reward-chest-visual__img {
+  transform: scale(1.05);
+}
+
+.reward-chest-visual__lock {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #64748b;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
+}
+
+.reward-chest-visual__lock--unlocked {
+  background: #16a34a;
+}
+
+/* Reusable Pill Badges (Streak & Medal) for multi-page usage */
+.gamification-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 7px;
+  border-radius: 999px;
+  font-family: var(--tc-font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid transparent;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: default;
+}
+
+.gamification-pill--clickable {
+  cursor: pointer;
+}
+
+.gamification-pill--clickable:hover {
+  transform: translateY(-1px);
+}
+
+.gamification-pill--streak {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: #fed7aa;
+  color: #c2410c;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.08);
+}
+
+.gamification-pill--medal {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  border-color: #fde68a;
+  color: #b45309;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.08);
+}
+
+.gamification-pill__count {
+  font-weight: 800;
+}
+
+.gamification-pill__label {
+  font-weight: 600;
+  opacity: 0.9;
+}

@@ -1,6 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 import { StudentChatPage, StudentNotificationsPage } from '@/app/router/lazy.pages'
-import { ProfilePage, StudentAssignmentListPage, StudentAttemptPage, StudentAttemptResultPage, StudentClassesPage, StudentDashboardPage, StudentSchedulePage } from '@/app/router/lazy.pages'
+import { ProfilePage, StudentAssignmentListPage, StudentAttemptPage, StudentAttemptResultPage, StudentClassesPage, StudentDashboardPage, StudentLearningPathPage, StudentSchedulePage } from '@/app/router/lazy.pages'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
 import { StudentLayout } from '@/shared/layouts/StudentLayout/StudentLayout'
@@ -18,6 +18,7 @@ export const studentRoutes: RouteObject[] = [
       { path: '/student/dashboard', element: <StudentDashboardPage /> },
       { path: '/student/schedules', element: <StudentSchedulePage /> },
       { path: '/student/assignments', element: <StudentAssignmentListPage /> },
+      { path: '/student/learning-path', element: <StudentLearningPathPage /> },
       { path: '/student/chat', element: <StudentChatPage /> },
       { path: '/student/assignments/:assignmentId/attempts/:attemptId', element: <StudentAttemptPage /> },
       { path: '/student/attempts/:attemptId/result', element: <StudentAttemptResultPage /> },

@@ -1,0 +1,276 @@
+import { useState } from 'react'
+import type { GamificationItemStatus } from '@/shared/components/gamification'
+import {
+  initialStudentLearningPathState,
+  loadStudentLearningPathState,
+  saveStudentLearningPathState,
+} from '../data/studentLearningPathData'
+import type {
+  StudentFlashcardItem,
+  StudentLearningPathState,
+  StudentLearningStage,
+  StudentStageTask,
+} from '../types/studentLearningPath.types'
+
+export type StudentLearningPathViewMode = 'overview' | 'stage-detail' | 'flashcard'
+export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
+export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
+
+export function getTaskStatus(
+  stage: StudentLearningStage,
+  taskIndex: number,
+): GamificationItemStatus {
+  const task = stage.tasks[taskIndex]
+  if (!task) return 'locked'
+  if (task.completed) return 'completed'
+
+  const firstUncompletedIndex = stage.tasks.findIndex((item) => !item.completed)
+  if (taskIndex === firstUncompletedIndex) {
+    return 'active'
+  }
+  return 'locked'
+}
+
+export function useStudentLearningPath() {
+  const [state, setState] = useState<StudentLearningPathState>(loadStudentLearningPathState)
+  const [viewMode, setViewMode] = useState<StudentLearningPathViewMode>('overview')
+  const [mapFilter, setMapFilter] = useState<StudentLearningPathMapFilter>('all')
+  const [activeModal, setActiveModal] = useState<StudentLearningPathModalType>(null)
+  const [carouselStart, setCarouselStart] = useState<number>(0)
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+
+  // Flashcard state (defaulting to index 2 => Card 3/10 as in mockup)
+  const [activeFlashcardIndex, setActiveFlashcardIndex] = useState<number>(2)
+  const [isFlashcardFlipped, setIsFlashcardFlipped] = useState<boolean>(false)
+  const [isFlashcardFullscreen, setIsFlashcardFullscreen] = useState<boolean>(false)
+  const [showFlashcardGuide, setShowFlashcardGuide] = useState<boolean>(false)
+
+  const selectedStage: StudentLearningStage =
+    state.stages.find((stage) => stage.id === state.selectedStageId) ?? state.stages[0]
+
+  const firstActiveTask =
+    selectedStage.tasks.find((task) => !task.completed) ??
+    selectedStage.tasks[selectedStage.tasks.length - 1]
+
+  const currentTask: StudentStageTask =
+    selectedStage.tasks.find((task) => task.id === selectedTaskId) ?? firstActiveTask
+
+  const flashcardDeck = state.flashcardDeck
+  const currentFlashcard: StudentFlashcardItem =
+    flashcardDeck.cards[activeFlashcardIndex] ?? flashcardDeck.cards[0]
+
+  function updateState(next: StudentLearningPathState) {
+    setState(next)
+    saveStudentLearningPathState(next)
+  }
+
+  function selectStage(stage: StudentLearningStage) {
+    const nextActive =
+      stage.tasks.find((task) => !task.completed) ?? stage.tasks[stage.tasks.length - 1]
+    updateState({
+      ...state,
+      selectedStageId: stage.id,
+    })
+    setSelectedTaskId(nextActive?.id ?? null)
+    const targetStart = Math.max(0, Math.min(state.stages.length - 4, stage.id - 1))
+    setCarouselStart(targetStart)
+    setViewMode('stage-detail')
+  }
+
+  function backToOverview() {
+    setIsFlashcardFullscreen(false)
+    setViewMode('overview')
+  }
+
+  function backToStageDetail() {
+    setIsFlashcardFullscreen(false)
+    setViewMode('stage-detail')
+  }
+
+  function openFlashcardLesson(task?: StudentStageTask) {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setIsFlashcardFlipped(false)
+    setViewMode('flashcard')
+  }
+
+  function selectTask(task: StudentStageTask) {
+    setSelectedTaskId(task.id)
+    if (task.type === 'lesson') {
+      setIsFlashcardFlipped(false)
+      setViewMode('flashcard')
+    }
+  }
+
+  function flipFlashcard() {
+    const nextFlipped = !isFlashcardFlipped
+    setIsFlashcardFlipped(nextFlipped)
+
+    if (nextFlipped && currentFlashcard && !currentFlashcard.completed) {
+      const updatedCards = flashcardDeck.cards.map((c, idx) =>
+        idx === activeFlashcardIndex ? { ...c, completed: true } : c,
+      )
+      updateState({
+        ...state,
+        flashcardDeck: {
+          ...flashcardDeck,
+          cards: updatedCards,
+        },
+      })
+    }
+  }
+
+  function selectFlashcard(index: number) {
+    const bounded = Math.max(0, Math.min(flashcardDeck.cards.length - 1, index))
+    setActiveFlashcardIndex(bounded)
+    setIsFlashcardFlipped(false)
+  }
+
+  function prevFlashcard() {
+    if (activeFlashcardIndex > 0) {
+      setActiveFlashcardIndex((prev) => prev - 1)
+      setIsFlashcardFlipped(false)
+    }
+  }
+
+  function nextFlashcard() {
+    if (activeFlashcardIndex < flashcardDeck.cards.length - 1) {
+      setActiveFlashcardIndex((prev) => prev + 1)
+      setIsFlashcardFlipped(false)
+    }
+  }
+
+  function toggleFlashcardFullscreen() {
+    setIsFlashcardFullscreen((prev) => !prev)
+  }
+
+  function toggleFlashcardGuide() {
+    setShowFlashcardGuide((prev) => !prev)
+  }
+
+  function shiftCarousel(direction: 'prev' | 'next') {
+    setCarouselStart((prev) => {
+      if (direction === 'prev') return Math.max(0, prev - 1)
+      return Math.min(Math.max(0, state.stages.length - 4), prev + 1)
+    })
+  }
+
+  function toggleTaskComplete(stageId: number, taskId: string) {
+    const nextStages = state.stages.map((stage) => {
+      if (stage.id !== stageId) return stage
+      const updatedTasks = stage.tasks.map((task) =>
+        task.id === taskId
+          ? { ...task, completed: !task.completed, score: !task.completed ? '9,0/10' : undefined }
+          : task,
+      )
+      const completedCount = updatedTasks.filter((t) => t.completed).length
+      const isStageDone = completedCount >= stage.totalCount
+      return {
+        ...stage,
+        tasks: updatedTasks,
+        completedCount,
+        variant: isStageDone ? ('completed' as const) : stage.variant,
+      }
+    })
+
+    const updatedStage = nextStages.find((s) => s.id === stageId)
+    const nextUncompleted = updatedStage?.tasks.find((t) => !t.completed)
+    if (nextUncompleted) {
+      setSelectedTaskId(nextUncompleted.id)
+    }
+
+    const completedTasks = nextStages.reduce((sum, s) => sum + s.completedCount, 0)
+    const overallProgressPercent = Math.round((completedTasks / state.tasksTotal) * 100)
+    const completedStagesCount = nextStages.filter((s) => s.completedCount >= s.totalCount).length
+    const chestUnlocked = completedStagesCount === nextStages.length
+
+    const nextAchievements = state.achievements.map((ach) => {
+      if (ach.id === 'ach-1') {
+        const s1 = nextStages[0]
+        return {
+          ...ach,
+          status:
+            s1.completedCount >= s1.totalCount
+              ? ('completed' as const)
+              : s1.completedCount > 0
+                ? ('active' as const)
+                : ('locked' as const),
+        }
+      }
+      if (ach.id === 'ach-2') {
+        return {
+          ...ach,
+          status: completedTasks >= 3 ? ('completed' as const) : ('locked' as const),
+        }
+      }
+      if (ach.id === 'ach-3') {
+        return {
+          ...ach,
+          status: completedTasks >= 4 ? ('completed' as const) : ('locked' as const),
+        }
+      }
+      if (ach.id === 'ach-4') {
+        return {
+          ...ach,
+          status: completedStagesCount >= 2 ? ('completed' as const) : ('locked' as const),
+        }
+      }
+      return ach
+    })
+
+    updateState({
+      ...state,
+      stages: nextStages,
+      achievements: nextAchievements,
+      completedTasksTotal: Math.max(8, completedTasks),
+      overallProgressPercent: Math.max(32, overallProgressPercent),
+      completedStagesCount: Math.max(1, completedStagesCount),
+      earnedMedalsCount: Math.max(2, completedStagesCount),
+      chestUnlocked,
+    })
+  }
+
+  function resetDemo() {
+    updateState(initialStudentLearningPathState)
+    setSelectedTaskId(null)
+    setActiveFlashcardIndex(2)
+    setIsFlashcardFlipped(false)
+    setActiveModal(null)
+  }
+
+  return {
+    state,
+    viewMode,
+    setViewMode,
+    backToOverview,
+    backToStageDetail,
+    openFlashcardLesson,
+    selectedStage,
+    currentTask,
+    selectTask,
+    flashcardDeck,
+    currentFlashcard,
+    activeFlashcardIndex,
+    isFlashcardFlipped,
+    isFlashcardFullscreen,
+    showFlashcardGuide,
+    flipFlashcard,
+    selectFlashcard,
+    prevFlashcard,
+    nextFlashcard,
+    toggleFlashcardFullscreen,
+    toggleFlashcardGuide,
+    carouselStart,
+    shiftCarousel,
+    mapFilter,
+    setMapFilter,
+    activeModal,
+    setActiveModal,
+    selectStage,
+    toggleTaskComplete,
+    resetDemo,
+  }
+}
+
+export type StudentLearningPathFlow = ReturnType<typeof useStudentLearningPath>
