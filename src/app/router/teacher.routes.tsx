@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router-dom'
-import { lazy } from 'react'
 import {
   ClassJoinRequestsPage,
   ClassStudentsPage,
@@ -8,6 +7,7 @@ import {
   ProfilePage,
   TeacherNotificationsPage,
   TeacherOverviewPage,
+  LearningPathPage,
   TeacherTuitionPage,
   TeacherSubscriptionsPage,
   TeacherSchedulePage,
@@ -26,8 +26,6 @@ import {
 import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
 import { TeacherLayout } from '@/shared/layouts/TeacherLayout/TeacherLayout'
-
-const LearningPathPage = lazy(() => import('@/features/learning-path/pages/LearningPathPage'))
 
 export const teacherRoutes: RouteObject[] = [
   {

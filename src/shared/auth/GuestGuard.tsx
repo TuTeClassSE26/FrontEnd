@@ -1,11 +1,14 @@
 import type { PropsWithChildren } from 'react'
 import { Navigate } from 'react-router-dom'
-import { getCurrentRoles, hasValidAccessToken } from '@/shared/auth/authClaims'
+import { getCurrentRoles } from '@/shared/auth/authClaims'
+import { useSessionStatus } from '@/shared/auth/useSessionStatus'
 import { ROLES } from '@/shared/constants/roles'
 import { ROUTES } from '@/shared/constants/routes'
 
 export function GuestGuard({ children }: PropsWithChildren) {
-  if (!hasValidAccessToken()) return children
+  const { status } = useSessionStatus()
+  if (status === 'refreshing') return <div role="status">Đang khôi phục phiên đăng nhập…</div>
+  if (status !== 'authenticated') return children
 
   const roles = getCurrentRoles()
   if (roles.includes(ROLES.teacher)) return <Navigate to={ROUTES.teacherClasses} replace />
