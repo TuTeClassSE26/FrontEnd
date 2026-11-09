@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import './scroll-aware-header.css'
 
 const DIRECTION_THRESHOLD = 12
@@ -48,5 +48,12 @@ export function useScrollAwareHeader(routeKey: string) {
     }
   }, [routeKey])
 
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.appHeaderHidden = String(hidden)
+    return () => { delete root.dataset.appHeaderHidden }
+  }, [hidden])
+
   return hidden
 }
+

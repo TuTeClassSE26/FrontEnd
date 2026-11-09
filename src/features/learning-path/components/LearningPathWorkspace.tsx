@@ -1,89 +1,619 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Button } from './LearningPathButton'
-import { classOptions, initial, lessonsFor, readDraft, storeKey, subjectScopes } from '../data/learningPathSampleData'
-import type { Draft, Lesson, Tab, Task } from '../types/learningPath.types'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
+import { LearningPathSetup, tomorrowISO } from './LearningPathSetup'
+import { LearningPathPurpose } from './LearningPathPurpose'
+import { LearningPathProgress } from './LearningPathProgress'
+import { LearningPathBuildPlan } from './LearningPathBuildPlan'
+import { LearningPathBuildSummary } from './LearningPathBuildSummary'
+import { LearningPathOverview } from './LearningPathOverview'
+import { LearningPathTaskModal } from './LearningPathTaskModal'
+import { LearningPathQuestionModal } from './LearningPathQuestionModal'
+import { LearningPathSessionEditor } from './LearningPathSessionEditor'
+import { LearningPathConfirm } from './LearningPathConfirm'
+import { LearningPathReview } from './LearningPathReview'
+import { LearningPathRewards } from './LearningPathRewards'
+import { LearningPathGroupPicker } from './LearningPathGroupPicker'
+import { LearningPathProfilePanel } from './LearningPathProfilePanel'
+import {
+  classOptions,
+  lessonsFor,
+  readDraft,
+  storeKey,
+  studentProfiles,
+  subjectScopes,
+} from '../data/learningPathSampleData'
+import { generatePlan } from '../utils/generatePlan'
+import { removeSession } from '../utils/removeSession'
+import { removeWeek } from '../utils/removeWeek'
+import { buildQuestions } from '../data/learningPathQuestionBank'
+import { haveQuestions, missingQuestions, sessionSlots } from '../utils/planMetrics'
+import type { Draft, Lesson, Question, Task } from '../types/learningPath.types'
+
+type BuildModal =
+  | { kind: 'task'; lessonId: number; task: Task; isNew: boolean }
+  | { kind: 'session'; lessonId: number; sessionIndex: number }
+  | { kind: 'question'; lessonId: number; taskId: number; index: number }
+  | { kind: 'delete'; lessonId: number; taskId: number }
+  | { kind: 'deleteSession'; lessonId: number; sessionIndex: number }
+  | { kind: 'deleteWeek'; week: number }
+  | { kind: 'reward' }
 
 export function LearningPathWorkspace() {
   const [draft, setDraft] = useState<Draft>(readDraft)
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [tab, setTab] = useState<Tab>('content')
-  const [lessonId, setLessonId] = useState(1)
-  const [drawer, setDrawer] = useState<'task' | 'ai' | 'profile' | 'group' | null>(null)
-  const [taskId, setTaskId] = useState<number | null>(null)
-  const [taskDraft, setTaskDraft] = useState<Task | null>(null)
-  const [filter, setFilter] = useState('all')
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+  const [highestStep, setHighestStep] = useState<1 | 2 | 3 | 4>(1)
+  const [week, setWeek] = useState(2)
+  const [buildView, setBuildView] = useState<'plan' | 'overview'>('plan')
+  const [drawer, setDrawer] = useState<'group' | 'profile' | null>(null)
+  const [modal, setModal] = useState<BuildModal | null>(null)
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [expandedId, setExpandedId] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
-  const [published, setPublished] = useState(false)
-  const [confirmReset, setConfirmReset] = useState(false)
-  const [aiCount, setAiCount] = useState(2)
-  const [aiDifficulty, setAiDifficulty] = useState('Cơ bản')
-  const [rewardOpen, setRewardOpen] = useState(false)
-  const [savedAt, setSavedAt] = useState('')
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(readDraft()))
-  const [generatedSetup, setGeneratedSetup] = useState(() => JSON.stringify({ purpose: initial.purpose, className: initial.className, subject: initial.subject, scope: initial.scope, student: initial.student, weeks: initial.weeks }))
-  const [aiError, setAiError] = useState(false)
   const [publishError, setPublishError] = useState(false)
-  const [simulateAiError, setSimulateAiError] = useState(false)
-  const [simulatePublishError, setSimulatePublishError] = useState(false)
-  const [selectedTaskIds, setSelectedTaskIds] = useState<number[]>([])
-  const [bulkDifficulty, setBulkDifficulty] = useState('Vận dụng')
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
-  const [pendingMove, setPendingMove] = useState<{ lessonId: number; week: number; sessions: number } | null>(null)
-  const [publishedView, setPublishedView] = useState(false)
-  const lesson = draft.lessons.find(item => item.id === lessonId) ?? draft.lessons[0]
-  const task = lesson.tasks.find(item => item.id === taskId)
   const selected = draft.lessons.filter(item => item.selected)
   const sessions = selected.reduce((sum, item) => sum + item.sessions, 0)
   const tasks = selected.reduce((sum, item) => sum + item.tasks.length, 0)
-  const overloaded = Array.from({ length: draft.weeks }, (_, i) => selected.filter(item => item.week === i + 1).reduce((sum, item) => sum + item.sessions, 0) > 5 ? i + 1 : null).filter(Boolean)
-  const canGenerate = !!(draft.className && draft.subject && draft.start && (draft.purpose === 'review' ? draft.scope && (draft.audience === 'Cả lớp' || draft.groupMembers.length > 0) : draft.student))
-  const canPreview = selected.length > 0 && selected.every(item => item.tasks.length > 0)
-  const invalidLesson = selected.find(item => item.tasks.length === 0)
-  const dirty = JSON.stringify(draft) !== savedSnapshot
-  const setupKey = JSON.stringify({ purpose: draft.purpose, className: draft.className, subject: draft.subject, scope: draft.scope, student: draft.student, weeks: draft.weeks })
-  const setupChanged = setupKey !== generatedSetup
+  const planReady =
+    selected.length > 0 &&
+    selected.every(item => item.tasks.length > 0 && item.topics?.some(topic => topic.selected)) &&
+    Array.from(
+      { length: draft.weeks },
+      (_, index) =>
+        selected.filter(item => item.week === index + 1).reduce((sum, item) => sum + item.sessions, 0) <=
+        (draft.sessionsPerWeek ?? 7),
+    ).every(Boolean)
   const currentClass = classOptions[draft.className as keyof typeof classOptions] ?? classOptions['10A1']
-  const visibleTasks = useMemo(() => lesson.tasks.filter(item => filter === 'all' || item.difficulty === filter), [lesson, filter])
-  useEffect(() => { const handler = (event: BeforeUnloadEvent) => { if (dirty && !published) event.preventDefault() }; window.addEventListener('beforeunload', handler); return () => window.removeEventListener('beforeunload', handler) }, [dirty, published])
-  function update(patch: Partial<Draft>) { setDraft(current => ({ ...current, ...patch })) }
-  function chooseClass(className: string) { const next = classOptions[className as keyof typeof classOptions]; if (!next) return; const subject = next.subjects.includes(draft.subject as never) ? draft.subject : next.subjects[0]; update({ className, subject, scope: subjectScopes[subject][0], student: next.students[0], groupMembers: next.students.slice(0, 2) }); setNotice('Đã cập nhật môn, học sinh và phạm vi phù hợp với lớp mới.') }
-  function chooseSubject(subject: string) { update({ subject, scope: subjectScopes[subject][0] }); setNotice('Đã cập nhật phạm vi kiến thức theo môn vừa chọn.') }
-  function updateLesson(id: number, patch: Partial<Lesson>) { setDraft(current => ({ ...current, lessons: current.lessons.map(item => item.id === id ? { ...item, ...patch } : item) })) }
-  function updateTask(id: number, patch: Partial<Task>) { setDraft(current => ({ ...current, lessons: current.lessons.map(item => ({ ...item, tasks: item.tasks.map(t => t.id === id ? { ...t, ...patch, ai: false } : t) })) })) }
-  function save() { localStorage.setItem(storeKey, JSON.stringify(draft)); setSavedSnapshot(JSON.stringify(draft)); setSavedAt(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })); setNotice('Đã lưu bản nháp trên trình duyệt này.') }
-  function generate() { if (!canGenerate || loading) return; setLoading(true); setAiError(false); setNotice(''); window.setTimeout(() => { setLoading(false); if (simulateAiError) { setAiError(true); return } if (setupChanged) update({ lessons: lessonsFor(draft.subject, draft.scope, draft.weeks) }); setGeneratedSetup(setupKey); setStep(2); setLessonId(1); setNotice(setupChanged ? 'Đã tạo lại đề xuất theo thiết lập mới.' : 'AI đã tạo bản đề xuất. Bạn có thể chỉnh trực tiếp từng phần.') }, 900) }
-  function addTasks() { const max = Math.max(...draft.lessons.flatMap(item => item.tasks.map(t => t.id)), 50); const added = Array.from({ length: aiCount }, (_, i): Task => ({ id: max + i + 1, title: `${lesson.title} · Bài luyện ${i + 1}`, topic: lesson.title, difficulty: aiDifficulty, method: 'Trắc nghiệm', source: 'AI đề xuất', done: true, ai: true })); updateLesson(lesson.id, { tasks: [...lesson.tasks, ...added] }); setDrawer(null); setTab('tasks'); setNotice(`Đã thêm ${aiCount} nhiệm vụ vào ${lesson.title}.`) }
-  function goEdit(id: number, target: Tab = 'content') { setLessonId(id); setTab(target); setStep(2); setNotice('Đã đưa bạn đến đúng phần cần chỉnh sửa.'); window.requestAnimationFrame(() => { const main = document.querySelector('.lp-work-main'); if (main && 'scrollIntoView' in main) main.scrollIntoView({ behavior: 'smooth', block: 'start' }) }) }
-  function publish() { if (loading) return; setLoading(true); setPublishError(false); window.setTimeout(() => { setLoading(false); if (simulatePublishError) { setPublishError(true); return } setPublished(true); setPublishedView(false); localStorage.removeItem(storeKey) }, 650) }
-  function bulkApply() { if (!selectedTaskIds.length) return; setDraft(current => ({ ...current, lessons: current.lessons.map(item => ({ ...item, tasks: item.tasks.map(task => selectedTaskIds.includes(task.id) ? { ...task, difficulty: bulkDifficulty, ai: false } : task) })) })); setSelectedTaskIds([]); setNotice('Đã cập nhật độ khó cho các nhiệm vụ đã chọn.') }
-  function removeTask(id: number) { updateLesson(lesson.id, { tasks: lesson.tasks.filter(item => item.id !== id) }); setDeleteTarget(null); setDrawer(null); setNotice('Đã xóa nhiệm vụ. Bạn có thể lưu bản nháp sau khi kiểm tra tổng số.') }
-  function moveLesson(id: number, week: number) { const item = draft.lessons.find(entry => entry.id === id); if (!item || item.week === week) return; const newTotal = draft.lessons.filter(entry => entry.selected && entry.week === week).reduce((sum, entry) => sum + entry.sessions, 0) + item.sessions; if (newTotal > 5) { setPendingMove({ lessonId: id, week, sessions: newTotal }); return } updateLesson(id, { week }) }
-  return <div className="lp-shell">
-    <main className="lp-main">
-      <p className="lp-data-note">Dữ liệu minh hoạ · Chưa kết nối AI hoặc chức năng giao bài thật.</p>
-      <div className="lp-steps">{(['Thiết lập', 'Xây dựng lộ trình', 'Duyệt & giao'] as const).map((label, i) => <div key={label} className={`lp-step ${step === i + 1 ? 'active' : ''} ${step > i + 1 ? 'complete' : ''}`}><span>{step > i + 1 ? '✓' : i + 1}</span>{label}</div>)}</div>
-      {notice && <div className="lp-notice" role="status"><span>✦</span>{notice}<button onClick={() => setNotice('')} aria-label="Đóng thông báo">×</button></div>}
-      {step === 1 && <><section className="lp-page-heading"><div><p className="lp-eyebrow">BƯỚC 01 / 03 · THIẾT LẬP</p><h1>Tạo lộ trình học tập</h1><p>Chọn nhu cầu của bạn. AI sẽ chuẩn bị kế hoạch để bạn duyệt và điều chỉnh.</p></div><div className="lp-heading-art">✦<span>Học đúng<br/>điều cần học.</span></div></section>
-        <div className="lp-grid-setup"><section className="lp-card"><div className="lp-section-title"><span className="lp-number">01</span><div><h2>Bạn muốn tạo lộ trình nào?</h2><p>Chọn một mục đích để hiển thị đúng thông tin cần thiết.</p></div></div><div className="lp-purpose-grid"><button className={`lp-purpose ${draft.purpose === 'review' ? 'selected' : ''}`} onClick={() => update({ purpose: 'review', name: 'Ôn tập Toán 10 · Giữa kỳ I' })}><span className="lp-purpose-icon">▤</span><strong>Ôn tập theo giai đoạn</strong><small>Hệ thống hoá kiến thức cho cả lớp hoặc nhóm trước một cột mốc.</small><span className="lp-radio" /></button><button className={`lp-purpose ${draft.purpose === 'personal' ? 'selected' : ''}`} onClick={() => update({ purpose: 'personal', name: 'Lộ trình cá nhân · Nguyễn Minh Anh' })}><span className="lp-purpose-icon">◎</span><strong>Củng cố / Nâng cao cá nhân</strong><small>Tập trung vào điểm mạnh, điểm cần cải thiện của một học sinh.</small><span className="lp-radio" /></button></div></section>
-        <section className="lp-card"><div className="lp-section-title"><span className="lp-number">02</span><div><h2>Đối tượng & nội dung</h2><p>Thông tin này sẽ đi theo lộ trình đến bước giao.</p></div></div><div className="lp-fields"><label>Lớp học <select value={draft.className} onChange={e => chooseClass(e.target.value)}><option>10A1</option><option>10A2</option><option>11B1</option></select></label>{draft.purpose === 'personal' && <label>Học sinh <select value={draft.student} onChange={e => update({ student: e.target.value })}>{currentClass.students.map(name => <option key={name}>{name}</option>)}</select></label>}<label>Môn học <select value={draft.subject} onChange={e => chooseSubject(e.target.value)}>{currentClass.subjects.map(subject => <option key={subject}>{subject}</option>)}</select></label>{draft.purpose === 'review' ? <><label>Giai đoạn <select value={draft.period} onChange={e => update({ period: e.target.value })}><option>Giữa học kỳ I</option><option>Cuối học kỳ I</option><option>Giữa học kỳ II</option></select></label><label>Phạm vi kiến thức <select value={draft.scope} onChange={e => update({ scope: e.target.value })}>{subjectScopes[draft.subject].map(scope => <option key={scope}>{scope}</option>)}</select></label><label>Phạm vi học sinh <select value={draft.audience} onChange={e => update({ audience: e.target.value })}><option>Cả lớp</option><option>Nhóm cần củng cố</option><option>Nhóm nâng cao</option></select></label><div className="lp-profile"><div><strong>Gợi ý phân nhóm · Tùy chọn</strong><p>{draft.audience === 'Cả lớp' ? 'Chọn nhóm ở trên nếu muốn giao theo năng lực.' : `${draft.groupMembers.length} học sinh trong ${draft.audience.toLowerCase()}.`}</p></div>{draft.audience !== 'Cả lớp' && <button onClick={() => setDrawer('group')}>Chỉnh nhóm →</button>}</div></> : <div className="lp-profile"><div><strong>Hồ sơ năng lực · {draft.student}</strong><p>Điểm mạnh: giải phương trình cơ bản · Cần cải thiện: đọc đồ thị và vận dụng.</p></div><button onClick={() => setDrawer('profile')}>Xem chi tiết →</button></div>}</div></section>
-        <section className="lp-card lp-card-wide"><div className="lp-section-title"><span className="lp-number">03</span><div><h2>Mục tiêu & thời gian</h2><p>AI sẽ phân bổ bài học theo thời hạn bạn chọn.</p></div></div><div className="lp-fields lp-fields-three"><label>Mục tiêu <select value={draft.goal} onChange={e => update({ goal: e.target.value })}><option>Củng cố kiến thức trọng tâm</option><option>Đạt tối thiểu 8 điểm</option><option>Nâng cao kỹ năng vận dụng</option></select></label><label>Ngày bắt đầu <input type="date" value={draft.start} onChange={e => update({ start: e.target.value })} /></label><label>Số tuần <select value={draft.weeks} onChange={e => update({ weeks: Number(e.target.value) })}><option value="2">2 tuần</option><option value="3">3 tuần</option><option value="4">4 tuần</option></select></label></div></section></div>
-        <div className="lp-p1-state">{!canGenerate && <p>Hãy điền lớp, môn, {draft.purpose === 'review' ? 'phạm vi và ít nhất một học sinh nếu giao theo nhóm' : 'học sinh'} và ngày bắt đầu.</p>}{setupChanged && <p>Thiết lập đã đổi. Tạo đề xuất sẽ thay kế hoạch cũ; các trường bạn nhập vẫn được giữ.</p>}{aiError && <p className="lp-error">Không tạo được đề xuất. Dữ liệu bạn chọn vẫn còn; hãy thử lại.</p>}<label><input type="checkbox" checked={simulateAiError} onChange={e => setSimulateAiError(e.target.checked)} /> Mô phỏng AI lỗi (để thử flow)</label></div><footer className="lp-footer"><div className="lp-footer-help">✦ AI sẽ đề xuất nội dung, lịch học và nhiệm vụ. Bạn vẫn kiểm soát bản cuối.</div><div><Button onClick={() => { setDraft(initial); setNotice('Đã đặt lại phần thiết lập.') }}>Đặt lại</Button><Button kind="primary" onClick={generate} disabled={!canGenerate || loading}>{loading ? 'Đang tạo đề xuất…' : aiError ? 'Thử tạo lại đề xuất →' : 'Tạo đề xuất lộ trình →'}</Button></div></footer></>}
-      {step === 2 && <><section className="lp-page-heading lp-work-heading"><div><p className="lp-eyebrow">BƯỚC 02 / 03 · WORKSPACE</p><div className="lp-title-row"><input aria-label="Tên lộ trình" value={draft.name} onChange={e => update({ name: e.target.value })} /><span className="lp-draft-badge">● {dirty ? 'Chưa lưu' : savedAt ? 'Bản nháp đã lưu' : 'Bản nháp'}</span></div><p>{draft.purpose === 'review' ? `${draft.className} · ${draft.subject} · ${draft.period}` : `${draft.student} · ${draft.subject} · Cá nhân`} · {draft.goal} · {draft.weeks} tuần · bắt đầu {new Date(`${draft.start}T00:00:00`).toLocaleDateString('vi-VN')}</p></div><Button onClick={save}>↧ Lưu bản nháp</Button></section>
-        <div className="lp-summary"><div><span>BÀI HỌC</span><strong>{selected.length}</strong></div><div><span>BUỔI HỌC</span><strong>{sessions}</strong></div><div><span>NHIỆM VỤ</span><strong>{tasks}</strong></div><div className={overloaded.length ? 'lp-warning' : ''}><span>TRẠNG THÁI</span><strong>{overloaded.length ? `${overloaded.length} tuần quá tải` : 'Kế hoạch cân đối'}</strong></div></div>
-        <div className="lp-work-alerts">{overloaded.map(week => <button key={week} onClick={() => goEdit(draft.lessons.find(item => item.week === week)?.id ?? 1, 'schedule')}>Tuần {week} quá tải hơn 5 buổi · Chỉnh phân bổ →</button>)}{selected.filter(item => item.tasks.length === 0).map(item => <button key={item.id} onClick={() => goEdit(item.id, 'tasks')}>{item.title} chưa có nhiệm vụ · Thêm nhiệm vụ →</button>)}</div><div className="lp-workspace"><aside className="lp-sidebar"><div className="lp-sidebar-head"><strong>Lộ trình của bạn</strong><small>{draft.weeks} tuần · {selected.length} bài học</small></div>{Array.from({ length: draft.weeks }, (_, i) => i + 1).map(week => <div key={week} className="lp-week-group"><div className="lp-week-label">TUẦN {week}<span>{draft.lessons.filter(item => item.week === week && item.selected).length} bài</span></div>{draft.lessons.filter(item => item.week === week).map(item => <button key={item.id} className={`lp-lesson-nav ${lessonId === item.id ? 'active' : ''}`} onClick={() => setLessonId(item.id)}><span className="lp-lesson-dot" /><span><strong>{item.title}</strong><small>{item.sessions} buổi · {item.tasks.length} nhiệm vụ · {item.selected ? 'Đã chọn' : 'Chưa chọn'}</small></span></button>)}</div>)}</aside>
-        <section className="lp-work-main"><div className="lp-tabs" role="tablist">{([['content', 'Nội dung học tập'], ['schedule', 'Phân bổ kế hoạch'], ['tasks', 'Nhiệm vụ']] as const).map(([key, label]) => <button role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} key={key} onClick={() => setTab(key)}>{label}</button>)}</div><div className="lp-work-body"><div className="lp-lesson-heading"><div><p className="lp-eyebrow">{lesson.chapter} · TUẦN {lesson.week}</p><h2>{lesson.title}</h2><p>{lesson.tasks.length} nhiệm vụ được đề xuất cho bài học này</p></div><span className="lp-ai-label">{lesson.tasks.some(item => !item.ai) ? 'Đã chỉnh sửa' : '✦ AI đề xuất'}</span></div>
-        {tab === 'content' && <><div className="lp-info-box"><strong>Mục tiêu bài học</strong><p>Hiểu kiến thức cốt lõi, giải thích được phương pháp và vận dụng vào bài tập theo mức độ phù hợp.</p></div><div className="lp-content-row"><div><strong>Đưa vào lộ trình</strong><p>Bài học này sẽ xuất hiện trong bản giao cho học sinh.</p></div><label className="lp-switch"><input type="checkbox" checked={lesson.selected} onChange={e => updateLesson(lesson.id, { selected: e.target.checked })} /><span /></label></div><div className="lp-content-row"><div><strong>Thời lượng đề xuất</strong><p>Điều chỉnh số buổi theo độ khó và tốc độ của lớp.</p></div><div className="lp-counter"><button onClick={() => updateLesson(lesson.id, { sessions: Math.max(1, lesson.sessions - 1) })}>−</button><b>{lesson.sessions} buổi</b><button onClick={() => updateLesson(lesson.id, { sessions: lesson.sessions + 1 })}>+</button></div></div><div className="lp-content-row"><div><strong>Phân bổ theo tuần</strong><p>Di chuyển bài học sang tuần khác nếu cần.</p></div><select value={lesson.week} onChange={e => moveLesson(lesson.id, Number(e.target.value))}>{Array.from({ length: draft.weeks }, (_, i) => <option value={i + 1} key={i}>Tuần {i + 1}</option>)}</select></div></>}
-        {tab === 'schedule' && <><div className="lp-schedule-intro"><strong>Nhìn toàn bộ kế hoạch</strong><p>Đổi tuần ở từng thẻ; tổng số buổi cập nhật ngay.</p></div>{Array.from({ length: draft.weeks }, (_, i) => i + 1).map(week => { const items = draft.lessons.filter(item => item.week === week && item.selected); const total = items.reduce((sum, item) => sum + item.sessions, 0); return <div className="lp-schedule-week" key={week}><div className="lp-schedule-week-head"><strong>Tuần {week}</strong><span className={total > 5 ? 'lp-text-warning' : ''}>{total} buổi {total > 5 ? '· Quá tải' : ''}</span></div>{items.length ? items.map(item => <div className="lp-schedule-item" key={item.id}><button onClick={() => goEdit(item.id)}>{item.title}</button><span>{item.sessions} buổi · {item.tasks.length} nhiệm vụ</span><select aria-label={`Tuần của ${item.title}`} value={item.week} onChange={e => moveLesson(item.id, Number(e.target.value))}>{Array.from({ length: draft.weeks }, (_, i) => <option value={i + 1} key={i}>Tuần {i + 1}</option>)}</select></div>) : <p className="lp-empty">Chưa có bài học trong tuần này.</p>}</div> })}</>}
-        {tab === 'tasks' && <><div className="lp-task-tools"><select aria-label="Lọc độ khó" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">Tất cả độ khó</option><option>Cơ bản</option><option>Vận dụng</option><option>Nâng cao</option></select><Button onClick={() => setDrawer('ai')}>✦ Tạo thêm với AI</Button></div>{selectedTaskIds.length > 0 && <div className="lp-bulk"><strong>{selectedTaskIds.length} nhiệm vụ đã chọn</strong><select aria-label="Độ khó hàng loạt" value={bulkDifficulty} onChange={e => setBulkDifficulty(e.target.value)}><option>Cơ bản</option><option>Vận dụng</option><option>Nâng cao</option></select><Button onClick={bulkApply}>Áp dụng độ khó</Button><button onClick={() => setSelectedTaskIds([])}>Bỏ chọn</button></div>}<div className="lp-task-list">{visibleTasks.length ? visibleTasks.map((item, i) => <div className="lp-task" key={item.id}><label className="lp-task-select"><input type="checkbox" aria-label={`Chọn ${item.title}`} checked={selectedTaskIds.includes(item.id)} onChange={e => setSelectedTaskIds(current => e.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} /></label><span className="lp-task-index">{String(i + 1).padStart(2, '0')}</span><div><strong>{item.title}</strong><p>{item.topic} · {item.method} · {item.source}</p></div><span className={`lp-difficulty lp-difficulty-${item.difficulty}`}>{item.difficulty}</span><button onClick={() => { setTaskId(item.id); setTaskDraft(item); setDrawer('task') }}>Xem / sửa →</button></div>) : <div className="lp-empty">Không có nhiệm vụ phù hợp bộ lọc.</div>}</div></>}
-        </div></section></div><footer className="lp-footer"><div><Button kind="ghost" onClick={() => setConfirmReset(true)}>← Sửa thiết lập</Button><Button onClick={save}>Lưu nháp</Button>{savedAt && <small className="lp-save-time">Đã lưu lúc {savedAt}</small>}</div><Button kind="primary" onClick={() => { if (!canPreview) { if (invalidLesson) { goEdit(invalidLesson.id, 'tasks'); setNotice(`${invalidLesson.title} chưa có nhiệm vụ. Hãy thêm ít nhất một nhiệm vụ trước khi xem trước.`) } else setNotice('Chọn ít nhất một bài học trước khi xem trước.'); return } setStep(3); setNotice('') }}>Xem trước & giao →</Button></footer></>}
-      {step === 3 && <><section className="lp-page-heading"><div><p className="lp-eyebrow">BƯỚC 03 / 03 · XÁC NHẬN</p><h1>{published ? 'Đã giao lộ trình!' : 'Xem trước & giao lộ trình'}</h1>{!published && <strong className="lp-preview-name">{draft.name}</strong>}<p>{published ? 'Học sinh có thể bắt đầu theo kế hoạch vừa giao.' : 'Kiểm tra thông tin quan trọng trước khi giao cho học sinh.'}</p></div><div className="lp-heading-art">✓<span>Sẵn sàng<br/>bắt đầu.</span></div></section>{published ? <section className="lp-card lp-success"><div className="lp-success-icon">✓</div><h2>{draft.name}</h2><p>Đã giao cho {draft.purpose === 'personal' ? draft.student : `${draft.audience.toLowerCase()} ${draft.className}`} · Bắt đầu {new Date(`${draft.start}T00:00:00`).toLocaleDateString('vi-VN')}</p><div className="lp-success-actions"><Button kind="primary" onClick={() => setPublishedView(true)}>Xem lộ trình</Button><Button kind="primary" onClick={() => { setPublished(false); setStep(1); setDraft(initial); localStorage.removeItem(storeKey) }}>Tạo lộ trình khác</Button></div>{publishedView && <div className="lp-published-preview"><strong>Lộ trình đã giao</strong>{selected.map(item => <p key={item.id}>Tuần {item.week} · {item.title} · {item.tasks.length} nhiệm vụ</p>)}</div>}</section> : <><div className="lp-preview-grid"><section className="lp-card"><div className="lp-preview-head"><h2>Thông tin giao</h2><button onClick={() => setStep(1)}>Chỉnh sửa →</button></div><div className="lp-preview-list"><div className="lp-preview-emphasis"><span>Người nhận</span><strong>{draft.purpose === 'personal' ? draft.student : `${draft.audience} · ${draft.className}`}</strong></div>{draft.purpose === 'review' && draft.audience !== 'Cả lớp' && <div><span>Thành viên nhóm</span><strong>{draft.groupMembers.join(', ')}</strong></div>}<div><span>Môn học / phạm vi</span><strong>{draft.subject} · {draft.purpose === 'review' ? draft.scope : 'Theo năng lực cá nhân'}</strong></div><div><span>Mục tiêu</span><strong>{draft.goal}</strong></div><div className="lp-preview-emphasis"><span>Bắt đầu</span><strong>{new Date(`${draft.start}T00:00:00`).toLocaleDateString('vi-VN')}</strong></div></div></section><section className="lp-card lp-preview-stats"><h2>Khối lượng học tập</h2><div><strong>{selected.length}</strong><span>bài học</span></div><div><strong>{draft.weeks}</strong><span>tuần</span></div><div><strong>{sessions}</strong><span>buổi</span></div><div><strong>{tasks}</strong><span>nhiệm vụ</span></div></section></div>{overloaded.length > 0 && <div className="lp-alert">Lưu ý có thể tiếp tục: Tuần {overloaded.join(', ')} có hơn 5 buổi. <button onClick={() => goEdit(draft.lessons.find(item => item.week === overloaded[0])?.id ?? 1, 'schedule')}>Chỉnh phân bổ →</button></div>}<section className="lp-card lp-timeline"><div className="lp-preview-head"><div><h2>Lịch học dự kiến</h2><p>Xem tổng quan từng tuần; có thể sửa trực tiếp ở workspace.</p></div></div>{Array.from({ length: draft.weeks }, (_, i) => i + 1).map(week => <div className="lp-timeline-week" key={week}><div className="lp-timeline-marker">{week}</div><div><strong>Tuần {week}</strong>{selected.filter(item => item.week === week).map(item => <div className="lp-timeline-lesson" key={item.id}><span>{item.title}<small>{item.sessions} buổi · {item.tasks.length} nhiệm vụ</small></span><button onClick={() => goEdit(item.id)}>Chỉnh sửa →</button></div>)}</div></div>)}</section><section className="lp-card lp-reward"><button onClick={() => setRewardOpen(!rewardOpen)}><span>✧ Phần thưởng <small>Tùy chọn · không ảnh hưởng việc giao</small></span><span>{rewardOpen ? '−' : '+'}</span></button>{rewardOpen && <label><input type="checkbox" checked={draft.reward} onChange={e => update({ reward: e.target.checked })} /> Tặng huy hiệu hoàn thành khi học sinh kết thúc lộ trình</label>}</section><div className="lp-publish-state">{publishError && <p className="lp-error">Giao lộ trình thất bại. Bản nháp vẫn còn; hãy thử lại.</p>}<label><input type="checkbox" checked={simulatePublishError} onChange={e => setSimulatePublishError(e.target.checked)} /> Mô phỏng lỗi khi giao (để thử flow)</label></div><footer className="lp-footer"><Button kind="ghost" onClick={() => setStep(2)}>← Quay lại chỉnh sửa</Button><Button kind="primary" onClick={publish} disabled={loading}>{loading ? 'Đang giao…' : publishError ? 'Thử giao lại lộ trình →' : `Giao lộ trình cho ${draft.purpose === 'personal' ? draft.student : draft.className} →`}</Button></footer></>}</>}
-    </main>
-    {drawer && <div className="lp-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setDrawer(null) }}><aside className="lp-drawer"><header><div><p className="lp-eyebrow">{drawer === 'profile' ? 'HỒ SƠ NĂNG LỰC' : drawer === 'group' ? 'CHỈNH NHÓM HỌC SINH' : drawer === 'ai' ? 'AI TẠO NHIỆM VỤ' : 'CHI TIẾT NHIỆM VỤ'}</p><h2>{drawer === 'profile' ? draft.student : drawer === 'group' ? draft.audience : drawer === 'ai' ? `Thêm cho ${lesson.title}` : task?.title}</h2></div><button onClick={() => setDrawer(null)} aria-label="Đóng">×</button></header>{drawer === 'group' ? <div className="lp-drawer-body"><p>Chọn học sinh trong {draft.className} để giao theo nhóm.</p>{currentClass.students.map(name => <label key={name} className="lp-group-member"><input type="checkbox" checked={draft.groupMembers.includes(name)} onChange={e => update({ groupMembers: e.target.checked ? [...draft.groupMembers, name] : draft.groupMembers.filter(item => item !== name) })} /> {name}</label>)}<Button kind="primary" onClick={() => setDrawer(null)}>Xong</Button></div> : drawer === 'profile' ? <div className="lp-drawer-body"><div className="lp-info-box"><strong>Điểm mạnh</strong><p>Giải phương trình cơ bản, biến đổi đại số và trình bày các bước rõ ràng.</p></div><div className="lp-info-box"><strong>Cần cải thiện</strong><p>Đọc đồ thị, liên hệ dữ kiện thực tế và bài toán vận dụng nhiều bước.</p></div><p className="lp-muted">Đây là hồ sơ minh hoạ cho giao diện minh hoạ.</p></div> : drawer === 'ai' ? <div className="lp-drawer-body"><p>AI lấy bài học hiện tại làm ngữ cảnh. Điều chỉnh phần bạn muốn thay đổi.</p><label>Chủ đề<input value={lesson.title} readOnly /></label><label>Độ khó<select value={aiDifficulty} onChange={e => setAiDifficulty(e.target.value)}><option>Cơ bản</option><option>Vận dụng</option><option>Nâng cao</option></select></label><label>Số nhiệm vụ<input type="number" min="1" max="10" value={aiCount} onChange={e => setAiCount(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></label><div className="lp-info-box"><strong>Xem trước</strong>{Array.from({ length: aiCount }, (_, i) => <p key={i}>{i + 1}. {lesson.title} · Bài luyện {i + 1} · {aiDifficulty}</p>)}</div><Button kind="primary" onClick={addTasks}>Thêm {aiCount} nhiệm vụ</Button></div> : task && <div className="lp-drawer-body"><label>Tên nhiệm vụ<input value={taskDraft?.title ?? task.title} onChange={e => setTaskDraft(current => current ? { ...current, title: e.target.value } : current)} /></label><label>Topic<input value={taskDraft?.topic ?? task.topic} onChange={e => setTaskDraft(current => current ? { ...current, topic: e.target.value } : current)} /></label><label>Độ khó<select value={taskDraft?.difficulty ?? task.difficulty} onChange={e => setTaskDraft(current => current ? { ...current, difficulty: e.target.value } : current)}><option>Cơ bản</option><option>Vận dụng</option><option>Nâng cao</option></select></label><label>Cách làm<select value={taskDraft?.method ?? task.method} onChange={e => setTaskDraft(current => current ? { ...current, method: e.target.value } : current)}><option>Trắc nghiệm</option><option>Tự luận</option><option>Thực hành</option></select></label><div className="lp-info-box"><strong>Nguồn: {task.source}</strong><p>{taskDraft?.difficulty ?? task.difficulty} · {taskDraft?.method ?? task.method}</p><strong>Nội dung đề minh hoạ</strong><p>Hãy áp dụng kiến thức về {task.topic.toLowerCase()} để giải bài toán, trình bày phương pháp và kiểm tra kết quả.</p><strong>Đáp án gợi ý</strong><p>Vận dụng định nghĩa và các bước giải đã học trong bài “{lesson.title}”.</p></div><div className="lp-drawer-actions"><Button kind="primary" onClick={() => { if (!taskDraft?.title.trim()) return; updateTask(task.id, { ...taskDraft, title: taskDraft.title.trim() }); setTaskDraft(null); setDrawer(null); setNotice('Đã lưu thay đổi nhiệm vụ.') }}>Lưu thay đổi</Button><Button onClick={() => setDeleteTarget(task.id)}>Xóa nhiệm vụ</Button></div></div>}</aside></div>}
-    {pendingMove && <div className="lp-overlay"><div className="lp-modal"><h2>Tuần {pendingMove.week} sẽ quá tải</h2><p>Di chuyển bài này làm tuần {pendingMove.week} có {pendingMove.sessions} buổi. Bạn có thể giữ kế hoạch hoặc tiếp tục rồi điều chỉnh sau.</p><div><Button onClick={() => setPendingMove(null)}>Giữ kế hoạch</Button><Button kind="primary" onClick={() => { updateLesson(pendingMove.lessonId, { week: pendingMove.week }); setPendingMove(null) }}>Vẫn chuyển bài</Button></div></div></div>}
-    {deleteTarget !== null && <div className="lp-overlay"><div className="lp-modal"><h2>Xóa nhiệm vụ?</h2><p>Nhiệm vụ sẽ bị gỡ khỏi bài học và tổng số được cập nhật ngay.</p><div><Button onClick={() => setDeleteTarget(null)}>Giữ nhiệm vụ</Button><Button kind="primary" onClick={() => removeTask(deleteTarget)}>Xóa nhiệm vụ</Button></div></div></div>}
-    {pendingMove && <div className="lp-overlay"><div className="lp-modal"><h2>Tuần {pendingMove.week} sẽ quá tải</h2><p>Di chuyển bài này làm tuần {pendingMove.week} có {pendingMove.sessions} buổi. Bạn có thể giữ kế hoạch hoặc tiếp tục rồi điều chỉnh sau.</p><div><Button onClick={() => setPendingMove(null)}>Giữ kế hoạch</Button><Button kind="primary" onClick={() => { updateLesson(pendingMove.lessonId, { week: pendingMove.week }); setPendingMove(null) }}>Vẫn chuyển bài</Button></div></div></div>}
-    {deleteTarget !== null && <div className="lp-overlay"><div className="lp-modal"><h2>Xóa nhiệm vụ?</h2><p>Nhiệm vụ sẽ bị gỡ khỏi bài học và tổng số được cập nhật ngay.</p><div><Button onClick={() => setDeleteTarget(null)}>Giữ nhiệm vụ</Button><Button kind="primary" onClick={() => removeTask(deleteTarget)}>Xóa nhiệm vụ</Button></div></div></div>}
-    {confirmReset && <div className="lp-overlay"><div className="lp-modal"><h2>Sửa thiết lập?</h2><p>Các trường đang nhập được giữ. Nếu đổi lớp, học sinh, phạm vi hoặc số tuần rồi tạo lại, kế hoạch và chỉnh sửa P2 sẽ được thay bằng đề xuất mới. Hãy lưu nháp trước nếu muốn giữ bản hiện tại.</p><div><Button onClick={() => setConfirmReset(false)}>Ở lại workspace</Button><Button kind="primary" onClick={() => { setConfirmReset(false); setStep(1) }}>Sửa thiết lập</Button></div></div></div>}
-  </div>
+  const canGenerate = !!(
+    draft.className &&
+    draft.subject &&
+    draft.start &&
+    draft.start >= tomorrowISO() &&
+    selected.length &&
+    selected.some(item => item.topics?.some(topic => topic.selected))
+  )
+  const update = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
+  const updateLesson = (id: number, patch: Partial<Lesson>) =>
+    setDraft(current => ({
+      ...current,
+      lessons: current.lessons.map(item => (item.id === id ? { ...item, ...patch } : item)),
+    }))
+  const updateTasks = (change: (task: Task) => Task) =>
+    setDraft(current => ({
+      ...current,
+      lessons: current.lessons.map(item => ({ ...item, tasks: item.tasks.map(change) })),
+    }))
+  const findLesson = (id: number) => draft.lessons.find(item => item.id === id)
+  const findTask = (lessonId: number, taskId: number) => findLesson(lessonId)?.tasks.find(item => item.id === taskId)
+  const closeModal = () => setModal(null)
+
+  function chooseClass(className: string) {
+    const next = classOptions[className as keyof typeof classOptions]
+    if (!next) return
+    const scope = subjectScopes[next.subject][0]
+    update({
+      className,
+      subject: next.subject,
+      scope,
+      student: next.students[0],
+      groupMembers: next.students.slice(0, 2),
+      lessons: lessonsFor(next.subject, scope, draft.weeks),
+    })
+  }
+  // The draft is saved on this browser as the teacher edits, so no manual "save draft" button is needed.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(storeKey, JSON.stringify(draft))
+      } catch {
+        /* storage full or blocked: the in-memory draft keeps working */
+      }
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [draft])
+  function save() {
+    localStorage.setItem(storeKey, JSON.stringify(draft))
+    setNotice('Đã lưu bản nháp trên trình duyệt này.')
+  }
+  function addTask(lessonId: number, sessionIndex: number) {
+    const item = findLesson(lessonId)
+    if (!item) return
+    const nextId = Math.max(0, ...draft.lessons.flatMap(entry => entry.tasks.map(value => value.id))) + 1
+    const task: Task = {
+      id: nextId,
+      title: 'Nhiệm vụ mới',
+      topic: item.topics?.find(topic => topic.selected)?.title ?? item.title,
+      difficulty: 'Cơ bản',
+      method: 'Trắc nghiệm',
+      source: 'Giáo viên tạo',
+      done: false,
+      ai: false,
+      sessionIndex,
+      questionCount: 6,
+      questions: [],
+    }
+    setModal({ kind: 'task', lessonId, task, isNew: true })
+  }
+  /** Writes a task back into the plan; it may have been moved to another session or lesson in the modal. */
+  function saveTask(
+    next: Task,
+    isNew: boolean,
+    target: { lessonId: number; sessionIndex: number },
+    openQuestion?: number,
+  ) {
+    const placed: Task = { ...next, sessionIndex: target.sessionIndex, ai: false, edited: !isNew }
+    setDraft(current => ({
+      ...current,
+      lessons: current.lessons.map(item => {
+        const exists = item.tasks.some(entry => entry.id === placed.id)
+        if (item.id !== target.lessonId) {
+          return exists ? { ...item, tasks: item.tasks.filter(entry => entry.id !== placed.id) } : item
+        }
+        return {
+          ...item,
+          tasks: exists ? item.tasks.map(entry => (entry.id === placed.id ? placed : entry)) : [...item.tasks, placed],
+        }
+      }),
+    }))
+    if (openQuestion !== undefined) {
+      setModal({ kind: 'question', lessonId: target.lessonId, taskId: next.id, index: openQuestion })
+      return
+    }
+    setModal(null)
+    setNotice(isNew ? 'Đã thêm nhiệm vụ.' : 'Đã lưu nhiệm vụ.')
+  }
+  function deleteTask(taskId: number) {
+    setDraft(current => ({
+      ...current,
+      lessons: current.lessons.map(item => ({ ...item, tasks: item.tasks.filter(entry => entry.id !== taskId) })),
+    }))
+    setSelectedIds(current => current.filter(id => id !== taskId))
+    if (expandedId === taskId) setExpandedId(null)
+    setModal(null)
+    setNotice('Đã xóa nhiệm vụ.')
+  }
+  /** AI fills the missing questions of the given tasks; with no ids it fills every task of the plan. */
+  function fillMissing(ids: number[]) {
+    updateTasks(task => {
+      const missing = missingQuestions(task)
+      if (!missing || (ids.length > 0 && !ids.includes(task.id))) return task
+      return {
+        ...task,
+        questions: [
+          ...(task.questions ?? []),
+          ...buildQuestions(task.topic, task.method, missing, 'AI tạo', haveQuestions(task)),
+        ],
+      }
+    })
+    setSelectedIds([])
+    setNotice('AI đã tạo các câu còn thiếu.')
+  }
+  /** Replaces the question at `index`, or removes it when `question` is null. */
+  function saveQuestion(taskId: number, index: number, question: Question | null) {
+    updateTasks(task => {
+      if (task.id !== taskId) return task
+      const list = [...(task.questions ?? [])]
+      if (question) list[index] = question
+      else list.splice(index, 1)
+      return { ...task, questions: list, edited: true }
+    })
+  }
+  function goEdit(id: number) {
+    setWeek(findLesson(id)?.week ?? 1)
+    setBuildView('plan')
+    setStep(3)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  function openReward() {
+    setModal({ kind: 'reward' })
+  }
+
+  const modalLesson = modal && 'lessonId' in modal ? findLesson(modal.lessonId) : undefined
+  const modalSlots = modalLesson ? sessionSlots(draft, modalLesson.week) : []
+  const questionTask = modal?.kind === 'question' ? findTask(modal.lessonId, modal.taskId) : undefined
+  const question = modal?.kind === 'question' ? questionTask?.questions?.[modal.index] : undefined
+  const lessonsOfDeletedWeek =
+    modal?.kind === 'deleteWeek' ? draft.lessons.filter(item => item.selected && item.week === modal.week) : []
+  const sessionsOfDeletedWeek = lessonsOfDeletedWeek.reduce((sum, item) => sum + item.sessions, 0)
+  const sessionToDelete =
+    modal?.kind === 'deleteSession' && modalLesson
+      ? modalSlots.find(slot => slot.lesson.id === modalLesson.id && slot.sessionIndex === modal.sessionIndex)
+      : undefined
+  // Edit drawers push the page to the left instead of covering it; confirmations stay centered over it.
+  const pushed = step === 3 && !!modal && modal.kind !== 'delete' && modal.kind !== 'deleteSession' && modal.kind !== 'deleteWeek'
+  const deleteTarget = modal?.kind === 'delete' ? findTask(modal.lessonId, modal.taskId) : undefined
+  const slotOf = (lesson: Lesson, taskId: number) =>
+    modalSlots.find(slot => slot.lesson.id === lesson.id && slot.tasks.some(entry => entry.id === taskId))
+
+  return (
+    <div
+      className={`lp-shell ${drawer === 'profile' ? 'lp-shell--profile' : ''} ${pushed ? 'lp-shell--pushed' : ''} ${pushed && modal?.kind === 'reward' ? 'lp-shell--pushed-wide' : ''}`}
+      style={pushed ? ({ '--lp-drawer-w': modal?.kind === 'reward' ? '640px' : '560px' } as CSSProperties) : undefined}
+    >
+      <main className="lp-main">
+        <LearningPathProgress
+          step={step}
+          highestStep={highestStep}
+          onNavigate={target => {
+            setDrawer(null)
+            setModal(null)
+            setStep(target)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+        {notice && (
+          <div className="lp-notice lp-notice-compact" role="status">
+            {notice}
+            <button onClick={() => setNotice('')} aria-label="Đóng thông báo">
+              ×
+            </button>
+          </div>
+        )}
+        {step === 1 && (
+          <LearningPathPurpose
+            draft={draft}
+            update={patch => {
+              update(patch)
+              setHighestStep(1)
+            }}
+            onContinue={() => {
+              setStep(2)
+              setHighestStep(current => Math.max(current, 2) as 1 | 2 | 3 | 4)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
+        )}
+        {step === 2 && (
+          <LearningPathSetup
+            draft={draft}
+            students={currentClass.students}
+            profile={studentProfiles[draft.student]}
+            canGenerate={canGenerate}
+            loading={loading}
+            update={update}
+            updateLesson={updateLesson}
+            chooseClass={chooseClass}
+            openDrawer={setDrawer}
+            generate={() => {
+              if (!canGenerate || loading) return
+              setLoading(true)
+              window.setTimeout(() => {
+                const plan = generatePlan(draft)
+                setDraft(plan)
+                setSelectedIds([])
+                setExpandedId(null)
+                setModal(null)
+                setStep(3)
+                setHighestStep(3)
+                setWeek(plan.lessons.find(item => item.selected)?.week ?? 1)
+                setLoading(false)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }, 250)
+            }}
+            onBack={() => setStep(1)}
+          />
+        )}
+        {step === 3 && (
+          <div className="lp-bp">
+            <div className="lp-bp-tabs" role="tablist">
+              <button
+                role="tab"
+                type="button"
+                aria-selected={buildView === 'plan'}
+                className={buildView === 'plan' ? 'is-active' : ''}
+                onClick={() => setBuildView('plan')}
+              >
+                Kế hoạch theo tuần
+              </button>
+              <button
+                role="tab"
+                type="button"
+                aria-selected={buildView === 'overview'}
+                className={buildView === 'overview' ? 'is-active' : ''}
+                onClick={() => setBuildView('overview')}
+              >
+                Tổng nội dung & phân bổ
+              </button>
+            </div>
+            {buildView === 'overview' ? (
+              <LearningPathOverview draft={draft} />
+            ) : (
+              <>
+                <LearningPathBuildSummary
+                  draft={draft}
+                  week={week}
+                  selectedIds={selectedIds}
+                  onSelect={setSelectedIds}
+                  onGenerate={() => fillMissing(selectedIds)}
+                />
+                <LearningPathBuildPlan
+                  onOpenProfile={() => setDrawer('profile')}
+                  draft={draft}
+                  week={week}
+                  selectedIds={selectedIds}
+                  expandedId={expandedId}
+                  onWeek={setWeek}
+                  onAddWeek={() => update({ weeks: draft.weeks + 1 })}
+                  onDeleteWeek={target => setModal({ kind: 'deleteWeek', week: target })}
+                  onAddSession={target => {
+                    const last = draft.lessons.filter(item => item.selected && item.week === target).at(-1)
+                    if (last) updateLesson(last.id, { sessions: last.sessions + 1 })
+                  }}
+                  onAddTask={addTask}
+                  onEditSession={(lessonId, sessionIndex) => setModal({ kind: 'session', lessonId, sessionIndex })}
+                  onDeleteSession={(lessonId, sessionIndex) => setModal({ kind: 'deleteSession', lessonId, sessionIndex })}
+                  onEditTask={(lessonId, taskId) => {
+                    const task = findTask(lessonId, taskId)
+                    if (task) setModal({ kind: 'task', lessonId, task, isNew: false })
+                  }}
+                  onDeleteTask={(lessonId, taskId) => setModal({ kind: 'delete', lessonId, taskId })}
+                  onSelect={setSelectedIds}
+                  onExpand={setExpandedId}
+                  onGenerate={fillMissing}
+                  onEditQuestion={(lessonId, taskId, index) => setModal({ kind: 'question', lessonId, taskId, index })}
+                  onOverview={() => setBuildView('overview')}
+                />
+              </>
+            )}
+            <div className="lp-bp-reward">
+              <div>
+                <strong>Phần thưởng học tập</strong>
+                <p>
+                  Tùy chọn ·{' '}
+                  {draft.reward
+                    ? `${draft.rewards?.filter(item => item.enabled !== false).length ?? 0} phần thưởng đang bật`
+                    : 'Chưa bật'}
+                </p>
+              </div>
+              <button type="button" onClick={openReward}>
+                Thiết lập phần thưởng
+                <ArrowRightOutlined aria-hidden="true" />
+              </button>
+            </div>
+            <footer className="lp-footer">
+              <button type="button" className="lp-setup-back" onClick={() => setStep(2)}>
+                <ArrowLeftOutlined aria-hidden="true" />
+                <span>Quay lại</span>
+              </button>
+              <div>
+                <button
+                  type="button"
+                  className="lp-setup-back lp-setup-next"
+                  onClick={() => {
+                    setModal(null)
+                    setStep(4)
+                    setHighestStep(4)
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  <span>Tiếp tục</span>
+                  <ArrowRightOutlined aria-hidden="true" />
+                </button>
+              </div>
+            </footer>
+          </div>
+        )}
+        {step === 4 && (
+          <LearningPathReview
+            draft={draft}
+            selected={selected}
+            sessions={sessions}
+            tasks={tasks}
+            planReady={planReady}
+            published={publishError}
+            onEdit={goEdit}
+            onSave={save}
+            onPublish={() => {
+              save()
+              setPublishError(true)
+            }}
+            onBack={() => setStep(3)}
+          />
+        )}
+      </main>
+
+      {step === 3 && modal?.kind === 'task' && modalLesson && (
+        <LearningPathTaskModal
+          key={modal.task.id}
+          lesson={modalLesson}
+          task={modal.task}
+          isNew={modal.isNew}
+          slots={modalSlots}
+          week={modalLesson.week}
+          onSave={(next, target, openQuestion) => saveTask(next, modal.isNew, target, openQuestion)}
+          onDelete={() => (modal.isNew ? closeModal() : deleteTask(modal.task.id))}
+          onClose={closeModal}
+          onOpenQuestion={index =>
+            setModal({ kind: 'question', lessonId: modalLesson.id, taskId: modal.task.id, index })
+          }
+        />
+      )}
+      {step === 3 && modal?.kind === 'session' && modalLesson && (
+        <LearningPathSessionEditor
+          key={`${modalLesson.id}-${modal.sessionIndex}`}
+          slot={
+            modalSlots.find(slot => slot.lesson.id === modalLesson.id && slot.sessionIndex === modal.sessionIndex) ??
+            modalSlots[0]
+          }
+          slots={modalSlots}
+          week={modalLesson.week}
+          start={draft.start}
+          planned={draft.weekdays}
+          defaultMinutes={draft.sessionMinutes}
+          onClose={closeModal}
+          onAddTask={() => {
+            closeModal()
+            addTask(modalLesson.id, modal.sessionIndex)
+          }}
+          onSave={(weekday, duration) => {
+            // Pin the current day of every session of the week, so only the edited one moves.
+            const pinned = new Map(modalSlots.map(item => [item.key, item.weekday]))
+            const editedKey = `${modalLesson.id}-${modal.sessionIndex}`
+            pinned.set(editedKey, weekday)
+            setDraft(current => ({
+              ...current,
+              lessons: current.lessons.map(item => {
+                if (!item.selected || item.week !== modalLesson.week) return item
+                const details = { ...item.sessionDetails }
+                for (let index = 1; index <= item.sessions; index += 1) {
+                  const day = pinned.get(`${item.id}-${index}`)
+                  if (day === undefined) continue
+                  const known = details[index]
+                  details[index] = {
+                    title: known?.title ?? item.title,
+                    goal: known?.goal ?? item.goal ?? '',
+                    duration: `${item.id}-${index}` === editedKey ? duration : known?.duration,
+                    weekday: day,
+                  }
+                }
+                return { ...item, sessionDetails: details }
+              }),
+            }))
+            closeModal()
+            setNotice('Đã lưu buổi học.')
+          }}
+        />
+      )}
+      {step === 3 && modal?.kind === 'question' && modalLesson && questionTask && question && (
+        <LearningPathQuestionModal
+          key={questionTask.id}
+          task={questionTask}
+          question={question}
+          index={modal.index}
+          total={questionTask.questions?.length ?? 0}
+          week={modalLesson.week}
+          sessionNumber={slotOf(modalLesson, questionTask.id)?.number ?? 1}
+          onClose={closeModal}
+          onSave={next => {
+            saveQuestion(questionTask.id, modal.index, next)
+            closeModal()
+            setNotice('Đã lưu câu hỏi.')
+          }}
+          onDelete={() => {
+            saveQuestion(questionTask.id, modal.index, null)
+            closeModal()
+            setNotice('Đã xóa câu hỏi. Bạn có thể nhờ AI tạo câu thay thế.')
+          }}
+          onReplace={() => {
+            const [next] = buildQuestions(
+              questionTask.topic,
+              questionTask.method,
+              1,
+              'Kho đề',
+              haveQuestions(questionTask) + modal.index,
+            )
+            saveQuestion(questionTask.id, modal.index, next)
+            setNotice('Đã thay bằng câu khác từ kho đề.')
+          }}
+          onMove={offset => setModal({ ...modal, index: modal.index + offset })}
+        />
+      )}
+      {step === 3 && modal?.kind === 'deleteWeek' && (
+        <LearningPathConfirm
+          title={`Xóa tuần ${modal.week}?`}
+          message={[
+            lessonsOfDeletedWeek.length > 0
+              ? `${lessonsOfDeletedWeek.length} bài học (${sessionsOfDeletedWeek} buổi) của tuần này sẽ được chuyển sang tuần ${modal.week > 1 ? modal.week - 1 : 1}, bạn có thể chỉnh lại sau.`
+              : 'Tuần này chưa có bài học.',
+            'Các tuần sau được đánh số lại.',
+          ].join(' ')}
+          cancelLabel="Giữ lại"
+          confirmLabel="Xóa tuần"
+          onCancel={closeModal}
+          onConfirm={() => {
+            const result = removeWeek(draft, modal.week)
+            setDraft(result.draft)
+            setSelectedIds([])
+            setExpandedId(null)
+            setWeek(current => Math.min(result.draft.weeks, current === modal.week ? result.target : current > modal.week ? current - 1 : current))
+            closeModal()
+            setNotice(
+              `Đã xóa tuần ${modal.week}${result.moved ? `, chuyển ${result.moved} bài học sang tuần ${result.target}` : ''}.`,
+            )
+          }}
+        />
+      )}
+      {step === 3 && modal?.kind === 'deleteSession' && sessionToDelete && (
+        <LearningPathConfirm
+          title={`Xóa buổi ${sessionToDelete.number}?`}
+          message={[
+            sessionToDelete.tasks.length > 0
+              ? `${sessionToDelete.tasks.length} nhiệm vụ của buổi này sẽ được chuyển sang các buổi còn lại trong tuần, ưu tiên buổi còn nhiều thời gian trống nhất.`
+              : 'Buổi này chưa có nhiệm vụ.',
+            'Các buổi sau được đánh số lại và thời lượng từng buổi được tính lại.',
+            sessionToDelete.lesson.sessions <= 1 ? `Bài "${sessionToDelete.lesson.title}" không còn buổi nào nên sẽ được gỡ khỏi lộ trình.` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          cancelLabel="Giữ lại"
+          confirmLabel="Xóa buổi"
+          onCancel={closeModal}
+          onConfirm={() => {
+            const result = removeSession(draft, sessionToDelete.lesson.id, sessionToDelete.sessionIndex)
+            setDraft(result.draft)
+            setSelectedIds([])
+            closeModal()
+            const week = sessionToDelete.lesson.week
+            const over = sessionSlots(result.draft, week).filter(slot => slot.minutes > slot.capacity).length
+            setNotice(
+              `Đã xóa buổi${result.moved ? `, chuyển ${result.moved} nhiệm vụ sang các buổi còn lại` : ''}.${
+                over ? ` Còn ${over} buổi vượt thời lượng, bạn có thể bớt câu hoặc thêm buổi.` : ''
+              }`,
+            )
+          }}
+        />
+      )}
+      {step === 3 && modal?.kind === 'delete' && deleteTarget && (
+        <LearningPathConfirm
+          title="Xóa nhiệm vụ?"
+          message="Nhiệm vụ sẽ được gỡ khỏi buổi học."
+          cancelLabel="Giữ lại"
+          confirmLabel="Xóa nhiệm vụ"
+          onCancel={closeModal}
+          onConfirm={() => deleteTask(deleteTarget.id)}
+        />
+      )}
+      {step === 3 && modal?.kind === 'reward' && (
+        <LearningPathRewards
+          rewards={draft.rewards ?? []}
+          onClose={closeModal}
+          onSave={rewards => {
+            update({ rewards, reward: rewards.some(item => item.enabled !== false) })
+            closeModal()
+            setNotice('Đã lưu phần thưởng.')
+          }}
+        />
+      )}
+
+      {drawer === 'profile' && (
+        <LearningPathProfilePanel
+          student={draft.student}
+          className={draft.className}
+          subject={draft.subject}
+          profile={studentProfiles[draft.student]}
+          lessons={draft.lessons}
+          onClose={() => setDrawer(null)}
+        />
+      )}
+      {drawer === 'group' && (
+        <div className="lp-overlay lp-overlay--group">
+          <aside className="lp-drawer lp-drawer--group">
+            <header>
+              <h2>Chỉnh nhóm học sinh</h2>
+              <button onClick={() => setDrawer(null)} aria-label="Đóng">
+                ×
+              </button>
+            </header>
+            <LearningPathGroupPicker
+              className={draft.className}
+              students={currentClass.students}
+              selected={draft.groupMembers}
+              onChange={groupMembers => update({ groupMembers })}
+              onDone={() => setDrawer(null)}
+            />
+          </aside>
+        </div>
+      )}
+    </div>
+  )
 }

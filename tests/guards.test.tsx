@@ -3,16 +3,17 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GuestGuard } from '@/shared/auth/GuestGuard'
 import { RoleGuard } from '@/shared/auth/RoleGuard'
-import { getCurrentRoles, hasValidAccessToken } from '@/shared/auth/authClaims'
+import { getCurrentRoles } from '@/shared/auth/authClaims'
+import { useSessionStatus } from '@/shared/auth/useSessionStatus'
 import { ROLES } from '@/shared/constants/roles'
 
 vi.mock('@/shared/auth/authClaims', () => ({
   getCurrentRoles: vi.fn(),
-  hasValidAccessToken: vi.fn(),
 }))
+vi.mock('@/shared/auth/useSessionStatus', () => ({ useSessionStatus: vi.fn() }))
 
 const roles = vi.mocked(getCurrentRoles)
-const hasToken = vi.mocked(hasValidAccessToken)
+const session = vi.mocked(useSessionStatus)
 
 function renderAt(path: string, element: React.ReactNode) {
   return render(
@@ -30,7 +31,7 @@ function renderAt(path: string, element: React.ReactNode) {
 describe('route guards', () => {
   beforeEach(() => {
     roles.mockReturnValue([])
-    hasToken.mockReturnValue(false)
+    session.mockReturnValue({ status: 'unauthenticated', retry: vi.fn() })
   })
 
   it('redirects an anonymous protected route to login', () => {
@@ -44,7 +45,7 @@ describe('route guards', () => {
   })
 
   it('rejects an authenticated user with the wrong role', () => {
-    hasToken.mockReturnValue(true)
+    session.mockReturnValue({ status: 'authenticated', retry: vi.fn() })
     roles.mockReturnValue([ROLES.student])
 
     renderAt('/protected', (
@@ -57,7 +58,7 @@ describe('route guards', () => {
   })
 
   it('redirects an authenticated teacher away from guest pages', () => {
-    hasToken.mockReturnValue(true)
+    session.mockReturnValue({ status: 'authenticated', retry: vi.fn() })
     roles.mockReturnValue([ROLES.teacher])
 
     renderAt('/login', (

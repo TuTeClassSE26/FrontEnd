@@ -1,4 +1,5 @@
 const TOKEN_STORAGE_KEY = 'tuteclass.auth.tokens'
+export const AUTH_TOKENS_CHANGED_EVENT = 'tuteclass:auth-tokens-changed'
 
 export interface AuthTokens {
   accessToken: string
@@ -26,8 +27,10 @@ export function getAccessToken(): string | null {
 
 export function setTokens(tokens: AuthTokens): void {
   localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(tokens))
+  window.dispatchEvent(new Event(AUTH_TOKENS_CHANGED_EVENT))
 }
 
 export function removeTokens(): void {
   localStorage.removeItem(TOKEN_STORAGE_KEY)
+  window.dispatchEvent(new Event(AUTH_TOKENS_CHANGED_EVENT))
 }
