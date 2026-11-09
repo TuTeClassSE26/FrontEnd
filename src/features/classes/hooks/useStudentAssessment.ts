@@ -2,8 +2,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import { studentAssessmentApi } from '@/features/classes/api/studentAssessment.api';
 import { teacherClassKeys } from '@/features/classes/hooks/teacherClassKeys';
-import type { UpsertStudentClassNoteInput } from '@/features/classes/types/studentAssessment.types';
+import type {
+  InsightScope,
+  StructuredInsightsResult,
+  UpsertStudentClassNoteInput,
+} from '@/features/classes/types/studentAssessment.types';
 import { buildStudentOverviewDateRange } from '@/features/classes/utils/studentAssessmentPresentation';
+
+export interface GenerateAssessmentVariables {
+  /** false (default) reuses cached output; true forces regeneration. */
+  force?: boolean;
+  scope?: InsightScope;
+  targetRef?: string;
+}
+
+export type GenerateAssessmentResult = {
+  source: 'insights';
+  insights: StructuredInsightsResult;
+  reusedExisting: boolean;
+};
 
 function shouldRetry(attempt: number, error: unknown) {
   const statusCode = (error as { status?: number }).status;
@@ -40,17 +57,48 @@ export function useGenerateAssessmentComment(
   const { message } = App.useApp();
   const range = buildStudentOverviewDateRange(joinedAt);
 
-  return useMutation({
-    mutationFn: () =>
-      studentAssessmentApi.generateComment(classId, studentId, range.from, range.to),
-    onSuccess: (result) => {
-      void queryClient.invalidateQueries({
-        queryKey: teacherClassKeys.studentOverview(classId, studentId, range),
+  return useMutation<GenerateAssessmentResult, unknown, GenerateAssessmentVariables | undefined>({
+    mutationFn: async (variables) => {
+      const force = variables?.force ?? false;
+      const scope = variables?.scope ?? 'OVERVIEW';
+      const insights = await studentAssessmentApi.generateInsights(classId, studentId, {
+        scope,
+        targetRef: variables?.targetRef,
+        from: range.from,
+        to: range.to,
+        force,
       });
+      if (
+        (insights.status === 'READY'
+          || insights.status === 'INSUFFICIENT_DATA'
+          || insights.status === 'INSUFFICIENT_EVIDENCE'
+          || insights.status === 'SAFE_FALLBACK') &&
+        insights.insights.length > 0
+      ) {
+        return {
+          source: 'insights',
+          insights,
+          reusedExisting: Boolean(insights.inputHash) && !force,
+        };
+      }
+      throw new Error(
+        insights.fallbackReason?.trim() ||
+          'Không tạo được nhận xét AI từ pipeline đánh giá.',
+      );
+    },
+    onSuccess: (result, variables) => {
+      const scope = variables?.scope ?? 'OVERVIEW';
+      if (scope === 'OVERVIEW') {
+        void queryClient.invalidateQueries({
+          queryKey: teacherClassKeys.studentOverview(classId, studentId, range),
+        });
+      }
       message.success(
         result.reusedExisting
           ? 'Đã dùng lại nhận xét AI hiện có.'
-          : 'Đã tạo nhận xét AI.',
+          : scope === 'OVERVIEW'
+            ? 'Đã tạo nhận xét AI.'
+            : 'Đã tạo nhận xét chi tiết.',
       );
     },
     onError: (error: unknown) => {

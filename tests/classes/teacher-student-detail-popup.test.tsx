@@ -129,6 +129,7 @@ describe('teacher student detail popup', () => {
         points: [],
         aiInputHash: '',
         savedComment: null,
+        savedInsights: null,
       },
       isLoading: false,
       error: null,
@@ -281,9 +282,9 @@ describe('overview insight evaluation', () => {
     expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tạo lại đánh giá' })).toHaveClass('is-stale');
     expect(screen.getByText('Giải phương trình bậc nhất')).toBeInTheDocument();
-    expect(screen.getByText('90%')).toBeInTheDocument();
+    expect(screen.queryByText('90%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
-    expect(screen.getByText('45%')).toBeInTheDocument();
+    expect(screen.queryByText('45%')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tạo đánh giá' })).not.toBeInTheDocument();
   });
 
@@ -307,6 +308,7 @@ describe('overview insight evaluation', () => {
         ],
         aiInputHash: 'hash-current',
         savedComment: null,
+        savedInsights: null,
       },
       isLoading: false,
       error: null,
@@ -320,9 +322,9 @@ describe('overview insight evaluation', () => {
     renderPopup();
 
     expect(screen.getByText('Phương trình bậc nhất')).toBeInTheDocument();
-    expect(screen.getByText('88%')).toBeInTheDocument();
+    expect(screen.queryByText('88%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
-    expect(screen.getByText('40%')).toBeInTheDocument();
+    expect(screen.queryByText('40%')).not.toBeInTheDocument();
     const createButton = screen.getByRole('button', { name: 'Tạo đánh giá' });
     expect(createButton).not.toBeDisabled();
     fireEvent.click(createButton);
@@ -353,6 +355,7 @@ describe('overview insight evaluation', () => {
           generatedAt: '2026-10-18T10:00:00Z',
           output: { nhanXetChung: 'Em tiến bộ rõ ở phần căn thức.' },
         },
+        savedInsights: null,
       },
       isLoading: false,
       error: null,

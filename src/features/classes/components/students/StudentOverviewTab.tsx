@@ -22,8 +22,11 @@ import type { AttendanceCounts } from "@/features/classes/types/classStudent.typ
 import type {
   AcademicLevel,
   OverviewPoint,
+  InsightItem,
+  InsightStatus,
   OverviewSavedComment,
   ScoreTrend,
+  ThinkingLevel,
   TopicRate,
 } from "@/features/classes/types/studentAssessment.types";
 import { summarizeAttendance } from "@/features/classes/utils/studentProgress.utils";
@@ -45,6 +48,9 @@ const RANK_LEVELS =
 export interface OverviewInsightItem {
   topicName: string;
   correctRate: number | null;
+  targetRef?: string | null;
+  dimension?: string | null;
+  assessmentId?: string | null;
 }
 
 export type OverviewInsights =
@@ -55,10 +61,6 @@ export type OverviewInsights =
       weaknesses: OverviewInsightItem[];
       isStale: boolean;
     };
-
-function formatInsightRate(value: number) {
-  return `${Math.round(value * 100)}%`;
-}
 
 function Unavailable({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -170,18 +172,79 @@ function OverviewKpis({
   );
 }
 
-function InsightTopics({ items }: { items: OverviewInsightItem[] }) {
-  if (items.length === 0) return <Unavailable>Chưa có dữ liệu</Unavailable>;
+const MASTERY_LABEL_SUFFIX =
+  /\s*:\s*(Tốt|Cần cải thiện|Một phần|Chưa đủ dữ liệu)\s*$/u;
+const TRAILING_RATE_SUFFIX = /\s+\d{1,3}\s*%\s*$/u;
+
+/** Card header already states strength/weakness — show bare topic names. */
+function cleanInsightTopicName(name: string): string {
+  return (
+    name.replace(MASTERY_LABEL_SUFFIX, "").replace(TRAILING_RATE_SUFFIX, "").trim() || name
+  );
+}
+
+function resolveDrilldownScope(
+  item: OverviewInsightItem,
+): "KNOWLEDGE" | "COGNITIVE" | null {
+  const dim = (item.dimension || "").toUpperCase();
+  if (dim === "COGNITIVE") return "COGNITIVE";
+  if (dim === "KNOWLEDGE") return "KNOWLEDGE";
+  // Heuristic for older payloads without dimension.
+  if ((item.targetRef || "").toUpperCase().match(/RECOGNIZE|UNDERSTAND|APPLY/)) {
+    return "COGNITIVE";
+  }
+  if (item.targetRef || item.assessmentId) return "KNOWLEDGE";
+  return null;
+}
+
+function InsightTopics({
+  items,
+  emptyLabel = "Chưa có dữ liệu",
+  onSelect,
+  selectedKey,
+}: {
+  items: OverviewInsightItem[];
+  emptyLabel?: string;
+  onSelect?: (item: OverviewInsightItem) => void;
+  selectedKey?: string | null;
+}) {
+  if (items.length === 0) return <Unavailable>{emptyLabel}</Unavailable>;
   return (
     <ul>
-      {items.map((item, index) => (
-        <li key={`${item.topicName}-${index}`}>
-          <span>{item.topicName}</span>
-          {item.correctRate === null ? null : <b>{formatInsightRate(item.correctRate)}</b>}
-        </li>
-      ))}
+      {items.map((item, index) => {
+        const topicName = cleanInsightTopicName(item.topicName);
+        const key = item.assessmentId || item.targetRef || `${topicName}-${index}`;
+        const canDrill = Boolean(onSelect && resolveDrilldownScope(item));
+        return (
+          <li key={key}>
+            {canDrill ? (
+              <button
+                type="button"
+                className={`teacher-student-overview__topic-btn${selectedKey === key ? " is-selected" : ""}`}
+                onClick={() => onSelect?.(item)}
+              >
+                <span>{topicName}</span>
+              </button>
+            ) : (
+              <span>{topicName}</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+/** One teacher-facing paragraph for overview AI — never a bullet dump. */
+function composeOverviewAiParagraph(items: InsightItem[]): string | null {
+  const usable = items.filter(
+    (item) => item.type !== "INSUFFICIENT" && item.interpretation.trim().length > 0,
+  );
+  if (usable.length === 0) {
+    const fallback = items.find((item) => item.interpretation.trim().length > 0);
+    return fallback?.interpretation.trim() || null;
+  }
+  return usable[0].interpretation.trim();
 }
 
 function TrendVisual({ trend }: { trend: ScoreTrend }) {
@@ -359,14 +422,24 @@ function ScoreChart({
   );
 }
 
+const THINKING_LEVEL_TO_COGNITIVE: Record<ThinkingLevel, string> = {
+  Remember: "RECOGNIZE",
+  Understand: "UNDERSTAND",
+  Apply: "APPLY",
+};
+
 function AssignmentAnalysisPanel({
   classId,
   studentId,
   assignmentId,
+  onSelectCognitive,
+  selectedCognitiveRef = null,
 }: {
   classId: string;
   studentId: string;
   assignmentId: string;
+  onSelectCognitive?: (targetRef: string, label: string) => void;
+  selectedCognitiveRef?: string | null;
 }) {
   const analysisQuery = useAssignmentAnalysis(classId, studentId, assignmentId);
 
@@ -429,18 +502,43 @@ function AssignmentAnalysisPanel({
         <section>
           <h5>Mức tư duy</h5>
           <ul className="teacher-student-overview__levels">
-            {analysis.thinkingLevels.map((row) => (
-              <li key={row.level}>
-                <span>{labelThinkingLevel(row.level)}</span>
+            {analysis.thinkingLevels.map((row) => {
+              const targetRef = THINKING_LEVEL_TO_COGNITIVE[row.level];
+              const label = labelThinkingLevel(row.level);
+              const canDrill = Boolean(onSelectCognitive && targetRef);
+              const selected = selectedCognitiveRef === targetRef;
+              const pct =
+                row.correctRate == null ? 0 : Math.round(row.correctRate * 100);
+              const tone = row.level.toLowerCase();
+              const bar = (
                 <span
-                  className={`teacher-student-overview__bar teacher-student-overview__bar--${row.level.toLowerCase()}`}
-                  style={{
-                    width: row.correctRate == null ? "0%" : `${Math.round(row.correctRate * 100)}%`,
-                  }}
+                  className={`teacher-student-overview__bar teacher-student-overview__bar--${tone}`}
+                  style={{ ["--bar-pct" as string]: `${pct}%` }}
+                  role="presentation"
                 />
-                <strong>{formatCorrectRate(row.correctRate)}</strong>
-              </li>
-            ))}
+              );
+              return (
+                <li key={row.level}>
+                  {canDrill ? (
+                    <button
+                      type="button"
+                      className={`teacher-student-overview__level-btn${selected ? " is-selected" : ""}`}
+                      onClick={() => onSelectCognitive?.(targetRef, label)}
+                    >
+                      <span className="teacher-student-overview__level-label">{label}</span>
+                      {bar}
+                      <strong>{formatCorrectRate(row.correctRate)}</strong>
+                    </button>
+                  ) : (
+                    <>
+                      <span className="teacher-student-overview__level-label">{label}</span>
+                      {bar}
+                      <strong>{formatCorrectRate(row.correctRate)}</strong>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -454,26 +552,69 @@ function AssignmentAnalysisPanel({
   );
 }
 
+function insightStatusLabel(status: InsightStatus | null | undefined): string | null {
+  switch (status) {
+    case "READY":
+      return null;
+    case "STALE":
+      return "Nhận xét cần tạo lại (dữ liệu đã đổi).";
+    case "FAILED":
+      return "Tạo nhận xét thất bại.";
+    case "INSUFFICIENT_DATA":
+    case "INSUFFICIENT_EVIDENCE":
+      return "Chưa đủ dữ liệu để nhận xét chắc chắn.";
+    case "SAFE_FALLBACK":
+      return "Đang dùng nhận xét dự phòng (AI tạm thời không phản hồi).";
+    case "GENERATING":
+      return "Đang tạo nhận xét…";
+    default:
+      return null;
+  }
+}
+
 function InsightEvaluationBlock({
   insights,
   canGenerate = false,
   isGenerating = false,
   onGenerate,
   aiComment = null,
+  aiInsights = null,
+  insightStatus = null,
+  onSelectTopic,
+  selectedTopicKey = null,
+  drilldownParagraph = null,
+  drilldownTitle = null,
 }: {
   insights: OverviewInsights;
   canGenerate?: boolean;
   isGenerating?: boolean;
-  onGenerate?: () => void;
+  /** `force` is false for first-time generation and true for regeneration. */
+  onGenerate?: (force: boolean) => void;
   aiComment?: OverviewSavedComment | null;
+  aiInsights?: InsightItem[] | null;
+  insightStatus?: InsightStatus | null;
+  onSelectTopic?: (item: OverviewInsightItem) => void;
+  selectedTopicKey?: string | null;
+  drilldownParagraph?: string | null;
+  drilldownTitle?: string | null;
 }) {
   const hasEvaluation = insights.status === "ready";
-  const hasAiComment = Boolean(aiComment);
+  const aiParagraph =
+    (aiInsights && composeOverviewAiParagraph(aiInsights)) ||
+    aiComment?.output.nhanXetChung?.trim() ||
+    null;
+  const hasAiComment = Boolean(aiComment) || Boolean(aiParagraph);
   // Prop-driven preview (no generate handler) keeps Huân's regen UI when insights are ready.
   const showRegen = hasAiComment || (hasEvaluation && onGenerate == null);
+  const statusNote = insightStatusLabel(insightStatus);
 
   const createButton = (
-    <Button type="primary" disabled={!canGenerate || isGenerating} loading={isGenerating} onClick={onGenerate}>
+    <Button
+      type="primary"
+      disabled={!canGenerate || isGenerating}
+      loading={isGenerating}
+      onClick={() => onGenerate?.(false)}
+    >
       Tạo đánh giá
     </Button>
   );
@@ -491,7 +632,7 @@ function InsightEvaluationBlock({
             icon={<ReloadOutlined />}
             loading={isGenerating}
             disabled={!canGenerate || isGenerating}
-            onClick={onGenerate}
+            onClick={() => onGenerate?.(true)}
           />
         ) : canGenerate ? (
           createButton
@@ -507,7 +648,11 @@ function InsightEvaluationBlock({
             <CheckSquareFilled /> Điểm mạnh nổi bật
           </h3>
           {hasEvaluation ? (
-            <InsightTopics items={insights.strengths} />
+            <InsightTopics
+              items={insights.strengths}
+              onSelect={onSelectTopic}
+              selectedKey={selectedTopicKey}
+            />
           ) : (
             <Unavailable>Chưa có dữ liệu</Unavailable>
           )}
@@ -517,20 +662,46 @@ function InsightEvaluationBlock({
             <WarningFilled /> Cần cải thiện
           </h3>
           {hasEvaluation ? (
-            <InsightTopics items={insights.weaknesses} />
+            <InsightTopics
+              items={insights.weaknesses}
+              emptyLabel="Không có mục cần cải thiện đủ điều kiện"
+              onSelect={onSelectTopic}
+              selectedKey={selectedTopicKey}
+            />
           ) : (
             <Unavailable>Chưa có dữ liệu</Unavailable>
           )}
         </article>
       </div>
-      {aiComment?.output.nhanXetChung ? (
+      {statusNote ? (
+        <p className="teacher-student-overview__insight-status" role="status">
+          {statusNote}
+        </p>
+      ) : null}
+      {aiParagraph ? (
         <article className="teacher-student-overview__ai-comment">
           <h3>Nhận xét AI</h3>
-          <p>{aiComment.output.nhanXetChung}</p>
+          <p>{aiParagraph}</p>
+        </article>
+      ) : null}
+      {drilldownParagraph ? (
+        <article className="teacher-student-overview__ai-comment teacher-student-overview__ai-comment--drilldown">
+          <h3>{drilldownTitle || "Nhận xét chi tiết"}</h3>
+          <p>{drilldownParagraph}</p>
         </article>
       ) : null}
     </section>
   );
+}
+
+function toOverviewInsightItem(topic: TopicRate): OverviewInsightItem {
+  return {
+    topicName: topic.topicName,
+    correctRate: topic.correctRate,
+    targetRef: topic.targetRef,
+    dimension: topic.dimension,
+    assessmentId: topic.assessmentId,
+  };
 }
 
 function buildInsightsFromOverview(
@@ -538,20 +709,17 @@ function buildInsightsFromOverview(
   weaknesses: TopicRate[],
   aiInputHash: string,
   savedComment: OverviewSavedComment | null,
+  savedInsightsHash: string | null = null,
 ): OverviewInsights {
   if (strengths.length === 0 && weaknesses.length === 0) {
     return { status: "unavailable" };
   }
+  const cachedHash = savedInsightsHash || savedComment?.inputHash || null;
   return {
     status: "ready",
-    strengths,
-    weaknesses,
-    isStale: Boolean(
-      savedComment &&
-        savedComment.inputHash &&
-        aiInputHash &&
-        savedComment.inputHash !== aiInputHash,
-    ),
+    strengths: strengths.map(toOverviewInsightItem),
+    weaknesses: weaknesses.map(toOverviewInsightItem),
+    isStale: Boolean(cachedHash && aiInputHash && cachedHash !== aiInputHash),
   };
 }
 
@@ -606,9 +774,72 @@ function LiveOverview({
   const generateComment = useGenerateAssessmentComment(classId, studentId, joinedAt);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
 
+  const [aiInsights, setAiInsights] = useState<InsightItem[] | null>(null);
+  const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
+  const [drilldownTitle, setDrilldownTitle] = useState<string | null>(null);
+  const [drilldownParagraph, setDrilldownParagraph] = useState<string | null>(null);
+
   useEffect(() => {
     setSelectedAssignmentId(null);
+    setAiInsights(null);
+    setSelectedTopicKey(null);
+    setDrilldownTitle(null);
+    setDrilldownParagraph(null);
   }, [classId, studentId]);
+
+  const handleGenerate = (force: boolean) => {
+    generateComment.mutate(
+      { force, scope: "OVERVIEW" },
+      {
+        onSuccess: (result) => {
+          setAiInsights(result.insights.insights);
+        },
+      },
+    );
+  };
+
+  const runDrilldown = (
+    scope: "KNOWLEDGE" | "COGNITIVE",
+    targetRef: string,
+    title: string,
+    selectedKey: string,
+  ) => {
+    setSelectedTopicKey(selectedKey);
+    setDrilldownTitle(title);
+    setDrilldownParagraph(null);
+    generateComment.mutate(
+      { force: true, scope, targetRef },
+      {
+        onSuccess: (result) => {
+          setDrilldownParagraph(composeOverviewAiParagraph(result.insights.insights));
+        },
+      },
+    );
+  };
+
+  const handleSelectTopic = (item: OverviewInsightItem) => {
+    const scope = resolveDrilldownScope(item);
+    const targetRef = item.targetRef || item.assessmentId;
+    if (!scope || !targetRef) return;
+    const key = item.assessmentId || item.targetRef || item.topicName;
+    runDrilldown(scope, targetRef, `Nhận xét: ${cleanInsightTopicName(item.topicName)}`, key);
+  };
+
+  const handleSelectCognitive = (targetRef: string, label: string) => {
+    runDrilldown("COGNITIVE", targetRef, `Nhận xét: ${label}`, targetRef);
+  };
+
+  // Prefer freshly generated insights; otherwise hydrate from overview cache.
+  const cachedInsights = overviewQuery.data?.savedInsights;
+  const hydratedAiInsights =
+    aiInsights ??
+    (cachedInsights &&
+    (cachedInsights.status === "READY"
+      || cachedInsights.status === "INSUFFICIENT_DATA"
+      || cachedInsights.status === "INSUFFICIENT_EVIDENCE"
+      || cachedInsights.status === "SAFE_FALLBACK")
+      ? cachedInsights.insights
+      : null);
 
   useEffect(() => {
     const points = overviewQuery.data?.points ?? [];
@@ -653,6 +884,7 @@ function LiveOverview({
     overview.weaknesses,
     overview.aiInputHash,
     overview.savedComment,
+    overview.savedInsights?.inputHash ?? null,
   );
 
   return (
@@ -669,8 +901,18 @@ function LiveOverview({
         insights={insights}
         canGenerate={overview.points.length > 0}
         isGenerating={generateComment.isPending}
-        onGenerate={() => generateComment.mutate()}
+        onGenerate={handleGenerate}
         aiComment={overview.savedComment}
+        aiInsights={hydratedAiInsights}
+        insightStatus={
+          generateComment.isPending
+            ? "GENERATING"
+            : generateComment.data?.insights.status ?? overview.savedInsights?.status ?? null
+        }
+        onSelectTopic={handleSelectTopic}
+        selectedTopicKey={selectedTopicKey}
+        drilldownTitle={drilldownTitle}
+        drilldownParagraph={drilldownParagraph}
       />
 
       <section className="teacher-student-overview__charts">
@@ -689,6 +931,14 @@ function LiveOverview({
               classId={classId}
               studentId={studentId}
               assignmentId={selectedAssignmentId}
+              onSelectCognitive={handleSelectCognitive}
+              selectedCognitiveRef={
+                selectedTopicKey === "RECOGNIZE"
+                  || selectedTopicKey === "UNDERSTAND"
+                  || selectedTopicKey === "APPLY"
+                  ? selectedTopicKey
+                  : null
+              }
             />
           ) : (
             <div className="teacher-student-overview__selected">

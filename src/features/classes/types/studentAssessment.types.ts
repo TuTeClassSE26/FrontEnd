@@ -13,6 +13,9 @@ export type AttentionReason = (typeof attentionReasons)[number];
 export interface TopicRateDto {
   readonly topicName?: string;
   readonly correctRate?: number | null;
+  readonly targetRef?: string | null;
+  readonly dimension?: string | null;
+  readonly assessmentId?: string | null;
 }
 
 export interface ThinkingLevelDto {
@@ -25,6 +28,90 @@ export interface OverviewPointDto {
   readonly title?: string;
   readonly gradedAt?: string;
   readonly score?: number;
+}
+
+export const insightScopes = [
+  'OVERVIEW',
+  'KNOWLEDGE',
+  'COGNITIVE',
+  'ASSIGNMENT',
+  'ERROR_PATTERN',
+] as const;
+export type InsightScope = (typeof insightScopes)[number];
+
+export const insightStatuses = [
+  'NOT_GENERATED',
+  'GENERATING',
+  'READY',
+  'STALE',
+  'FAILED',
+  'INSUFFICIENT_DATA',
+  'SAFE_FALLBACK',
+  'INSUFFICIENT_EVIDENCE', // legacy alias from older API payloads
+] as const;
+export type InsightStatus = (typeof insightStatuses)[number];
+
+export interface InsightRecommendationDto {
+  readonly targetRef?: string;
+  readonly text?: string;
+}
+
+export interface InsightItemDto {
+  readonly insightId?: string;
+  readonly assessmentRef?: string | null;
+  readonly type?: string;
+  readonly interpretation?: string;
+  readonly explanation?: string | null;
+  readonly evidenceIds?: readonly string[];
+  readonly recommendation?: string | InsightRecommendationDto | null;
+  readonly limitations?: readonly string[];
+}
+
+export interface StructuredInsightsResponseDto {
+  readonly scope?: string | number;
+  readonly targetRef?: string | null;
+  readonly status?: string | number;
+  readonly inputHash?: string;
+  readonly generatedAt?: string | null;
+  readonly schemaVersion?: string;
+  readonly policyVersion?: string;
+  readonly generationConfigVersion?: string;
+  readonly insights?: readonly InsightItemDto[];
+  readonly fallbackReason?: string | null;
+}
+
+export interface InsightRecommendation {
+  targetRef: string;
+  text: string;
+}
+
+export interface InsightItem {
+  insightId: string;
+  assessmentRef: string | null;
+  type: string;
+  interpretation: string;
+  explanation: string | null;
+  evidenceIds: string[];
+  recommendation: InsightRecommendation | null;
+  limitations: string[];
+}
+
+export interface StructuredInsightsResult {
+  scope: InsightScope;
+  targetRef: string | null;
+  status: InsightStatus;
+  inputHash: string;
+  generatedAt: string | null;
+  insights: InsightItem[];
+  fallbackReason: string | null;
+}
+
+export interface GenerateInsightsParams {
+  scope?: InsightScope;
+  targetRef?: string;
+  from?: string;
+  to?: string;
+  force?: boolean;
 }
 
 export interface AssessmentCommentOutputDto {
@@ -50,6 +137,7 @@ export interface StudentOverviewResponseDto {
   readonly points?: readonly OverviewPointDto[];
   readonly aiInputHash?: string;
   readonly savedComment?: OverviewSavedCommentDto | null;
+  readonly savedInsights?: StructuredInsightsResponseDto | null;
 }
 
 export interface GenerateAssessmentCommentResponseDto {
@@ -89,6 +177,9 @@ export interface StudentClassNotesListResponseDto {
 export interface TopicRate {
   topicName: string;
   correctRate: number | null;
+  targetRef?: string | null;
+  dimension?: string | null;
+  assessmentId?: string | null;
 }
 
 export interface OverviewPoint {
@@ -100,6 +191,9 @@ export interface OverviewPoint {
 
 export interface AssessmentCommentOutput {
   nhanXetChung: string | null;
+  /** Optional structured fields; only populated when the saved comment carries them. */
+  diemManh?: string[];
+  canCaiThien?: string[];
 }
 
 export interface OverviewSavedComment {
@@ -118,6 +212,7 @@ export interface StudentOverview {
   points: OverviewPoint[];
   aiInputHash: string;
   savedComment: OverviewSavedComment | null;
+  savedInsights: StructuredInsightsResult | null;
 }
 
 export interface GenerateAssessmentCommentResult {

@@ -235,20 +235,43 @@
 .teacher-student-overview__analysis-trend--up { color: #14804a; }
 .teacher-student-overview__analysis-trend--down { color: #b42318; }
 .teacher-student-overview__analysis h5 { margin: 8px 0 6px; color: var(--sd-navy); font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
-.teacher-student-overview__levels { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.teacher-student-overview__levels { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .teacher-student-overview__levels li {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-  gap: 8px;
+  display: flex;
   align-items: center;
+  gap: 10px;
   color: var(--sd-muted);
   font-size: 13px;
 }
-.teacher-student-overview__levels strong { white-space: nowrap; }
-.teacher-student-overview__bar { display: block; height: 8px; max-width: 100%; border-radius: 999px; background: #e6ebf3; }
-.teacher-student-overview__bar--remember { background: #b7ebc9; }
-.teacher-student-overview__bar--understand { background: #c5dcff; }
-.teacher-student-overview__bar--apply { background: #ffd7b0; }
+.teacher-student-overview__level-label {
+  flex: 0 0 88px;
+  max-width: 88px;
+}
+.teacher-student-overview__levels strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--sd-navy);
+}
+/* Grow between label and % — flex:1 avoids grid stretch collapse on empty nodes. */
+.teacher-student-overview__bar {
+  flex: 1 1 0;
+  display: block;
+  box-sizing: border-box;
+  min-width: 72px;
+  height: 10px;
+  border-radius: 999px;
+  background-color: #e6ebf3;
+  background-image: linear-gradient(
+    to right,
+    var(--bar-fill, #94a3b8) 0,
+    var(--bar-fill, #94a3b8) var(--bar-pct, 0%),
+    #e6ebf3 var(--bar-pct, 0%),
+    #e6ebf3 100%
+  );
+}
+.teacher-student-overview__bar--remember { --bar-fill: #22a55b; }
+.teacher-student-overview__bar--understand { --bar-fill: #2f6fed; }
+.teacher-student-overview__bar--apply { --bar-fill: #f59e0b; }
 .teacher-student-overview__comment { margin: 0; color: var(--sd-navy); font-size: 13px; line-height: 1.5; }
 .teacher-student-overview__trend { display: flex; align-items: center; gap: 12px; }
 .teacher-student-overview__trend-icon {
@@ -294,8 +317,72 @@
 .teacher-student-overview__insights { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .teacher-student-overview__insight { min-height: 120px; padding: 16px 18px; border-radius: 14px; }
 .teacher-student-overview__insight ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
-.teacher-student-overview__insight li { display: flex; justify-content: space-between; gap: 12px; color: var(--sd-navy); }
-.teacher-student-overview__insight li b { flex: none; }
+.teacher-student-overview__insight li { display: flex; gap: 12px; color: var(--sd-navy); }
+/* Strengths / weaknesses: topic name only — never show achievement %. */
+.teacher-student-overview__insight li > b,
+.teacher-student-overview__insight li > strong,
+.teacher-student-overview__topic-btn > b,
+.teacher-student-overview__topic-btn > strong {
+  display: none !important;
+}
+.teacher-student-overview__topic-btn {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.teacher-student-overview__topic-btn:hover,
+.teacher-student-overview__topic-btn.is-selected {
+  background: rgba(15, 94, 168, 0.08);
+}
+.teacher-student-overview__insight-status {
+  margin: 0;
+  color: #9a5b00;
+  font-size: 13px;
+  font-weight: 600;
+}
+.teacher-student-overview__ai-comment--drilldown {
+  border-left: 3px solid var(--sd-blue);
+}
+.teacher-student-overview__level-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.teacher-student-overview__level-btn .teacher-student-overview__level-label {
+  flex: 0 0 88px;
+  max-width: 88px;
+}
+.teacher-student-overview__level-btn .teacher-student-overview__bar {
+  flex: 1 1 0;
+  min-width: 72px;
+}
+.teacher-student-overview__level-btn > strong {
+  flex: 0 0 auto;
+}
+.teacher-student-overview__level-btn:hover,
+.teacher-student-overview__level-btn.is-selected {
+  background: rgba(15, 94, 168, 0.08);
+}
 .teacher-student-overview__insight--good { background: #eef8f1; }
 .teacher-student-overview__insight--good h3 .anticon { color: #22a55b; font-size: 18px; }
 .teacher-student-overview__insight--bad { background: #fff1f1; }

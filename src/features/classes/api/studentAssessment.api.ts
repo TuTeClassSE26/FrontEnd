@@ -12,6 +12,10 @@ import type {
   AttentionReason,
   GenerateAssessmentCommentResponseDto,
   GenerateAssessmentCommentResult,
+  GenerateInsightsParams,
+  InsightItem,
+  InsightScope,
+  InsightStatus,
   OverviewSavedComment,
   OverviewSavedCommentDto,
   ScoreTrend,
@@ -20,6 +24,8 @@ import type {
   StudentClassNotesListResponseDto,
   StudentOverview,
   StudentOverviewResponseDto,
+  StructuredInsightsResponseDto,
+  StructuredInsightsResult,
   ThinkingLevel,
   TopicRate,
   UpsertStudentClassNoteInput,
@@ -27,6 +33,8 @@ import type {
 import {
   academicLevels,
   attentionReasons,
+  insightScopes,
+  insightStatuses,
   scoreTrends,
   thinkingLevels,
 } from '@/features/classes/types/studentAssessment.types';
@@ -101,6 +109,9 @@ function mapTopicRate(item: unknown, index: number): TopicRate {
   return {
     topicName: requiredString(row.topicName, `topic[${index}].topicName`),
     correctRate: optionalNumber(row.correctRate),
+    targetRef: typeof row.targetRef === 'string' ? row.targetRef : null,
+    dimension: typeof row.dimension === 'string' ? row.dimension : null,
+    assessmentId: typeof row.assessmentId === 'string' ? row.assessmentId : null,
   };
 }
 
@@ -121,7 +132,100 @@ function normalizeCommentOutput(value: AssessmentCommentOutputDto | null | undef
     row && typeof row.nhanXetChung === 'string' && row.nhanXetChung.trim()
       ? row.nhanXetChung.trim()
       : null;
-  return { nhanXetChung: text };
+  const output: AssessmentCommentOutput = { nhanXetChung: text };
+  const diemManh = toStringList(row?.diemManh);
+  const canCaiThien = toStringList(row?.canCaiThien);
+  if (diemManh.length > 0) output.diemManh = diemManh;
+  if (canCaiThien.length > 0) output.canCaiThien = canCaiThien;
+  return output;
+}
+
+function toStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      const rec = asRecord(item);
+      if (!rec) return '';
+      for (const key of ['interpretation', 'noiDung', 'text', 'content']) {
+        const v = rec[key];
+        if (typeof v === 'string' && v.trim()) return v.trim();
+      }
+      return '';
+    })
+    .filter((item) => item.length > 0);
+}
+
+function mapInsightScope(value: unknown): InsightScope {
+  if (typeof value === 'string' && (insightScopes as readonly string[]).includes(value)) {
+    return value as InsightScope;
+  }
+  if (typeof value === 'number' && insightScopes[value]) return insightScopes[value];
+  throw new TeacherStudentListApiError('Phản hồi máy chủ có phạm vi nhận định không hợp lệ.');
+}
+
+function mapInsightStatus(value: unknown): InsightStatus {
+  if (typeof value === 'string' && (insightStatuses as readonly string[]).includes(value)) {
+    // Normalize legacy wire value to doc name.
+    if (value === 'INSUFFICIENT_EVIDENCE') return 'INSUFFICIENT_DATA';
+    return value as InsightStatus;
+  }
+  if (typeof value === 'number' && insightStatuses[value]) return insightStatuses[value];
+  throw new TeacherStudentListApiError('Phản hồi máy chủ có trạng thái nhận định không hợp lệ.');
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function normalizeInsightRecommendation(
+  value: unknown,
+): { targetRef: string; text: string } | null {
+  if (typeof value === 'string' && value.trim()) {
+    return { targetRef: '', text: value.trim() };
+  }
+  const row = asRecord(value);
+  if (!row) return null;
+  const text = optionalText(row.text);
+  if (!text) return null;
+  return {
+    targetRef: typeof row.targetRef === 'string' ? row.targetRef : '',
+    text,
+  };
+}
+
+export function normalizeStructuredInsights(
+  dto: StructuredInsightsResponseDto,
+): StructuredInsightsResult {
+  const insights: InsightItem[] = Array.isArray(dto.insights)
+    ? dto.insights.map((item, index) => {
+        const row = asRecord(item);
+        if (!row) throw new TeacherStudentListApiError(`Phản hồi máy chủ có nhận định [${index}] không hợp lệ.`);
+        return {
+          insightId: requiredString(row.insightId, `insights[${index}].insightId`),
+          assessmentRef: optionalText(row.assessmentRef),
+          type: typeof row.type === 'string' ? row.type : '',
+          interpretation: requiredString(row.interpretation, `insights[${index}].interpretation`),
+          explanation: optionalText(row.explanation),
+          evidenceIds: Array.isArray(row.evidenceIds)
+            ? row.evidenceIds.filter((id): id is string => typeof id === 'string')
+            : [],
+          recommendation: normalizeInsightRecommendation(row.recommendation),
+          limitations: Array.isArray(row.limitations)
+            ? row.limitations.filter((x): x is string => typeof x === 'string')
+            : [],
+        };
+      })
+    : [];
+  return {
+    scope: mapInsightScope(dto.scope),
+    targetRef: optionalText(dto.targetRef),
+    status: mapInsightStatus(dto.status),
+    inputHash: typeof dto.inputHash === 'string' ? dto.inputHash : '',
+    generatedAt: optionalDate(dto.generatedAt, 'generatedAt'),
+    insights,
+    fallbackReason: optionalText(dto.fallbackReason),
+  };
 }
 
 function normalizeSavedComment(value: OverviewSavedCommentDto | null | undefined): OverviewSavedComment | null {
@@ -151,6 +255,7 @@ export function normalizeStudentOverview(dto: StudentOverviewResponseDto): Stude
       : [],
     aiInputHash: typeof dto.aiInputHash === 'string' ? dto.aiInputHash : '',
     savedComment: normalizeSavedComment(dto.savedComment),
+    savedInsights: dto.savedInsights ? normalizeStructuredInsights(dto.savedInsights) : null,
   };
 }
 
@@ -380,7 +485,7 @@ export const studentAssessmentApi = {
     studentId: string,
     from: string,
     to: string,
-    force = true,
+    force = false,
   ): Promise<GenerateAssessmentCommentResult> {
     const operationId = createOperationId('student-assessment-comment');
     logger.info('comment.started', { classId, studentId, from, to, force }, operationId);
@@ -400,6 +505,34 @@ export const studentAssessmentApi = {
     } catch (error) {
       const mapped = mapAssessmentError(error, 'comment');
       logger.error('comment.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+
+  async generateInsights(
+    classId: string,
+    studentId: string,
+    params: GenerateInsightsParams = {},
+  ): Promise<StructuredInsightsResult> {
+    const { scope = 'OVERVIEW', targetRef, from, to, force = false } = params;
+    const operationId = createOperationId('student-assessment-insights');
+    logger.info('insights.started', { classId, studentId, scope, targetRef, from, to, force }, operationId);
+    try {
+      const response = await apiClient.post<StructuredInsightsResponseDto>(
+        classEndpoints.studentAssessmentInsights(classId, studentId),
+        undefined,
+        { params: { scope, targetRef, from, to, force } },
+      );
+      const data = normalizeStructuredInsights(response.data);
+      logger.info(
+        'insights.succeeded',
+        { classId, studentId, scope: data.scope, status: data.status, count: data.insights.length },
+        operationId,
+      );
+      return data;
+    } catch (error) {
+      const mapped = mapAssessmentError(error, 'comment');
+      logger.error('insights.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },
