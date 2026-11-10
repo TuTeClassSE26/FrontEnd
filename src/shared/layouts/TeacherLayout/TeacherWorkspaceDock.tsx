@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { ROUTES, teacherAssignmentsPath, teacherChatPath, teacherOverviewPath } from '@/shared/constants/routes'
+import { ROUTES, teacherAssignmentsPath, teacherChatPath, teacherDashboardPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { useProfileDetails } from '@/features/profile'
 import { useChatUnreadSummary } from '@/features/chat/hooks/useChatUnreadSummary'
 import { formatUnreadBadge } from '@/features/chat/services/chatAlertPolicy'
@@ -21,7 +21,7 @@ export function TeacherWorkspaceDock() {
     { label: 'Tổng quan', icon: <WorkspaceIcon name="grid" />, tone: 'blue', to: overviewPath, end: true },
     { label: 'Lịch dạy', icon: <WorkspaceIcon name="calendar" />, tone: 'green', to: schedulesPath },
     { label: 'Học viên', icon: <WorkspaceIcon name="people" />, tone: 'rose', to: studentsPath },
-    { label: 'Học phí', icon: <WorkspaceIcon name="card" />, tone: 'amber', to: ROUTES.teacherTuition },
+    { label: 'Dashboard', icon: <WorkspaceIcon name="card" />, tone: 'amber', to: teacherDashboardPath(classId ?? undefined) },
     { label: 'Bài tập', icon: <WorkspaceIcon name="file" />, tone: 'violet', to: assignmentsPath },
     { label: 'Tài liệu', icon: <WorkspaceIcon name="book" />, tone: 'blue' },
     { label: 'Trao đổi', icon: <WorkspaceIcon name="message" />, tone: 'green', to: teacherChatPath(classId ?? undefined), badge: chatBadge },

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { teacherDashboardPath } from '@/shared/constants/routes'
 import { CreditCardOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useScheduleCalendar } from '@/features/schedules'
@@ -61,7 +62,7 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
   const scope = overviewScope(feeType, classId, periodStart, periodEnd, cycleSessions, monthlySchedule.data?.sessions, perSessionSchedule.data?.sessions, monthlySchedule.isSuccess, perSessionSchedule.isSuccess)
   const figures = tuitionOverviewFigures(feeType, data?.feeAmount ?? 0, invoices, cycleSessions, now, scope)
   const chip = tuitionReleaseChip(data?.feeType, invoices, now, figures.units, figures.cycle)
-  const tuitionLink = `/teacher/tuition?classId=${encodeURIComponent(classId)}`
+  const tuitionLink = teacherDashboardPath(classId)
   const caption = query.isLoading ? 'Đang tải học phí…' : query.isError ? 'Không thể tải học phí' : figures.caption
   return <article className={`teacher-overview-kpi teacher-overview-kpi--tuition${chip ? ' has-release-chip' : ''}`}>
     <div className="teacher-overview-kpi-top">

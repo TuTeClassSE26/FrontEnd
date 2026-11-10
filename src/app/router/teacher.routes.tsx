@@ -1,4 +1,5 @@
-import type { RouteObject } from 'react-router-dom'
+import { Navigate, useLocation, type RouteObject } from 'react-router-dom'
+import { ROUTES } from '@/shared/constants/routes'
 import {
   ClassJoinRequestsPage,
   ClassStudentsPage,
@@ -27,6 +28,11 @@ import { RoleGuard } from '@/shared/auth/RoleGuard'
 import { ROLES } from '@/shared/constants/roles'
 import { TeacherLayout } from '@/shared/layouts/TeacherLayout/TeacherLayout'
 
+function TeacherTuitionRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={`${ROUTES.teacherDashboard}${search}`} replace />
+}
+
 export const teacherRoutes: RouteObject[] = [
   {
     element: (
@@ -42,7 +48,8 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/classes/:classId/settings', element: <ClassSettingsPage /> },
       { path: '/classes/:classId/approval-requests', element: <ClassJoinRequestsPage /> },
       { path: '/teacher/notifications', element: <TeacherNotificationsPage /> },
-      { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
+      { path: '/teacher/dashboard', element: <TeacherTuitionPage /> },
+      { path: '/teacher/tuition', element: <TeacherTuitionRedirect /> },
       { path: '/teacher/subscriptions', element: <TeacherSubscriptionsPage /> },
       { path: '/teacher/subscriptions/result', element: <TeacherSubscriptionsPage /> },
       { path: '/teacher/subscriptions/cancel', element: <TeacherSubscriptionsPage /> },

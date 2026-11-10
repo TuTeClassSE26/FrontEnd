@@ -11,7 +11,7 @@ import {
   StarOutlined,
 } from "@ant-design/icons";
 import { Input, Modal, Popconfirm, QRCode } from "antd";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ClassSummaryCard, OverviewToneIcon } from "./ClassSummaryCard";
 import { TeacherTuitionOverviewCard } from './TeacherTuitionOverviewCard';
@@ -27,6 +27,22 @@ import "./teacherOverview.css";
 
 interface TeacherOverviewScreenProps {
   flow: TeacherOverviewFlowController;
+  embedded?: boolean;
+}
+
+function OverviewFrame({
+  className,
+  embedded,
+  label,
+  children,
+}: {
+  className: string;
+  embedded?: boolean;
+  label?: string;
+  children: ReactNode;
+}) {
+  if (embedded) return <div className={className} aria-label={label}>{children}</div>;
+  return <main className={className} aria-label={label}>{children}</main>;
 }
 
 function formatCurrentDate() {
@@ -75,7 +91,7 @@ function toDateTimeInput(value: string | null) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
-export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
+export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOverviewScreenProps) {
   const [copiedField, setCopiedField] = useState<"code" | "link" | null>(null);
   const [activityDialog, setActivityDialog] = useState<ActivityDialog>(null);
   const [todoValues, setTodoValues] = useState<TodoFormValues>({
@@ -86,20 +102,20 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   const selectedClass = flow.selectedClass;
   if (flow.isLoadingClasses)
     return (
-      <main className="teacher-overview teacher-overview--state">
+      <OverviewFrame className="teacher-overview teacher-overview--state" embedded={embedded}>
         Đang tải lớp học...
-      </main>
+      </OverviewFrame>
     );
   if (flow.classesError)
     return (
-      <main className="teacher-overview teacher-overview--state">
+      <OverviewFrame className="teacher-overview teacher-overview--state" embedded={embedded}>
         Không thể tải danh sách lớp. Vui lòng thử lại.
-      </main>
+      </OverviewFrame>
     );
   if (!selectedClass) {
     const hasUnavailableSelection = flow.classes.length > 0;
     return (
-      <main className="teacher-overview teacher-overview--state">
+      <OverviewFrame className="teacher-overview teacher-overview--state" embedded={embedded}>
         <h1>
           {hasUnavailableSelection
             ? "Lớp đã chọn không khả dụng"
@@ -113,7 +129,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
         <Link to={hasUnavailableSelection ? "/classes" : "/classes/new"}>
           {hasUnavailableSelection ? "Về trang tổng quan" : "Tạo lớp"}
         </Link>
-      </main>
+      </OverviewFrame>
     );
   }
   const classId = selectedClass.id;
@@ -349,7 +365,7 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
   );
 
   return (
-    <main className={`teacher-overview${flow.isClassDrawerOpen ? ' has-left-drawer' : ''}`} aria-label="Tổng quan lớp giáo viên">
+    <OverviewFrame className={`teacher-overview${flow.isClassDrawerOpen ? " has-left-drawer" : ""}`} embedded={embedded} label="Tổng quan lớp giáo viên">
       <div className="teacher-overview__content">
         <header className="teacher-overview-page-head">
           <div>
@@ -627,6 +643,6 @@ export function TeacherOverviewScreen({ flow }: TeacherOverviewScreenProps) {
           </div>
         )}
       </Modal>
-    </main>
+    </OverviewFrame>
   );
 }
