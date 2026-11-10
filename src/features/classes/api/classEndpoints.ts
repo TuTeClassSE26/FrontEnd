@@ -28,6 +28,18 @@ export const classEndpoints = {
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/remove`,
   removeStudentFromClass: (classId: string, studentId: string) =>
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/remove`,
+  studentOverview: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/overview`,
+  studentAssignmentAnalysis: (classId: string, studentId: string, assignmentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assignments/${encodeURIComponent(assignmentId)}/analysis`,
+  studentAssessmentComment: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/comment`,
+  studentAssessmentInsights: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/insights`,
+  studentNotes: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/notes`,
+  studentNote: (classId: string, studentId: string, noteId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/notes/${encodeURIComponent(noteId)}`,
   joinRequests: (classId: string) => `${classResource(classId)}/join-requests`,
   approveJoinRequest: (classId: string, studentId: string) =>
     `${classResource(classId)}/join-requests/${encodeURIComponent(studentId)}/approve`,
@@ -37,4 +49,6 @@ export const classEndpoints = {
   leaveClass: (classId: string) => `${classResource(classId)}/leave`,
   deleteClass: classResource,
   class: classResource,
+  sessionAttendance: (sessionId: string) =>
+    `/api/schedules/sessions/${encodeURIComponent(sessionId)}/attendance`,
 } as const

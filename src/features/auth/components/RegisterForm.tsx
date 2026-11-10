@@ -172,6 +172,7 @@ export function RegisterForm({
         />
       </Form.Item>
       <Form.Item
+        className="auth-form__terms"
         name="termsAccepted"
         valuePropName="checked"
         rules={[
