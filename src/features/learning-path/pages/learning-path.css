@@ -1321,7 +1321,8 @@
   max-width: 1160px;
   padding-top: 12px;
 }
-.lp-main:has(.lp-build-layout) .lp-notice-compact,.lp-main:has(.lp-build-overview) .lp-notice-compact,.lp-main:has(.lp-rv) .lp-notice-compact {
+.lp-main:has(.lp-build-layout) .lp-notice-compact,
+.lp-main:has(.lp-build-overview) .lp-notice-compact {
   display: none;
 }
 .lp-review-heading {
@@ -2222,7 +2223,8 @@
 .lp-shell {
   --lp-panel-width: clamp(440px,35vw,520px);
 }
-.lp-main:has(.lp-build-layout),.lp-main:has(.lp-build-overview),.lp-main:has(.lp-rv) {
+.lp-main:has(.lp-build-layout),
+.lp-main:has(.lp-build-overview) {
   max-width: 1280px;
   padding: 24px 24px 72px;
 }
@@ -2631,7 +2633,8 @@
 }
 }
 @media (min-width:900px) and (max-width:1099px) {
-.lp-main:has(.lp-build-layout),.lp-main:has(.lp-build-overview),.lp-main:has(.lp-rv) {
+.lp-main:has(.lp-build-layout),
+.lp-main:has(.lp-build-overview) {
   max-width: 1040px;
   padding: 20px 20px 60px;
 }
@@ -3200,4 +3203,35 @@ html[data-app-header-hidden="true"] .lp-shell {
   background: var(--lp-accent-bold);
   color: #fff;
   box-shadow: 0 6px 14px #111d3a33;
+}
+
+/* three steps: evenly spaced and narrower, so the connectors keep a balanced length */
+.lp-progress {
+  max-width: 720px;
+}
+.lp-progress-stages {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.lp-m-publish-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff8ec;
+}
+.lp-m-publish-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.lp-m-publish-facts dt {
+  color: #6b778c;
+}
+.lp-m-publish-facts dd {
+  margin: 0;
+  color: #0b2f66;
+  font-weight: 600;
+  text-align: right;
 }

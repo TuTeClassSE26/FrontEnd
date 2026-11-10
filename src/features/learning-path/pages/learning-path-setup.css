@@ -2787,3 +2787,102 @@ from {
     grid-column: 1 / -1;
   }
 }
+
+/* Time section: start date, week stepper and computed end date only */
+.lp-setup-flow .lp-time-fields {
+  max-width: none;
+  margin-inline: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: end;
+}
+.lp-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.lp-weeks-stepper,
+.lp-time-end {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 52px;
+  border-radius: 14px;
+}
+.lp-weeks-stepper {
+  justify-content: space-between;
+  padding: 0 10px;
+  border: 1.5px solid #0b2f66;
+  background: #fff;
+}
+.lp-weeks-stepper output {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #74849c;
+  font-weight: 500;
+}
+.lp-weeks-stepper output b {
+  color: #0b2f66;
+  font-size: 22px;
+}
+.lp-weeks-stepper button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f3ead9;
+  color: #0b2f66;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.lp-weeks-stepper button:hover:not(:disabled) {
+  background: #e8dcc2;
+}
+.lp-weeks-stepper button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.lp-weeks-stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.lp-weeks-stepper button:focus-visible {
+  outline: 2px solid #2f7cff;
+  outline-offset: 2px;
+}
+.lp-time-end {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 18px;
+  border: 1.5px solid #efe3c8;
+  background: #fffaf1;
+  color: #0b2f66;
+}
+.lp-time-end b {
+  font-size: 16px;
+}
+.lp-time-end em {
+  color: #74849c;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+}
+@media (max-width: 700px) {
+  .lp-setup-flow .lp-time-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Confirm-generate modal: show a pointer on clickable controls */
+.lp-generate-modal .lp-generate-modal-actions button,
+.lp-generate-modal .ant-modal-close {
+  cursor: pointer;
+}
+.lp-generate-modal .lp-generate-modal-actions button:disabled {
+  cursor: not-allowed;
+}

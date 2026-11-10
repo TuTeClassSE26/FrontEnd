@@ -1,17 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { LearningPathSetup, tomorrowISO } from './LearningPathSetup'
 import { LearningPathPurpose } from './LearningPathPurpose'
 import { LearningPathProgress } from './LearningPathProgress'
-import { LearningPathBuildPlan } from './LearningPathBuildPlan'
-import { LearningPathBuildSummary } from './LearningPathBuildSummary'
 import { LearningPathOverview } from './LearningPathOverview'
+import { LearningPathMapView } from './LearningPathMapView'
 import { LearningPathTaskModal } from './LearningPathTaskModal'
 import { LearningPathQuestionModal } from './LearningPathQuestionModal'
 import { LearningPathSessionEditor } from './LearningPathSessionEditor'
-import { LearningPathConfirm } from './LearningPathConfirm'
-import { LearningPathReview } from './LearningPathReview'
-import { LearningPathRewards } from './LearningPathRewards'
+import { LearningPathPublishConfirm } from './LearningPathPublishConfirm'
 import { LearningPathGroupPicker } from './LearningPathGroupPicker'
 import { LearningPathProfilePanel } from './LearningPathProfilePanel'
 import {
@@ -23,8 +19,6 @@ import {
   subjectScopes,
 } from '../data/learningPathSampleData'
 import { generatePlan } from '../utils/generatePlan'
-import { removeSession } from '../utils/removeSession'
-import { removeWeek } from '../utils/removeWeek'
 import { buildQuestions } from '../data/learningPathQuestionBank'
 import { haveQuestions, missingQuestions, sessionSlots } from '../utils/planMetrics'
 import type { Draft, Lesson, Question, Task } from '../types/learningPath.types'
@@ -33,24 +27,18 @@ type BuildModal =
   | { kind: 'task'; lessonId: number; task: Task; isNew: boolean }
   | { kind: 'session'; lessonId: number; sessionIndex: number }
   | { kind: 'question'; lessonId: number; taskId: number; index: number }
-  | { kind: 'delete'; lessonId: number; taskId: number }
-  | { kind: 'deleteSession'; lessonId: number; sessionIndex: number }
-  | { kind: 'deleteWeek'; week: number }
-  | { kind: 'reward' }
+  | { kind: 'publish' }
 
 export function LearningPathWorkspace() {
   const [draft, setDraft] = useState<Draft>(readDraft)
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
-  const [highestStep, setHighestStep] = useState<1 | 2 | 3 | 4>(1)
-  const [week, setWeek] = useState(2)
-  const [buildView, setBuildView] = useState<'plan' | 'overview'>('plan')
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [highestStep, setHighestStep] = useState<1 | 2 | 3>(1)
+  const [buildView, setBuildView] = useState<'overview' | 'map'>('map')
   const [drawer, setDrawer] = useState<'group' | 'profile' | null>(null)
   const [modal, setModal] = useState<BuildModal | null>(null)
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-  const [expandedId, setExpandedId] = useState<number | null>(null)
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
-  const [publishError, setPublishError] = useState(false)
+  const [approved, setApproved] = useState(false)
   const selected = draft.lessons.filter(item => item.selected)
   const sessions = selected.reduce((sum, item) => sum + item.sessions, 0)
   const tasks = selected.reduce((sum, item) => sum + item.tasks.length, 0)
@@ -115,14 +103,14 @@ export function LearningPathWorkspace() {
     localStorage.setItem(storeKey, JSON.stringify(draft))
     setNotice('Đã lưu bản nháp trên trình duyệt này.')
   }
-  function addTask(lessonId: number, sessionIndex: number) {
+  function addTask(lessonId: number, sessionIndex: number, topic?: string) {
     const item = findLesson(lessonId)
     if (!item) return
     const nextId = Math.max(0, ...draft.lessons.flatMap(entry => entry.tasks.map(value => value.id))) + 1
     const task: Task = {
       id: nextId,
       title: 'Nhiệm vụ mới',
-      topic: item.topics?.find(topic => topic.selected)?.title ?? item.title,
+      topic: topic ?? item.topics?.find(entry => entry.selected)?.title ?? item.title,
       difficulty: 'Cơ bản',
       method: 'Trắc nghiệm',
       source: 'Giáo viên tạo',
@@ -167,10 +155,23 @@ export function LearningPathWorkspace() {
       ...current,
       lessons: current.lessons.map(item => ({ ...item, tasks: item.tasks.filter(entry => entry.id !== taskId) })),
     }))
-    setSelectedIds(current => current.filter(id => id !== taskId))
-    if (expandedId === taskId) setExpandedId(null)
     setModal(null)
     setNotice('Đã xóa nhiệm vụ.')
+  }
+  /** Moves a task to another session of the week, possibly in another lesson. */
+  function moveTask(taskId: number, lessonId: number, sessionIndex: number) {
+    setDraft(current => {
+      const moving = current.lessons.flatMap(item => item.tasks).find(item => item.id === taskId)
+      if (!moving) return current
+      return {
+        ...current,
+        lessons: current.lessons.map(item => {
+          const rest = item.tasks.filter(entry => entry.id !== taskId)
+          return item.id === lessonId ? { ...item, tasks: [...rest, { ...moving, sessionIndex }] } : { ...item, tasks: rest }
+        }),
+      }
+    })
+    setNotice('Đã chuyển nhiệm vụ sang buổi khác.')
   }
   /** AI fills the missing questions of the given tasks; with no ids it fills every task of the plan. */
   function fillMissing(ids: number[]) {
@@ -185,7 +186,6 @@ export function LearningPathWorkspace() {
         ],
       }
     })
-    setSelectedIds([])
     setNotice('AI đã tạo các câu còn thiếu.')
   }
   /** Replaces the question at `index`, or removes it when `question` is null. */
@@ -198,37 +198,20 @@ export function LearningPathWorkspace() {
       return { ...task, questions: list, edited: true }
     })
   }
-  function goEdit(id: number) {
-    setWeek(findLesson(id)?.week ?? 1)
-    setBuildView('plan')
-    setStep(3)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-  function openReward() {
-    setModal({ kind: 'reward' })
-  }
 
   const modalLesson = modal && 'lessonId' in modal ? findLesson(modal.lessonId) : undefined
   const modalSlots = modalLesson ? sessionSlots(draft, modalLesson.week) : []
   const questionTask = modal?.kind === 'question' ? findTask(modal.lessonId, modal.taskId) : undefined
   const question = modal?.kind === 'question' ? questionTask?.questions?.[modal.index] : undefined
-  const lessonsOfDeletedWeek =
-    modal?.kind === 'deleteWeek' ? draft.lessons.filter(item => item.selected && item.week === modal.week) : []
-  const sessionsOfDeletedWeek = lessonsOfDeletedWeek.reduce((sum, item) => sum + item.sessions, 0)
-  const sessionToDelete =
-    modal?.kind === 'deleteSession' && modalLesson
-      ? modalSlots.find(slot => slot.lesson.id === modalLesson.id && slot.sessionIndex === modal.sessionIndex)
-      : undefined
   // Edit drawers push the page to the left instead of covering it; confirmations stay centered over it.
-  const pushed = step === 3 && !!modal && modal.kind !== 'delete' && modal.kind !== 'deleteSession' && modal.kind !== 'deleteWeek'
-  const deleteTarget = modal?.kind === 'delete' ? findTask(modal.lessonId, modal.taskId) : undefined
+  const pushed = step === 3 && !!modal && modal.kind !== 'publish'
   const slotOf = (lesson: Lesson, taskId: number) =>
     modalSlots.find(slot => slot.lesson.id === lesson.id && slot.tasks.some(entry => entry.id === taskId))
 
   return (
     <div
-      className={`lp-shell ${drawer === 'profile' ? 'lp-shell--profile' : ''} ${pushed ? 'lp-shell--pushed' : ''} ${pushed && modal?.kind === 'reward' ? 'lp-shell--pushed-wide' : ''}`}
-      style={pushed ? ({ '--lp-drawer-w': modal?.kind === 'reward' ? '640px' : '560px' } as CSSProperties) : undefined}
+      className={`lp-shell ${drawer === 'profile' ? 'lp-shell--profile' : ''} ${pushed ? 'lp-shell--pushed' : ''}`}
+      style={pushed ? ({ '--lp-drawer-w': '560px' } as CSSProperties) : undefined}
     >
       <main className="lp-main">
         <LearningPathProgress
@@ -241,7 +224,7 @@ export function LearningPathWorkspace() {
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
-        {notice && (
+        {notice && !(step === 3 && buildView === 'map') && (
           <div className="lp-notice lp-notice-compact" role="status">
             {notice}
             <button onClick={() => setNotice('')} aria-label="Đóng thông báo">
@@ -258,7 +241,7 @@ export function LearningPathWorkspace() {
             }}
             onContinue={() => {
               setStep(2)
-              setHighestStep(current => Math.max(current, 2) as 1 | 2 | 3 | 4)
+              setHighestStep(current => Math.max(current, 2) as 1 | 2 | 3)
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           />
@@ -280,12 +263,9 @@ export function LearningPathWorkspace() {
               window.setTimeout(() => {
                 const plan = generatePlan(draft)
                 setDraft(plan)
-                setSelectedIds([])
-                setExpandedId(null)
                 setModal(null)
                 setStep(3)
                 setHighestStep(3)
-                setWeek(plan.lessons.find(item => item.selected)?.week ?? 1)
                 setLoading(false)
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }, 250)
@@ -299,11 +279,11 @@ export function LearningPathWorkspace() {
               <button
                 role="tab"
                 type="button"
-                aria-selected={buildView === 'plan'}
-                className={buildView === 'plan' ? 'is-active' : ''}
-                onClick={() => setBuildView('plan')}
+                aria-selected={buildView === 'map'}
+                className={buildView === 'map' ? 'is-active' : ''}
+                onClick={() => setBuildView('map')}
               >
-                Kế hoạch theo tuần
+                Bản đồ lộ trình
               </button>
               <button
                 role="tab"
@@ -312,103 +292,37 @@ export function LearningPathWorkspace() {
                 className={buildView === 'overview' ? 'is-active' : ''}
                 onClick={() => setBuildView('overview')}
               >
-                Tổng nội dung & phân bổ
+                Phân bổ nội dung
               </button>
             </div>
-            {buildView === 'overview' ? (
-              <LearningPathOverview draft={draft} />
-            ) : (
-              <>
-                <LearningPathBuildSummary
-                  draft={draft}
-                  week={week}
-                  selectedIds={selectedIds}
-                  onSelect={setSelectedIds}
-                  onGenerate={() => fillMissing(selectedIds)}
-                />
-                <LearningPathBuildPlan
-                  onOpenProfile={() => setDrawer('profile')}
-                  draft={draft}
-                  week={week}
-                  selectedIds={selectedIds}
-                  expandedId={expandedId}
-                  onWeek={setWeek}
-                  onAddWeek={() => update({ weeks: draft.weeks + 1 })}
-                  onDeleteWeek={target => setModal({ kind: 'deleteWeek', week: target })}
-                  onAddSession={target => {
-                    const last = draft.lessons.filter(item => item.selected && item.week === target).at(-1)
-                    if (last) updateLesson(last.id, { sessions: last.sessions + 1 })
-                  }}
-                  onAddTask={addTask}
-                  onEditSession={(lessonId, sessionIndex) => setModal({ kind: 'session', lessonId, sessionIndex })}
-                  onDeleteSession={(lessonId, sessionIndex) => setModal({ kind: 'deleteSession', lessonId, sessionIndex })}
-                  onEditTask={(lessonId, taskId) => {
-                    const task = findTask(lessonId, taskId)
-                    if (task) setModal({ kind: 'task', lessonId, task, isNew: false })
-                  }}
-                  onDeleteTask={(lessonId, taskId) => setModal({ kind: 'delete', lessonId, taskId })}
-                  onSelect={setSelectedIds}
-                  onExpand={setExpandedId}
-                  onGenerate={fillMissing}
-                  onEditQuestion={(lessonId, taskId, index) => setModal({ kind: 'question', lessonId, taskId, index })}
-                  onOverview={() => setBuildView('overview')}
-                />
-              </>
-            )}
-            <div className="lp-bp-reward">
-              <div>
-                <strong>Phần thưởng học tập</strong>
-                <p>
-                  Tùy chọn ·{' '}
-                  {draft.reward
-                    ? `${draft.rewards?.filter(item => item.enabled !== false).length ?? 0} phần thưởng đang bật`
-                    : 'Chưa bật'}
-                </p>
-              </div>
-              <button type="button" onClick={openReward}>
-                Thiết lập phần thưởng
-                <ArrowRightOutlined aria-hidden="true" />
-              </button>
+            <div className="lpm-host" hidden={buildView !== 'map'}>
+              <LearningPathMapView
+                draft={draft}
+                saveQuestion={saveQuestion}
+                onNotice={setNotice}
+                onRewards={rewards => update({ rewards, rewardMode: 'custom', reward: rewards.some(item => item.enabled !== false) })}
+                onRestore={setDraft}
+                onContinue={() => {
+                  setApproved(false)
+                  setModal({ kind: 'publish' })
+                }}
+                addSession={target => {
+                  const last = draft.lessons.filter(item => item.selected && item.week === target).at(-1)
+                  if (last) updateLesson(last.id, { sessions: last.sessions + 1 })
+                }}
+                addTask={addTask}
+                editSession={(lessonId, sessionIndex) => setModal({ kind: 'session', lessonId, sessionIndex })}
+                editTask={(lessonId, taskId) => {
+                  const task = findTask(lessonId, taskId)
+                  if (task) setModal({ kind: 'task', lessonId, task, isNew: false })
+                }}
+                editQuestion={(lessonId, taskId, index) => setModal({ kind: 'question', lessonId, taskId, index })}
+                fill={fillMissing}
+                move={moveTask}
+              />
             </div>
-            <footer className="lp-footer">
-              <button type="button" className="lp-setup-back" onClick={() => setStep(2)}>
-                <ArrowLeftOutlined aria-hidden="true" />
-                <span>Quay lại</span>
-              </button>
-              <div>
-                <button
-                  type="button"
-                  className="lp-setup-back lp-setup-next"
-                  onClick={() => {
-                    setModal(null)
-                    setStep(4)
-                    setHighestStep(4)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }}
-                >
-                  <span>Tiếp tục</span>
-                  <ArrowRightOutlined aria-hidden="true" />
-                </button>
-              </div>
-            </footer>
+            {buildView === 'overview' && <LearningPathOverview draft={draft} />}
           </div>
-        )}
-        {step === 4 && (
-          <LearningPathReview
-            draft={draft}
-            selected={selected}
-            sessions={sessions}
-            tasks={tasks}
-            planReady={planReady}
-            published={publishError}
-            onEdit={goEdit}
-            onSave={save}
-            onPublish={() => {
-              save()
-              setPublishError(true)
-            }}
-            onBack={() => setStep(3)}
-          />
         )}
       </main>
 
@@ -508,79 +422,18 @@ export function LearningPathWorkspace() {
           onMove={offset => setModal({ ...modal, index: modal.index + offset })}
         />
       )}
-      {step === 3 && modal?.kind === 'deleteWeek' && (
-        <LearningPathConfirm
-          title={`Xóa tuần ${modal.week}?`}
-          message={[
-            lessonsOfDeletedWeek.length > 0
-              ? `${lessonsOfDeletedWeek.length} bài học (${sessionsOfDeletedWeek} buổi) của tuần này sẽ được chuyển sang tuần ${modal.week > 1 ? modal.week - 1 : 1}, bạn có thể chỉnh lại sau.`
-              : 'Tuần này chưa có bài học.',
-            'Các tuần sau được đánh số lại.',
-          ].join(' ')}
-          cancelLabel="Giữ lại"
-          confirmLabel="Xóa tuần"
+      {step === 3 && modal?.kind === 'publish' && (
+        <LearningPathPublishConfirm
+          audience={draft.purpose === 'personal' ? draft.student : `${draft.audience} ${draft.className}`.trim()}
+          weeks={draft.weeks}
+          sessions={sessions}
+          tasks={tasks}
+          ready={planReady}
+          done={approved}
           onCancel={closeModal}
           onConfirm={() => {
-            const result = removeWeek(draft, modal.week)
-            setDraft(result.draft)
-            setSelectedIds([])
-            setExpandedId(null)
-            setWeek(current => Math.min(result.draft.weeks, current === modal.week ? result.target : current > modal.week ? current - 1 : current))
-            closeModal()
-            setNotice(
-              `Đã xóa tuần ${modal.week}${result.moved ? `, chuyển ${result.moved} bài học sang tuần ${result.target}` : ''}.`,
-            )
-          }}
-        />
-      )}
-      {step === 3 && modal?.kind === 'deleteSession' && sessionToDelete && (
-        <LearningPathConfirm
-          title={`Xóa buổi ${sessionToDelete.number}?`}
-          message={[
-            sessionToDelete.tasks.length > 0
-              ? `${sessionToDelete.tasks.length} nhiệm vụ của buổi này sẽ được chuyển sang các buổi còn lại trong tuần, ưu tiên buổi còn nhiều thời gian trống nhất.`
-              : 'Buổi này chưa có nhiệm vụ.',
-            'Các buổi sau được đánh số lại và thời lượng từng buổi được tính lại.',
-            sessionToDelete.lesson.sessions <= 1 ? `Bài "${sessionToDelete.lesson.title}" không còn buổi nào nên sẽ được gỡ khỏi lộ trình.` : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          cancelLabel="Giữ lại"
-          confirmLabel="Xóa buổi"
-          onCancel={closeModal}
-          onConfirm={() => {
-            const result = removeSession(draft, sessionToDelete.lesson.id, sessionToDelete.sessionIndex)
-            setDraft(result.draft)
-            setSelectedIds([])
-            closeModal()
-            const week = sessionToDelete.lesson.week
-            const over = sessionSlots(result.draft, week).filter(slot => slot.minutes > slot.capacity).length
-            setNotice(
-              `Đã xóa buổi${result.moved ? `, chuyển ${result.moved} nhiệm vụ sang các buổi còn lại` : ''}.${
-                over ? ` Còn ${over} buổi vượt thời lượng, bạn có thể bớt câu hoặc thêm buổi.` : ''
-              }`,
-            )
-          }}
-        />
-      )}
-      {step === 3 && modal?.kind === 'delete' && deleteTarget && (
-        <LearningPathConfirm
-          title="Xóa nhiệm vụ?"
-          message="Nhiệm vụ sẽ được gỡ khỏi buổi học."
-          cancelLabel="Giữ lại"
-          confirmLabel="Xóa nhiệm vụ"
-          onCancel={closeModal}
-          onConfirm={() => deleteTask(deleteTarget.id)}
-        />
-      )}
-      {step === 3 && modal?.kind === 'reward' && (
-        <LearningPathRewards
-          rewards={draft.rewards ?? []}
-          onClose={closeModal}
-          onSave={rewards => {
-            update({ rewards, reward: rewards.some(item => item.enabled !== false) })
-            closeModal()
-            setNotice('Đã lưu phần thưởng.')
+            save()
+            setApproved(true)
           }}
         />
       )}
