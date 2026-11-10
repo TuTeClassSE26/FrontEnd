@@ -22,7 +22,7 @@ import { Link } from "react-router-dom";
 import { TeacherClassSelector } from "@/features/classes/components/overview/TeacherClassSelector";
 import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
 import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
-import { MetricUnavailable, StudentCard } from "./StudentCard";
+import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
 import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
 import "./teacherStudentList.css";
@@ -156,47 +156,6 @@ export function TeacherStudentListScreen({
 
       {data ? (
         <>
-          <section
-            className="teacher-student-list__kpis"
-            aria-label="Chỉ số học viên"
-          >
-            <article>
-              <span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--green">
-                <TeamOutlined />
-              </span>
-              <small>Tổng học viên</small>
-              <strong>{data.summary.totalStudents}</strong>
-            </article>
-            <article>
-              <span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--blue">
-                ✓
-              </span>
-              <small>Đang học</small>
-              <strong>{data.summary.activeCount}</strong>
-            </article>
-            <article>
-              <span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--amber">
-                −
-              </span>
-              <small>Không hoạt động</small>
-              <strong>{data.summary.inactiveCount}</strong>
-            </article>
-            <article>
-              <span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--violet">
-                %
-              </span>
-              <small>Chuyên cần TB</small>
-              <MetricUnavailable />
-            </article>
-            <article>
-              <span className="teacher-student-list__kpi-icon teacher-student-list__kpi-icon--rose">
-                ★
-              </span>
-              <small>Điểm TB</small>
-              <MetricUnavailable />
-            </article>
-          </section>
-
           <section className="teacher-student-list__card">
             <div className="teacher-student-list__toolbar">
               <Input
@@ -217,7 +176,7 @@ export function TeacherStudentListScreen({
                   { value: "Removed", label: "Đã bị xóa" },
                 ]}
               />
-              <DisabledFilter label="Nhóm học lực" value="Nhóm học lực" />
+              <DisabledFilter label="Lọc học lực" value="Tất cả học lực" />
               <DisabledFilter label="Sắp xếp" value="Sắp xếp: Mặc định" />
               <div
                 className="teacher-student-list__view-toggle"
@@ -251,6 +210,7 @@ export function TeacherStudentListScreen({
               <StudentTable
                 students={data.items}
                 onOpen={flow.openStudentDetail}
+                onOpenNotes={(studentId) => flow.openStudentDetail(studentId, "notes")}
                 onOpenChangeClass={flow.openChangeClassModal}
                 onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
@@ -266,6 +226,7 @@ export function TeacherStudentListScreen({
                     key={student.studentId}
                     student={student}
                     onOpen={flow.openStudentDetail}
+                    onOpenNotes={(studentId) => flow.openStudentDetail(studentId, "notes")}
                     onOpenChangeClass={flow.openChangeClassModal}
                     onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
@@ -290,28 +251,6 @@ export function TeacherStudentListScreen({
               />
             </footer>
           </section>
-
-          <aside
-            className="teacher-student-list__sidebar"
-            aria-label="Tóm tắt học viên"
-          >
-            <section>
-              <h2>Học viên cần chú ý</h2>
-              <p>
-                Chức năng nhận diện học viên cần hỗ trợ đang được phát triển.
-              </p>
-              <Tooltip title="Đang phát triển">
-                <Button disabled>Xem tất cả</Button>
-              </Tooltip>
-            </section>
-            <section>
-              <h2>Trợ lý AI</h2>
-              <p>
-                Gợi ý tiến độ học tập sẽ xuất hiện khi Backend cung cấp dữ liệu
-                insight.
-              </p>
-            </section>
-          </aside>
         </>
       ) : null}
       <TuitionDatesModal classId={flow.classId} student={tuitionStudent} onClose={() => setTuitionStudent(null)} />
@@ -320,6 +259,11 @@ export function TeacherStudentListScreen({
           detail={flow.studentDetail}
           isLoading={flow.isStudentDetailLoading}
           error={flow.studentDetailError}
+          initialTab={flow.studentDetailInitialTab}
+          attendanceCounts={
+            data?.items.find((student) => student.studentId === flow.selectedStudentId)
+              ?.metrics.attendanceCounts ?? null
+          }
           onClose={flow.closeStudentDetail}
           onRetry={flow.retryStudentDetail}
         />

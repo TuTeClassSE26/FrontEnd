@@ -1,4 +1,5 @@
 import type { TeacherClassFilterController, TeacherOwnedClass } from './class.types';
+import type { AcademicLevel, AttentionReason } from './studentAssessment.types';
 
 export interface AvailabilityStubDto { readonly available?: boolean }
 export interface ClassStudentListMetricsDto {
@@ -21,6 +22,10 @@ export interface ClassStudentListItemDto {
   readonly enrollmentStatus?: string | null;
   readonly joinedAt?: string;
   readonly metrics?: ClassStudentListMetricsDto;
+  readonly averageScore?: number | null;
+  readonly academicLevel?: string | null;
+  readonly attentionReasons?: readonly string[] | null;
+  readonly hasNote?: boolean;
 }
 export interface ClassStudentsSummaryDto {
   readonly totalStudents?: number;
@@ -118,6 +123,10 @@ export interface TeacherStudentRow {
   enrollmentStatus: EnrollmentStatus;
   enrollmentLabel: string;
   joinedAt: string;
+  averageScore: number | null;
+  academicLevel: AcademicLevel | null;
+  attentionReasons: AttentionReason[];
+  hasNote: boolean;
   metrics: {
     attendance: UnavailableMetric;
     attendanceCounts: AttendanceCounts | null;
@@ -194,6 +203,7 @@ export interface TeacherStudentListController {
   isFetching: boolean;
   error: Error | null;
   selectedStudentId: string | null;
+  studentDetailInitialTab: 'overview' | 'notes';
   isStudentDetailOpen: boolean;
   studentDetail: TeacherStudentDetail | undefined;
   isStudentDetailLoading: boolean;
@@ -213,7 +223,7 @@ export interface TeacherStudentListController {
   openClassDrawer: () => void;
   closeClassDrawer: () => void;
   selectClass: (classId: string) => void;
-  openStudentDetail: (studentId: string) => void;
+  openStudentDetail: (studentId: string, initialTab?: 'overview' | 'notes') => void;
   closeStudentDetail: () => void;
   retryStudentDetail: () => void;
   openChangeClassModal: (student: TeacherStudentRow) => void;

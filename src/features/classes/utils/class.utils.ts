@@ -17,3 +17,11 @@ export function formatClassJoinedDate(value: string) {
     year: 'numeric',
   }).format(new Date(value))
 }
+
+const AVATAR_TONE_COUNT = 6
+
+export function getAvatarTone(seed: string) {
+  let hash = 0
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return hash % AVATAR_TONE_COUNT
+}

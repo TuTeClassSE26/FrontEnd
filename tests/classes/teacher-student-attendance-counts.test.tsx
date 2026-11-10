@@ -20,16 +20,22 @@ function response(withCounts: boolean): ClassStudentsListResponseDto {
 }
 
 describe('teacher student attendance counts', () => {
-  it('renders the API counts in table and card views', () => {
+  it('keeps API counts on the row and leaves the list cells dimmed', () => {
     const student = normalizeTeacherStudentList(response(true)).items[0];
+    expect(student.metrics.attendanceCounts).toEqual({
+      presentSessions: 19,
+      completedSessions: 20,
+    });
     const action = vi.fn();
     const { unmount } = render(<StudentTable students={[student]} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
-    expect(screen.getByText('19/20')).toBeInTheDocument();
+    expect(screen.queryByText('19/20')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Không').length).toBeGreaterThan(0);
     unmount();
     render(<StudentCard student={student} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
-    expect(screen.getByText('19/20')).toBeInTheDocument();
+    expect(screen.queryByText('19/20')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Không').length).toBeGreaterThan(0);
   });
 
   it('uses a dash when the older API has no counts', () => {
@@ -38,17 +44,22 @@ describe('teacher student attendance counts', () => {
     const action = vi.fn();
     render(<StudentTable students={[student]} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.queryByText('19/20')).not.toBeInTheDocument();
   });
 
-  it('shows 0/0 before the student has any completed session', () => {
+  it('keeps zero counts on the row without showing 0/0 in the list', () => {
     const dto = response(true);
     const student = normalizeTeacherStudentList({ ...dto, items: dto.items?.map(item => ({
       ...item, metrics: { ...item.metrics, attendanceCounts: { presentSessions: 0, completedSessions: 0 } },
     })) }).items[0];
+    expect(student.metrics.attendanceCounts).toEqual({
+      presentSessions: 0,
+      completedSessions: 0,
+    });
     const action = vi.fn();
     render(<StudentTable students={[student]} onOpen={action}
       onOpenChangeClass={action} onOpenRemoveStudent={action} />);
-    expect(screen.getByText('0/0')).toBeInTheDocument();
+    expect(screen.queryByText('0/0')).not.toBeInTheDocument();
   });
 });
