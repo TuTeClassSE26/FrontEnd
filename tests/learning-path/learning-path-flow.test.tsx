@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LearningPathWorkspace } from '@/features/learning-path/components/LearningPathWorkspace'
 import { tomorrowISO } from '@/features/learning-path/components/LearningPathSetup'
+import { LearningPathPublishConfirm } from '@/features/learning-path/components/LearningPathPublishConfirm'
 
 function renderAtSetup(purpose: 'review' | 'personal' = 'review') {
   render(<LearningPathWorkspace />)
@@ -19,21 +20,7 @@ async function generatePlan() {
   fireEvent.click(screen.getByRole('button', { name: /Tạo đề xuất lộ trình/ }))
   const dialog = await screen.findByRole('dialog')
   fireEvent.click(within(dialog).getByRole('button', { name: /Tạo đề xuất/ }))
-  await screen.findByRole('tab', { name: /Kế hoạch theo tuần/ })
-}
-
-/** Counts what the open week renders, so tests do not depend on which lessons the plan generated. */
-function weekCounts() {
-  return {
-    sessions: document.querySelectorAll('.lp-bp-session').length,
-    tasks: document.querySelectorAll('.lp-bp-task').length,
-  }
-}
-
-/** Title of the first task of the open week, read from its edit button. */
-function firstTaskTitle() {
-  const button = screen.getAllByRole('button', { name: /^Sửa (?!buổi \d)/ })[0]
-  return (button.getAttribute('aria-label') ?? '').replace(/^Sửa /, '')
+  await screen.findByRole('tab', { name: /Bản đồ lộ trình/ })
 }
 
 describe('learning path flow', () => {
@@ -164,196 +151,12 @@ describe('learning path flow', () => {
     expect(screen.getByRole('button', { name: /Chỉnh nhóm · 3 học sinh/ })).toBeInTheDocument()
   })
 
-  it('builds the plan from step 2: every week gets the chosen number of sessions', async () => {
+  it('opens the map after generating and has no weekly plan view', async () => {
     renderAtSetup()
     await generatePlan()
-    // Default setup: 3 weeks, five study days, so each week holds five sessions and none of them is flagged.
-    expect(weekCounts().sessions).toBe(5)
-    expect(screen.queryByText(/thứ đã chọn ở bước 2/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Sửa buổi \d+$/ })).toHaveLength(5)
-    fireEvent.click(screen.getByRole('button', { name: /Tuần 3/ }))
-    expect(weekCounts().sessions).toBe(5)
-  })
-
-  it('builds by week, edits a task and adds a session', async () => {
-    renderAtSetup()
-    await generatePlan()
-    expect(screen.getByRole('tab', { name: /Kế hoạch theo tuần/ })).toHaveAttribute('aria-selected', 'true')
-    const before = weekCounts()
-    const title = firstTaskTitle()
-    fireEvent.click(screen.getAllByRole('button', { name: `Sửa ${title}` })[0])
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sửa nhiệm vụ')
-    fireEvent.change(screen.getByLabelText('Tên nhiệm vụ'), { target: { value: 'Luyện tập mới' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Lưu$/ }))
-    expect(screen.getByText('Đã lưu nhiệm vụ.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sửa Luyện tập mới' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Thêm buổi/ }))
-    expect(weekCounts().sessions).toBe(before.sessions + 1)
-  })
-
-  it('discards an unfinished new task and deletes an existing one', async () => {
-    renderAtSetup()
-    await generatePlan()
-    const before = weekCounts()
-    fireEvent.click(screen.getAllByRole('button', { name: /Thêm nhiệm vụ/ })[0])
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sửa nhiệm vụ')
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Bỏ thay đổi' }))
-    expect(screen.queryByText('Nhiệm vụ mới')).not.toBeInTheDocument()
-    expect(weekCounts().tasks).toBe(before.tasks)
-    const title = firstTaskTitle()
-    fireEvent.click(screen.getAllByRole('button', { name: `Xóa ${title}` })[0])
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa nhiệm vụ' }))
-    expect(weekCounts().tasks).toBe(before.tasks - 1)
-  })
-
-  it('shows missing questions, opens a question and lets AI fill the gaps', async () => {
-    renderAtSetup()
-    await generatePlan()
-    expect(screen.getByRole('button', { name: /AI tạo câu còn thiếu \(\d+ câu\)/ })).toBeInTheDocument()
-
-    const title = firstTaskTitle()
-    fireEvent.click(screen.getAllByRole('button', { name: `Xem câu hỏi của ${title}` })[0])
-    const questions = screen.getByLabelText(`Câu hỏi của ${title}`)
-    fireEvent.click(within(questions).getAllByRole('button', { name: /^Sửa câu 1:/ })[0])
-    const dialog = screen.getByRole('dialog')
-    expect(dialog).toHaveTextContent('Sửa câu hỏi')
-    fireEvent.change(within(dialog).getByLabelText('Đề bài'), { target: { value: 'Câu hỏi đã sửa' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(screen.getByText('Đã lưu câu hỏi.')).toBeInTheDocument()
-    expect(screen.getByText('Câu hỏi đã sửa')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /AI tạo câu còn thiếu/ }))
-    expect(screen.queryByRole('button', { name: /AI tạo câu còn thiếu/ })).not.toBeInTheDocument()
-  })
-
-  it('lists sessions in order and deletes one after confirmation', async () => {
-    renderAtSetup()
-    await generatePlan()
-    const labels = () => screen.getAllByRole('button', { name: /^Sửa buổi \d+$/ }).map(item => item.getAttribute('aria-label'))
-    expect(labels()).toEqual(['Sửa buổi 1', 'Sửa buổi 2', 'Sửa buổi 3', 'Sửa buổi 4', 'Sửa buổi 5'])
-    const before = weekCounts()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa buổi 1' }))
-    const confirm = within(screen.getByRole('alertdialog'))
-    expect(confirm.getByText(/chuyển sang các buổi còn lại/)).toBeInTheDocument()
-    fireEvent.click(confirm.getByRole('button', { name: 'Giữ lại' }))
-    expect(labels()).toHaveLength(5)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa buổi 1' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa buổi' }))
-    // Sessions are renumbered and the deleted session's tasks moved to the others.
-    expect(labels()).toEqual(['Sửa buổi 1', 'Sửa buổi 2', 'Sửa buổi 3', 'Sửa buổi 4'])
-    expect(weekCounts().tasks).toBe(before.tasks)
-    expect(screen.getByText(/thứ đã chọn ở bước 2/)).toBeInTheDocument()
-  })
-
-  it('adds a week, then deletes weeks after confirmation and renumbers the rest', async () => {
-    renderAtSetup()
-    await generatePlan()
-    const weekLabels = () => screen.getAllByRole('button', { name: /^Xóa tuần \d+$/ }).map(item => item.getAttribute('aria-label'))
-    expect(weekLabels()).toEqual(['Xóa tuần 1', 'Xóa tuần 2', 'Xóa tuần 3'])
-    fireEvent.click(screen.getByRole('button', { name: /Thêm tuần/ }))
-    expect(weekLabels()).toHaveLength(4)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa tuần 4' }))
-    const confirm = within(screen.getByRole('alertdialog'))
-    expect(confirm.getByText(/Các tuần sau được đánh số lại/)).toBeInTheDocument()
-    fireEvent.click(confirm.getByRole('button', { name: 'Giữ lại' }))
-    expect(weekLabels()).toHaveLength(4)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa tuần 1' }))
-    expect(within(screen.getByRole('alertdialog')).getByText(/sẽ được chuyển sang tuần 1/)).toBeInTheDocument()
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa tuần' }))
-    expect(weekLabels()).toEqual(['Xóa tuần 1', 'Xóa tuần 2', 'Xóa tuần 3'])
-    expect(screen.getByText(/Đã xóa tuần 1, chuyển \d+ bài học sang tuần 1/)).toBeInTheDocument()
-  })
-
-  it('moves a session to another day and locks the days other sessions already use', async () => {
-    renderAtSetup()
-    await generatePlan()
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa buổi 1' }))
-    const dialog = within(screen.getByRole('dialog'))
-    // T2 is this session; T3 … T6 hold the other four sessions; T7 and CN are free.
-    expect(dialog.getByRole('radio', { name: /^T2 / })).toBeChecked()
-    expect(dialog.getByRole('radio', { name: /^T3 .*đã có Buổi 2/ })).toBeDisabled()
-    expect(dialog.getByRole('radio', { name: /^T7 / })).toBeEnabled()
-    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()
-    fireEvent.click(dialog.getByRole('radio', { name: /^T7 / }))
-    fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(screen.getByText('Đã lưu buổi học.')).toBeInTheDocument()
-    // the moved session is now the last one of the week and the others are renumbered
-    const lastCard = document.querySelectorAll('.lp-bp-session')[4]
-    expect(lastCard).toHaveTextContent(/Buổi 5 · T7/)
-    // the others keep their own days instead of sliding up
-    expect(document.querySelectorAll('.lp-bp-session')[0]).toHaveTextContent(/Buổi 1 · T3/)
-  })
-
-  it('edits a task in the drawer: play mode, number of questions, session time and missing questions', async () => {
-    renderAtSetup()
-    await generatePlan()
-    const title = firstTaskTitle()
-    fireEvent.click(screen.getAllByRole('button', { name: `Sửa ${title}` })[0])
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByRole('radio', { name: /Quiz battle/ })).toBeInTheDocument()
-    fireEvent.click(dialog.getByRole('radio', { name: /Fill-in/ }))
-    expect(dialog.getByRole('radio', { name: /Fill-in/ })).toBeChecked()
-
-    // one more question than the task has: a missing row appears with the AI / own-writing choices
-    const before = dialog.queryAllByText('Chưa có câu hỏi').length
-    fireEvent.click(dialog.getByRole('button', { name: 'Tăng số câu' }))
-    expect(dialog.getAllByText('Chưa có câu hỏi')).toHaveLength(before + 1)
-    expect(dialog.getByText(/câu chưa xử lý — áp dụng cho tất cả/)).toBeInTheDocument()
-
-    // time per question changes the length of the task and the session bar
-    fireEvent.change(dialog.getByLabelText('Thời gian / câu'), { target: { value: '1' } })
-    expect(dialog.getAllByText(/Còn trống|Vượt/).length).toBeGreaterThan(0)
-
-    fireEvent.click(dialog.getByRole('button', { name: /AI tạo tất cả/ }))
-    expect(dialog.queryByText('Chưa có câu hỏi')).not.toBeInTheDocument()
-    expect(dialog.queryByText(/câu chưa xử lý/)).not.toBeInTheDocument()
-    fireEvent.click(dialog.getByRole('button', { name: /^Lưu$/ }))
-    expect(screen.getByText('Đã lưu nhiệm vụ.')).toBeInTheDocument()
-  })
-
-  it('writes a missing question by hand and opens it for editing right after saving the task', async () => {
-    renderAtSetup()
-    await generatePlan()
-    fireEvent.click(screen.getAllByRole('button', { name: /Thêm nhiệm vụ/ })[0])
-    const dialog = within(screen.getByRole('dialog'))
-    fireEvent.click(dialog.getAllByRole('button', { name: /Tự soạn/ })[0])
-    expect(screen.getByRole('dialog')).toHaveTextContent('Sửa câu hỏi')
-  })
-
-  it('edits a question: type of question, answers, hints and explanation', async () => {
-    renderAtSetup()
-    await generatePlan()
-    const title = firstTaskTitle()
-    fireEvent.click(screen.getAllByRole('button', { name: `Xem câu hỏi của ${title}` })[0])
-    fireEvent.click(within(screen.getByLabelText(`Câu hỏi của ${title}`)).getAllByRole('button', { name: /^Sửa câu 1:/ })[0])
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getByRole('radio', { name: /Một đáp án/ })).toBeChecked()
-    expect(dialog.getByText('Sửa ở đây không ảnh hưởng câu gốc trong kho')).toBeInTheDocument()
-
-    // several correct answers
-    fireEvent.click(dialog.getByRole('radio', { name: /Nhiều đáp án/ }))
-    const marks = dialog.getAllByRole('checkbox', { name: /^Đáp án đúng/ })
-    fireEvent.click(marks[0])
-    expect(marks[0]).toBeChecked()
-    expect(marks[1]).toBeChecked() // the previous single answer stays correct
-
-    // typed answer hides the options
-    fireEvent.click(dialog.getByRole('radio', { name: /Điền đáp án/ }))
-    expect(dialog.queryByLabelText('Phương án 1')).not.toBeInTheDocument()
-    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled()
-    fireEvent.change(dialog.getByLabelText('Đáp án chính xác'), { target: { value: '(0; -4)' } })
-
-    fireEvent.click(dialog.getByRole('button', { name: /Thêm$/ }))
-    fireEvent.change(dialog.getByLabelText('Gợi ý 1'), { target: { value: 'Cho x = 0' } })
-    fireEvent.change(dialog.getByLabelText('Giải thích'), { target: { value: 'Thay x = 0 vào hàm số.' } })
-    expect(dialog.getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled()
-    fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }))
-    expect(screen.getByText('Đã lưu câu hỏi.')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Bản đồ lộ trình/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: /Kế hoạch theo tuần/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Phân bổ nội dung/ })).toBeInTheDocument()
   })
 
   it('shows chapters and the planned start and end dates before generating', async () => {
@@ -361,68 +164,41 @@ describe('learning path flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tạo đề xuất lộ trình/ }))
     const dialog = within(await screen.findByRole('dialog'))
     expect(dialog.getByText(/\d+ chương · \d+ bài · \d+ topic/)).toBeInTheDocument()
-    expect(dialog.getByText('Dự kiến')).toBeInTheDocument()
-    expect(dialog.getByText(/\d{2}\/\d{2}\/\d{4} → \d{2}\/\d{2}\/\d{4}/)).toBeInTheDocument()
+    expect(dialog.getByText('Thời gian')).toBeInTheDocument()
+    expect(dialog.getByText(/\d{2}\/\d{2} → \d{2}\/\d{2}\/\d{4}/)).toBeInTheDocument()
   })
 
-  it('lets the teacher tick study days and warns in step 3 when a week does not match them', async () => {
+  it('reads the allocation table chapter by chapter and opens a chapter to see lessons and topics', async () => {
     renderAtSetup()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'T7' }))
-    const summary = within(screen.getByLabelText('Tổng hợp thời gian'))
-    expect(summary.getByText('6')).toBeInTheDocument()
-    expect(summary.getByText('270')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'T7' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'T6' }))
-    fireEvent.change(screen.getByLabelText(/Thời lượng mỗi buổi/), { target: { value: '60' } })
-    expect(within(screen.getByLabelText('Tổng hợp thời gian')).getByText('240')).toBeInTheDocument()
     await generatePlan()
-    expect(weekCounts().sessions).toBe(4)
-    expect(screen.queryByText(/thứ đã chọn ở bước 2/)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Thêm buổi/ }))
-    expect(screen.getByText(/nhiều hơn 4 thứ đã chọn ở bước 2 \(T2, T3, T4, T5\)/)).toBeInTheDocument()
-    expect(screen.getAllByText(/Chưa có thứ/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('tab', { name: /Phân bổ nội dung/ }))
+    expect(screen.getByText('Số câu hỏi theo từng tuần. Mở rộng một nhánh để xem số ở topic, thu gọn thì số được cộng dồn lên nhánh đó.')).toBeInTheDocument()
+    // no reward card, no duration row and no footer buttons on this tab
+    expect(screen.queryByText('Phần thưởng học tập')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tổng thời lượng/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Duyệt và giao' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Quay lại/ })).not.toBeInTheDocument()
+    const table = document.querySelector('.lp-alloc-tbl') as HTMLElement
+    expect(table.querySelectorAll('tr.is-chapter').length).toBeGreaterThan(0)
+    expect(table.querySelectorAll('tr.is-lesson').length).toBeGreaterThan(0)
+    expect(table.querySelectorAll('tr.is-topic').length).toBeGreaterThan(0)
+    const firstLesson = within(table).getAllByRole('button', { expanded: true }).at(-1)!
+    fireEvent.click(firstLesson)
+    expect(table.querySelectorAll('tr.is-topic')).toHaveLength(0)
+    fireEvent.click(firstLesson)
+    expect(table.querySelectorAll('tr.is-topic').length).toBeGreaterThan(0)
   })
 
-  it('edits rewards in a drawer and only applies them on save', async () => {
-    renderAtSetup()
-    await generatePlan()
-    fireEvent.click(screen.getByRole('button', { name: /Thiết lập phần thưởng/ }))
-    const dialog = within(screen.getByRole('dialog'))
-    expect(dialog.getAllByText('Tỷ lệ nhiệm vụ hoàn thành', { exact: false }).length).toBeGreaterThan(0)
-    fireEvent.click(dialog.getByRole('button', { name: /Thêm điều kiện/ }))
-    expect(dialog.getAllByText('VÀ').length).toBeGreaterThanOrEqual(2)
-    // the link between two conditions flips between VÀ and HOẶC, in the list and in the preview
-    fireEvent.click(dialog.getByRole('button', { name: /^Nối điều kiện 2 và 3 bằng VÀ/ }))
-    expect(dialog.getByRole('button', { name: /^Nối điều kiện 2 và 3 bằng HOẶC/ })).toBeInTheDocument()
-    expect(dialog.getAllByText('HOẶC').length).toBeGreaterThanOrEqual(2)
-    fireEvent.click(dialog.getByRole('button', { name: 'Hủy' }))
-    expect(screen.getByText(/2 phần thưởng đang bật/)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Thiết lập phần thưởng/ }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Xóa phần thưởng/ }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Lưu$/ }))
-    expect(screen.getByText('Đã lưu phần thưởng.')).toBeInTheDocument()
-    expect(screen.getByText(/1 phần thưởng đang bật/)).toBeInTheDocument()
-  })
-
-  it('updates the review from plan edits and saves without claiming delivery', async () => {
-    renderAtSetup()
-    await generatePlan()
-    fireEvent.click(screen.getByRole('tab', { name: /Tổng nội dung & phân bổ/ }))
-    expect(screen.getByText('Số câu theo topic và tuần')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: /Kế hoạch theo tuần/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa buổi 1' }))
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Xóa buổi' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }))
-    expect(screen.getByRole('region', { name: 'Xem trước lộ trình học sinh nhận được' })).toBeInTheDocument()
-    expect(screen.getByText(/^14 buổi · \d+ nhiệm vụ$/)).toBeInTheDocument()
-    expect(
-      document.querySelector('.lp-rv-status')?.textContent,
-    ).toMatch(/vẫn có thể giao được|sẵn sàng để giao/)
-    fireEvent.click(screen.getByRole('button', { name: 'Phê duyệt và giao' }))
-    expect(screen.getByText(/Chưa học sinh nào nhận được lộ trình/, { selector: '.lp-publish-state' })).toBeInTheDocument()
-    expect(localStorage.getItem('teacher-learning-path-draft-v1')).toContain('"purpose":"review"')
-    fireEvent.click(screen.getAllByRole('button', { name: /^Sửa buổi \d+ tuần \d+$/ })[0])
-    expect(screen.getByRole('tab', { name: /Kế hoạch theo tuần/ })).toBeInTheDocument()
+  it('asks for a last confirmation before approving and saves without claiming delivery', () => {
+    let confirmed = 0
+    const { rerender } = render(
+      <LearningPathPublishConfirm audience="Lớp 9A1" weeks={4} sessions={14} tasks={56} ready done={false} onCancel={() => {}} onConfirm={() => (confirmed += 1)} />,
+    )
+    const dialog = within(screen.getByRole('alertdialog'))
+    expect(dialog.getByText(/4 tuần · 14 buổi · 56 nhiệm vụ/)).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Duyệt và giao' }))
+    expect(confirmed).toBe(1)
+    rerender(<LearningPathPublishConfirm audience="Lớp 9A1" weeks={4} sessions={14} tasks={56} ready done onCancel={() => {}} onConfirm={() => {}} />)
+    expect(screen.getByText(/chưa gửi tới học sinh/)).toBeInTheDocument()
   })
 })

@@ -1,0 +1,3704 @@
+/* Step 3 · "Bản đồ lộ trình": island map on the left, overview → week → session → task panel on the right. */
+.lpm {
+  --m-navy: #073d7b;
+  --m-ink: #0b2f66;
+  --m-must: #c2410c;
+  --m-should: #f59e0b;
+  --m-ok: #15803d;
+  --m-line: #efd8b6;
+  --m-muted: #6b778c;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 28vw, 480px);
+  min-height: 560px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--m-ink);
+}
+.lpm button {
+  font-family: inherit;
+}
+.lpm button:focus-visible {
+  outline: 2px solid var(--m-navy);
+  outline-offset: 2px;
+}
+
+/* Desktop: step 3 uses the full page width for both tabs, so the two tabs keep the place they have on the map tab.
+   The content of the other tab stays in the narrower centred column. */
+.lp-main:has(.lpm-host) {
+  max-width: min(1760px, 100%);
+  padding-inline: 24px;
+}
+.lp-main:has(.lpm-host) .lp-bp {
+  max-width: none;
+}
+.lp-main:has(.lpm-host) .lp-bp > :not(.lp-bp-tabs):not(.lpm-host) {
+  width: 100%;
+  max-width: 1060px;
+  margin-inline: auto;
+}
+
+/* ---- map ---- */
+.lpm-map {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1800 / 1014;
+  min-width: 0;
+  background: #1ca3ec;
+  overflow: hidden;
+  user-select: none;
+}
+.lpm-map-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lpm-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: none;
+}
+.lpm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(7, 61, 123, 0.2);
+  pointer-events: auto;
+}
+.lpm-pill svg {
+  width: 15px;
+  height: 15px;
+}
+button.lpm-pill,
+.lpm-pill--select {
+  cursor: pointer;
+}
+.lpm-pill select {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lpm-pill--must {
+  background: var(--m-must);
+  color: #fff;
+}
+.lpm-pill--should {
+  background: var(--m-should);
+  color: #fff;
+}
+.lpm-pill--ready {
+  background: var(--m-ok);
+  color: #fff;
+}
+
+/* ---- week nodes ---- */
+.lpm-node {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.lpm-node.is-focus {
+  z-index: 5;
+}
+.lpm-node.is-dim {
+  opacity: 0.6;
+  filter: grayscale(0.9);
+}
+.lpm-node.is-dim .lpm-node-label {
+  display: none;
+}
+.lpm-node-dot {
+  position: absolute;
+  left: -21px;
+  top: -21px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--m-ok);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.lpm-node-dot b {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b91c1c;
+  font-size: 11px;
+  line-height: 1;
+}
+.lpm-node-dot b svg {
+  width: 10px;
+  height: 10px;
+}
+.lpm-node--ok .lpm-node-dot b {
+  top: auto;
+  bottom: -7px;
+  background: var(--m-ok);
+}
+.lpm-node--must .lpm-node-dot {
+  background: var(--m-must);
+}
+.lpm-node--should .lpm-node-dot {
+  background: #e0a01a;
+}
+.lpm-node--should .lpm-node-dot b {
+  background: #b45309;
+}
+.lpm-node--empty .lpm-node-dot {
+  background: #fff;
+  color: #6b778c;
+  border: 3px dashed #8b95a7;
+}
+.lpm-node.is-dashed .lpm-node-dot {
+  background: #fff;
+  color: #1e3a8a;
+  border: 3px dashed #1e3a8a;
+}
+.lpm-node.is-focus .lpm-node-dot {
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85), 0 0 0 9px rgba(194, 65, 12, 0.4), 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.lpm-node--ok.is-focus .lpm-node-dot {
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85), 0 0 0 9px rgba(21, 128, 61, 0.45), 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.lpm-node-label {
+  position: absolute;
+  left: 0;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-navy);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.lpm-node-label.is-below {
+  bottom: auto;
+  top: 28px;
+}
+.lpm-node-card {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 10px 14px;
+  border: 2.5px solid var(--m-must);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+.lpm-node--ok .lpm-node-card {
+  border-color: var(--m-ok);
+}
+.lpm-node--should .lpm-node-card {
+  border-color: var(--m-should);
+}
+.lpm-node-card--right {
+  left: 34px;
+  top: -34px;
+}
+.lpm-node-card--left {
+  right: 34px;
+  top: -34px;
+}
+.lpm-node-card--below {
+  left: -34px;
+  top: 34px;
+}
+.lpm-node-card strong {
+  font-size: 18px;
+  color: var(--m-navy);
+}
+.lpm-node-card > span {
+  font-size: 13px;
+  color: var(--m-ink);
+}
+.lpm-card-state {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fde8df;
+  color: var(--m-must);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.lpm-card-state--ok {
+  background: #e3f4e8;
+  color: var(--m-ok);
+}
+.lpm-card-state--should {
+  background: #fef3d9;
+  color: #b45309;
+}
+.lpm-ctx {
+  position: absolute;
+  left: 34px;
+  top: -12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.lpm-node--ok .lpm-ctx {
+  background: var(--m-ok);
+}
+.lpm-node--should .lpm-ctx {
+  background: #b45309;
+}
+.lpm-ctx.is-above {
+  left: 0;
+  top: -52px;
+  transform: translateX(-50%);
+}
+.lpm-extra {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 40%;
+}
+.lpm-node-chip {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.lpm-node-chip--must {
+  background: var(--m-must);
+  color: #fff;
+}
+.lpm-node-chip--should {
+  background: var(--m-should);
+  color: #fff;
+}
+
+/* ---- legend: a small "!" button that opens the key ---- */
+.lpm-legend-wrap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.lpm-legend-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--m-navy);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+.lpm-legend {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 18px;
+  list-style: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lpm-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-key svg {
+  width: 11px;
+  height: 11px;
+}
+.lpm-key--must {
+  background: var(--m-must);
+}
+.lpm-key--should {
+  background: var(--m-should);
+}
+.lpm-key--nosession {
+  border: 2px dashed #1e3a8a;
+  background: #fff;
+}
+
+/* ---- right panel ---- */
+.lpm-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--m-line);
+  background: #fff;
+}
+.lpm-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px 8px;
+  overflow-y: auto;
+}
+.lpm-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-crumbs button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+.lpm-crumbs b {
+  color: var(--m-navy);
+}
+.lpm-crumbs i {
+  margin: 0 6px;
+  font-style: normal;
+  color: var(--m-muted);
+}
+.lpm-body h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--m-navy);
+}
+.lpm-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 16px;
+  color: var(--m-ink);
+}
+.lpm-body h4 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--m-ink);
+}
+.lpm-sub,
+.lpm-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--m-muted);
+}
+.lpm-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #fff;
+  font-size: 11px;
+}
+.lpm-count--navy {
+  background: var(--m-navy);
+}
+.lpm-count-text {
+  font-weight: 600;
+}
+.lpm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lpm-chips span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f3f7;
+  font-size: 12px;
+}
+.lpm-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--m-must);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.lpm-num svg {
+  width: 13px;
+  height: 13px;
+}
+.lpm-bad {
+  color: var(--m-must);
+}
+
+/* banner + progress segments */
+.lpm-banner {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  padding: 14px 16px 10px;
+  border: 1px solid #f3c7b0;
+  border-left: 4px solid var(--m-must);
+  border-radius: 12px;
+  background: #fff6ee;
+}
+.lpm-banner.is-ready {
+  border-color: #b7e3c5;
+  border-left-color: var(--m-ok);
+  background: #f0faf3;
+}
+.lpm-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--m-must);
+}
+.lpm-banner.is-ready .lpm-banner-icon {
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-banner-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.lpm-banner strong {
+  font-size: 16px;
+}
+.lpm-banner p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--m-muted);
+}
+.lpm-segs {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lpm-segs i {
+  flex: 1;
+  height: 7px;
+  border-radius: 7px;
+  background: #ead9c4;
+}
+.lpm-segs i.is-done {
+  background: var(--m-ok);
+}
+.lpm-banner small {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* todo list (overview) */
+.lpm-todo {
+  display: grid;
+  grid-template-columns: auto 1fr auto 14px;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--m-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-todo:hover {
+  background: #fffaf1;
+}
+.lpm-todo--should .lpm-num {
+  background: var(--m-should);
+}
+.lpm-todo--done .lpm-num {
+  background: var(--m-ok);
+}
+.lpm-todo--done {
+  opacity: 0.75;
+}
+.lpm-todo-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.lpm-todo-main strong {
+  font-size: 13px;
+}
+.lpm-todo-main small {
+  font-size: 12px;
+  color: var(--m-muted);
+}
+.lpm-todo > i,
+.lpm-next > i {
+  font-style: normal;
+  font-size: 20px;
+  color: #1d4ed8;
+}
+.lpm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fde8df;
+  color: var(--m-must);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lpm-tag svg {
+  width: 11px;
+  height: 11px;
+}
+.lpm-tag--should {
+  background: #fef3d9;
+  color: #b45309;
+}
+.lpm-tag--done {
+  background: #e3f4e8;
+  color: var(--m-ok);
+}
+
+/* ready checklist */
+.lpm-checks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.lpm-checks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--m-muted);
+}
+.lpm-checks li svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #cbd2dc;
+  color: #fff;
+}
+.lpm-checks li.ok {
+  color: var(--m-ink);
+}
+.lpm-checks li.ok svg {
+  background: var(--m-ok);
+}
+.lpm-skipped {
+  padding: 12px 14px;
+  border: 1px solid #f6dc9c;
+  border-left: 4px solid var(--m-should);
+  border-radius: 12px;
+  background: #fffbee;
+}
+.lpm-skipped header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lpm-skipped strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.lpm-skipped button {
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-skipped p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--m-muted);
+}
+
+/* stepper "Việc 1 / 4" */
+.lpm-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+}
+.lpm-stepper ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lpm-stepper li {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #dfe3ea;
+  color: #fff;
+}
+.lpm-stepper li + li {
+  margin-left: 14px;
+  position: relative;
+}
+.lpm-stepper li + li::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 14px;
+  height: 2px;
+  background: #dfe3ea;
+}
+.lpm-stepper li svg {
+  width: 11px;
+  height: 11px;
+}
+.lpm-stepper li.is-done {
+  background: var(--m-ok);
+}
+.lpm-stepper li.is-current {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px var(--m-must);
+}
+.lpm-stepper li.is-current.is-done {
+  box-shadow: inset 0 0 0 3px var(--m-ok);
+}
+.lpm-stepper-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--m-muted);
+}
+.lpm-stepper > button {
+  border: 0;
+  background: none;
+  color: var(--m-navy);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* issue + resolved cards */
+.lpm-issue {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #f3c7b0;
+  border-left: 4px solid var(--m-must);
+  border-radius: 12px;
+  background: #fff6ee;
+}
+.lpm-issue--should {
+  border-color: #f6dc9c;
+  border-left-color: var(--m-should);
+  background: #fffbee;
+}
+.lpm-badge {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fde8df;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lpm-issue--should .lpm-badge {
+  background: #fef3d9;
+  color: #92400e;
+}
+.lpm-issue dl {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 8px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.lpm-issue dt {
+  color: var(--m-muted);
+  padding-top: 1px;
+}
+.lpm-issue dd {
+  margin: 0;
+}
+.lpm-fixes {
+  display: grid;
+  gap: 8px;
+}
+.lpm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--m-must);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--m-must);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-btn--primary {
+  justify-content: space-between;
+  background: var(--m-must);
+  color: #fff;
+}
+.lpm-btn em {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-must);
+  font-size: 11px;
+  font-style: normal;
+}
+.lpm-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--m-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lpm-resolved {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #b7e3c5;
+  border-left: 4px solid var(--m-ok);
+  border-radius: 12px;
+  background: #f0faf3;
+}
+.lpm-resolved.is-skipped {
+  border-color: #f6dc9c;
+  border-left-color: var(--m-should);
+  background: #fffbee;
+}
+.lpm-resolved > div {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+.lpm-resolved-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-resolved.is-skipped .lpm-resolved-mark {
+  background: var(--m-should);
+}
+.lpm-resolved-mark svg {
+  width: 17px;
+  height: 17px;
+}
+.lpm-resolved header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+}
+.lpm-resolved header button {
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-resolved p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--m-muted);
+}
+.lpm-resolved small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.lpm-next {
+  display: grid;
+  grid-template-columns: auto 1fr 14px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #f3c7b0;
+  border-left: 4px solid var(--m-must);
+  border-radius: 12px;
+  background: #fff6ee;
+  color: var(--m-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-next--should {
+  border-color: #f6dc9c;
+  border-left-color: var(--m-should);
+  background: #fffbee;
+}
+.lpm-next--should .lpm-num {
+  background: var(--m-should);
+}
+.lpm-next span:last-of-type {
+  display: grid;
+  gap: 2px;
+}
+.lpm-next small {
+  font-size: 12px;
+  color: var(--m-muted);
+}
+
+/* rows: sessions and tasks */
+.lpm-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  background: #faf6ee;
+  color: var(--m-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-row:hover {
+  background: #fff4e0;
+}
+.lpm-row.is-must {
+  border: 2px solid var(--m-must);
+  background: #fff;
+}
+.lpm-row.is-should {
+  border: 2px solid var(--m-should);
+  background: #fffbee;
+}
+.lpm-row strong {
+  font-size: 13px;
+}
+.lpm-row-end {
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-row-sub {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lpm-row-sub small {
+  font-size: 12px;
+  color: var(--m-muted);
+}
+.lpm-add {
+  padding: 10px;
+  border: 1.5px dashed #c9b48f;
+  border-radius: 10px;
+  background: none;
+  color: var(--m-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* time card */
+.lpm-time {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #e3e6ec;
+  border-radius: 12px;
+  background: #fafafb;
+}
+.lpm-time > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.lpm-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 8px;
+  background: #e5e7ec;
+  overflow: hidden;
+}
+.lpm-bar i {
+  display: block;
+  height: 100%;
+  background: var(--m-navy);
+}
+.lpm-bar i.is-over {
+  background: var(--m-should);
+}
+.lpm-time small {
+  justify-self: start;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #e3f4e8;
+  color: var(--m-ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lpm-time small.is-over {
+  background: #fef3d9;
+  color: #92400e;
+}
+
+/* questions */
+.lpm-questions {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lpm-questions li > button {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #e3e6ec;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-questions li > button:hover {
+  background: #f5f8fd;
+}
+.lpm-questions li > button.is-ai {
+  border-color: #d9c9f5;
+  background: #faf6ff;
+}
+.lpm-questions li > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lpm-questions li > button small {
+  color: var(--m-muted);
+}
+.lpm-questions li > button.is-ai small {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #5b21b6;
+  font-weight: 600;
+}
+.lpm-empties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.lpm-empties span {
+  padding: 9px 12px;
+  border: 1.5px solid var(--m-should);
+  border-radius: 10px;
+  background: #fffbee;
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* footer */
+.lpm-foot {
+  display: grid;
+  gap: 10px;
+  padding: 12px 20px 18px;
+  border-top: 1px solid #f1e6d2;
+}
+.lpm-foot p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--m-muted);
+}
+.lpm-foot-row {
+  display: flex;
+  gap: 10px;
+}
+.lpm-cta {
+  flex: 1;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--m-navy);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-cta--must {
+  background: var(--m-must);
+}
+.lpm-cta--ok {
+  background: var(--m-ok);
+}
+.lpm-cta--ghost {
+  flex: none;
+  border: 1.5px solid var(--m-navy);
+  background: #fff;
+  color: var(--m-navy);
+}
+
+/* link from the week-by-week list to the map */
+.lp-bp-maplink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid #efd8b6;
+  border-radius: 12px;
+  background: #fffaf1;
+  font-size: 13px;
+  color: #7b879c;
+}
+.lp-bp-maplink button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #073d7b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 1500px) {
+  .lpm-node-dot {
+    left: -24px;
+    top: -24px;
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
+  }
+  .lpm-node-label {
+    bottom: 32px;
+    font-size: 14px;
+  }
+  .lpm-node-label.is-below {
+    top: 32px;
+  }
+}
+@media (max-width: 1100px) {
+  .lpm {
+    grid-template-columns: 1fr;
+  }
+  .lpm-panel {
+    border-left: 0;
+    border-top: 1px solid var(--m-line);
+  }
+}
+
+/* overview: progress pill on the map */
+.lpm-progress {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(190px, 34%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(7, 61, 123, 0.12);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--m-ink);
+  font-size: 13px;
+  box-shadow: 0 4px 14px rgba(7, 61, 123, 0.18);
+}
+.lpm-progress svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--m-must);
+}
+.lpm-progress.is-ready svg {
+  color: var(--m-ok);
+}
+.lpm-progress-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: #cfd2cc;
+  overflow: hidden;
+}
+.lpm-progress-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #3f7a14;
+}
+.lpm-progress b {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* overview: flat list of things to fix */
+.lpm-body--list {
+  overflow: hidden;
+}
+.lpm-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 8px;
+  border-top: 1px solid #eef0f4;
+}
+.lpm-task {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px 11px 6px;
+  border: 0;
+  border-bottom: 1px solid #eef0f4;
+  border-left: 4px solid transparent;
+  background: #fff;
+  color: var(--m-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-task:hover {
+  background: #fffaf1;
+}
+.lpm-task-mark {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--m-must);
+}
+.lpm-task.is-should .lpm-task-mark {
+  color: #b45309;
+}
+.lpm-task-mark svg {
+  width: 15px;
+  height: 15px;
+  color: var(--m-ok);
+}
+.lpm-task-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.lpm-task-main strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lpm-task-main small {
+  font-size: 12px;
+  color: var(--m-muted);
+}
+.lpm-task-end {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-size: 12px;
+}
+.lpm-task-end b {
+  color: var(--m-must);
+  font-weight: 700;
+}
+.lpm-task.is-should .lpm-task-end b {
+  color: #b45309;
+}
+.lpm-task-end em {
+  color: var(--m-must);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.lpm-task-end i {
+  font-style: normal;
+  font-size: 18px;
+  color: #1d4ed8;
+}
+.lpm-task-end small {
+  color: var(--m-muted);
+}
+.lpm-task.is-done {
+  color: #9aa3b2;
+}
+.lpm-task.is-done strong {
+  font-weight: 600;
+}
+.lpm-task.is-next {
+  border-left-color: var(--m-must);
+  background: #fff6ee;
+}
+
+/* The panel is as tall as the map; whatever does not fit scrolls inside it. */
+.lpm-panel {
+  contain: size;
+  overflow: hidden;
+}
+.lpm-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+.lpm-body--list {
+  overflow: hidden;
+}
+@media (max-width: 1100px) {
+  .lpm-panel {
+    contain: none;
+    max-height: 640px;
+  }
+}
+
+/* focused week card sitting up-left of a node at the bottom edge, joined to it by a line */
+.lpm-node-card--upleft {
+  right: 46px;
+  top: -92px;
+}
+.lpm-node-card--upleft::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  bottom: 4px;
+  width: 34px;
+  height: 2px;
+  background: var(--m-must);
+  transform-origin: left center;
+  transform: rotate(32deg);
+}
+.lpm-node--ok .lpm-node-card--upleft::after {
+  background: var(--m-ok);
+}
+
+/* week panel: title bar, "..." menu, tasks grouped by session */
+.lpm-titlebar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lpm-more {
+  position: relative;
+}
+.lpm-more > button {
+  border: 0;
+  background: none;
+  padding: 0 6px;
+  color: var(--m-ink);
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.lpm-more ul {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 8;
+  margin: 4px 0 0;
+  padding: 6px;
+  min-width: 190px;
+  list-style: none;
+  border: 1px solid #e3e6ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(7, 61, 123, 0.18);
+}
+.lpm-more ul button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--m-ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-more ul button:hover {
+  background: #f5f8fd;
+}
+.lpm-weekhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.lpm-weekhead h3 {
+  margin: 0;
+}
+.lpm-weekhead span {
+  color: var(--m-must);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lpm-body .lpm-list {
+  flex: none;
+  margin-top: 0;
+  overflow: visible;
+  border-top: 0;
+}
+.lpm-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 2px 0;
+  color: var(--m-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lpm-group-head.is-clean {
+  color: var(--m-ok);
+}
+.lpm-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-group-toggle i {
+  display: inline-block;
+  width: 14px;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--m-muted);
+  transition: transform 0.15s;
+}
+.lpm-group-toggle i.is-open {
+  transform: rotate(90deg);
+}
+.lpm-group-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+.lpm-group-toggle small {
+  color: var(--m-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lpm-group-head em {
+  font-style: normal;
+}
+.lpm-group-open {
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-group-empty {
+  padding: 4px 6px 8px;
+}
+
+/* overview rows: one line each */
+.lpm-task--compact {
+  grid-template-columns: 30px minmax(0, 1fr) auto 12px;
+  gap: 8px;
+  padding: 8px 12px 8px 4px;
+}
+.lpm-task--compact .lpm-task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.lpm-task--compact .lpm-task-path {
+  font-size: 12px;
+  color: var(--m-muted);
+  white-space: nowrap;
+}
+.lpm-task--compact > i {
+  font-style: normal;
+  font-size: 18px;
+  color: #1d4ed8;
+}
+
+.lpm-task--nopath {
+  grid-template-columns: 30px minmax(0, 1fr) 12px;
+}
+.lpm-group-head {
+  padding-top: 0;
+}
+.lpm-group-toggle {
+  padding: 6px 0;
+}
+
+/* session tabs of the session panel */
+.lpm-tabs {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid #e3e6ec;
+}
+.lpm-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 2px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--m-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpm-tabs button.is-active {
+  border-bottom-color: var(--m-navy);
+  color: var(--m-navy);
+  font-weight: 700;
+}
+.lpm-tabs b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--m-must);
+  color: #fff;
+  font-size: 11px;
+}
+.lpm-tabs svg {
+  width: 12px;
+  height: 12px;
+  color: var(--m-ok);
+}
+
+/* session task rows: title + "Kho đề · 4/6 câu" */
+.lpm-task--sub {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+.lpm-task--sub.is-done {
+  color: #9aa3b2;
+}
+.lpm-task--sub .lpm-task-main strong {
+  white-space: normal;
+}
+.lpm-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpm-cta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* session dots on the map */
+.lpm-dots {
+  position: absolute;
+  z-index: 5;
+  width: 0;
+  height: 0;
+}
+.lpm-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--m-must);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--m-must);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.lpm-dot.is-ok {
+  border-color: #fff;
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-dot svg {
+  width: 15px;
+  height: 15px;
+}
+.lpm-dot.is-active {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85), 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.lpm-dot-label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--m-must);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lpm-dot.is-ok .lpm-dot-label {
+  background: var(--m-ok);
+}
+
+/* focused-week popup lives next to the node, not inside it, so it can hold buttons */
+.lpm-cardwrap {
+  position: absolute;
+  z-index: 6;
+  width: 0;
+  height: 0;
+}
+.lpm-cardwrap .lpm-node-card {
+  pointer-events: auto;
+  border-color: var(--m-must);
+}
+.lpm-cardwrap .lpm-node-card--ok {
+  border-color: var(--m-ok);
+}
+.lpm-cardwrap .lpm-node-card--should {
+  border-color: var(--m-should);
+}
+.lpm-cardwrap .lpm-node-card--upleft::after {
+  background: var(--m-must);
+}
+.lpm-cardwrap .lpm-node-card--ok.lpm-node-card--upleft::after {
+  background: var(--m-ok);
+}
+.lpm-card-sessions {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.lpm-card-sessions[data-short='true'] .lpm-long {
+  display: none;
+}
+.lpm-card-sessions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px;
+  white-space: nowrap;
+  border: 1.5px solid #d6dbe4;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-card-sessions button:hover {
+  background: #f5f8fd;
+}
+.lpm-card-sessions button.is-active {
+  border-color: var(--m-navy);
+  background: var(--m-navy);
+  color: #fff;
+}
+.lpm-card-sessions b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--m-must);
+  color: #fff;
+  font-size: 11px;
+}
+.lpm-card-sessions svg {
+  width: 11px;
+  height: 11px;
+  color: var(--m-ok);
+}
+.lpm-card-sessions button.is-active svg {
+  color: #fff;
+}
+
+.lpm-cardwrap .lpm-node-card {
+  min-width: 250px;
+}
+
+/* ---- treasure: chest + slots on the map ---- */
+.lpm-chest {
+  position: absolute;
+  left: 77.4%;
+  top: 11.8%;
+  z-index: 2;
+  width: 14.4%;
+  aspect-ratio: 1248 / 1200;
+  transform: translate(-49.8%, -53%);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lpm-chest img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lpm-chest.is-empty > img:first-child {
+  filter: grayscale(1) brightness(0.92);
+  opacity: 0.9;
+}
+.lpm-chest .lpm-chest-gray {
+  inset: auto;
+  left: 21.6%;
+  top: 29.6%;
+  width: 56.6%;
+  height: auto;
+  aspect-ratio: 727 / 589;
+}
+.lpm-slot {
+  position: absolute;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.lpm-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lpm-slot.is-filled {
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  background: #fff7e0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.lpm-slot.is-filled img {
+  width: 78%;
+  height: 78%;
+}
+.lpm-slot:hover {
+  filter: brightness(1.08);
+}
+.lpm-chest-alert {
+  position: absolute;
+  left: 81.6%;
+  top: 6.9%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--m-should);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.lpm-chest-pill {
+  position: absolute;
+  left: 77.5%;
+  top: 20.6%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.lpm-chest-pill.is-active {
+  box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.45), 0 3px 12px rgba(0, 0, 0, 0.25);
+}
+.lpm-chest-pill em {
+  color: #1d4ed8;
+  font-style: normal;
+  font-weight: 700;
+}
+.lpm-chest-pill-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--m-should);
+  color: #fff;
+  font-weight: 800;
+}
+.lpm-chest-pill.is-set .lpm-chest-pill-mark {
+  background: var(--m-ok);
+}
+.lpm-chest-pill-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- treasure panel ---- */
+.lpm-treasure-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lpm-treasure-head > div {
+  display: grid;
+  gap: 8px;
+}
+.lpm-treasure-head h2 {
+  margin: 0;
+}
+.lpm-treasure-head img {
+  width: 76px;
+  height: auto;
+  align-self: flex-start;
+}
+.lpm-treasure-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--m-must);
+  font-size: 14px;
+}
+.lpm-treasure-state > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--m-should);
+  color: #fff;
+  font-weight: 800;
+}
+.lpm-treasure-state.is-set {
+  color: var(--m-ok);
+}
+.lpm-treasure-state.is-set > span {
+  background: var(--m-ok);
+}
+.lpm-treasure-state svg {
+  width: 14px;
+  height: 14px;
+}
+.lpm-treasure-state button {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-muted {
+  color: var(--m-muted);
+  font-size: 13px;
+}
+.lpm-rewards {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lpm-rewards li {
+  border-bottom: 1px solid #eef0f4;
+}
+.lpm-rewards li > div,
+.lpm-rewards li > button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 6px;
+  border: 0;
+  background: none;
+  color: var(--m-ink);
+  text-align: left;
+}
+.lpm-rewards li > button {
+  cursor: pointer;
+}
+.lpm-rewards li > button:hover {
+  background: #fffaf1;
+}
+.lpm-rewards li span {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.lpm-rewards li strong {
+  font-size: 14px;
+}
+.lpm-rewards li small {
+  font-size: 13px;
+  color: var(--m-muted);
+}
+.lpm-rewards li > button > i {
+  font-style: normal;
+  font-size: 20px;
+  color: #1d4ed8;
+}
+.lpm-reward-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-reward-icon {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.lpm-reward-icon.is-off {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.lpm-rewards li.is-off strong {
+  color: var(--m-muted);
+}
+
+.lpm-slot-more {
+  color: var(--m-must);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* week popup: the side is picked in code so the popup always fits inside the map */
+.lpm-node-card[data-side='right'] {
+  left: 48px;
+  top: -34px;
+}
+.lpm-node-card[data-side='left'] {
+  right: 48px;
+  top: -34px;
+}
+.lpm-node-card[data-side='below'] {
+  left: 0;
+  top: 36px;
+  transform: translateX(-50%);
+}
+.lpm-node-card[data-side='above'] {
+  left: 0;
+  bottom: 36px;
+  transform: translateX(-50%);
+}
+.lpm-node-card[data-side='upleft'] {
+  right: 46px;
+  top: -92px;
+}
+.lpm-node-card[data-side='upleft']::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  bottom: 4px;
+  width: 34px;
+  height: 2px;
+  background: var(--m-must);
+  transform-origin: left center;
+  transform: rotate(32deg);
+}
+.lpm-node-card--ok[data-side='upleft']::after {
+  background: var(--m-ok);
+}
+
+/* task panel: status block, scrolling list of questions */
+.lpm-body--list .lpm-qlist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.lpm-qstatus {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eef0f4;
+}
+.lpm-qstatus header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--m-must);
+  font-size: 16px;
+}
+.lpm-qstatus header b {
+  margin-left: auto;
+  color: var(--m-ink);
+  font-size: 13px;
+}
+.lpm-qstatus header button {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-qstatus-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+.lpm-qstatus-mark svg {
+  width: 18px;
+  height: 18px;
+}
+.lpm-qstatus.is-done header {
+  color: var(--m-ok);
+}
+.lpm-qstatus.is-done .lpm-qstatus-mark {
+  border-radius: 50%;
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-qstatus.is-done .lpm-qstatus-mark svg {
+  width: 13px;
+  height: 13px;
+}
+.lpm-qbar {
+  height: 7px;
+  border-radius: 7px;
+  background: #e5e7ec;
+  overflow: hidden;
+}
+.lpm-qbar i {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--m-navy);
+}
+.lpm-qstatus.is-done .lpm-qbar i {
+  background: var(--m-ok);
+}
+.lpm-qstatus p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--m-muted);
+}
+.lpm-qfill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--m-must);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-qlinks {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  color: var(--m-muted);
+}
+.lpm-qlinks button {
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lpm-qlist {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lpm-qlist li > button {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px 11px 8px;
+  border: 0;
+  border-bottom: 1px solid #eef0f4;
+  border-left: 4px solid transparent;
+  background: #fff;
+  color: var(--m-ink);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-qlist li > button:hover {
+  background: #f7f9fc;
+}
+.lpm-qlist li > button > b {
+  color: var(--m-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.lpm-qlist li > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.lpm-qlist li > button > small {
+  color: var(--m-muted);
+  font-size: 12px;
+}
+.lpm-qlist li > button.is-empty {
+  border-left-color: var(--m-must);
+  background: #fff6ee;
+}
+.lpm-qlist li > button.is-empty > b {
+  color: var(--m-must);
+  font-size: 16px;
+}
+.lpm-qlist li > button.is-empty > span {
+  color: var(--m-must);
+}
+.lpm-qlist li > button.is-empty > i {
+  font-style: normal;
+  font-size: 18px;
+  color: #1d4ed8;
+}
+.lpm-qlist li > button.is-ai {
+  background: #f8f3ff;
+}
+.lpm-qlist li > button.is-ai > b {
+  color: #6d28d9;
+  font-weight: 800;
+}
+.lpm-qlist li > button.is-ai > small {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #5b21b6;
+  font-weight: 600;
+}
+
+/* ---- week pins: artwork badge (node_can_sua / node_xong) with the week number and a status on the ribbon ---- */
+.lpm-node-pin {
+  --pin: clamp(64px, 11cqw, 132px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--pin);
+  aspect-ratio: 780 / 863;
+  /* the centre of the round badge sits on the node's anchor point */
+  transform: translate(-50%, -34.8%);
+  transform-origin: 50% 93.6%;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+.lpm-node:hover .lpm-node-pin {
+  transform: translate(-50%, -34.8%) scale(1.06);
+}
+.lpm-node.is-focus .lpm-node-pin {
+  transform: translate(-50%, -34.8%) scale(1.1);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));
+}
+.lpm-node.is-dashed .lpm-node-pin {
+  filter: saturate(0.55) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+.lpm-node:focus-visible {
+  outline: none;
+}
+.lpm-node:focus-visible .lpm-node-pin {
+  filter: drop-shadow(0 0 0 #2f7cff) drop-shadow(0 0 5px #2f7cff);
+}
+.lpm-node-pin img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lpm-node-pin-week {
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  top: 23%;
+  height: 24%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.lpm-node-pin-week small {
+  font-size: calc(var(--pin) * 0.075);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+.lpm-node-pin-week b {
+  font-size: calc(var(--pin) * 0.24);
+  font-weight: 800;
+}
+.lpm-node-pin-ribbon {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 55%;
+  height: 14%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: calc(var(--pin) * 0.095);
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.lpm-ctx.is-above {
+  top: calc(clamp(64px, 11cqw, 132px) * -0.7);
+}
+
+/* ---- week popup: one short segment per task, red = needs fixing, green = fine ---- */
+.lpm-card-bar {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  max-width: 180px;
+  margin-top: 6px;
+}
+.lpm-card-bar i {
+  flex: 1 1 0;
+  min-width: 3px;
+  height: 7px;
+  border-radius: 4px;
+}
+.lpm-card-bar i.is-fix {
+  background: var(--m-must);
+}
+.lpm-card-bar i.is-ok {
+  background: var(--m-ok);
+}
+
+/* ---- week panel: "Đã ổn" folds away, tasks of one topic sit under its name ---- */
+.lpm-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--m-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-fold i {
+  font-style: normal;
+  transition: transform 0.15s ease;
+}
+.lpm-fold i.is-open {
+  transform: rotate(90deg);
+}
+.lpm-topic-group {
+  border-bottom: 1px solid #eef0f4;
+}
+.lpm-topic-group h4 {
+  margin: 0;
+  padding: 8px 12px 0 38px;
+  color: var(--m-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lpm-topic-group .lpm-task {
+  border-bottom: 0;
+}
+.lpm-task--sub .lpm-task-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lpm-task--compact .lpm-task-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* task list panel: the list scrolls on its own and shows a slim scrollbar */
+.lpm-body.lpm-body--list .lpm-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid #eef0f4;
+  scrollbar-width: thin;
+  scrollbar-color: #c7ced9 transparent;
+}
+.lpm-body.lpm-body--list .lpm-list::-webkit-scrollbar {
+  width: 8px;
+}
+.lpm-body.lpm-body--list .lpm-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.lpm-body.lpm-body--list .lpm-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #c7ced9;
+}
+.lpm-body.lpm-body--list .lpm-list::-webkit-scrollbar-thumb:hover {
+  background: #9aa5b5;
+}
+
+/* ---- task panel: flat, quiet look (breadcrumb, big title, hairline rows, one solid action) ---- */
+.lpm-panel {
+  --p-ink: #1d1c1a;
+  --p-muted: #77736d;
+  --p-line: #ece9e4;
+  --p-amber: #9a4a0a;
+  --p-action: #b4440f;
+  --p-link: #1c5fb8;
+  background: #fff;
+}
+.lpm-panel .lpm-body {
+  gap: 6px;
+  padding: 20px 22px 0;
+}
+.lpm-panel .lpm-crumbs {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--p-muted);
+}
+.lpm-panel .lpm-crumbs button,
+.lpm-panel .lpm-crumbs b {
+  color: var(--p-muted);
+  font-weight: 400;
+}
+.lpm-panel .lpm-crumbs button:hover {
+  color: var(--p-ink);
+}
+.lpm-panel .lpm-crumbs i {
+  color: #b5b1aa;
+}
+.lpm-panel .lpm-body h2 {
+  margin: 10px 0 0;
+  color: var(--p-ink);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+.lpm-panel .lpm-sub {
+  margin: 4px 0 0;
+  padding-bottom: 14px;
+  color: var(--p-muted);
+  font-size: 14px;
+}
+.lpm-panel .lpm-more > button {
+  border: 0;
+  background: none;
+  color: var(--p-muted);
+}
+
+/* rows */
+.lpm-panel .lpm-body.lpm-body--list .lpm-list {
+  margin-top: 0;
+  border-top: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-task {
+  grid-template-columns: 28px minmax(0, 1fr) auto 14px;
+  gap: 8px;
+  padding: 12px 4px 12px 0;
+  border-bottom: 1px solid var(--p-line);
+  border-left: 0;
+  background: transparent;
+  color: var(--p-ink);
+}
+.lpm-panel .lpm-task:hover,
+.lpm-panel .lpm-task.is-next:hover {
+  background: #faf8f5;
+}
+.lpm-panel .lpm-task.is-next {
+  border-left: 0;
+  background: transparent;
+}
+.lpm-panel .lpm-task-mark,
+.lpm-panel .lpm-task.is-should .lpm-task-mark {
+  color: var(--p-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.lpm-panel .lpm-task-main {
+  gap: 2px;
+}
+.lpm-panel .lpm-task-main strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+.lpm-panel .lpm-task-main small {
+  color: var(--p-muted);
+  font-size: 13px;
+}
+.lpm-panel .lpm-task-status {
+  color: var(--p-amber);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lpm-panel .lpm-task > i,
+.lpm-panel .lpm-task-end i {
+  color: var(--p-muted);
+  font-size: 18px;
+}
+.lpm-panel .lpm-task.is-done strong {
+  color: #a39f98;
+  font-weight: 400;
+}
+
+/* task detail: status line, empty/AI/own questions */
+.lpm-panel .lpm-qstatus {
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 0;
+}
+.lpm-panel .lpm-qstatus header {
+  gap: 0;
+  color: var(--p-amber);
+  font-size: 14px;
+}
+.lpm-panel .lpm-qstatus:not(.is-done) .lpm-qstatus-mark,
+.lpm-panel .lpm-qstatus:not(.is-done) .lpm-qbar {
+  display: none;
+}
+.lpm-panel .lpm-qstatus header strong {
+  font-weight: 400;
+}
+.lpm-panel .lpm-qlinks button {
+  color: var(--p-link);
+  font-size: 13px;
+}
+.lpm-panel .lpm-weekhead {
+  display: none;
+}
+.lpm-panel .lpm-qlist {
+  border-top: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-qlist li > button {
+  border-bottom: 1px solid var(--p-line);
+  background: transparent;
+  color: var(--p-ink);
+  font-size: 15px;
+}
+.lpm-panel .lpm-qlist li > button b {
+  color: var(--p-muted);
+  font-weight: 400;
+}
+.lpm-panel .lpm-qlist li > button small {
+  color: var(--p-muted);
+  font-size: 13px;
+}
+.lpm-panel .lpm-qlist li > button.is-empty {
+  color: var(--p-muted);
+}
+
+/* footer: one solid action, a small note and link underneath */
+.lpm-panel .lpm-foot {
+  gap: 10px;
+  padding: 16px 22px 18px;
+  border-top: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-cta {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.lpm-panel .lpm-cta--must {
+  background: var(--p-action);
+}
+.lpm-panel .lpm-cta--must:hover {
+  background: #9c3a0b;
+}
+.lpm-panel .lpm-cta--ghost {
+  border: 1px solid var(--p-line);
+  color: var(--p-ink);
+}
+.lpm-panel .lpm-foot-note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.lpm-panel .lpm-foot-note p {
+  margin: 0;
+  color: var(--p-muted);
+  font-size: 13px;
+}
+.lpm-panel .lpm-foot-note button {
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--p-link);
+  font-size: 13px;
+}
+
+/* bulk pick: "select all" row and a checkbox in front of each fillable task */
+.lpm-pickall {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--p-line, #ece9e4);
+  color: var(--p-ink, #1d1c1a);
+  font-size: 14px;
+  cursor: pointer;
+}
+.lpm-pickall small {
+  margin-left: auto;
+  color: var(--p-muted, #77736d);
+  font-size: 13px;
+}
+.lpm-pickall input,
+.lpm-task-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--p-action, #b4440f);
+  cursor: pointer;
+}
+.lpm-panel .lpm-body.lpm-body--list .lpm-pickall + .lpm-list {
+  border-top: 1px solid var(--p-line, #ece9e4);
+}
+.lpm-task-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lpm-task-check-gap {
+  flex: none;
+  width: 18px;
+}
+.lpm-task-row > .lpm-task {
+  flex: 1;
+  min-width: 0;
+}
+.lpm-panel .lpm-cta:disabled {
+  background: #d9d5ce;
+  cursor: not-allowed;
+}
+
+/* ---- panel: tighter spacing, fonts and colours aligned with the rest of the page ---- */
+.lpm-panel {
+  --p-ink: #0b2f66;
+  --p-muted: #6b778c;
+  --p-line: #efe6d6;
+  --p-amber: #c2410c;
+  --p-action: #ea580c;
+  --p-link: #1d4ed8;
+  font-family: var(--tc-font-display, Inter, ui-sans-serif, system-ui, sans-serif);
+}
+.lpm-panel .lpm-body {
+  gap: 4px;
+  padding: 16px 18px 0;
+}
+.lpm-panel .lpm-body h2 {
+  margin: 6px 0 0;
+  color: var(--m-navy);
+  font-family: var(--tc-font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+.lpm-panel .lpm-sub {
+  margin: 2px 0 0;
+  padding-bottom: 10px;
+  font-size: 13px;
+}
+.lpm-pickall {
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-pickall small {
+  font-weight: 400;
+}
+.lpm-pickall input,
+.lpm-task-check {
+  width: 16px;
+  height: 16px;
+}
+.lpm-task-row {
+  gap: 8px;
+  border-bottom: 1px solid var(--p-line);
+}
+.lpm-task-check-gap {
+  width: 16px;
+}
+.lpm-panel .lpm-task,
+.lpm-panel .lpm-task--compact {
+  grid-template-columns: 18px minmax(0, 1fr) auto 10px;
+  gap: 6px;
+  padding: 7px 2px 7px 0;
+  border-bottom: 0;
+}
+.lpm-panel .lpm-task-mark,
+.lpm-panel .lpm-task.is-should .lpm-task-mark {
+  font-size: 12px;
+}
+.lpm-panel .lpm-task-main {
+  gap: 0;
+}
+.lpm-panel .lpm-task-main strong {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-navy);
+  line-height: 1.35;
+}
+.lpm-panel .lpm-task-main small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.lpm-panel .lpm-task-status {
+  font-size: 12px;
+  font-weight: 600;
+}
+.lpm-panel .lpm-task > i {
+  font-size: 16px;
+}
+.lpm-panel .lpm-foot {
+  gap: 8px;
+  padding: 12px 18px 14px;
+}
+.lpm-panel .lpm-cta {
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lpm-panel .lpm-cta--must:hover {
+  background: #c7470b;
+}
+.lpm-panel .lpm-foot-note p,
+.lpm-panel .lpm-foot-note button {
+  font-size: 12px;
+}
+.lpm-panel .lpm-crumbs {
+  font-size: 12px;
+}
+/* task detail rows share the same rhythm */
+.lpm-panel .lpm-qlist li > button {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+.lpm-panel .lpm-qstatus {
+  padding-bottom: 10px;
+}
+
+/* ---- single-question editor inside the map panel ---- */
+.lpm-back {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--p-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.lpm-back:hover {
+  color: var(--p-ink);
+}
+.lpm-panel .lpm-qedit {
+  overflow-y: auto;
+}
+.lpm-qedit-link,
+.lpm-qedit-add,
+.lpm-qedit-delete {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 12px;
+}
+.lpm-qedit-link {
+  color: var(--p-link);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lpm-qedit-form {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--p-line);
+}
+.lpm-qedit-field {
+  display: grid;
+  gap: 6px;
+}
+.lpm-qedit-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--p-muted);
+  font-size: 12px;
+}
+.lpm-qedit-label > span {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+.lpm-qedit-label select {
+  border: 0;
+  background: none;
+  color: var(--p-link);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.lpm-qedit textarea,
+.lpm-qedit-input,
+.lpm-qedit-option {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f6f3ee;
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.lpm-qedit textarea {
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.lpm-qedit-input {
+  padding: 9px 12px;
+}
+.lpm-qedit textarea:focus,
+.lpm-qedit-input:focus,
+.lpm-qedit-option:focus-within {
+  border-color: var(--p-action);
+  outline: none;
+  background: #fff;
+}
+.lpm-qedit-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+}
+.lpm-qedit-option > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: #e9e4db;
+  color: var(--p-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lpm-qedit-option input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.lpm-qedit-option input::placeholder {
+  color: #a8b0bd;
+}
+.lpm-qedit-option em {
+  flex: none;
+  color: var(--m-ok);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.lpm-qedit-option.is-correct {
+  background: #e6f3df;
+}
+.lpm-qedit-option.is-correct > button {
+  background: var(--m-ok);
+  color: #fff;
+}
+.lpm-qedit-add {
+  justify-self: start;
+  color: var(--p-link);
+}
+.lpm-qedit-delete {
+  justify-self: start;
+  color: #b91c1c;
+}
+
+/* question editor: compact rhythm */
+.lpm-panel .lpm-qedit h2 {
+  margin: 4px 0 8px;
+}
+.lpm-qedit-form {
+  gap: 10px;
+  padding-top: 12px;
+}
+.lpm-qedit-field {
+  gap: 5px;
+}
+.lpm-qedit textarea {
+  padding: 8px 10px;
+  line-height: 1.45;
+}
+.lpm-qedit-option {
+  padding: 3px 10px 3px 5px;
+}
+.lpm-qedit-option > button {
+  width: 22px;
+  height: 22px;
+}
+.lpm-qedit-option input {
+  padding: 5px 0;
+}
+
+/* ---- week and task panels: same compact rhythm as the task list ---- */
+.lpm-panel .lpm-body h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+.lpm-panel .lpm-weekhead {
+  margin-top: 6px;
+}
+.lpm-panel .lpm-note {
+  font-size: 12px;
+}
+.lpm-panel .lpm-body .lpm-list {
+  border-top: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-body .lpm-list > .lpm-task,
+.lpm-panel .lpm-topic-group {
+  border-bottom: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-topic-group .lpm-task {
+  border-bottom: 0;
+}
+.lpm-panel .lpm-task--sub {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+}
+.lpm-panel .lpm-topic-group h4 {
+  padding: 7px 4px 0 24px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.lpm-panel .lpm-task-end {
+  gap: 0;
+  font-size: 12px;
+}
+.lpm-panel .lpm-task-end b {
+  color: var(--p-amber);
+  font-weight: 600;
+}
+.lpm-panel .lpm-task-end small {
+  color: var(--p-muted);
+}
+.lpm-panel .lpm-task-end i {
+  color: var(--p-muted);
+  font-size: 16px;
+}
+.lpm-panel .lpm-fold {
+  margin-top: 6px;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.lpm-panel .lpm-qstatus {
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.lpm-panel .lpm-qlist li > button {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 2px 8px 0;
+  border-left: 0;
+}
+.lpm-panel .lpm-qlist li > button > span {
+  font-weight: 500;
+}
+.lpm-panel .lpm-qlist li > button.is-empty,
+.lpm-panel .lpm-qlist li > button.is-ai {
+  background: transparent;
+}
+.lpm-panel .lpm-qlist li > button.is-empty > b,
+.lpm-panel .lpm-qlist li > button.is-empty > span {
+  color: var(--p-amber);
+}
+.lpm-panel .lpm-qlist li > button.is-ai > b {
+  color: var(--p-muted);
+  font-weight: 400;
+}
+.lpm-panel .lpm-qlist li > button.is-ai > small {
+  padding: 0;
+  background: none;
+  color: var(--p-amber);
+  font-weight: 600;
+}
+
+/* ---- task panel: minimal list of questions ---- */
+.lpm-qline {
+  margin: 0;
+  padding-bottom: 10px;
+  color: var(--p-amber);
+  font-size: 13px;
+}
+.lpm-qline.is-done {
+  color: var(--p-muted);
+}
+.lpm-qline button {
+  margin-left: 10px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--p-link);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpm-panel .lpm-qlist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  border-top: 1px solid var(--p-line);
+}
+.lpm-panel .lpm-qlist li > button > small {
+  color: var(--p-muted);
+  font-size: 12px;
+}
+.lpm-qempty {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px 8px 0;
+  border-bottom: 1px solid var(--p-line);
+  font-size: 13px;
+}
+.lpm-qempty b {
+  color: var(--p-muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+}
+.lpm-qempty span {
+  color: var(--p-muted);
+}
+.lpm-qempty button {
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--p-link);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* empty-question row: the "AI soạn / Tự soạn" actions are plain small links, not list-row buttons */
+.lpm-panel .lpm-qlist li.lpm-qempty {
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 8px 2px 8px 0;
+}
+.lpm-panel .lpm-qlist li.lpm-qempty > button {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 0;
+  background: none;
+  color: var(--p-link);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.lpm-panel .lpm-qlist li.lpm-qempty > button:hover {
+  background: none;
+  text-decoration: underline;
+}
+.lpm-panel .lpm-qlist li.lpm-qempty > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.lpm-panel .lpm-qlist {
+  overflow-x: hidden;
+}
+
+/* ---- week panel: quiet rows, one line of status per row, small footer ---- */
+.lpm-panel .lpm-weekhead {
+  display: flex;
+  margin-top: 10px;
+}
+.lpm-panel .lpm-weekhead h3 {
+  margin: 0;
+  color: var(--p-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lpm-panel .lpm-body > .lpm-weekhead + .lpm-list {
+  margin-top: 4px;
+}
+.lpm-panel .lpm-task--sub {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 2px 7px 0;
+}
+.lpm-panel .lpm-task--sub .lpm-task-main {
+  gap: 0;
+}
+.lpm-panel .lpm-task--sub .lpm-task-main strong {
+  color: var(--p-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-panel .lpm-task--sub .lpm-task-main small {
+  font-size: 12px;
+}
+.lpm-panel .lpm-task--sub .lpm-task-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lpm-panel .lpm-task--sub .lpm-task-end b {
+  font-weight: 500;
+}
+.lpm-panel .lpm-topic-group h4 {
+  padding: 8px 2px 0 26px;
+  color: var(--p-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lpm-panel .lpm-topic-group {
+  padding-bottom: 2px;
+}
+.lpm-panel .lpm-sub {
+  padding-bottom: 8px;
+}
+
+/* ---- panels aligned with the final reference: plain names, navy checkboxes, one orange action ---- */
+.lpm-pickall input,
+.lpm-task-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--m-navy);
+}
+.lpm-pickall {
+  font-size: 14px;
+  font-weight: 500;
+}
+.lpm-task-check-gap {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  color: var(--m-ok);
+}
+.lpm-task-check-gap svg {
+  width: 14px;
+  height: 14px;
+}
+.lpm-panel .lpm-task-main strong,
+.lpm-panel .lpm-task--sub .lpm-task-main strong {
+  color: var(--p-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.lpm-panel .lpm-task.is-done .lpm-task-main strong {
+  color: #9aa3b2;
+}
+.lpm-panel .lpm-task-status {
+  font-size: 13px;
+  font-weight: 500;
+}
+.lpm-panel .lpm-task-status.is-ok {
+  color: var(--m-ok);
+}
+.lpm-panel .lpm-foot-note {
+  justify-content: flex-end;
+}
+.lpm-panel .lpm-foot-note p + button {
+  margin-left: auto;
+}
+/* week panel: "Cần sửa (n)" heading */
+.lpm-panel .lpm-weekhead h3 {
+  color: var(--p-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lpm-panel .lpm-task--sub .lpm-task-end b {
+  font-size: 13px;
+}
+/* task panel: empty questions are tinted rows */
+.lpm-panel .lpm-qlist li.lpm-qempty {
+  margin: 4px 0;
+  padding: 8px 10px 8px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: #fbf3e6;
+}
+.lpm-panel .lpm-qlist li.lpm-qempty > b,
+.lpm-panel .lpm-qlist li.lpm-qempty > span {
+  color: var(--p-amber);
+  font-size: 14px;
+}
+.lpm-panel .lpm-qlist li.lpm-qempty > button {
+  font-size: 13px;
+}
+.lpm-panel .lpm-qlist li > button > span {
+  font-size: 14px;
+}
+
+/* ---- hover: progress pill, chest and the "+" reward slots react ---- */
+.lpm-progress {
+  cursor: pointer;
+  transform-origin: left center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.lpm-progress:hover {
+  transform: scale(1.06);
+  box-shadow: 0 6px 16px rgba(7, 61, 123, 0.28);
+}
+.lpm-progress-bar i {
+  transition: filter 0.18s ease;
+}
+.lpm-progress:hover .lpm-progress-bar i {
+  filter: brightness(1.15) saturate(1.1);
+}
+.lpm-progress:hover svg {
+  transform: scale(1.12);
+}
+.lpm-progress svg {
+  transition: transform 0.18s ease;
+}
+.lpm-chest {
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.lpm-chest:hover,
+.lpm-chest:focus-visible {
+  transform: translate(-49.8%, -53%) scale(1.06);
+  filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.9)) brightness(1.06);
+  outline: none;
+}
+.lpm-slot {
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+.lpm-slot:hover,
+.lpm-slot:focus-visible {
+  transform: translate(-50%, -50%) scale(1.14);
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) brightness(1.08);
+  outline: none;
+}
+/* hovering the chest or any slot lights up the whole treasure group */
+.lpm-map:has(.lpm-chest:hover) .lpm-slot:not(.is-filled) {
+  transform: translate(-50%, -50%) scale(1.08);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpm-progress,
+  .lpm-chest,
+  .lpm-slot {
+    transition: none;
+  }
+}
+
+/* ---- route from the first week to the last one and on to the treasure, drawn over the road ---- */
+.lpm-route {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.lpm-route path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lpm-route-shade {
+  stroke: rgba(70, 40, 0, 0.28);
+  stroke-width: 7px;
+}
+.lpm-route-line {
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-dasharray: 1px 9px;
+  opacity: 0.95;
+}
+.lpm-route-line.is-done {
+  stroke: #26b45a;
+  stroke-dasharray: 8px 7px;
+}
+
+/* ---- ready panel: green banner, one row per week, checklist, green action ---- */
+.lpm-panel .lpm-banner.is-ready {
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #cfe6d3;
+  border-radius: 10px;
+  background: #eaf6ec;
+}
+.lpm-panel .lpm-banner-icon {
+  width: 24px;
+  height: 24px;
+}
+.lpm-panel .lpm-banner strong {
+  color: var(--m-ok);
+  font-size: 14px;
+  font-weight: 700;
+}
+.lpm-panel .lpm-banner p {
+  margin: 0;
+  color: #4f7a58;
+  font-size: 12px;
+}
+.lpm-weeklist {
+  border-top: 1px solid var(--p-line, #efe6d6);
+}
+.lpm-weekrow {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto 10px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 2px 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--p-line, #efe6d6);
+  background: none;
+  color: var(--p-ink, #0b2f66);
+  text-align: left;
+  cursor: pointer;
+}
+.lpm-weekrow:hover {
+  background: #faf8f5;
+}
+.lpm-weekrow > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--m-ok);
+}
+.lpm-weekrow-main {
+  display: grid;
+  min-width: 0;
+}
+.lpm-weekrow-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-weekrow-main small {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+}
+.lpm-weekrow-end {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lpm-weekrow > i {
+  color: var(--p-muted, #6b778c);
+  font-size: 16px;
+  font-style: normal;
+}
+.lpm-panel .lpm-checks {
+  gap: 8px;
+}
+.lpm-panel .lpm-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--p-ink, #0b2f66);
+  font-size: 13px;
+}
+.lpm-panel .lpm-checks li svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  padding: 3px;
+  border-radius: 50%;
+  background: #cfd5df;
+  color: #fff;
+}
+.lpm-panel .lpm-checks li.ok svg {
+  background: var(--m-ok);
+}
+.lpm-panel .lpm-cta--ok {
+  background: var(--m-ok);
+}
+.lpm-panel .lpm-cta--ok:hover {
+  background: #136b33;
+}
+.lpm-panel .lpm-cta--ghost {
+  flex: none;
+  padding: 11px 16px;
+  font-weight: 600;
+}
+
+/* ---- treasure panel: one list of rewards with templates, and an inline editor for a single reward ---- */
+.lpm-panel .lpm-treasure-head h2 {
+  margin: 4px 0 0;
+}
+.lpm-treasure-head img {
+  width: 56px;
+}
+.lpm-tr-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--p-ink, #0b2f66);
+  font-size: 13px;
+  font-weight: 500;
+}
+.lpm-tr-state > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--m-should);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.lpm-tr-state.is-set > span {
+  background: var(--m-ok);
+}
+.lpm-tr-state svg {
+  width: 11px;
+  height: 11px;
+}
+.lpm-tr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--p-line, #efe6d6);
+}
+.lpm-tr-list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--p-line, #efe6d6);
+}
+.lpm-tr-list li.is-off {
+  opacity: 0.6;
+}
+.lpm-tr-list .lpm-reward-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.lpm-tr-main {
+  display: grid;
+  min-width: 0;
+}
+.lpm-tr-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-ink, #0b2f66);
+  font-size: 14px;
+  font-weight: 500;
+}
+.lpm-tr-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+}
+.lpm-tr-edit {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--p-link, #1d4ed8);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpm-tr-list .ant-switch-checked {
+  background: var(--m-navy);
+}
+.lpm-panel .lpm-tr-add-title {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-tr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lpm-tr-chips button {
+  border: 0;
+  border-radius: 999px;
+  background: #e8f0fe;
+  padding: 5px 11px;
+  color: var(--p-link, #1d4ed8);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lpm-tr-chips button:hover {
+  background: #d9e6fd;
+}
+.lpm-tr-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 6px;
+}
+.lpm-tr-name .lpm-reward-icon {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.lpm-tr-name > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.lpm-tr-name input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  padding: 2px 0;
+  color: var(--m-navy);
+  font: inherit;
+  font-family: var(--tc-font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  outline: none;
+}
+.lpm-tr-name input:focus {
+  border-bottom-color: var(--p-action, #ea580c);
+}
+.lpm-tr-name input.lpm-tr-desc {
+  color: var(--p-muted, #6b778c);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+.lpm-tr-required {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #e9f5e6;
+  color: var(--m-ok);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-tr-required svg {
+  width: 14px;
+  height: 14px;
+  color: var(--m-ok);
+}
+.lpm-tr-required small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+.lpm-tr-extra-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.lpm-tr-extra-head h3 small {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+  font-weight: 400;
+}
+.lpm-tr-join {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #f1ede6;
+}
+.lpm-tr-join button {
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 3px 10px;
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lpm-tr-join button.is-on {
+  background: var(--m-navy);
+  color: #fff;
+}
+.lpm-tr-cond {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f3ee;
+}
+.lpm-tr-cond-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.lpm-tr-cond-main strong {
+  color: var(--p-ink, #0b2f66);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lpm-tr-cond-main small {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+}
+.lpm-tr-cond-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lpm-tr-cond-value input {
+  width: 48px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 6px;
+  color: var(--p-ink, #0b2f66);
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  outline: none;
+}
+.lpm-tr-cond-value input:focus {
+  border-color: var(--p-action, #ea580c);
+}
+.lpm-tr-remove {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--p-muted, #6b778c);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lpm-tr-remove:hover {
+  color: #b91c1c;
+}
+.lpm-tr-summary {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f3ee;
+}
+.lpm-tr-summary small {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+}
+.lpm-tr-summary p {
+  margin: 0;
+  color: var(--p-ink, #0b2f66);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.lpm-tr-summary > span {
+  color: var(--p-muted, #6b778c);
+  font-size: 12px;
+}
+.lpm-tr-summary b {
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.lpm-tr-summary b.is-easy {
+  background: #e3f4e8;
+  color: var(--m-ok);
+}
+.lpm-tr-summary b.is-mid {
+  background: #e3f4e8;
+  color: #2f7d3a;
+}
+.lpm-tr-summary b.is-hard {
+  background: #fde8df;
+  color: var(--m-must);
+}
+.lpm-panel .lpm-foot-note button.is-danger {
+  color: #b91c1c;
+}

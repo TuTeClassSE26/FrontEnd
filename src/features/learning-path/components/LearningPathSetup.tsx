@@ -4,10 +4,13 @@ import { LearningPathSetupContent } from './LearningPathSetupContent'
 import { LearningPathSetupPersonal } from './LearningPathSetupPersonal'
 import { LearningPathSearchSelect } from './LearningPathSearchSelect'
 import { useState } from 'react'
-import { planDateRange, weekdayName } from '../utils/planMetrics'
+import { planEndDate } from '../utils/planMetrics'
 import { Modal } from 'antd'
-import { ArrowLeftOutlined, ThunderboltFilled } from '@ant-design/icons'
+import { ArrowLeftOutlined, MinusOutlined, PlusOutlined, ThunderboltFilled } from '@ant-design/icons'
 import { LearningPathGoalPicker } from './LearningPathGoalPicker'
+
+const MIN_WEEKS = 1
+const MAX_WEEKS = 4
 
 export function tomorrowISO() {
   const date = new Date()
@@ -52,26 +55,20 @@ export function LearningPathSetup({
 }: Props) {
   const personal = draft.purpose === 'personal'
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [weeksText, setWeeksText] = useState(String(draft.weeks))
-  const [minutesText, setMinutesText] = useState(String(draft.sessionMinutes))
-  const sessionsPerWeekInvalid = draft.weekdays.length < 1
-  const minutesInput = Number(minutesText)
-  const minutesInvalid = !Number.isInteger(minutesInput) || minutesInput < 15 || minutesInput > 180
-  const timeInvalid = sessionsPerWeekInvalid || minutesInvalid
-  const weeklyMinutes = draft.weekdays.length * draft.sessionMinutes
-  const totalSessions = draft.weeks * draft.weekdays.length
   const minStart = tomorrowISO()
   const selectedLessons = draft.lessons.filter(lesson => lesson.topics?.some(topic => topic.selected))
   const selectedLessonCount = selectedLessons.length
   const selectedChapterCount = new Set(selectedLessons.map(lesson => lesson.chapter)).size
-  const dateRange = planDateRange(draft.start, draft.weeks, draft.weekdays)
   const selectedTopicCount = selectedLessons.reduce(
     (sum, lesson) => sum + (lesson.topics?.filter(topic => topic.selected).length ?? 0),
     0,
   )
   const startInvalid = !!draft.start && draft.start < minStart
-  const changeWeeks = (weeks: number) =>
+  const endDate = planEndDate(draft.start, draft.weeks)
+  const changeWeeks = (value: number) => {
+    const weeks = Math.min(MAX_WEEKS, Math.max(MIN_WEEKS, value))
     update({ weeks, lessons: draft.lessons.map(lesson => ({ ...lesson, week: Math.min(lesson.week, weeks) })) })
+  }
 
   return (
     <div className={`lp-setup-flow lp-setup-flow--${personal ? 'personal' : 'review'}`}>
@@ -157,7 +154,7 @@ export function LearningPathSetup({
           <span className="lp-number">03</span>
           <div>
             <h2>Thời gian thực hiện</h2>
-            <p>Ngày bắt đầu và nhịp học mỗi tuần.</p>
+            <p>Ngày bắt đầu và số tuần ôn tập.</p>
           </div>
         </div>
         <div className="lp-time-fields">
@@ -172,83 +169,44 @@ export function LearningPathSetup({
             />
             {startInvalid && <small className="lp-field-error">Chọn ngày sau hôm nay.</small>}
           </label>
-          <label>
-            Số tuần
-            <span className="lp-weeks-input">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={52}
-                value={weeksText}
-                onChange={event => {
-                  setWeeksText(event.target.value)
-                  const next = Number(event.target.value)
-                  if (Number.isInteger(next) && next >= 1 && next <= 52) changeWeeks(next)
-                }}
-                onBlur={() => setWeeksText(String(draft.weeks))}
-              />
-              <em>tuần</em>
-            </span>
-          </label>
-          <label>
-            Thời lượng mỗi buổi
-            <span className="lp-weeks-input">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={15}
-                max={180}
-                step={5}
-                aria-invalid={minutesInvalid}
-                value={minutesText}
-                onChange={event => {
-                  setMinutesText(event.target.value)
-                  const next = Number(event.target.value)
-                  if (Number.isInteger(next) && next >= 15 && next <= 180) update({ sessionMinutes: next })
-                }}
-                onBlur={() => setMinutesText(String(draft.sessionMinutes))}
-              />
-              <em>phút</em>
-            </span>
-            {minutesInvalid && <small className="lp-field-error">Nhập từ 15 đến 180 phút.</small>}
-          </label>
-        </div>
-        <fieldset className="lp-weekdays">
-          <legend>Các thứ học trong tuần</legend>
-          <div className="lp-weekday-dots">
-            {[1, 2, 3, 4, 5, 6, 7].map(day => (
-              <label key={day} className={draft.weekdays.includes(day) ? 'is-on' : ''}>
-                <input
-                  type="checkbox"
-                  checked={draft.weekdays.includes(day)}
-                  onChange={() => {
-                    const next = draft.weekdays.includes(day)
-                      ? draft.weekdays.filter(item => item !== day)
-                      : [...draft.weekdays, day].sort((x, y) => x - y)
-                    update({ weekdays: next, sessionsPerWeek: next.length })
-                  }}
-                />
-                <span>{weekdayName(day)}</span>
-              </label>
-            ))}
+          <div className="lp-time-field">
+            <span id="lp-weeks-label">Số tuần</span>
+            <div className="lp-weeks-stepper" role="group" aria-labelledby="lp-weeks-label">
+              <button
+                type="button"
+                aria-label="Giảm số tuần"
+                disabled={draft.weeks <= MIN_WEEKS}
+                onClick={() => changeWeeks(draft.weeks - 1)}
+              >
+                <MinusOutlined aria-hidden="true" />
+              </button>
+              <output aria-live="polite">
+                <b>{draft.weeks}</b> tuần
+              </output>
+              <button
+                type="button"
+                aria-label="Tăng số tuần"
+                disabled={draft.weeks >= MAX_WEEKS}
+                onClick={() => changeWeeks(draft.weeks + 1)}
+              >
+                <PlusOutlined aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          {sessionsPerWeekInvalid ? (
-            <small className="lp-field-error">Chọn ít nhất một thứ.</small>
-          ) : (
-            <ul className="lp-time-summary" aria-label="Tổng hợp thời gian">
-              <li>
-                <b>{draft.weekdays.length}</b> buổi / tuần
-              </li>
-              <li>
-                <b>{weeklyMinutes}</b> phút / tuần
-              </li>
-              <li>
-                Cả lộ trình <b>{totalSessions}</b> buổi · <b>{Math.round((totalSessions * draft.sessionMinutes) / 6) / 10}</b> giờ
-              </li>
-            </ul>
-          )}
-        </fieldset>
+          <div className="lp-time-field">
+            <span>Kết thúc dự kiến</span>
+            <div className="lp-time-end" aria-live="polite">
+              {endDate ? (
+                <>
+                  <b>{endDate.date}</b>
+                  <em>{endDate.weekday}</em>
+                </>
+              ) : (
+                <em>Chọn ngày bắt đầu</em>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
       {!canGenerate && (
         <div className="lp-setup-status" role="status">
@@ -276,7 +234,7 @@ export function LearningPathSetup({
           </div>
           <dl className="lp-gm-list">
             <div>
-              <dt>Đối tượng</dt>
+              <dt>{personal ? 'Học sinh' : 'Đối tượng'}</dt>
               <dd>{personal ? draft.student : `${draft.audience} · ${draft.className}`}</dd>
             </div>
             <div>
@@ -284,20 +242,16 @@ export function LearningPathSetup({
               <dd>{personal ? draft.goal : draft.period}</dd>
             </div>
             <div>
-              <dt>Nội dung</dt>
+              <dt>Kiến thức</dt>
               <dd>
                 {selectedChapterCount} chương · {selectedLessonCount} bài · {selectedTopicCount} topic
               </dd>
             </div>
             <div>
-              <dt>Thời lượng</dt>
+              <dt>Thời gian</dt>
               <dd>
-                {draft.weeks} tuần · {draft.weekdays.map(weekdayName).join(', ')}
+                {draft.weeks} tuần{endDate ? ` · ${draft.start.slice(8, 10)}/${draft.start.slice(5, 7)} → ${endDate.date}` : ''}
               </dd>
-            </div>
-            <div>
-              <dt>Dự kiến</dt>
-              <dd>{dateRange ? `${dateRange.first} → ${dateRange.last}` : 'Chưa chọn thứ học'}</dd>
             </div>
           </dl>
           <p className="lp-gm-note">Bạn có thể xem lại và chỉnh sửa kế hoạch trước khi giao cho học sinh.</p>
@@ -307,7 +261,7 @@ export function LearningPathSetup({
             </button>
             <button
               type="button"
-              disabled={!canGenerate || loading || timeInvalid}
+              disabled={!canGenerate || loading}
               onClick={() => {
                 setConfirmOpen(false)
                 generate()
@@ -327,7 +281,7 @@ export function LearningPathSetup({
         <button
           type="button"
           className="lp-setup-back lp-setup-generate"
-          disabled={!canGenerate || loading || timeInvalid}
+          disabled={!canGenerate || loading}
           onClick={() => setConfirmOpen(true)}
           title="Tạo đề xuất lộ trình bằng AI"
         >
