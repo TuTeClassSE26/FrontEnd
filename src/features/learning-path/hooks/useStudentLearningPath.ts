@@ -12,7 +12,11 @@ import type {
   StudentStageTask,
 } from '../types/studentLearningPath.types'
 
-export type StudentLearningPathViewMode = 'overview' | 'stage-detail' | 'flashcard'
+export type StudentLearningPathViewMode =
+  | 'overview'
+  | 'stage-detail'
+  | 'flashcard'
+  | 'matching'
 export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
 export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
 
@@ -95,11 +99,22 @@ export function useStudentLearningPath() {
     setViewMode('flashcard')
   }
 
+  function openMatchingExercise(task?: StudentStageTask) {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setViewMode('matching')
+  }
+
   function selectTask(task: StudentStageTask) {
     setSelectedTaskId(task.id)
     if (task.type === 'lesson') {
       setIsFlashcardFlipped(false)
       setViewMode('flashcard')
+      return
+    }
+    if (task.type === 'exam' || task.type === 'practice') {
+      setViewMode('matching')
     }
   }
 
@@ -246,6 +261,7 @@ export function useStudentLearningPath() {
     backToOverview,
     backToStageDetail,
     openFlashcardLesson,
+    openMatchingExercise,
     selectedStage,
     currentTask,
     selectTask,

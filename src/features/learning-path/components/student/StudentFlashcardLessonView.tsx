@@ -20,6 +20,7 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
     nextFlashcard,
     toggleFlashcardFullscreen,
     toggleFlashcardGuide,
+    openMatchingExercise,
     backToStageDetail,
   } = flow
 
@@ -74,7 +75,8 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
             <button
               type="button"
               className="slp-fc-fs__topic-pill"
-              onClick={toggleFlashcardGuide}
+              onClick={() => openMatchingExercise()}
+              title="Chuyển sang nhiệm vụ tiếp theo: Nối câu"
             >
               <span className="slp-fc-fs__topic-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -495,11 +497,20 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
               </div>
             </div>
 
-            <div className="slp-fc-header__xp" aria-label={`Điểm thưởng ${flashcardDeck.xpReward}`}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true">
-                <path d="M18 4V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v1H3a1 1 0 0 0-1 1v2a5 5 0 0 0 4.3 4.95A6.01 6.01 0 0 0 11 15.9V19H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.1a6.01 6.01 0 0 0 4.7-3.95A5 5 0 0 0 22 7V5a1 1 0 0 0-1-1h-3ZM4 7V6h2v3.8A3 3 0 0 1 4 7Zm16 0a3 3 0 0 1-2 2.8V6h2v1Z" />
-              </svg>
-              <strong>{flashcardDeck.xpReward}</strong>
+            <div className="slp-fc-header__right-group">
+              <button
+                type="button"
+                className="slp-fc-next-task-btn"
+                onClick={() => openMatchingExercise()}
+              >
+                <span>Nhiệm vụ tiếp: Nối câu →</span>
+              </button>
+              <div className="slp-fc-header__xp" aria-label={`Điểm thưởng ${flashcardDeck.xpReward}`}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true">
+                  <path d="M18 4V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v1H3a1 1 0 0 0-1 1v2a5 5 0 0 0 4.3 4.95A6.01 6.01 0 0 0 11 15.9V19H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.1a6.01 6.01 0 0 0 4.7-3.95A5 5 0 0 0 22 7V5a1 1 0 0 0-1-1h-3ZM4 7V6h2v3.8A3 3 0 0 1 4 7Zm16 0a3 3 0 0 1-2 2.8V6h2v1Z" />
+                </svg>
+                <strong>{flashcardDeck.xpReward}</strong>
+              </div>
             </div>
           </header>
 

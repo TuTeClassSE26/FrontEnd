@@ -30,6 +30,7 @@ export function StudentStageDetailView({
     currentTask,
     selectTask,
     openFlashcardLesson,
+    openMatchingExercise,
     carouselStart,
     shiftCarousel,
     selectStage,
@@ -441,6 +442,11 @@ export function StudentStageDetailView({
                   onClick={() => {
                     if (currentTask.type === 'lesson') {
                       openFlashcardLesson(currentTask)
+                    } else if (
+                      currentTask.type === 'exam' ||
+                      currentTask.type === 'practice'
+                    ) {
+                      openMatchingExercise(currentTask)
                     } else {
                       onNavigateAssignments()
                     }
@@ -449,6 +455,13 @@ export function StudentStageDetailView({
                   {currentTask.type === 'lesson'
                     ? 'Học lý thuyết (Flashcard) →'
                     : 'Bắt đầu làm bài →'}
+                </button>
+                <button
+                  type="button"
+                  className="slp-secondary-toggle-btn"
+                  onClick={() => openMatchingExercise(selectedStage.tasks[1])}
+                >
+                  🧩 Mở nhiệm vụ Nối câu (Công thức & Mô tả) →
                 </button>
                 <button
                   type="button"

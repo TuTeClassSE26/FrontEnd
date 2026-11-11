@@ -1,6 +1,6 @@
 import type { StudentLearningPathState } from '../types/studentLearningPath.types'
 
-export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v5'
+export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v6'
 
 export const initialStudentLearningPathState: StudentLearningPathState = {
   studentName: 'Lê Hoàng',
@@ -195,6 +195,119 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
           'Căn bậc hai của A bình phương luôn bằng giá trị tuyệt đối của A (bằng A nếu A ≥ 0, bằng -A nếu A < 0).',
         answerExample: 'Ví dụ: √((x - 5)²) = |x - 5|',
         completed: false,
+      },
+    ],
+  },
+  matchingExercise: {
+    title: 'Nối câu',
+    subtitle: 'Hãy nối mỗi công thức ở bên trái với mô tả đúng ở bên phải.',
+    subjectLabel: 'Toán 9A',
+    topicTitle: 'Ôn phép biến đổi đại số',
+    totalQuestions: 10,
+    initialSeconds: 272, // 04:32
+    pages: [
+      {
+        pageNumber: 1,
+        label: 'Câu 1 - 6',
+        leftItems: [
+          {
+            id: 'm1',
+            order: 1,
+            formula: '(a + b)²',
+            correctRightId: 'r3',
+            defaultColorKey: 'coral',
+          },
+          {
+            id: 'm2',
+            order: 2,
+            formula: '(a - b)²',
+            correctRightId: 'r4',
+            defaultColorKey: 'blue',
+          },
+          {
+            id: 'm3',
+            order: 3,
+            formula: 'a² - b²',
+            correctRightId: 'r5',
+            defaultColorKey: 'amber',
+          },
+          {
+            id: 'm4',
+            order: 4,
+            formula: '(a + b)(a - b)',
+            correctRightId: 'r6',
+            defaultColorKey: 'emerald',
+          },
+          {
+            id: 'm5',
+            order: 5,
+            formula: '(a + b)³',
+            correctRightId: 'r2',
+            defaultColorKey: 'violet',
+          },
+          {
+            id: 'm6',
+            order: 6,
+            formula: '(a - b)³',
+            correctRightId: 'r1',
+            defaultColorKey: 'indigo',
+          },
+        ],
+        rightItems: [
+          { id: 'r1', description: 'Hiệu hai lập phương.' },
+          { id: 'r2', description: 'Tổng hai lập phương.' },
+          { id: 'r3', description: 'Bình phương của một tổng.' },
+          { id: 'r4', description: 'Bình phương của một hiệu.' },
+          { id: 'r5', description: 'Hiệu hai bình phương.' },
+          { id: 'r6', description: 'Tích của một tổng và một hiệu.' },
+        ],
+        initialConnections: {
+          m1: 'r3',
+          m2: 'r4',
+          m3: 'r5',
+          m4: 'r6',
+        },
+      },
+      {
+        pageNumber: 2,
+        label: 'Câu 7 - 10',
+        leftItems: [
+          {
+            id: 'm7',
+            order: 7,
+            formula: 'a³ + b³',
+            correctRightId: 'r2-3',
+            defaultColorKey: 'coral',
+          },
+          {
+            id: 'm8',
+            order: 8,
+            formula: 'a³ - b³',
+            correctRightId: 'r2-4',
+            defaultColorKey: 'blue',
+          },
+          {
+            id: 'm9',
+            order: 9,
+            formula: '√(A²)',
+            correctRightId: 'r2-1',
+            defaultColorKey: 'amber',
+          },
+          {
+            id: 'm10',
+            order: 10,
+            formula: '√(A · B) (A, B ≥ 0)',
+            correctRightId: 'r2-2',
+            defaultColorKey: 'emerald',
+          },
+        ],
+        rightItems: [
+          { id: 'r2-1', description: 'Giá trị tuyệt đối của biểu thức |A|.' },
+          { id: 'r2-2', description: 'Tích hai căn bậc hai √A · √B.' },
+          { id: 'r2-3', description: '(a + b)(a² - ab + b²).' },
+          { id: 'r2-4', description: '(a - b)(a² + ab + b²).' },
+        ],
+        initialConnections: {},
       },
     ],
   },
@@ -650,6 +763,9 @@ export function loadStudentLearningPathState(): StudentLearningPathState {
     return {
       ...initialStudentLearningPathState,
       ...parsed,
+      flashcardDeck: parsed.flashcardDeck ?? initialStudentLearningPathState.flashcardDeck,
+      matchingExercise:
+        parsed.matchingExercise ?? initialStudentLearningPathState.matchingExercise,
     }
   } catch {
     return initialStudentLearningPathState

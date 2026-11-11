@@ -74,6 +74,45 @@ export interface StudentFlashcardDeck {
   cards: StudentFlashcardItem[]
 }
 
+export type MatchingColorThemeKey =
+  | 'coral'
+  | 'blue'
+  | 'amber'
+  | 'emerald'
+  | 'violet'
+  | 'indigo'
+
+export interface StudentMatchingLeftItem {
+  id: string
+  order: number
+  formula: string
+  correctRightId: string
+  defaultColorKey: MatchingColorThemeKey
+}
+
+export interface StudentMatchingRightItem {
+  id: string
+  description: string
+}
+
+export interface StudentMatchingPage {
+  pageNumber: number
+  label: string
+  leftItems: StudentMatchingLeftItem[]
+  rightItems: StudentMatchingRightItem[]
+  initialConnections?: Record<string, string>
+}
+
+export interface StudentMatchingExercise {
+  title: string
+  subtitle: string
+  subjectLabel: string
+  topicTitle: string
+  totalQuestions: number
+  initialSeconds: number
+  pages: StudentMatchingPage[]
+}
+
 export interface StudentLearningPathState {
   studentName: string
   title: string
@@ -106,5 +145,6 @@ export interface StudentLearningPathState {
   chestClaimed: boolean
   achievements: StudentAchievementBadge[]
   flashcardDeck: StudentFlashcardDeck
+  matchingExercise: StudentMatchingExercise
   stages: StudentLearningStage[]
 }

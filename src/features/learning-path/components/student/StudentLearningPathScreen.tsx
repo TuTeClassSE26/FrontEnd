@@ -1,5 +1,6 @@
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import { StudentFlashcardLessonView } from './StudentFlashcardLessonView'
+import { StudentFormulaMatchingView } from './StudentFormulaMatchingView'
 import { StudentLearningPathHeader } from './StudentLearningPathHeader'
 import { StudentLearningPathMap } from './StudentLearningPathMap'
 import { StudentLearningPathModals } from './StudentLearningPathModals'
@@ -55,6 +56,8 @@ export function StudentLearningPathScreen({
             flow={flow}
             onNavigateAssignments={onNavigateAssignments}
           />
+        ) : viewMode === 'matching' ? (
+          <StudentFormulaMatchingView flow={flow} />
         ) : (
           <StudentFlashcardLessonView flow={flow} />
         )}
