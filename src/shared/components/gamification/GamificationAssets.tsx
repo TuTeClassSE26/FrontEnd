@@ -2,15 +2,28 @@ import './gamification.css'
 
 export const GAMIFICATION_ASSETS = {
   islandMap: '/assets/gamification/island-map.jpg',
+  nodeFix: '/assets/gamification/node_can_sua.png',
+  nodeDone: '/assets/gamification/node_xong.png',
   stageTrailMap: '/assets/gamification/stage-trail-map.jpg',
   studentHeroBoy: '/assets/gamification/student-hero-boy.png',
   flashcardLakeBg: '/assets/gamification/flashcard-lake-bg.jpg',
   flashcardMascot: '/assets/gamification/flashcard-mascot.png',
   flashcardPillFrame: '/assets/gamification/flashcard-pill-frame.png',
-  flashcardBalconyBg: '/assets/gamification/flashcard-balcony-bg.jpg',
+  flashcardBalconyBg: '/assets/gamification/flashcard-balcony-bg.jpg?v=4',
   flashcardBoyTablet: '/assets/gamification/flashcard-boy-tablet.png',
   flashcardBooksCorner: '/assets/gamification/flashcard-books-corner.png',
+  matchingTitleBanner: '/assets/gamification/matching-title-banner.png',
+  matchingLeafCluster: '/assets/gamification/matching-leaf-cluster.png',
+  matchingWoodTab: '/assets/gamification/matching-wood-tab.png',
+  matchingPillLeft: '/assets/gamification/matching-pill-left.png',
+  matchingPillRight: '/assets/gamification/matching-pill-right.png',
+  matchingBoyBook: '/assets/gamification/matching-boy-book.png?v=5',
+  fillWoodBanner: '/assets/gamification/fill-wood-banner.png?v=5',
+  fillBulbIcon: '/assets/gamification/fill-bulb-icon.png?v=5',
   rewardChest: '/assets/gamification/reward-chest.png',
+  rewardChestGlow: '/assets/gamification/reward-chest-glow.png',
+  rewardChestGray: '/assets/gamification/reward-chest-gray.png',
+  chestSlotPlus: '/assets/gamification/chest-slot-plus.svg',
   streakFire: '/assets/gamification/streak-fire.png',
   achievementMedal: '/assets/gamification/achievement-medal.png',
   taskLessonDone: '/assets/gamification/task-lesson-done.png',
@@ -252,14 +265,115 @@ export interface StreakFireBadgeProps {
   size?: 'xs' | 'sm'
 }
 
-export function StreakFireBadge({ days, label = 'ngày chuỗi', onClick, size = 'xs' }: StreakFireBadgeProps) {
+interface StoredStudentLoginStreak {
+  lastLoginDate: string
+  streakDays: number
+  loginDates: string[]
+}
+
+function formatLocalDayKey(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function diffCalendarDays(earlierKey: string, laterKey: string): number {
+  const [y1, m1, d1] = earlierKey.split('-').map(Number)
+  const [y2, m2, d2] = laterKey.split('-').map(Number)
+  if (!y1 || !m1 || !d1 || !y2 || !m2 || !d2) return 0
+  const utc1 = Date.UTC(y1, m1 - 1, d1)
+  const utc2 = Date.UTC(y2, m2 - 1, d2)
+  return Math.round((utc2 - utc1) / (1000 * 60 * 60 * 24))
+}
+
+/**
+ * Calculates and persists a student's consecutive daily login streak.
+ * Example: logging in 3 consecutive days => streakDays = 3.
+ * Logging in on the next consecutive day increments streakDays + 1;
+ * skipping a day resets streakDays to 1.
+ */
+export function syncStudentLoginStreak(
+  studentId?: string | number | null,
+  now: Date = new Date(),
+): number {
+  const LAST_STUDENT_KEY = 'tuteclass-active-student-id'
+  let resolvedId = studentId ? String(studentId) : ''
+  try {
+    if (resolvedId) {
+      localStorage.setItem(LAST_STUDENT_KEY, resolvedId)
+    } else {
+      resolvedId = localStorage.getItem(LAST_STUDENT_KEY) || 'default'
+    }
+  } catch {
+    resolvedId = 'default'
+  }
+  const storageKey = `tuteclass-student-login-streak-v1:${resolvedId}`
+  const todayKey = formatLocalDayKey(now)
+
+  try {
+    const raw = localStorage.getItem(storageKey)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<StoredStudentLoginStreak>
+      if (parsed.lastLoginDate && typeof parsed.streakDays === 'number' && parsed.streakDays > 0) {
+        const diff = diffCalendarDays(parsed.lastLoginDate, todayKey)
+        if (diff === 0) {
+          return parsed.streakDays
+        }
+        if (diff === 1) {
+          const nextStreak = parsed.streakDays + 1
+          const nextHistory = Array.from(new Set([...(parsed.loginDates ?? []), todayKey])).slice(-30)
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              lastLoginDate: todayKey,
+              streakDays: nextStreak,
+              loginDates: nextHistory,
+            } satisfies StoredStudentLoginStreak),
+          )
+          return nextStreak
+        }
+        if (diff > 1) {
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              lastLoginDate: todayKey,
+              streakDays: 1,
+              loginDates: [todayKey],
+            } satisfies StoredStudentLoginStreak),
+          )
+          return 1
+        }
+      }
+    }
+
+    // Seed initial 3 consecutive login days ending today (e.g. logged in 3 days in a row -> streak = 3)
+    const twoDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2)
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+    const initialRecord: StoredStudentLoginStreak = {
+      lastLoginDate: todayKey,
+      streakDays: 3,
+      loginDates: [
+        formatLocalDayKey(twoDaysAgo),
+        formatLocalDayKey(yesterday),
+        todayKey,
+      ],
+    }
+    localStorage.setItem(storageKey, JSON.stringify(initialRecord))
+    return initialRecord.streakDays
+  } catch {
+    return 3
+  }
+}
+
+export function StreakFireBadge({ days, label = '', onClick, size = 'xs' }: StreakFireBadgeProps) {
   return (
     <span
       className={`gamification-pill gamification-pill--streak ${onClick ? 'gamification-pill--clickable' : ''}`.trim()}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      title={`Chuỗi học tập liên tiếp: ${days} ngày`}
+      title={`Chuỗi đăng nhập học tập liên tiếp: ${days} ngày`}
     >
       <GamificationIcon type="streak" size={size} glow />
       <span className="gamification-pill__count">{days}</span>

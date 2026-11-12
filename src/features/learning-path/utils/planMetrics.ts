@@ -16,6 +16,10 @@ const dayMonth = (date: Date) =>
 export const weekRangeLabel = (start: string, week: number) =>
   `${dayMonth(addDays(start, (week - 1) * 7))} – ${dayMonth(addDays(start, (week - 1) * 7 + 4))}`
 
+/** "12/11 – 18/11": the seven days of week `week`, counted from the start date. */
+export const weekSpanLabel = (start: string, week: number) =>
+  `${dayMonth(addDays(start, (week - 1) * 7))} – ${dayMonth(addDays(start, (week - 1) * 7 + 6))}`
+
 const WEEKDAY_NAMES = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 export const weekdayName = (day: number) => WEEKDAY_NAMES[day] ?? ''
 
@@ -53,6 +57,16 @@ export function planDateRange(start: string, weeks: number, weekdays: number[]) 
     first: fullDate(studyDate(start, 1, days[0])),
     last: fullDate(studyDate(start, weeks, days[days.length - 1])),
   }
+}
+
+const WEEKDAY_FULL = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy']
+
+/** Last calendar day of a plan of `weeks` weeks starting on `start`, e.g. 11/11/2026 + 4 weeks → 08/12/2026 (Thứ Ba). */
+export function planEndDate(start: string, weeks: number) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || weeks < 1) return null
+  const end = addDays(start, weeks * 7 - 1)
+  if (Number.isNaN(end.getTime())) return null
+  return { date: fullDate(end), weekday: WEEKDAY_FULL[end.getUTCDay()] }
 }
 
 export const requiredQuestions = (task: Task) => task.questionCount ?? (task.method === 'Tự luận' ? 2 : 6)

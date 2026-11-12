@@ -1,4 +1,4 @@
-type Step = 1 | 2 | 3 | 4
+type Step = 1 | 2 | 3
 
 interface Props {
   step: Step
@@ -10,7 +10,6 @@ const stages = [
   { number: 1, title: 'Mục đích' },
   { number: 2, title: 'Thiết lập' },
   { number: 3, title: 'Xây dựng lộ trình' },
-  { number: 4, title: 'Duyệt & giao' },
 ] as const
 
 export function LearningPathProgress({ step, highestStep, onNavigate }: Props) {

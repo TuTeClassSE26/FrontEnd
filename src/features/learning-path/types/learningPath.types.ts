@@ -118,4 +118,6 @@ export type Draft = {
   selectionMode: SelectionMode
   reward: boolean
   rewards?: Reward[]
+  /** Whether the rewards came from the system defaults or were set by hand in the treasure panel. */
+  rewardMode?: 'default' | 'custom'
 }

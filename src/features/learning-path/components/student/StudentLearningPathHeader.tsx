@@ -82,7 +82,6 @@ export function StudentLearningPathHeader({ state }: StudentLearningPathHeaderPr
           <div className="slp-kpi-card__body">
             <span className="slp-kpi-card__label">Chuỗi học liên tiếp</span>
             <strong className="slp-kpi-card__value">{state.streakDays} ngày</strong>
-            <p className="slp-kpi-card__sub">{state.streakGoalHint}</p>
           </div>
         </article>
 

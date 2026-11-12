@@ -141,7 +141,6 @@ export function StudentLearningPathModals({
             <div className="slp-reward-showcase__card">
               <GamificationIcon type="streak" size="lg" glow interactive />
               <strong>{state.streakDays} Ngày liên tiếp</strong>
-              <span>{state.streakGoalHint}</span>
             </div>
             <div className="slp-reward-showcase__card">
               <GamificationIcon type="medal" size="lg" glow interactive />

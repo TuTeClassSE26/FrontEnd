@@ -30,6 +30,11 @@ export function StudentStageDetailView({
     currentTask,
     selectTask,
     openFlashcardLesson,
+    openMatchingExercise,
+    openFillBlankExercise,
+    taskPopupOpen,
+    setTaskPopupOpen,
+    closeTaskPopup,
     carouselStart,
     shiftCarousel,
     selectStage,
@@ -438,22 +443,32 @@ export function StudentStageDetailView({
                 <button
                   type="button"
                   className="slp-primary-cta-btn"
-                  onClick={() => {
-                    if (currentTask.type === 'lesson') {
-                      openFlashcardLesson(currentTask)
-                    } else {
-                      onNavigateAssignments()
-                    }
-                  }}
+                  onClick={() => setTaskPopupOpen(true)}
                 >
                   {currentTask.type === 'lesson'
-                    ? 'Học lý thuyết (Flashcard) →'
-                    : 'Bắt đầu làm bài →'}
+                    ? 'Xem thông tin & Học Flashcard →'
+                    : currentTask.type === 'practice'
+                      ? 'Xem thông tin & Điền vào ô trống →'
+                      : 'Xem thông tin & Bắt đầu làm bài →'}
                 </button>
                 <button
                   type="button"
                   className="slp-secondary-toggle-btn"
-                  onClick={() => openFlashcardLesson(selectedStage.tasks[0])}
+                  onClick={() => openFillBlankExercise(selectedStage.tasks[3] ?? currentTask)}
+                >
+                  ✏️ Mở nhiệm vụ Điền vào ô trống (Hằng đẳng thức) →
+                </button>
+                <button
+                  type="button"
+                  className="slp-secondary-toggle-btn"
+                  onClick={() => openMatchingExercise(selectedStage.tasks[1] ?? currentTask)}
+                >
+                  🧩 Mở nhiệm vụ Nối câu (Công thức & Mô tả) →
+                </button>
+                <button
+                  type="button"
+                  className="slp-secondary-toggle-btn"
+                  onClick={() => openFlashcardLesson(selectedStage.tasks[0] ?? currentTask)}
                 >
                   📘 Mở trang Học lý thuyết - Flashcard (Nhiệm vụ 1) →
                 </button>
@@ -696,6 +711,188 @@ export function StudentStageDetailView({
           </div>
         </section>
       </div>
+
+      {/* 5. Task Information Popup (Opens when clicking a task on the map) */}
+      {taskPopupOpen && (
+        <div
+          className="slp-task-popup-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Thông tin nhiệm vụ: ${currentTask.title}`}
+          onClick={closeTaskPopup}
+        >
+          <div
+            className="slp-task-popup"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="slp-task-popup__header">
+              <div className="slp-task-popup__header-left">
+                <div
+                  className={`slp-current-task-box__icon slp-current-task-box__icon--${currentTask.type}`}
+                  aria-hidden="true"
+                >
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="12" y2="17" />
+                  </svg>
+                </div>
+                <div>
+                  <span className="slp-task-popup__badge">
+                    {selectedStage.weekLabel} •{' '}
+                    {currentTask.type === 'lesson'
+                      ? 'Học lý thuyết - Flashcard'
+                      : currentTask.type === 'exam'
+                        ? 'Trò chơi Nối câu công thức'
+                        : currentTask.type === 'practice'
+                          ? 'Điền vào ô trống & Đúng/Sai'
+                          : 'Video bài giảng'}
+                  </span>
+                  <h3>{currentTask.title}</h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="slp-task-popup__close"
+                onClick={closeTaskPopup}
+                aria-label="Đóng thông tin nhiệm vụ"
+              >
+                ×
+              </button>
+            </div>
+
+            <p className="slp-task-popup__desc">{currentTask.description}</p>
+
+            {/* Task Info Grid */}
+            <div className="slp-task-popup__grid">
+              <div className="slp-task-popup__info-item">
+                <span>Loại nhiệm vụ</span>
+                <strong>
+                  {currentTask.type === 'lesson'
+                    ? '📘 Học lý thuyết'
+                    : currentTask.type === 'exam'
+                      ? '🧩 Nối câu công thức'
+                      : currentTask.type === 'practice'
+                        ? '✏️ Điền vào ô trống'
+                        : '🎬 Xem video'}
+                </strong>
+              </div>
+              <div className="slp-task-popup__info-item">
+                <span>Thời lượng dự kiến</span>
+                <strong>⏱ {currentTask.duration}</strong>
+              </div>
+              <div className="slp-task-popup__info-item">
+                <span>Mức độ</span>
+                <strong>📊 Cơ bản - Trọng tâm</strong>
+              </div>
+              <div className="slp-task-popup__info-item">
+                <span>Điểm thưởng</span>
+                <strong className="slp-task-popup__xp">⭐ +50 XP</strong>
+              </div>
+            </div>
+
+            {/* Completion Criteria */}
+            <div className="slp-task-popup__criteria">
+              <strong>Tiêu chí hoàn thành</strong>
+              <ul>
+                {(currentTask.criteria ?? [
+                  'Trả lời tất cả câu hỏi, không được bỏ qua câu',
+                  'Đạt tối thiểu 80% số câu đúng theo tiêu chí giáo viên',
+                ]).map((criterion) => (
+                  <li key={criterion}>
+                    <span className="slp-task-popup__check" aria-hidden="true">
+                      ✓
+                    </span>
+                    <span>{criterion}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Direct Fullscreen Action Buttons */}
+            <div className="slp-task-popup__actions">
+              {currentTask.type === 'lesson' ? (
+                <>
+                  <button
+                    type="button"
+                    className="slp-task-popup__primary-btn"
+                    onClick={() => openFlashcardLesson(currentTask)}
+                  >
+                    📘 Vào học Flashcard ngay →
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openMatchingExercise(currentTask)}
+                  >
+                    🧩 Chơi Nối câu
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openFillBlankExercise(currentTask)}
+                  >
+                    ✏️ Điền ô trống
+                  </button>
+                </>
+              ) : currentTask.type === 'practice' ? (
+                <>
+                  <button
+                    type="button"
+                    className="slp-task-popup__primary-btn"
+                    onClick={() => openFillBlankExercise(currentTask)}
+                  >
+                    ✏️ Vào làm Điền vào ô trống ngay →
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openMatchingExercise(currentTask)}
+                  >
+                    🧩 Chơi Nối câu
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openFlashcardLesson(currentTask)}
+                  >
+                    📘 Ôn Flashcard
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="slp-task-popup__primary-btn"
+                    onClick={() => openMatchingExercise(currentTask)}
+                  >
+                    🧩 Vào chơi Nối câu ngay →
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openFillBlankExercise(currentTask)}
+                  >
+                    ✏️ Điền vào ô trống
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => {
+                      closeTaskPopup()
+                      onNavigateAssignments()
+                    }}
+                  >
+                    📝 Mở trang Bài tập
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
