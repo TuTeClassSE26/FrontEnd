@@ -18,6 +18,9 @@ import type {
   TeacherStudentRow,
   UnavailableMetric,
 } from '../types/classStudent.types';
+import { mapAttentionReasons } from '@/features/classes/api/studentAssessment.api';
+import { academicLevels } from '@/features/classes/types/studentAssessment.types';
+import type { AcademicLevel } from '@/features/classes/types/studentAssessment.types';
 import { TeacherStudentListApiError } from '../types/classStudent.errors';
 
 const logger = createLogger('TeacherStudentList');
@@ -66,6 +69,20 @@ function mapUnavailableMetric(value: AvailabilityStubDto | undefined, field: str
   return { available: false };
 }
 
+function optionalAverageScore(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || Number.isNaN(value)) return null;
+  return value;
+}
+
+function optionalAcademicLevel(value: unknown): AcademicLevel | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string' && (academicLevels as readonly string[]).includes(value)) {
+    return value as AcademicLevel;
+  }
+  return null;
+}
+
 function mapAttendanceCounts(value: AttendanceCountsDto | undefined): AttendanceCounts | null {
   if (value === undefined) return null;
   const { presentSessions, completedSessions } = value;
@@ -99,6 +116,10 @@ function mapStudent(item: NonNullable<ClassStudentsListResponseDto['items']>[num
     enrollmentStatus,
     enrollmentLabel: enrollmentLabel(enrollmentStatus),
     joinedAt: requiredDate(item.joinedAt, `items[${index}].joinedAt`),
+    averageScore: optionalAverageScore(item.averageScore),
+    academicLevel: optionalAcademicLevel(item.academicLevel),
+    attentionReasons: mapAttentionReasons(item.attentionReasons),
+    hasNote: item.hasNote === true,
     metrics: {
       attendance: mapUnavailableMetric(item.metrics?.attendance, `items[${index}].metrics.attendance`),
       attendanceCounts: mapAttendanceCounts(item.metrics?.attendanceCounts),

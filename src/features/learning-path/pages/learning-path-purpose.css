@@ -376,3 +376,25 @@
   transform: none;
 }
 }
+
+/* ---- purpose step: fit one screen (header 62px + dock room 78px are already reserved by the workspace) ---- */
+.lp-shell:has(.lp-purpose-page) {
+  min-height: calc(100dvh - 62px - 78px);
+}
+.lp-main:has(.lp-purpose-page) {
+  padding-bottom: 12px;
+}
+.lp-purpose-card-art {
+  height: clamp(100px, 15vh, 160px);
+}
+.lp-purpose-card-content {
+  padding-top: clamp(10px, 1.5vh, 18px);
+  padding-bottom: clamp(6px, 1vh, 14px);
+}
+.lp-purpose-card-select {
+  padding-top: clamp(8px, 1.1vh, 12px);
+  padding-bottom: clamp(8px, 1.1vh, 14px);
+}
+.lp-purpose-page-footer {
+  margin-top: clamp(10px, 1.8vh, 20px);
+}

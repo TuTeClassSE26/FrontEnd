@@ -2,6 +2,8 @@ import './gamification.css'
 
 export const GAMIFICATION_ASSETS = {
   islandMap: '/assets/gamification/island-map.jpg',
+  nodeFix: '/assets/gamification/node_can_sua.png',
+  nodeDone: '/assets/gamification/node_xong.png',
   stageTrailMap: '/assets/gamification/stage-trail-map.jpg',
   studentHeroBoy: '/assets/gamification/student-hero-boy.png',
   flashcardLakeBg: '/assets/gamification/flashcard-lake-bg.jpg',
@@ -19,6 +21,9 @@ export const GAMIFICATION_ASSETS = {
   fillWoodBanner: '/assets/gamification/fill-wood-banner.png?v=5',
   fillBulbIcon: '/assets/gamification/fill-bulb-icon.png?v=5',
   rewardChest: '/assets/gamification/reward-chest.png',
+  rewardChestGlow: '/assets/gamification/reward-chest-glow.png',
+  rewardChestGray: '/assets/gamification/reward-chest-gray.png',
+  chestSlotPlus: '/assets/gamification/chest-slot-plus.svg',
   streakFire: '/assets/gamification/streak-fire.png',
   achievementMedal: '/assets/gamification/achievement-medal.png',
   taskLessonDone: '/assets/gamification/task-lesson-done.png',

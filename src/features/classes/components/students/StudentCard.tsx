@@ -1,21 +1,94 @@
 import {
+  FileTextOutlined,
   MoreOutlined,
   SwapOutlined,
   UserDeleteOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown } from "antd";
+import { Button, Dropdown, Tooltip } from "antd";
 import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
-import { formatClassJoinedDate } from "@/features/classes/utils/class.utils";
+import {
+  academicLevelCssModifier,
+  formatAssessmentScore,
+  labelAcademicLevel,
+  labelAttentionReason,
+} from "@/features/classes/utils/studentAssessmentPresentation";
+import { getAvatarTone } from "@/features/classes/utils/class.utils";
 
 export function MetricUnavailable() {
   return (
-    <span className="teacher-student-list__unavailable">Chưa có dữ liệu</span>
+    <Tooltip title="Chưa có dữ liệu">
+      <span
+        className="teacher-student-list__unavailable"
+        aria-label="Chưa có dữ liệu"
+        onClick={(event) => event.stopPropagation()}
+      >
+        —
+      </span>
+    </Tooltip>
   );
 }
 
-export function AttendanceCount({ student }: { student: TeacherStudentRow }) {
-  const counts = student.metrics.attendanceCounts;
-  return <span>{counts ? `${counts.presentSessions}/${counts.completedSessions}` : '—'}</span>;
+export function StudentAcademicLevel({ student }: { student: TeacherStudentRow }) {
+  if (!student.academicLevel) return <span className="teacher-student-list__dash">—</span>;
+  const modifier = academicLevelCssModifier(student.academicLevel);
+  return (
+    <span className={`teacher-student-list__level teacher-student-list__level--${modifier}`}>
+      {labelAcademicLevel(student.academicLevel)}
+    </span>
+  );
+}
+
+export function StudentAverageScore({ student }: { student: TeacherStudentRow }) {
+  if (student.averageScore == null) return <span className="teacher-student-list__dash">—</span>;
+  return <span className="teacher-student-list__score">{formatAssessmentScore(student.averageScore)}</span>;
+}
+
+export function StudentAttentionReasons({ student }: { student: TeacherStudentRow }) {
+  if (student.attentionReasons.length === 0) {
+    return <span className="teacher-student-list__attention-none">Không</span>;
+  }
+  return (
+    <span className="teacher-student-list__attention-chips">
+      {student.attentionReasons.map((reason) => (
+        <span key={reason} className={`teacher-student-list__attention-chip teacher-student-list__attention-chip--${reason.toLowerCase()}`}>
+          {labelAttentionReason(reason)}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function StudentNoteIndicator({
+  student,
+  onOpenNotes,
+}: {
+  student: TeacherStudentRow;
+  onOpenNotes?: (studentId: string) => void;
+}) {
+  if (!student.hasNote) return <span className="teacher-student-list__dash">—</span>;
+  return (
+    <Button
+      type="text"
+      className="teacher-student-list__note-button"
+      aria-label={`Xem ghi chú của ${student.fullName}`}
+      icon={<FileTextOutlined />}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpenNotes?.(student.studentId);
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+    />
+  );
+}
+
+export function StudentStatus({ student }: { student: TeacherStudentRow }) {
+  return (
+    <span
+      className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}
+    >
+      {student.enrollmentLabel}
+    </span>
+  );
 }
 
 export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
@@ -24,7 +97,12 @@ export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
       {student.avatarUrl ? (
         <img src={student.avatarUrl} alt="" />
       ) : (
-        <span aria-hidden="true">{student.initials}</span>
+        <span
+          aria-hidden="true"
+          className={`teacher-student-list__avatar--tone-${getAvatarTone(student.studentId)}`}
+        >
+          {student.initials}
+        </span>
       )}
       <div>
         <strong>{student.fullName}</strong>
@@ -100,11 +178,13 @@ export function StudentRowActions({
 
 interface StudentCardProps extends StudentActionsProps {
   onOpen: (studentId: string) => void;
+  onOpenNotes?: (studentId: string) => void;
 }
 
 export function StudentCard({
   student,
   onOpen,
+  onOpenNotes,
   onOpenChangeClass,
   onOpenRemoveStudent,
   onOpenTuitionDates,
@@ -119,19 +199,20 @@ export function StudentCard({
       >
         <StudentIdentity student={student} />
         <div className="teacher-student-list__grid-meta">
-          <span
-            className={`teacher-student-list__status teacher-student-list__status--${student.enrollmentStatus.toLowerCase()}`}
-          >
-            {student.enrollmentLabel}
-          </span>
-          <span>Tham gia {formatClassJoinedDate(student.joinedAt)}</span>
+          <StudentStatus student={student} />
         </div>
         <div className="teacher-student-list__grid-metrics">
           <span>
-            Chuyên cần <AttendanceCount student={student} />
+            Học lực <StudentAcademicLevel student={student} />
           </span>
           <span>
-            Điểm TB <MetricUnavailable />
+            Điểm TB <StudentAverageScore student={student} />
+          </span>
+          <span>
+            Cần chú ý <StudentAttentionReasons student={student} />
+          </span>
+          <span>
+            Ghi chú <StudentNoteIndicator student={student} onOpenNotes={onOpenNotes} />
           </span>
         </div>
       </button>
