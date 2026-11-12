@@ -1,6 +1,6 @@
 import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { GamificationIcon } from '@/shared/components/gamification'
+import { GamificationIcon, syncStudentLoginStreak } from '@/shared/components/gamification'
 import { studentLearningPathPath } from '@/shared/constants/routes'
 import {
   CalendarOutlined,
@@ -28,6 +28,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
   const navigate = useNavigate()
   const openJoinClass = useOpenJoinClass()
   const [isMembersOpen, setMembersOpen] = useState(false)
+  const streakDays = syncStudentLoginStreak()
   const { isLeaving, query, selectedClass, selectedClassId, overview } = flow
   if (query.isLoading && !query.data)
     return (
@@ -203,7 +204,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#c2410c', fontSize: 13 }}>
-              <GamificationIcon type="streak" size="sm" glow /> 7 ngày liên tiếp
+              <GamificationIcon type="streak" size="sm" glow /> {streakDays} ngày liên tiếp
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309', fontSize: 13 }}>
               <GamificationIcon type="medal" size="sm" glow /> 2 huân chương

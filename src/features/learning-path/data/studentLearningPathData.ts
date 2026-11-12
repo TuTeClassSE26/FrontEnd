@@ -1,6 +1,7 @@
+import { syncStudentLoginStreak } from '@/shared/components/gamification'
 import type { StudentLearningPathState } from '../types/studentLearningPath.types'
 
-export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v5'
+export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v8'
 
 export const initialStudentLearningPathState: StudentLearningPathState = {
   studentName: 'Lê Hoàng',
@@ -10,8 +11,8 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
   overallProgressPercent: 32,
   completedTasksTotal: 8,
   tasksTotal: 24,
-  streakDays: 5,
-  streakGoalHint: 'Cố gắng thêm 2 ngày nữa',
+  streakDays: 3,
+  streakGoalHint: '',
   targetScore: '8,0',
   targetScoreMax: '10',
   targetScoreProgressText: 'Từ 6,5 → 8,0',
@@ -195,6 +196,323 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
           'Căn bậc hai của A bình phương luôn bằng giá trị tuyệt đối của A (bằng A nếu A ≥ 0, bằng -A nếu A < 0).',
         answerExample: 'Ví dụ: √((x - 5)²) = |x - 5|',
         completed: false,
+      },
+    ],
+  },
+  matchingExercise: {
+    title: 'Nối câu',
+    subtitle: 'Hãy nối mỗi công thức ở bên trái với mô tả đúng ở bên phải.',
+    subjectLabel: 'Toán 9A',
+    topicTitle: 'Ôn phép biến đổi đại số',
+    totalQuestions: 10,
+    initialSeconds: 272, // 04:32
+    pages: [
+      {
+        pageNumber: 1,
+        label: 'Câu 1 - 6',
+        leftItems: [
+          {
+            id: 'm1',
+            order: 1,
+            formula: '(a + b)²',
+            correctRightId: 'r3',
+            defaultColorKey: 'coral',
+          },
+          {
+            id: 'm2',
+            order: 2,
+            formula: '(a - b)²',
+            correctRightId: 'r4',
+            defaultColorKey: 'blue',
+          },
+          {
+            id: 'm3',
+            order: 3,
+            formula: 'a² - b²',
+            correctRightId: 'r5',
+            defaultColorKey: 'amber',
+          },
+          {
+            id: 'm4',
+            order: 4,
+            formula: '(a + b)(a - b)',
+            correctRightId: 'r6',
+            defaultColorKey: 'emerald',
+          },
+          {
+            id: 'm5',
+            order: 5,
+            formula: '(a + b)³',
+            correctRightId: 'r2',
+            defaultColorKey: 'violet',
+          },
+          {
+            id: 'm6',
+            order: 6,
+            formula: '(a - b)³',
+            correctRightId: 'r1',
+            defaultColorKey: 'indigo',
+          },
+        ],
+        rightItems: [
+          { id: 'r1', description: 'Hiệu hai lập phương.' },
+          { id: 'r2', description: 'Tổng hai lập phương.' },
+          { id: 'r3', description: 'Bình phương của một tổng.' },
+          { id: 'r4', description: 'Bình phương của một hiệu.' },
+          { id: 'r5', description: 'Hiệu hai bình phương.' },
+          { id: 'r6', description: 'Tích của một tổng và một hiệu.' },
+        ],
+        initialConnections: {
+          m1: 'r3',
+          m2: 'r4',
+          m3: 'r5',
+          m4: 'r6',
+        },
+      },
+      {
+        pageNumber: 2,
+        label: 'Câu 7 - 10',
+        leftItems: [
+          {
+            id: 'm7',
+            order: 7,
+            formula: 'a³ + b³',
+            correctRightId: 'r2-3',
+            defaultColorKey: 'coral',
+          },
+          {
+            id: 'm8',
+            order: 8,
+            formula: 'a³ - b³',
+            correctRightId: 'r2-4',
+            defaultColorKey: 'blue',
+          },
+          {
+            id: 'm9',
+            order: 9,
+            formula: '√(A²)',
+            correctRightId: 'r2-1',
+            defaultColorKey: 'amber',
+          },
+          {
+            id: 'm10',
+            order: 10,
+            formula: '√(A · B) (A, B ≥ 0)',
+            correctRightId: 'r2-2',
+            defaultColorKey: 'emerald',
+          },
+        ],
+        rightItems: [
+          { id: 'r2-1', description: 'Giá trị tuyệt đối của biểu thức |A|.' },
+          { id: 'r2-2', description: 'Tích hai căn bậc hai √A · √B.' },
+          { id: 'r2-3', description: '(a + b)(a² - ab + b²).' },
+          { id: 'r2-4', description: '(a - b)(a² + ab + b²).' },
+        ],
+        initialConnections: {},
+      },
+    ],
+  },
+  fillBlankExercise: {
+    title: 'Điền vào ô trống',
+    subtitle: 'Chọn từ hoặc nhập đáp án thích hợp để hoàn thành câu.',
+    subjectLabel: 'Toán 9A',
+    topicTitle: 'Hằng đẳng thức',
+    totalQuestions: 8,
+    initialCompletedCount: 4,
+    initialSeconds: 272, // 04:32
+    teacherCriteriaLabel: 'Trả lời đủ 100% câu hỏi (không bỏ qua câu) & đạt tối thiểu 80% số câu đúng',
+    passingPercent: 80,
+    wordBank: ['a²', 'b²', '2ab', 'a³', 'b³', '3a²b', '3ab²', 'a + b', 'a – b'],
+    rows: [
+      {
+        id: 'fb-row-1',
+        order: 1,
+        theme: 'orange',
+        promptPrefix: 'Hằng đẳng thức bình phương của một tổng: (a + b)² =',
+        segments: [
+          {
+            type: 'blank',
+            id: 'fb-1-1',
+            expected: 'a²',
+            accepted: ['a²', 'b²'],
+            width: 'md',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-1-2',
+            expected: '2ab',
+            accepted: ['2ab', 'a²', 'b²'],
+            width: 'md',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-1-3',
+            expected: 'b²',
+            accepted: ['b²', 'a²', '2ab'],
+            width: 'md',
+          },
+        ],
+      },
+      {
+        id: 'fb-row-2',
+        order: 2,
+        theme: 'blue',
+        promptPrefix: 'Hằng đẳng thức bình phương của một hiệu: (a – b)² =',
+        segments: [
+          {
+            type: 'blank',
+            id: 'fb-2-1',
+            expected: 'a²',
+            accepted: ['a²', 'b²'],
+            width: 'md',
+          },
+          { type: 'text', value: '–' },
+          {
+            type: 'blank',
+            id: 'fb-2-2',
+            expected: '2ab',
+            accepted: ['2ab'],
+            width: 'md',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-2-3',
+            expected: 'b²',
+            accepted: ['b²', 'a²'],
+            width: 'md',
+          },
+        ],
+      },
+      {
+        id: 'fb-row-3',
+        order: 3,
+        theme: 'green',
+        promptPrefix: 'Hiệu hai bình phương: a² – b² = (',
+        segments: [
+          {
+            type: 'blank',
+            id: 'fb-3-1',
+            expected: 'a',
+            accepted: ['a', 'a – b', 'a - b', 'a²'],
+            width: 'md',
+          },
+          { type: 'text', value: '–' },
+          {
+            type: 'blank',
+            id: 'fb-3-2',
+            expected: 'b',
+            accepted: ['b', 'b²', 'a + b'],
+            width: 'md',
+          },
+          { type: 'text', value: ')(' },
+          {
+            type: 'blank',
+            id: 'fb-3-3',
+            expected: 'a + b',
+            accepted: ['a + b', 'a – b', 'a - b'],
+            width: 'md',
+          },
+          { type: 'text', value: ')' },
+        ],
+      },
+      {
+        id: 'fb-row-4',
+        order: 4,
+        theme: 'purple',
+        promptPrefix: 'Hằng đẳng thức lập phương của một tổng: (a + b)³ =',
+        segments: [
+          {
+            type: 'blank',
+            id: 'fb-4-1',
+            expected: 'a³',
+            accepted: ['a³', 'b³'],
+            width: 'md',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-4-2',
+            expected: '3a²b',
+            accepted: ['3a²b', '3ab²'],
+            width: 'md',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-4-3',
+            expected: '3ab²',
+            accepted: ['3ab²', 'b³', '3ab² + b³'],
+            width: 'md',
+          },
+        ],
+      },
+      {
+        id: 'fb-row-5',
+        order: 5,
+        theme: 'red',
+        promptPrefix: 'Hằng đẳng thức lập phương của một hiệu: (a – b)³ =',
+        segments: [
+          {
+            type: 'blank',
+            id: 'fb-5-1',
+            expected: 'a³',
+            accepted: ['a³'],
+            width: 'sm',
+          },
+          { type: 'text', value: '–' },
+          {
+            type: 'blank',
+            id: 'fb-5-2',
+            expected: '3a²b',
+            accepted: ['3a²b'],
+            width: 'sm',
+          },
+          { type: 'text', value: '+' },
+          {
+            type: 'blank',
+            id: 'fb-5-3',
+            expected: '3ab²',
+            accepted: ['3ab²'],
+            width: 'sm',
+          },
+          { type: 'text', value: '–' },
+          {
+            type: 'blank',
+            id: 'fb-5-4',
+            expected: 'b³',
+            accepted: ['b³'],
+            width: 'xs',
+          },
+        ],
+      },
+    ],
+    trueFalseQuestions: [
+      {
+        id: 'tf-6',
+        order: 6,
+        statement: 'Bình phương của một hiệu (a – b)² luôn bằng (b – a)² với mọi số thực a, b.',
+        formulaHint: '(a – b)² = a² – 2ab + b² = (b – a)²',
+        correctAnswer: true,
+        explanation: 'Đúng! Vì (a – b)² = [–(b – a)]² = (b – a)².',
+      },
+      {
+        id: 'tf-7',
+        order: 7,
+        statement: 'Hiệu hai bình phương a² – b² bằng bình phương của một hiệu (a – b)².',
+        formulaHint: 'a² – b² = (a – b)(a + b) ≠ a² – 2ab + b²',
+        correctAnswer: false,
+        explanation: 'Sai! a² – b² = (a – b)(a + b), còn (a – b)² = a² – 2ab + b².',
+      },
+      {
+        id: 'tf-8',
+        order: 8,
+        statement: 'Khai triển (x + 2)³ ta được kết quả là x³ + 6x² + 12x + 8.',
+        formulaHint: '(x + 2)³ = x³ + 3·x²·2 + 3·x·2² + 2³',
+        correctAnswer: true,
+        explanation: 'Đúng! Áp dụng (a + b)³ = a³ + 3a²b + 3ab² + b³ với a = x, b = 2.',
       },
     ],
   },
@@ -640,19 +958,37 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
 }
 
 export function loadStudentLearningPathState(): StudentLearningPathState {
+  const currentStreak = syncStudentLoginStreak()
   try {
     const raw = localStorage.getItem(STUDENT_LEARNING_PATH_STORAGE_KEY)
-    if (!raw) return initialStudentLearningPathState
+    if (!raw) {
+      return {
+        ...initialStudentLearningPathState,
+        streakDays: currentStreak,
+      }
+    }
     const parsed = JSON.parse(raw) as Partial<StudentLearningPathState>
     if (!parsed.stages || !Array.isArray(parsed.stages) || parsed.stages.length !== 8) {
-      return initialStudentLearningPathState
+      return {
+        ...initialStudentLearningPathState,
+        streakDays: currentStreak,
+      }
     }
     return {
       ...initialStudentLearningPathState,
       ...parsed,
+      streakDays: currentStreak,
+      flashcardDeck: parsed.flashcardDeck ?? initialStudentLearningPathState.flashcardDeck,
+      matchingExercise:
+        parsed.matchingExercise ?? initialStudentLearningPathState.matchingExercise,
+      fillBlankExercise:
+        parsed.fillBlankExercise ?? initialStudentLearningPathState.fillBlankExercise,
     }
   } catch {
-    return initialStudentLearningPathState
+    return {
+      ...initialStudentLearningPathState,
+      streakDays: currentStreak,
+    }
   }
 }
 

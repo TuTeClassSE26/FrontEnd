@@ -74,6 +74,92 @@ export interface StudentFlashcardDeck {
   cards: StudentFlashcardItem[]
 }
 
+export type MatchingColorThemeKey =
+  | 'coral'
+  | 'blue'
+  | 'amber'
+  | 'emerald'
+  | 'violet'
+  | 'indigo'
+
+export interface StudentMatchingLeftItem {
+  id: string
+  order: number
+  formula: string
+  correctRightId: string
+  defaultColorKey: MatchingColorThemeKey
+}
+
+export interface StudentMatchingRightItem {
+  id: string
+  description: string
+}
+
+export interface StudentMatchingPage {
+  pageNumber: number
+  label: string
+  leftItems: StudentMatchingLeftItem[]
+  rightItems: StudentMatchingRightItem[]
+  initialConnections?: Record<string, string>
+}
+
+export interface StudentMatchingExercise {
+  title: string
+  subtitle: string
+  subjectLabel: string
+  topicTitle: string
+  totalQuestions: number
+  initialSeconds: number
+  pages: StudentMatchingPage[]
+}
+
+export type FillBlankRowTheme = 'orange' | 'blue' | 'green' | 'purple' | 'red'
+
+export type FillBlankSegment =
+  | {
+      type: 'text'
+      value: string
+    }
+  | {
+      type: 'blank'
+      id: string
+      expected: string
+      accepted: string[]
+      width?: 'xs' | 'sm' | 'md'
+    }
+
+export interface StudentFillBlankRow {
+  id: string
+  order: number
+  theme: FillBlankRowTheme
+  promptPrefix: string
+  segments: FillBlankSegment[]
+}
+
+export interface StudentTrueFalseQuestion {
+  id: string
+  order: number
+  statement: string
+  formulaHint: string
+  correctAnswer: boolean
+  explanation: string
+}
+
+export interface StudentFillBlankExercise {
+  title: string
+  subtitle: string
+  subjectLabel: string
+  topicTitle: string
+  totalQuestions: number
+  initialCompletedCount: number
+  initialSeconds: number
+  teacherCriteriaLabel: string
+  passingPercent: number
+  wordBank: string[]
+  rows: StudentFillBlankRow[]
+  trueFalseQuestions: StudentTrueFalseQuestion[]
+}
+
 export interface StudentLearningPathState {
   studentName: string
   title: string
@@ -106,5 +192,7 @@ export interface StudentLearningPathState {
   chestClaimed: boolean
   achievements: StudentAchievementBadge[]
   flashcardDeck: StudentFlashcardDeck
+  matchingExercise: StudentMatchingExercise
+  fillBlankExercise: StudentFillBlankExercise
   stages: StudentLearningStage[]
 }
