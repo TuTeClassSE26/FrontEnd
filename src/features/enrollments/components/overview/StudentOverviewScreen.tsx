@@ -198,7 +198,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
                 Hành trình học tập của bạn · Lộ trình 8 tuần
               </strong>
               <span style={{ fontSize: 13, color: '#64748b' }}>
-                Đã hoàn thành 32% (8/24 nhiệm vụ) · Chặng hiện tại: Củng cố nền tảng
+                Đã hoàn thành 32% (8/24 nhiệm vụ) · Tuần hiện tại: Củng cố nền tảng
               </span>
             </div>
           </div>

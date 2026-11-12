@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import { sortIssues, summarizeWeeks, type PlanIssue, type WeekSummary } from '../utils/planIssues'
-import { overflowOf } from './useKeepInside'
+import { MapStage } from './LearningPathMapStage'
 import { TreasureOverlay, TreasurePanel } from './LearningPathMapTreasure'
 import type { Draft, Question, Reward } from '../types/learningPath.types'
 import { MapQuestionPanel } from './LearningPathMapQuestion'
-import { MapRoute } from './LearningPathMapRoute'
+import { MAX_NODES, MapRoute, nodesFor } from './LearningPathMapRoute'
 import { requiredQuestions } from '../utils/planMetrics'
 import {
   Icon,
@@ -20,31 +20,6 @@ import {
   type MapFocus,
 } from './LearningPathMapParts'
 
-/**
- * Where each week's pin sits on the island (percent of the map picture, centre of the round badge). The route is the
- * same for every plan, but the pins are spread along it by the number of weeks: a 2-week plan does not use the spots of
- * a 4-week one. Weeks after the 4th go to the chip row.
- */
-const NODE_LAYOUTS: Record<number, { left: number; top: number }[]> = {
-  1: [{ left: 52.9, top: 68.8 }],
-  2: [
-    { left: 73.8, top: 53.6 },
-    { left: 21.9, top: 30.4 },
-  ],
-  3: [
-    { left: 81.9, top: 48.1 },
-    { left: 20.2, top: 60.7 },
-    { left: 56.5, top: 13.3 },
-  ],
-  4: [
-    { left: 83.1, top: 46.3 },
-    { left: 46.6, top: 68.1 },
-    { left: 21.9, top: 30.2 },
-    { left: 60.3, top: 14.7 },
-  ],
-}
-const MAX_NODES = 4
-const nodesFor = (weekCount: number) => NODE_LAYOUTS[Math.min(MAX_NODES, Math.max(1, weekCount))]
 
 type Props = MapActions & {
   draft: Draft
@@ -151,7 +126,7 @@ export function LearningPathMapView(props: Props) {
         aria-label="Bản đồ lộ trình"
         onClick={event => {
           // Clicking empty map (not a week, pill or the chest) goes back to the overview.
-          if ((event.target as Element).closest('button, select, label, .lpm-node, .lpm-node-card')) return
+          if ((event.target as Element).closest('button, select, label')) return
           ctx.goTo({})
         }}
       >
@@ -185,7 +160,6 @@ export function LearningPathMapView(props: Props) {
             onClick={() => ctx.goTo({ week: item.week })}
           />
         ))}
-        {week && <WeekCard item={week} pos={nodesFor(weeks.length)[week.week - 1]} noun={noun(entries)} settled={settledKind(entries, week)} />}
         <TreasureOverlay draft={draft} active={!!focus.treasure} onOpen={() => ctx.goTo({ treasure: true })} />
         {weeks.length > MAX_NODES && !focus.week && !focus.treasure && (
           <div className="lpm-extra" aria-label="Các tuần còn lại">
@@ -244,10 +218,6 @@ function contextPill(focus: MapFocus, item: WeekSummary) {
   return task ? taskLabel(item, task) : ''
 }
 
-/** The focused card opens beside the dot, or up-left of it at the bottom edge; the legend owns the bottom-right corner. */
-function cardSide(pos: { left: number; top: number }) {
-  return pos.top > 75 ? (pos.left > 50 ? 'upleft' : 'below') : pos.left < 55 ? 'right' : 'left'
-}
 
 /** Text of the state chip of a week: what is left to do there. */
 /** Whether everything that was wrong in a week has been fixed, and if so whether it was only missing questions. */
@@ -272,72 +242,7 @@ function weekStatus(item: WeekSummary, noun: string, settled: false | 'questions
           : 'Ổn'
 }
 
-/** Popup of the focused week: name, state and one chip per session to jump to its detail. */
-function WeekCard({
-  item,
-  pos,
-  noun,
-  settled,
-}: {
-  item: WeekSummary
-  pos?: { left: number; top: number }
-  noun: string
-  settled: false | 'questions' | 'other'
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const preferred = pos ? cardSide(pos) : 'right'
-  const order = [preferred, ...['right', 'left', 'below', 'above', 'upleft'].filter(side => side !== preferred)]
-  const [side, setSide] = useState(preferred)
-  const tone = item.status === 'must' ? 'must' : item.status === 'should' ? 'should' : item.status === 'empty' ? 'empty' : 'ok'
-  // Try the sides in order and keep the first one that leaves the whole popup inside the map; if none does, take the
-  // least bad one and nudge it in.
-  useLayoutEffect(() => {
-    const el = ref.current
-    const map = el?.closest<HTMLElement>('.lpm-map')
-    if (!el || !map) return
-    const place = () => {
-      const box = map.getBoundingClientRect()
-      let best = { side: order[0], size: Infinity, dx: 0, dy: 0 }
-      for (const candidate of order) {
-        el.dataset.side = candidate
-        el.style.translate = ''
-        const fit = overflowOf(el, box)
-        if (fit.size === 0) {
-          best = { side: candidate, size: 0, dx: 0, dy: 0 }
-          break
-        }
-        if (fit.size < best.size) best = { side: candidate, ...fit }
-      }
-      el.dataset.side = best.side
-      el.style.translate = best.size ? `${best.dx}px ${best.dy}px` : ''
-      setSide(best.side)
-    }
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(map)
-    return () => observer.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.week, item.tasks.length, item.issues.length])
-  if (!pos) return null
-  const needFix = new Set(item.issues.map(issue => issue.taskId).filter((id): id is number => id !== undefined))
-  return (
-    <div className="lpm-cardwrap" style={{ left: `${pos.left}%`, top: `${pos.top}%` }}>
-      <div ref={ref} data-side={side} className={`lpm-node-card lpm-node-card--${tone}`}>
-        <strong>Tuần {item.week}</strong>
-        <span>{item.title || 'Chưa tạo tuần'}</span>
-        <em className={`lpm-card-state lpm-card-state--${item.issues.length > 0 ? tone : 'ok'}`}>{weekStatus(item, noun, settled)}</em>
-        {item.tasks.length > 0 && (
-          <div className="lpm-card-bar" role="img" aria-label={`${item.tasks.length - needFix.size} ổn, ${needFix.size} cần sửa`}>
-            {item.tasks.map(task => (
-              <i key={task.id} className={needFix.has(task.id) ? 'is-fix' : 'is-ok'} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
+/** One week on the island: the same round badge + card as the student's map (`MapStage`), with the state of the week. */
 function WeekNode({
   item,
   pos,
@@ -357,33 +262,25 @@ function WeekNode({
   pill: string
   onClick: () => void
 }) {
-  const open = item.issues.length
   const focused = focus.week === item.week
-  const noSessions = item.slots.length === 0
-  const tone = item.status === 'empty' ? 'empty' : item.status === 'must' ? 'must' : item.status === 'should' ? 'should' : 'ok'
-  const label = `Tuần ${item.week}`
-  const side = cardSide(pos)
+  const tone = item.status === 'must' ? 'must' : item.status === 'should' ? 'should' : item.status === 'empty' ? 'idle' : 'ok'
   const status = weekStatus(item, noun, settled)
-  const ribbon = open > 0 ? `${open} cần sửa` : noSessions ? 'Chưa có buổi' : settled || item.skipped > 0 ? 'Đã xong' : 'Ổn'
   return (
-    <button
-      type="button"
-      className={`lpm-node lpm-node--${tone} ${noSessions ? 'is-dashed' : ''} ${focused ? 'is-focus' : ''} ${dim ? 'is-dim' : ''}`}
-      style={{ left: `${pos.left}%`, top: `${pos.top}%` }}
+    <MapStage
+      pos={pos}
+      tone={tone}
+      icon={tone === 'ok' ? 'check' : tone === 'idle' ? 'plus' : 'alert'}
+      number={item.week}
+      label={`Tuần ${item.week}`}
+      title={item.title || 'Chưa tạo tuần'}
+      meta={status}
+      selected={focused}
+      dim={dim}
+      ariaLabel={`Tuần ${item.week}. ${status}`}
       onClick={onClick}
-      aria-label={`${label}. ${status}`}
-      aria-current={focused ? 'true' : undefined}
     >
-      <span className="lpm-node-pin">
-        <img src={open > 0 || noSessions ? GAMIFICATION_ASSETS.nodeFix : GAMIFICATION_ASSETS.nodeDone} alt="" draggable={false} />
-        <span className="lpm-node-pin-week">
-          <small>TUẦN</small>
-          <b>{item.week}</b>
-        </span>
-        <span className="lpm-node-pin-ribbon">{ribbon}</span>
-      </span>
-      {focused && pill && <span className={`lpm-ctx ${side === 'right' ? 'is-above' : ''}`}>{pill}</span>}
-    </button>
+      {focused && pill && <span className="lpm-stage__ctx">{pill}</span>}
+    </MapStage>
   )
 }
 

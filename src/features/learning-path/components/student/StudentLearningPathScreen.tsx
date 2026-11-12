@@ -2,6 +2,7 @@ import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath
 import { StudentFillBlankView } from './StudentFillBlankView'
 import { StudentFlashcardLessonView } from './StudentFlashcardLessonView'
 import { StudentFormulaMatchingView } from './StudentFormulaMatchingView'
+import { StudentQuizView } from './StudentQuizView'
 import { StudentLearningPathHeader } from './StudentLearningPathHeader'
 import { StudentLearningPathMap } from './StudentLearningPathMap'
 import { StudentLearningPathModals } from './StudentLearningPathModals'
@@ -21,8 +22,6 @@ export function StudentLearningPathScreen({
     state,
     selectedStage,
     viewMode,
-    mapFilter,
-    setMapFilter,
     activeModal,
     setActiveModal,
     selectStage,
@@ -41,9 +40,9 @@ export function StudentLearningPathScreen({
               <StudentLearningPathMap
                 stages={state.stages}
                 selectedStageId={selectedStage.id}
-                mapFilter={mapFilter}
-                onFilterChange={setMapFilter}
                 onSelectStage={selectStage}
+                chestUnlocked={state.chestUnlocked}
+                onOpenChest={() => setActiveModal('rewards')}
               />
 
               <StudentLearningPathSidebar
@@ -61,6 +60,8 @@ export function StudentLearningPathScreen({
           <StudentFormulaMatchingView flow={flow} />
         ) : viewMode === 'fill-blank' ? (
           <StudentFillBlankView flow={flow} />
+        ) : viewMode === 'quiz' ? (
+          <StudentQuizView flow={flow} />
         ) : (
           <StudentFlashcardLessonView flow={flow} />
         )}

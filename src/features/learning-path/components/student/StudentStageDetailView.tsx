@@ -32,6 +32,7 @@ export function StudentStageDetailView({
     openFlashcardLesson,
     openMatchingExercise,
     openFillBlankExercise,
+    openQuizExercise,
     taskPopupOpen,
     setTaskPopupOpen,
     closeTaskPopup,
@@ -146,13 +147,13 @@ export function StudentStageDetailView({
       </section>
 
       {/* 2. Horizontal Stage Switcher Carousel */}
-      <section className="slp-stage-carousel" aria-label="Danh sách các chặng trong lộ trình">
+      <section className="slp-stage-carousel" aria-label="Danh sách các tuần trong lộ trình">
         <button
           type="button"
           className="slp-stage-carousel__arrow"
           onClick={() => shiftCarousel('prev')}
           disabled={carouselStart <= 0}
-          aria-label="Chặng trước"
+          aria-label="Tuần trước"
         >
           ‹
         </button>
@@ -228,7 +229,7 @@ export function StudentStageDetailView({
           className="slp-stage-carousel__arrow"
           onClick={() => shiftCarousel('next')}
           disabled={carouselStart >= state.stages.length - 4}
-          aria-label="Chặng tiếp theo"
+          aria-label="Tuần tiếp theo"
         >
           ›
         </button>
@@ -457,6 +458,13 @@ export function StudentStageDetailView({
                   onClick={() => openFillBlankExercise(selectedStage.tasks[3] ?? currentTask)}
                 >
                   ✏️ Mở nhiệm vụ Điền vào ô trống (Hằng đẳng thức) →
+                </button>
+                <button
+                  type="button"
+                  className="slp-secondary-toggle-btn"
+                  onClick={() => openQuizExercise(selectedStage.tasks[2] ?? currentTask)}
+                >
+                  🎯 Mở nhiệm vụ Quiz trắc nghiệm →
                 </button>
                 <button
                   type="button"

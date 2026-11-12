@@ -38,7 +38,7 @@ export function StudentLearningPathModals({
           <div className="slp-modal__head">
             <div>
               <span className="slp-modal__badge">
-                Chặng {selectedStage.id} · {selectedStage.weekLabel}
+                {selectedStage.weekLabel}
               </span>
               <h3 id="slp-tasks-modal-title">{selectedStage.title}</h3>
             </div>
@@ -101,7 +101,7 @@ export function StudentLearningPathModals({
             </button>
           </div>
           <p className="slp-modal-goal-desc">
-            Lộ trình được cá nhân hóa trong <strong>8 tuần ({state.remainingDateRange})</strong> nhằm nâng mức điểm trung bình từ <strong>6,5 lên 8,0</strong> thông qua 8 giai đoạn chuyên đề.
+            Lộ trình được cá nhân hóa trong <strong>4 tuần ({state.remainingDateRange})</strong> nhằm nâng mức điểm trung bình từ <strong>6,5 lên 8,0</strong> thông qua 4 giai đoạn chuyên đề.
           </p>
           <div className="slp-modal-goal-grid">
             <div className="slp-modal-goal-box slp-modal-goal-box--rose">
@@ -185,7 +185,7 @@ export function StudentLearningPathModals({
             })}
           </div>
 
-          <h4 className="slp-modal-section-title">Danh sách Huân chương theo 8 Chặng</h4>
+          <h4 className="slp-modal-section-title">Danh sách Huân chương theo từng tuần</h4>
           <div className="slp-medals-grid">
             {state.stages.map((stage) => {
               const achieved = stage.completedCount >= stage.totalCount
@@ -201,7 +201,7 @@ export function StudentLearningPathModals({
                   <div>
                     <strong>{stage.rewardMedalTitle}</strong>
                     <small>
-                      Chặng {stage.id} ({stage.weekLabel}) ·{' '}
+                      {stage.weekLabel} ·{' '}
                       {achieved ? 'Đã nhận thưởng ✓' : `${stage.completedCount}/${stage.totalCount} nhiệm vụ`}
                     </small>
                   </div>
