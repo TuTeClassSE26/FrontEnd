@@ -8,6 +8,7 @@ interface StudentFlashcardLessonViewProps {
 
 export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewProps) {
   const {
+    state,
     flashcardDeck,
     currentFlashcard,
     activeFlashcardIndex,
@@ -138,7 +139,7 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
                   aria-hidden="true"
                 />
                 <div className="slp-fc-fs__stat-meta">
-                  <strong>5</strong>
+                  <strong>{state.streakDays}</strong>
                   <span>Chuỗi học</span>
                 </div>
               </div>

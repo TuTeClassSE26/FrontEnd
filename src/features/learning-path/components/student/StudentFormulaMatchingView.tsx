@@ -543,7 +543,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 aria-hidden="true"
               />
               <div className="slp-match-stat__meta">
-                <strong>5</strong>
+                <strong>{state.streakDays}</strong>
                 <span>Chuỗi học</span>
               </div>
             </div>

@@ -1,6 +1,7 @@
+import { syncStudentLoginStreak } from '@/shared/components/gamification'
 import type { StudentLearningPathState } from '../types/studentLearningPath.types'
 
-export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v7'
+export const STUDENT_LEARNING_PATH_STORAGE_KEY = 'student-learning-path-state-v8'
 
 export const initialStudentLearningPathState: StudentLearningPathState = {
   studentName: 'Lê Hoàng',
@@ -10,8 +11,8 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
   overallProgressPercent: 32,
   completedTasksTotal: 8,
   tasksTotal: 24,
-  streakDays: 5,
-  streakGoalHint: 'Cố gắng thêm 2 ngày nữa',
+  streakDays: 3,
+  streakGoalHint: '',
   targetScore: '8,0',
   targetScoreMax: '10',
   targetScoreProgressText: 'Từ 6,5 → 8,0',
@@ -957,16 +958,26 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
 }
 
 export function loadStudentLearningPathState(): StudentLearningPathState {
+  const currentStreak = syncStudentLoginStreak()
   try {
     const raw = localStorage.getItem(STUDENT_LEARNING_PATH_STORAGE_KEY)
-    if (!raw) return initialStudentLearningPathState
+    if (!raw) {
+      return {
+        ...initialStudentLearningPathState,
+        streakDays: currentStreak,
+      }
+    }
     const parsed = JSON.parse(raw) as Partial<StudentLearningPathState>
     if (!parsed.stages || !Array.isArray(parsed.stages) || parsed.stages.length !== 8) {
-      return initialStudentLearningPathState
+      return {
+        ...initialStudentLearningPathState,
+        streakDays: currentStreak,
+      }
     }
     return {
       ...initialStudentLearningPathState,
       ...parsed,
+      streakDays: currentStreak,
       flashcardDeck: parsed.flashcardDeck ?? initialStudentLearningPathState.flashcardDeck,
       matchingExercise:
         parsed.matchingExercise ?? initialStudentLearningPathState.matchingExercise,
@@ -974,7 +985,10 @@ export function loadStudentLearningPathState(): StudentLearningPathState {
         parsed.fillBlankExercise ?? initialStudentLearningPathState.fillBlankExercise,
     }
   } catch {
-    return initialStudentLearningPathState
+    return {
+      ...initialStudentLearningPathState,
+      streakDays: currentStreak,
+    }
   }
 }
 

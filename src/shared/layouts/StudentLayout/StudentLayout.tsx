@@ -3,7 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { JoinClassModal } from '@/features/enrollments/components/membership/JoinClassModal'
 import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
-import { AchievementMedalBadge, StreakFireBadge } from '@/shared/components/gamification'
+import {
+  AchievementMedalBadge,
+  StreakFireBadge,
+  syncStudentLoginStreak,
+} from '@/shared/components/gamification'
 import { ROUTES, studentAssignmentPath, studentLearningPathPath } from '@/shared/constants/routes'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
@@ -28,6 +32,7 @@ export function StudentLayout() {
   const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const assignmentsPath = studentAssignmentPath(classId ?? undefined)
   const learningPath = studentLearningPathPath(classId ?? undefined)
+  const streakDays = syncStudentLoginStreak(profile.data?.userId)
   return (
     <div className="student-workspace">
       <header className={`student-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
@@ -40,7 +45,7 @@ export function StudentLayout() {
           <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={`${ROUTES.studentDashboard}?section=materials`} current={location.pathname === ROUTES.studentDashboard && new URLSearchParams(location.search).get('section') === 'materials'} />
         </nav>
         <div className="student-workspace__actions">
-          <StreakFireBadge days={7} label="ngày" onClick={() => navigate(learningPath)} />
+          <StreakFireBadge days={streakDays} onClick={() => navigate(learningPath)} />
           <AchievementMedalBadge count={2} label="" onClick={() => navigate(learningPath)} />
           <button type="button" className="student-workspace__join-class" onClick={() => setJoinOpen(true)}><span aria-hidden="true">+</span> Tham gia lớp</button>
           <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
