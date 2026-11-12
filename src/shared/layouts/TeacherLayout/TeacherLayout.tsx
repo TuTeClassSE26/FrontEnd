@@ -6,6 +6,7 @@ import { AssignmentJobTracker } from '@/features/assignments'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
+import { useOpenTeacherClassId } from '@/shared/layouts/TeacherLayout/useOpenTeacherClassId'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import '@/shared/layouts/TeacherLayout/teacher-workspace.css'
@@ -19,7 +20,7 @@ export function TeacherLayout() {
   const profile = useProfileDetails()
   const location = useLocation()
   const headerHidden = useScrollAwareHeader(location.pathname)
-  const classId = new URLSearchParams(location.search).get('classId')
+  const classId = useOpenTeacherClassId()
   const overviewPath = teacherOverviewPath(classId ?? undefined)
   const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
@@ -37,6 +38,7 @@ export function TeacherLayout() {
         </NavLink>
         <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
           <TeacherTopbarItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overviewPath} end />
+          <TeacherTopbarItem label="Dashboard" icon={<WorkspaceIcon name="chart" />} to={ROUTES.teacherDashboard} />
           <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />

@@ -5,7 +5,7 @@
   height: calc(100dvh - 62px);
   min-height: 0;
   overflow: hidden;
-  color: #073d7b;
+  color: #101078;
   background: #fffaf1;
 }
 
@@ -19,7 +19,7 @@
   content: "";
 }
 
-.teacher-dashboard aside {
+.teacher-dashboard > aside {
   position: sticky;
   top: 0;
   z-index: 5;
@@ -28,11 +28,11 @@
   align-self: stretch;
   height: 100%;
   overflow: auto;
-  padding: 16px 0;
+  padding: 12px 8px;
   background: #fffaf1;
 }
 
-.teacher-dashboard aside button {
+.teacher-dashboard > aside > button {
   position: relative;
   display: flex;
   align-items: center;
@@ -41,7 +41,7 @@
   height: 46px;
   padding: 0 18px;
   border: 0;
-  border-radius: 0;
+  border-radius: 12px;
   background: transparent;
   color: #7889a0;
   font-size: 16px;
@@ -50,20 +50,27 @@
   cursor: pointer;
 }
 
-.teacher-dashboard aside button .anticon {
-  color: #073a78;
+.teacher-dashboard > aside > button:hover {
+  background: #fff4ea;
+  color: #ff6517;
+}
+
+.teacher-dashboard > aside > button .anticon {
+  color: #101078;
   font-size: 18px;
 }
 
-.teacher-dashboard aside button.is-active {
-  color: #ff5d13;
+.teacher-dashboard > aside > button:hover .anticon,
+.teacher-dashboard > aside > button.is-active,
+.teacher-dashboard > aside > button.is-active .anticon {
+  color: #ff6517;
 }
 
-.teacher-dashboard aside button.is-active .anticon {
-  color: #ff5d13;
+.teacher-dashboard > aside > button.is-active {
+  background: #fff1e6;
 }
 
-.teacher-dashboard aside button.is-active::before {
+.teacher-dashboard > aside > button.is-active::before {
   position: absolute;
   top: 8px;
   bottom: 8px;
@@ -75,6 +82,10 @@
 }
 
 .teacher-dashboard-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -85,9 +96,35 @@
 
 .teacher-dashboard-content > .teacher-overview,
 .teacher-dashboard-content > .teacher-tuition {
+  flex: 0 0 auto;
+  align-self: start;
+  width: 100%;
+  height: auto;
   min-height: 0;
+  margin: 0;
   padding: 0;
   background: transparent;
+}
+
+.teacher-dashboard .teacher-tuition__content,
+.teacher-dashboard .teacher-overview__content,
+.teacher-dashboard .teacher-tuition > header,
+.teacher-dashboard .teacher-tuition .tuition-dashboard {
+  margin-top: 0;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.teacher-dashboard-tuition {
+  margin-top: 28px;
+}
+
+.teacher-dashboard-tuition h2 {
+  margin: 0 0 8px;
+  color: #101078;
+  font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif);
+  font-size: 24px;
+  font-weight: 800;
 }
 
 @media (max-width: 760px) {
@@ -101,7 +138,7 @@
     display: none;
   }
 
-  .teacher-dashboard aside {
+  .teacher-dashboard > aside {
     position: static;
     height: auto;
     flex-direction: row;
@@ -109,8 +146,28 @@
     border-bottom: 1px solid #efdcc4;
   }
 
-  .teacher-dashboard aside button {
+  .teacher-dashboard > aside > button {
     width: auto;
     white-space: nowrap;
+  }
+}
+
+@media (min-width: 769px) {
+  .teacher-dashboard .class-switcher__drawer--push {
+    left: 236px;
+  }
+
+  .teacher-dashboard .class-switcher__drawer--push h2 {
+    white-space: nowrap;
+  }
+
+  .teacher-dashboard .class-switcher__drawer--push .class-switcher__list {
+    padding-top: 18px;
+  }
+
+  .teacher-dashboard .teacher-overview.has-left-drawer .teacher-overview__content,
+  .teacher-dashboard .teacher-tuition.has-left-drawer .teacher-tuition__content {
+    width: 100%;
+    margin-left: 0;
   }
 }

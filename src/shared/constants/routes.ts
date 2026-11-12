@@ -47,6 +47,10 @@ export function teacherDashboardPath(classId?: string) {
   return classId ? `${ROUTES.teacherDashboard}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherDashboard
 }
 
+export function teacherTuitionPath(classId?: string) {
+  return classId ? `${ROUTES.teacherTuition}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherTuition
+}
+
 export function teacherAssignmentsPath(classId?: string) {
   return classId ? `${ROUTES.teacherAssignments}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherAssignments
 }

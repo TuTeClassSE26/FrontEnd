@@ -1,33 +1,49 @@
-import { Button, Spin, Alert } from 'antd'
-import { DollarOutlined, PieChartOutlined, SettingOutlined, TeamOutlined } from '@ant-design/icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
+import { Alert, Button, Input, Pagination, Select, Spin } from 'antd'
+import { BarChartOutlined, CheckCircleOutlined, DollarOutlined, PieChartOutlined, ReadOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ROUTES } from '@/shared/constants/routes'
 import { useTeacherClasses } from '@/features/classes/hooks/useTeacherClasses'
 import { useTeacherClassFilter } from '@/features/classes/hooks/useTeacherClassFilter'
-import { useTeacherOverview } from '@/features/classes/hooks/useTeacherOverview'
 import { TeacherClassSelector } from '@/features/classes/components/overview/TeacherClassSelector'
-import { TeacherOverviewScreen } from '@/features/classes/components/overview/TeacherOverviewScreen'
-import { formatOverviewGradeLevel } from '@/features/classes/utils/teacherOverviewPresentation'
+import {
+  DashboardAttendance,
+  DashboardClasses,
+  DashboardReports,
+  DashboardStudents,
+  DashboardSummary,
+} from '@/features/classes/components/dashboard/TeacherDashboardOverview'
 import { useClassSettingsQuery } from '@/features/classes/hooks/useClassSettingsQueries'
 import { TeacherTuitionPanel } from '@/features/tuition'
+import type { TeacherOwnedClass } from '@/features/classes/types/class.types'
 import './teacher-dashboard.css'
 import '@/features/tuition/tuition.css'
 
-type DashboardSection = 'overview' | 'tuition'
+type DashboardSection = 'overview' | 'students' | 'classes' | 'attendance' | 'tuition' | 'reports'
+
+const SECTIONS: Array<{ id: DashboardSection; label: string; icon: ComponentType }> = [
+  { id: 'overview', label: 'Tổng quát', icon: PieChartOutlined },
+  { id: 'students', label: 'Học sinh', icon: TeamOutlined },
+  { id: 'classes', label: 'Lớp học', icon: ReadOutlined },
+  { id: 'attendance', label: 'Điểm danh', icon: CheckCircleOutlined },
+  { id: 'tuition', label: 'Học phí', icon: DollarOutlined },
+  { id: 'reports', label: 'Báo cáo', icon: BarChartOutlined },
+]
 
 function readSection(params: URLSearchParams): DashboardSection {
-  return params.get('section') === 'tuition' ? 'tuition' : 'overview'
+  const value = params.get('section')
+  return SECTIONS.some(item => item.id === value) ? value as DashboardSection : 'overview'
 }
 
 export default function TeacherClassTuitionPage() {
   const [params, setParams] = useSearchParams()
   const section = readSection(params)
-  const overview = useTeacherOverview()
 
   function selectSection(next: DashboardSection) {
     setParams((current) => {
       const search = new URLSearchParams(current)
       search.set('section', next)
+      search.delete('classId')
       return search
     }, { replace: true })
   }
@@ -35,67 +51,79 @@ export default function TeacherClassTuitionPage() {
   return (
     <main className="teacher-dashboard">
       <aside aria-label="Mục dashboard">
-        <button type="button" className={section === 'overview' ? 'is-active' : undefined} onClick={() => selectSection('overview')}>
-          <PieChartOutlined />
-          <span>Tổng quát</span>
-        </button>
-        <button type="button" className={section === 'tuition' ? 'is-active' : undefined} onClick={() => selectSection('tuition')}>
-          <DollarOutlined />
-          <span>Học phí</span>
-        </button>
+        {SECTIONS.map(item => {
+          const Icon = item.icon
+          return (
+            <button key={item.id} type="button" className={section === item.id ? 'is-active' : undefined} onClick={() => selectSection(item.id)}>
+              <Icon />
+              <span>{item.label}</span>
+            </button>
+          )
+        })}
       </aside>
       <div className="teacher-dashboard-content">
-        {section === 'overview'
-          ? <TeacherOverviewScreen flow={overview} embedded />
-          : <TuitionSection />}
+        {section === 'overview' ? <DashboardSummary /> : null}
+        {section === 'students' ? <DashboardStudents /> : null}
+        {section === 'classes' ? <DashboardClasses /> : null}
+        {section === 'attendance' ? <DashboardAttendance /> : null}
+        {section === 'tuition' ? <TuitionSection /> : null}
+        {section === 'reports' ? <DashboardReports /> : null}
       </div>
     </main>
   )
 }
 
-function TuitionSection() {
+export function TeacherClassFeePage() {
+  const [params, setParams] = useSearchParams()
+  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
+  const classId = params.get('classId') ?? ''
   const classes = useTeacherClasses()
   const classFilter = useTeacherClassFilter()
-  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const classId = params.get('classId') ?? classes.data?.[0]?.classId
-  const selected = classes.data?.find(item => item.classId === classId)
-  const settings = useClassSettingsQuery(selected?.classId)
+  const settings = useClassSettingsQuery(classId || undefined)
+  const owned = (classes.data ?? []).find(item => item.classId === classId) ?? null
 
-  useEffect(() => {
-    if (params.get('classId') || !classes.data?.[0]) return
-    const firstClassId = classes.data[0].classId
+  function selectClass(nextClassId: string) {
     setParams((current) => {
       const next = new URLSearchParams(current)
-      next.set('classId', firstClassId)
-      next.set('section', 'tuition')
+      next.set('classId', nextClassId)
       return next
     }, { replace: true })
-  }, [classes.data, params, setParams])
-
-  function selectClass(value: string) {
-    setParams((current) => {
-      const next = new URLSearchParams(current)
-      next.set('classId', value)
-      next.set('section', 'tuition')
-      return next
-    })
     setIsClassDrawerOpen(false)
   }
 
-  if (classes.isLoading) return <div className="teacher-tuition tuition-state"><Spin /></div>
-  if (classes.isError) return <div className="teacher-tuition"><Alert type="error" title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} /></div>
+  let body
+  if (classes.isLoading || (Boolean(classId) && settings.isLoading)) {
+    body = <div className="tuition-state"><Spin /> Đang tải học phí…</div>
+  } else if (classes.isError) {
+    body = <Alert type="error" showIcon title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} />
+  } else if (!classId) {
+    body = (
+      <Alert
+        type="info"
+        showIcon
+        title="Hãy mở một lớp để xem học phí."
+        action={<Link to={ROUTES.teacherClasses}><Button>Về trang chủ</Button></Link>}
+      />
+    )
+  } else if (!owned) {
+    body = <Alert type="warning" showIcon title="Không tìm thấy lớp này." />
+  } else {
+    body = (
+      <>
+        {settings.isError ? <Alert type="error" showIcon title="Không thể tải cài đặt học phí" action={<Button onClick={() => void settings.refetch()}>Thử lại</Button>} /> : null}
+        <TeacherTuitionPanel classId={classId} feeType={settings.data?.feeType} />
+      </>
+    )
+  }
 
   return (
-    <div className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
+    <main className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <div className="teacher-tuition__content">
         <header className="tuition-page-head">
           <TeacherClassSelector
-            heading="Quản lí lớp"
-            subtitle={settings.isLoading ? 'Đang tải khối và môn học…' : settings.isError
-              ? <span>Không thể tải thông tin lớp. <Button type="link" onClick={() => void settings.refetch()}>Thử lại</Button></span>
-              : [formatOverviewGradeLevel(settings.data?.gradeLevel), settings.data?.subject.subjectName].filter(Boolean).join(' · ') || 'Quản lý thanh toán học phí'}
-            selectedClass={selected}
+            heading="Học phí"
+            subtitle="Biểu đồ và bảng học phí của lớp đang mở"
+            selectedClass={owned}
             classes={classes.data ?? []}
             filter={classFilter}
             variant="push"
@@ -104,19 +132,91 @@ function TuitionSection() {
             onClose={() => setIsClassDrawerOpen(false)}
             onSelect={selectClass}
           />
-          <div className="tuition-toolbar">
-            {selected && (
-              <>
-                <Link to={`/classes/${selected.classId}/settings`}><Button icon={<SettingOutlined />}>Cài đặt lớp</Button></Link>
-                <Link to={`/classes/${selected.classId}/approval-requests`}><Button icon={<TeamOutlined />}>Duyệt học viên</Button></Link>
-              </>
-            )}
-          </div>
         </header>
-        {selected
-          ? <TeacherTuitionPanel key={selected.classId} classId={selected.classId} feeType={settings.data?.feeType} />
-          : <Alert type="info" title="Chọn một lớp để quản lý học phí." />}
+        {body}
+      </div>
+    </main>
+  )
+}
+
+function TuitionSection() {
+  const classes = useTeacherClasses()
+  const [search, setSearch] = useState('')
+  const [classId, setClassId] = useState('all')
+  const [page, setPage] = useState(1)
+  const [seen, setSeen] = useState('all|')
+  const owned = classes.data ?? []
+  const query = search.trim().toLowerCase()
+  const filtered = owned.filter(item => {
+    if (classId !== 'all' && item.classId !== classId) return false
+    return !query || item.className.toLowerCase().includes(query)
+  })
+  const resetKey = `${classId}|${query}`
+  if (seen !== resetKey) {
+    setSeen(resetKey)
+    setPage(1)
+  }
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 1))
+  const hashId = window.location.hash.replace('#', '')
+  const hashClassId = hashId.startsWith('tuition-') ? decodeURIComponent(hashId.slice('tuition-'.length)) : ''
+  const hashIndex = hashClassId ? filtered.findIndex(item => item.classId === hashClassId) : -1
+  const [hashApplied, setHashApplied] = useState(false)
+  if (!hashApplied && hashIndex >= 0 && hashIndex + 1 !== page) {
+    setHashApplied(true)
+    setPage(hashIndex + 1)
+  }
+  if (page > pageCount) setPage(pageCount)
+  const safePage = Math.min(page, pageCount)
+  const current = filtered[safePage - 1]
+
+  useEffect(() => {
+    const id = window.location.hash.replace('#', '')
+    if (!id) return
+    document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [current?.classId])
+
+  if (classes.isLoading) return <div className="teacher-tuition tuition-state"><Spin /> Đang tải danh sách lớp…</div>
+  if (classes.isError) return <div className="teacher-tuition"><Alert type="error" showIcon title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} /></div>
+  if (owned.length === 0) return <Alert type="info" showIcon title="Bạn chưa có lớp nào." />
+
+  return (
+    <div className="teacher-tuition">
+      <div className="teacher-tuition__content">
+        <section className="teacher-dashboard-panel">
+          <div className="teacher-dashboard-toolbar">
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              placeholder="Tìm theo tên lớp"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+            <Select
+              aria-label="Lọc lớp"
+              value={classId}
+              onChange={setClassId}
+              options={[{ value: 'all', label: 'Tất cả lớp' }, ...owned.map(item => ({ value: item.classId, label: item.className }))]}
+            />
+            <span className="teacher-dashboard-toolbar__count">{filtered.length} kết quả</span>
+          </div>
+          {filtered.length === 0 || !current ? <p className="teacher-situation__empty">Không có kết quả phù hợp.</p> : <ClassTuition classItem={current} />}
+          {filtered.length > 1 ? (
+            <div className="teacher-dashboard-pager">
+              <Pagination current={safePage} total={filtered.length} pageSize={1} showSizeChanger={false} onChange={setPage} />
+            </div>
+          ) : null}
+        </section>
       </div>
     </div>
+  )
+}
+
+function ClassTuition({ classItem }: { classItem: TeacherOwnedClass }) {
+  const settings = useClassSettingsQuery(classItem.classId)
+  return (
+    <section className="teacher-dashboard-tuition" id={`tuition-${classItem.classId}`}>
+      <h2>{classItem.className}</h2>
+      <TeacherTuitionPanel classId={classItem.classId} feeType={settings.data?.feeType} />
+    </section>
   )
 }

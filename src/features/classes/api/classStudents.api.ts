@@ -111,6 +111,7 @@ function mapStudent(item: NonNullable<ClassStudentsListResponseDto['items']>[num
     studentId: requiredString(item.studentId, `items[${index}].studentId`),
     fullName,
     email: requiredString(item.email, `items[${index}].email`),
+    phone: typeof item.phone === 'string' && item.phone.trim() ? item.phone.trim() : null,
     avatarUrl: typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl : null,
     initials: initials(fullName),
     enrollmentStatus,

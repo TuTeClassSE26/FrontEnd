@@ -26,6 +26,7 @@ export interface ClassStudentListItemDto {
   readonly academicLevel?: string | null;
   readonly attentionReasons?: readonly string[] | null;
   readonly hasNote?: boolean;
+  readonly phone?: string | null;
 }
 export interface ClassStudentsSummaryDto {
   readonly totalStudents?: number;
@@ -118,6 +119,7 @@ export interface TeacherStudentRow {
   studentId: string;
   fullName: string;
   email: string;
+  phone: string | null;
   avatarUrl: string | null;
   initials: string;
   enrollmentStatus: EnrollmentStatus;

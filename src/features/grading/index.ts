@@ -39,3 +39,4 @@ export type { TeacherReferenceContext } from './types/teacherReference.types'
 
 export { BatchAiGradingModal } from './components/teacher/BatchAiGradingModal'
 export { useAssignmentBatchAi } from './hooks/useAssignmentBatchAi'
+export { teacherGradingApi } from './api/teacherGrading.api'
