@@ -18,6 +18,7 @@ export type StudentLearningPathViewMode =
   | 'flashcard'
   | 'matching'
   | 'fill-blank'
+  | 'bingo'
 export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
 export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
 
@@ -121,6 +122,14 @@ export function useStudentLearningPath() {
     }
     setTaskPopupOpen(false)
     setViewMode('fill-blank')
+  }
+
+  function openBingoExercise(task?: StudentStageTask) {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setTaskPopupOpen(false)
+    setViewMode('bingo')
   }
 
   function selectTask(task: StudentStageTask) {
@@ -273,6 +282,7 @@ export function useStudentLearningPath() {
     openFlashcardLesson,
     openMatchingExercise,
     openFillBlankExercise,
+    openBingoExercise,
     taskPopupOpen,
     setTaskPopupOpen,
     closeTaskPopup,

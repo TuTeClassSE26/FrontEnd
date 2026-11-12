@@ -22,6 +22,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
     backToStageDetail,
     openFlashcardLesson,
     openMatchingExercise,
+    openBingoExercise,
   } = flow
 
   const exercise = state.fillBlankExercise
@@ -395,6 +396,16 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
                   }}
                 >
                   ✅ 4. Củng cố: Nhận định Đúng / Sai
+                </button>
+                <button
+                  type="button"
+                  className="slp-fb-topic-menu__item"
+                  onClick={() => {
+                    setShowTopicMenu(false)
+                    openBingoExercise()
+                  }}
+                >
+                  🎯 5. Vận dụng: Trò chơi Bingo
                 </button>
               </div>
             )}
