@@ -288,7 +288,10 @@ function diffCalendarDays(earlierKey: string, laterKey: string): number {
  * Logging in on the next consecutive day increments streakDays + 1;
  * skipping a day resets streakDays to 1.
  */
-export function syncStudentLoginStreak(studentId?: string | number | null): number {
+export function syncStudentLoginStreak(
+  studentId?: string | number | null,
+  now: Date = new Date(),
+): number {
   const LAST_STUDENT_KEY = 'tuteclass-active-student-id'
   let resolvedId = studentId ? String(studentId) : ''
   try {
@@ -301,7 +304,6 @@ export function syncStudentLoginStreak(studentId?: string | number | null): numb
     resolvedId = 'default'
   }
   const storageKey = `tuteclass-student-login-streak-v1:${resolvedId}`
-  const now = new Date()
   const todayKey = formatLocalDayKey(now)
 
   try {
