@@ -118,14 +118,13 @@ function formatTimer(seconds: number): string {
 }
 
 export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
-  const { state, backToStageDetail, openFlashcardLesson } = flow
+  const { state, backToStageDetail, openFillBlankExercise } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
 
   const [currentPageIdx, setCurrentPageIdx] = useState<number>(0)
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>('m5')
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null)
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false)
   const [remainingSeconds, setRemainingSeconds] = useState<number>(
     exercise.initialSeconds || 272,
   )
@@ -285,7 +284,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       window.cancelAnimationFrame(rafId)
       window.clearTimeout(timerId)
     }
-  }, [recomputeLines, isFullscreen])
+  }, [recomputeLines])
 
   // Global pointer move / up for Drag-to-Connect
   useEffect(() => {
@@ -467,12 +466,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
   return (
     <div
-      className={[
-        'slp-match-stage',
-        isFullscreen ? 'slp-match-stage--fullscreen' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className="slp-match-stage slp-match-stage--fullscreen"
+      role="dialog"
+      aria-label="Trò chơi Nối câu"
     >
       {/* Crisp High-Res Balcony Lake Background (Image 3) */}
       <img
@@ -501,8 +497,8 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           <button
             type="button"
             className="slp-match-topic-pill"
-            onClick={() => openFlashcardLesson()}
-            title="Chuyển qua Học lý thuyết - Flashcard"
+            onClick={() => openFillBlankExercise()}
+            title="Chuyển sang nhiệm vụ tiếp theo: Điền vào ô trống"
           >
             <span className="slp-match-topic-pill__icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -581,14 +577,14 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           <button
             type="button"
             className="slp-match-fs-btn"
-            onClick={() => setIsFullscreen((prev) => !prev)}
+            onClick={backToStageDetail}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <polyline points="9 3 3 3 3 9" />
-              <polyline points="15 21 21 21 21 15" />
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
-            <span>{isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
+            <span>Thoát</span>
           </button>
         </div>
       </header>
@@ -943,7 +939,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           )}
         </div>
         <img
-          src={GAMIFICATION_ASSETS.flashcardBoyTablet}
+          src={GAMIFICATION_ASSETS.matchingBoyBook}
           alt=""
           className="slp-match-hero__img"
         />
@@ -976,9 +972,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           <span>Kiểm tra kết quả</span>
         </button>
 
-        {pages.length > 1 && (
-          <div className="slp-match-page-Controls">
-            {currentPageIdx > 0 ? (
+        <div className="slp-match-page-Controls">
+          {pages.length > 1 && (
+            currentPageIdx > 0 ? (
               <button
                 type="button"
                 className="slp-match-next-page-btn"
@@ -994,9 +990,17 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
               >
                 <span>Câu tiếp (7 - 10) →</span>
               </button>
-            )}
-          </div>
-        )}
+            )
+          )}
+          <button
+            type="button"
+            className="slp-match-next-page-btn"
+            style={{ marginLeft: '10px' }}
+            onClick={() => openFillBlankExercise()}
+          >
+            <span>Điền vào ô trống →</span>
+          </button>
+        </div>
       </footer>
     </div>
   )

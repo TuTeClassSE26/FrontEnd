@@ -113,6 +113,53 @@ export interface StudentMatchingExercise {
   pages: StudentMatchingPage[]
 }
 
+export type FillBlankRowTheme = 'orange' | 'blue' | 'green' | 'purple' | 'red'
+
+export type FillBlankSegment =
+  | {
+      type: 'text'
+      value: string
+    }
+  | {
+      type: 'blank'
+      id: string
+      expected: string
+      accepted: string[]
+      width?: 'xs' | 'sm' | 'md'
+    }
+
+export interface StudentFillBlankRow {
+  id: string
+  order: number
+  theme: FillBlankRowTheme
+  promptPrefix: string
+  segments: FillBlankSegment[]
+}
+
+export interface StudentTrueFalseQuestion {
+  id: string
+  order: number
+  statement: string
+  formulaHint: string
+  correctAnswer: boolean
+  explanation: string
+}
+
+export interface StudentFillBlankExercise {
+  title: string
+  subtitle: string
+  subjectLabel: string
+  topicTitle: string
+  totalQuestions: number
+  initialCompletedCount: number
+  initialSeconds: number
+  teacherCriteriaLabel: string
+  passingPercent: number
+  wordBank: string[]
+  rows: StudentFillBlankRow[]
+  trueFalseQuestions: StudentTrueFalseQuestion[]
+}
+
 export interface StudentLearningPathState {
   studentName: string
   title: string
@@ -146,5 +193,6 @@ export interface StudentLearningPathState {
   achievements: StudentAchievementBadge[]
   flashcardDeck: StudentFlashcardDeck
   matchingExercise: StudentMatchingExercise
+  fillBlankExercise: StudentFillBlankExercise
   stages: StudentLearningStage[]
 }

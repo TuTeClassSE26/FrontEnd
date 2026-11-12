@@ -17,6 +17,7 @@ export type StudentLearningPathViewMode =
   | 'stage-detail'
   | 'flashcard'
   | 'matching'
+  | 'fill-blank'
 export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
 export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
 
@@ -42,11 +43,12 @@ export function useStudentLearningPath() {
   const [activeModal, setActiveModal] = useState<StudentLearningPathModalType>(null)
   const [carouselStart, setCarouselStart] = useState<number>(0)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  const [taskPopupOpen, setTaskPopupOpen] = useState<boolean>(false)
 
   // Flashcard state (defaulting to index 2 => Card 3/10 as in mockup)
   const [activeFlashcardIndex, setActiveFlashcardIndex] = useState<number>(2)
   const [isFlashcardFlipped, setIsFlashcardFlipped] = useState<boolean>(false)
-  const [isFlashcardFullscreen, setIsFlashcardFullscreen] = useState<boolean>(false)
+  const [isFlashcardFullscreen, setIsFlashcardFullscreen] = useState<boolean>(true)
   const [showFlashcardGuide, setShowFlashcardGuide] = useState<boolean>(false)
 
   const selectedStage: StudentLearningStage =
@@ -82,20 +84,26 @@ export function useStudentLearningPath() {
   }
 
   function backToOverview() {
-    setIsFlashcardFullscreen(false)
+    setTaskPopupOpen(false)
     setViewMode('overview')
   }
 
   function backToStageDetail() {
-    setIsFlashcardFullscreen(false)
+    setTaskPopupOpen(false)
     setViewMode('stage-detail')
+  }
+
+  function closeTaskPopup() {
+    setTaskPopupOpen(false)
   }
 
   function openFlashcardLesson(task?: StudentStageTask) {
     if (task) {
       setSelectedTaskId(task.id)
     }
+    setTaskPopupOpen(false)
     setIsFlashcardFlipped(false)
+    setIsFlashcardFullscreen(true)
     setViewMode('flashcard')
   }
 
@@ -103,19 +111,21 @@ export function useStudentLearningPath() {
     if (task) {
       setSelectedTaskId(task.id)
     }
+    setTaskPopupOpen(false)
     setViewMode('matching')
+  }
+
+  function openFillBlankExercise(task?: StudentStageTask) {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setTaskPopupOpen(false)
+    setViewMode('fill-blank')
   }
 
   function selectTask(task: StudentStageTask) {
     setSelectedTaskId(task.id)
-    if (task.type === 'lesson') {
-      setIsFlashcardFlipped(false)
-      setViewMode('flashcard')
-      return
-    }
-    if (task.type === 'exam' || task.type === 'practice') {
-      setViewMode('matching')
-    }
+    setTaskPopupOpen(true)
   }
 
   function flipFlashcard() {
@@ -262,6 +272,10 @@ export function useStudentLearningPath() {
     backToStageDetail,
     openFlashcardLesson,
     openMatchingExercise,
+    openFillBlankExercise,
+    taskPopupOpen,
+    setTaskPopupOpen,
+    closeTaskPopup,
     selectedStage,
     currentTask,
     selectTask,

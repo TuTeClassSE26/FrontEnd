@@ -1,4 +1,5 @@
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
+import { StudentFillBlankView } from './StudentFillBlankView'
 import { StudentFlashcardLessonView } from './StudentFlashcardLessonView'
 import { StudentFormulaMatchingView } from './StudentFormulaMatchingView'
 import { StudentLearningPathHeader } from './StudentLearningPathHeader'
@@ -58,6 +59,8 @@ export function StudentLearningPathScreen({
           />
         ) : viewMode === 'matching' ? (
           <StudentFormulaMatchingView flow={flow} />
+        ) : viewMode === 'fill-blank' ? (
+          <StudentFillBlankView flow={flow} />
         ) : (
           <StudentFlashcardLessonView flow={flow} />
         )}

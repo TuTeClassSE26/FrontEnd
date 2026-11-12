@@ -4426,10 +4426,10 @@
 /* 4. Bottom-Left Clean Transparent Boy Character + Speech Bubble */
 .slp-match-hero {
   position: absolute;
-  left: 6px;
-  bottom: 0;
+  left: 12px;
+  bottom: 12px;
   z-index: 22;
-  width: clamp(180px, 18vw, 248px);
+  width: clamp(185px, 18vw, 245px);
   pointer-events: none;
 }
 
@@ -4571,5 +4571,1186 @@
 
   .slp-match-hero {
     display: none;
+  }
+}
+
+/* =========================================================
+   TASK INFO POPUP ON STAGE DETAIL MAP (.slp-task-popup-*)
+   ========================================================= */
+
+.slp-task-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.slp-task-popup {
+  width: min(580px, 94vw);
+  background: #ffffff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 24px;
+  padding: 24px 26px;
+  box-shadow: 0 24px 54px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: slpTaskPopupIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slpTaskPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.slp-task-popup__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slp-task-popup__header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.slp-task-popup__badge {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 3px 11px;
+  margin-bottom: 4px;
+}
+
+.slp-task-popup__header h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-task-popup__close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slp-task-popup__close:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.slp-task-popup__desc {
+  margin: 0;
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.slp-task-popup__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.slp-task-popup__info-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.slp-task-popup__info-item span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.slp-task-popup__info-item strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-task-popup__xp {
+  color: #d97706 !important;
+}
+
+.slp-task-popup__criteria {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+
+.slp-task-popup__criteria strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f2952;
+  margin-bottom: 8px;
+}
+
+.slp-task-popup__criteria ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slp-task-popup__criteria li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e3a8a;
+}
+
+.slp-task-popup__check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slp-task-popup__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.slp-task-popup__primary-btn {
+  flex: 1;
+  min-width: 210px;
+  padding: 13px 20px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.slp-task-popup__primary-btn:hover {
+  transform: translateY(-1px);
+}
+
+.slp-task-popup__secondary-btn {
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1.5px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.slp-task-popup__secondary-btn:hover {
+  background: #dbeafe;
+}
+
+/* =========================================================
+   FILL IN THE BLANK VIEW ("Điền vào ô trống" - .slp-fb-*)
+   Matches Reference Image 2 100%
+   ========================================================= */
+
+.slp-fb-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--tc-font-display);
+  background: #0b2447;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 26px 16px;
+}
+
+.slp-fb-stage button,
+.slp-fb-stage input {
+  font-family: inherit;
+}
+
+.slp-fb-stage__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  pointer-events: none;
+}
+
+/* 1. Top Header Bar */
+.slp-fb-topbar {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.slp-fb-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slp-fb-back-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fb-back-btn:hover {
+  background: #ffffff;
+  transform: scale(1.05);
+}
+
+.slp-fb-topic-dropdown-wrap {
+  position: relative;
+}
+
+.slp-fb-topic-pill {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  padding: 6px 18px 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+  transition: transform 0.16s ease;
+}
+
+.slp-fb-topic-pill:hover {
+  transform: translateY(-1px);
+}
+
+.slp-fb-topic-pill__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e0f2fe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slp-fb-topic-pill__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.18;
+}
+
+.slp-fb-topic-pill__text small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f2952;
+}
+
+.slp-fb-topic-pill__text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-topic-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 265px;
+  background: #ffffff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 50;
+}
+
+.slp-fb-topic-menu__item {
+  border: none;
+  background: transparent;
+  border-radius: 11px;
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.slp-fb-topic-menu__item:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.slp-fb-topic-menu__item--active {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 800;
+}
+
+/* Progress Pill ("Tiến độ bài học 4 / 8 câu") */
+.slp-fb-progress {
+  flex: 1;
+  max-width: 390px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+.slp-fb-progress__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slp-fb-progress__label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-progress__bar {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: #bfdbfe;
+  overflow: hidden;
+}
+
+.slp-fb-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+  transition: width 0.3s ease;
+}
+
+.slp-fb-progress__count {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f2952;
+  white-space: nowrap;
+  align-self: flex-end;
+}
+
+/* Top-Right Stats Pill + Exit Button */
+.slp-fb-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slp-fb-stats-pill {
+  background: rgba(15, 41, 82, 0.6);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  padding: 5px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+}
+
+.slp-fb-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slp-fb-stat__img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.slp-fb-stat__star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+.slp-fb-stat__meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.slp-fb-stat__meta strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.slp-fb-stat__meta span {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.slp-fb-exit-btn {
+  background: rgba(19, 39, 58, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.58);
+  border-radius: 999px;
+  padding: 9px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fb-exit-btn:hover {
+  background: rgba(15, 23, 42, 0.88);
+  transform: translateY(-1px);
+}
+
+/* 2. Wooden Title Banner ("Điền vào ô trống") + Countdown Timer ("04:32") */
+.slp-fb-banner-row {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 82px;
+}
+
+.slp-fb-wood-banner {
+  position: relative;
+  width: min(560px, 50vw);
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slp-fb-wood-banner__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.28));
+  pointer-events: none;
+}
+
+.slp-fb-wood-banner__content {
+  position: relative;
+  z-index: 2;
+  padding: 0 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.slp-fb-wood-banner__content h1 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(69, 26, 3, 0.8);
+  line-height: 1.1;
+}
+
+.slp-fb-wood-banner__content p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fef3c7;
+  text-shadow: 0 1px 3px rgba(69, 26, 3, 0.8);
+}
+
+.slp-fb-timer-pill {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #ffffff;
+  border-radius: 18px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+}
+
+.slp-fb-timer-pill strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f2952;
+  letter-spacing: 0.02em;
+}
+
+/* 3. Main Center-Right White Board Area (Matches Image 2 100%) */
+.slp-fb-board-wrap {
+  position: relative;
+  z-index: 22;
+  width: min(79vw, 1220px);
+  margin: 2px 3% 2px auto;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slp-fb-board {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 26px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+}
+
+/* Upper White Card: 5 Formula Rows */
+.slp-fb-rows-card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.slp-fb-row {
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  padding: 8px 16px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: transform 0.15s ease;
+}
+
+.slp-fb-row__num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+}
+
+.slp-fb-row__formula {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: clamp(14px, 1.15vw, 16.5px);
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-row__prefix {
+  white-space: nowrap;
+}
+
+.slp-fb-row__op {
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 800;
+  color: #1e3a8a;
+  padding: 0 1px;
+}
+
+/* Blank Input Pill Box */
+.slp-fb-blank-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.slp-fb-blank-wrap--md .slp-fb-blank {
+  width: clamp(92px, 8.6vw, 128px);
+}
+
+.slp-fb-blank-wrap--sm .slp-fb-blank {
+  width: clamp(74px, 6.8vw, 102px);
+}
+
+.slp-fb-blank-wrap--xs .slp-fb-blank {
+  width: clamp(64px, 5.8vw, 88px);
+}
+
+.slp-fb-blank {
+  height: 36px;
+  background: #ffffff;
+  border: 1.8px dashed #cbd5e1;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  position: relative;
+  cursor: text;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.slp-fb-blank--filled {
+  border-style: solid;
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.slp-fb-blank--focused {
+  border-style: solid;
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.slp-fb-blank--dragover {
+  border-style: solid;
+  border-color: #0284c7;
+  background: #e0f2fe;
+  transform: scale(1.04);
+}
+
+.slp-fb-blank--missing {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.slp-fb-blank--correct {
+  border-style: solid;
+  border-color: #16a34a;
+  background: #dcfce7;
+}
+
+.slp-fb-blank--wrong {
+  border-style: solid;
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+
+.slp-fb-blank__input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  text-align: center;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #0f2952;
+  padding: 0;
+}
+
+.slp-fb-blank__badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.slp-fb-blank__badge--ok {
+  background: #16a34a;
+}
+
+.slp-fb-blank__badge--err {
+  background: #ef4444;
+}
+
+.slp-fb-blank__ans-tip {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+/* Lower White Card: Word Bank ("Các từ gợi ý") */
+.slp-fb-wordbank-card {
+  background: #f8fbff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 18px;
+  padding: 10px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slp-fb-wordbank-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slp-fb-wordbank-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slp-fb-wordbank-card__bulb {
+  width: 24px;
+  height: 32px;
+  object-fit: contain;
+  margin-top: -4px;
+}
+
+.slp-fb-wordbank-card__title strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-wordbank-card__hint {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #3b82f6;
+}
+
+.slp-fb-wordbank-card__pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.slp-fb-word-pill {
+  flex: 1;
+  min-width: 82px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid #93c5fd;
+  background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+  color: #0f2952;
+  font-size: 15.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.08);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.slp-fb-word-pill:hover {
+  transform: translateY(-2px);
+  border-color: #2563eb;
+  background: #dbeafe;
+}
+
+.slp-fb-word-pill:active {
+  transform: translateY(0);
+}
+
+/* Consolidation True / False ("Đúng / Sai") Sub-mode */
+.slp-fb-tf-card {
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.slp-fb-tf-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.slp-fb-tf-card__header strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-tf-card__header span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.slp-fb-tf-row {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slp-fb-tf-row--correct {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.slp-fb-tf-row--wrong {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.slp-fb-tf-row__main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.slp-fb-tf-row__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.slp-fb-tf-row__text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-fb-tf-row__text small {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.slp-fb-tf-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slp-fb-tf-btn {
+  min-width: 88px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.slp-fb-tf-btn--true-active {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.slp-fb-tf-btn--false-active {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.slp-fb-tf-row__feedback {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.slp-fb-tf-row__feedback--ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.slp-fb-tf-row__feedback--err {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* 4. Bottom-Left Boy Holding Blue Book on Bench + Speech Bubble */
+.slp-fb-hero {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 24;
+  width: clamp(185px, 18vw, 245px);
+  pointer-events: none;
+}
+
+.slp-fb-hero__img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.32));
+}
+
+.slp-fb-speech {
+  position: absolute;
+  left: 26px;
+  top: -102px;
+  background: #ffffff;
+  border: 2px solid #93c5fd;
+  border-radius: 24px;
+  padding: 10px 18px;
+  min-width: 175px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+.slp-fb-speech::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 13px;
+  height: 13px;
+  background: #ffffff;
+  border-right: 2px solid #93c5fd;
+  border-bottom: 2px solid #93c5fd;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.slp-fb-speech span,
+.slp-fb-speech strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f2952;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+
+/* Alert / Score Banner */
+.slp-fb-alert {
+  position: relative;
+  z-index: 28;
+  width: min(79vw, 1220px);
+  margin: 0 3% 0 auto;
+  border-radius: 14px;
+  padding: 7px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.slp-fb-alert--warn {
+  background: rgba(254, 243, 199, 0.96);
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+}
+
+.slp-fb-alert--result {
+  background: rgba(220, 252, 231, 0.96);
+  border: 1.5px solid #22c55e;
+  color: #14532d;
+}
+
+.slp-fb-alert__quick-btn,
+.slp-fb-alert__next-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.slp-fb-alert__quick-btn {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.slp-fb-alert__next-btn {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* 5. Bottom Action Bar ("Làm lại" | "Kiểm tra kết quả") */
+.slp-fb-footer {
+  position: relative;
+  z-index: 26;
+  width: min(79vw, 1220px);
+  margin: 2px 3% 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 28px;
+}
+
+.slp-fb-retry-btn {
+  min-width: 210px;
+  height: 50px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  padding: 0 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f2952;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.slp-fb-retry-btn:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.slp-fb-check-btn {
+  margin-left: 140px;
+  min-width: 290px;
+  height: 52px;
+  background: linear-gradient(180deg, #1d7dfa 0%, #0b63e5 100%);
+  border: 1.5px solid rgba(147, 197, 253, 0.8);
+  border-radius: 999px;
+  padding: 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(11, 99, 229, 0.42);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.slp-fb-check-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(11, 99, 229, 0.52);
+}
+
+@media (max-width: 1120px) {
+  .slp-fb-board-wrap,
+  .slp-fb-footer,
+  .slp-fb-alert {
+    width: 95vw;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .slp-fb-hero {
+    display: none;
+  }
+
+  .slp-fb-check-btn {
+    margin-left: 20px;
   }
 }
