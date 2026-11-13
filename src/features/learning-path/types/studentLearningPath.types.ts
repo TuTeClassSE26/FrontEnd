@@ -186,6 +186,12 @@ export interface StudentLearningPathState {
   completedStagesCount: number
   totalStagesCount: number
   rewardsReceivedCount: number
+  /** Total XP the student has earned; grows when a reward is claimed. */
+  xp: number
+  /** Ids of quiz streak rewards already granted, so retrying a quiz never pays twice. */
+  claimedQuizRewardIds: string[]
+  /** Keys of questions already paid out (+10 XP each), so re-checking or retrying never pays twice. */
+  awardedAnswerKeys: string[]
   earnedMedalsCount: number
   selectedStageId: number
   chestUnlocked: boolean

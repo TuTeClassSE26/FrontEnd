@@ -13,12 +13,38 @@ const POINTS: [number, number][] = ROAD.split(' ').map(pair => {
 })
 
 /** Where each week's pin sits along the road, by the number of weeks shown (same layouts as the pins on the map). */
-const STOPS: Record<number, number[]> = {
+export const STOPS: Record<number, number[]> = {
   1: [45],
   2: [7, 91],
   3: [13, 80, 114],
   4: [13, 48, 91, 116],
 }
+
+/**
+ * Where each week's pin sits on the island (percent of the map picture, centre of the round badge). The route is the
+ * same for every plan, but the pins are spread along it by the number of weeks: a 2-week plan does not use the spots of
+ * a 4-week one. Weeks after the 4th go to the chip row.
+ */
+export const NODE_LAYOUTS: Record<number, { left: number; top: number }[]> = {
+  1: [{ left: 52.9, top: 68.8 }],
+  2: [
+    { left: 73.8, top: 53.6 },
+    { left: 21.9, top: 30.4 },
+  ],
+  3: [
+    { left: 81.9, top: 48.1 },
+    { left: 20.2, top: 60.7 },
+    { left: 56.5, top: 13.3 },
+  ],
+  4: [
+    { left: 83.1, top: 46.3 },
+    { left: 46.6, top: 68.1 },
+    { left: 21.9, top: 30.2 },
+    { left: 60.3, top: 14.7 },
+  ],
+}
+export const MAX_NODES = 4
+export const nodesFor = (weekCount: number) => NODE_LAYOUTS[Math.min(MAX_NODES, Math.max(1, weekCount))]
 
 /** Smooth curve (Catmull-Rom turned into Béziers) through a stretch of the road. */
 function curve(points: [number, number][]) {
@@ -34,22 +60,41 @@ function curve(points: [number, number][]) {
   return d
 }
 
+/** Evenly spaced pins along the road, as indexes of the road polyline (each one centred in its share of the road). */
+export function evenStops(count: number): number[] {
+  const lengths = [0]
+  for (let index = 1; index < POINTS.length; index += 1) {
+    lengths.push(lengths[index - 1] + Math.hypot(POINTS[index][0] - POINTS[index - 1][0], POINTS[index][1] - POINTS[index - 1][1]))
+  }
+  const total = lengths[lengths.length - 1]
+  return Array.from({ length: count }, (_, k) => {
+    const target = (total * (k + 0.5)) / count
+    let best = 0
+    lengths.forEach((length, index) => {
+      if (Math.abs(length - target) < Math.abs(lengths[best] - target)) best = index
+    })
+    return best
+  })
+}
+
+/** Where the pins of `evenStops` sit on the map (percent of the picture). */
+export const roadNodes = (stops: number[]): { left: number; top: number }[] =>
+  stops.map(index => ({ left: POINTS[index][0], top: POINTS[index][1] }))
+
 /**
- * The route from the first week to the last one and on to the treasure, drawn over the road of the map.
- * A stretch turns green once the week it starts from is fine; the last one (to the chest) once every week is.
+ * The route over the road of the map: one stretch from each pin to the next one, the last one on to the treasure chest.
+ * `done[i]` turns the stretch that starts at pin i green. `stops` are the road indexes of the pins.
  */
-export function MapRoute({ weeks, nodes }: { weeks: WeekSummary[]; nodes: { left: number; top: number }[] }) {
+export function IslandRoute({ nodes, stops, done }: { nodes: { left: number; top: number }[]; stops: number[]; done: boolean[] }) {
   if (nodes.length === 0) return null
-  const shown = Math.min(4, nodes.length)
-  const stops = [...STOPS[shown], POINTS.length - 1]
-  const stretches = stops.slice(0, -1).map((from, index) => {
-    const to = stops[index + 1]
-    const week = weeks[index]
-    const done = index < shown - 1 ? week?.status === 'ok' : weeks.slice(0, shown).every(item => item.status === 'ok')
-    // Each stretch starts on its own week's pin and ends on the next week's pin (the last one ends at the chest).
+  const shown = nodes.length
+  const all = [...stops, POINTS.length - 1]
+  const stretches = all.slice(0, -1).map((from, index) => {
+    const to = all[index + 1]
+    // Each stretch starts on its own pin and ends on the next pin (the last one ends at the chest).
     const start: [number, number] = [nodes[index].left, nodes[index].top]
     const end: [number, number][] = index < shown - 1 ? [[nodes[index + 1].left, nodes[index + 1].top]] : []
-    return { key: index, d: curve([start, ...POINTS.slice(from, to + 1), ...end]), done }
+    return { key: index, d: curve([start, ...POINTS.slice(from, to + 1), ...end]), done: !!done[index] }
   })
   return (
     <svg className="lpm-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -61,4 +106,16 @@ export function MapRoute({ weeks, nodes }: { weeks: WeekSummary[]; nodes: { left
       ))}
     </svg>
   )
+}
+
+/**
+ * The route from the first week to the last one and on to the treasure, drawn over the road of the map.
+ * A stretch turns green once the week it starts from is fine; the last one (to the chest) once every week is.
+ */
+export function MapRoute({ weeks, nodes }: { weeks: WeekSummary[]; nodes: { left: number; top: number }[] }) {
+  if (nodes.length === 0) return null
+  const shown = Math.min(4, nodes.length)
+  const everyWeekFine = weeks.slice(0, shown).every(item => item.status === 'ok')
+  const done = Array.from({ length: shown }, (_, index) => (index < shown - 1 ? weeks[index]?.status === 'ok' : everyWeekFine))
+  return <IslandRoute nodes={nodes.slice(0, shown)} stops={STOPS[shown]} done={done} />
 }

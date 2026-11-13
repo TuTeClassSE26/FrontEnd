@@ -33,7 +33,7 @@ const modes: { key: PlayMode; name: string; hint: string; icon: ReactNode }[] = 
   { key: 'flashcard', name: 'Flashcard', hint: 'Lật thẻ nhanh', icon: <ThunderboltFilled /> },
   { key: 'quiz', name: 'Quiz battle', hint: 'Chạy đua trả lời', icon: <AimOutlined /> },
   { key: 'fillin', name: 'Fill-in', hint: 'Điền vào ô trống', icon: <AppstoreOutlined /> },
-  { key: 'quest', name: 'Quest', hint: 'Vượt chặng theo bản đồ', icon: <EnvironmentOutlined /> },
+  { key: 'quest', name: 'Quest', hint: 'Vượt nhiệm vụ theo bản đồ', icon: <EnvironmentOutlined /> },
 ]
 
 const MAX_QUESTIONS = 50

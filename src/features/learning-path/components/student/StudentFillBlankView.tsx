@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
+import { StudentGameSwitcher } from './StudentGameSwitcher'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import type {
   FillBlankSegment,
@@ -20,8 +21,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   const {
     state,
     backToStageDetail,
-    openFlashcardLesson,
-    openMatchingExercise,
+    awardCorrectAnswers,
   } = flow
 
   const exercise = state.fillBlankExercise
@@ -52,8 +52,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   }, [exercise.rows])
 
   // Mode: 'fill-blank' (default 100% matching Image 2) or 'true-false' (consolidation step)
-  const [subMode, setSubMode] = useState<'fill-blank' | 'true-false'>('fill-blank')
-  const [showTopicMenu, setShowTopicMenu] = useState<boolean>(false)
+  const [subMode, setSubMode] = useState<'fill-blank' | 'true-false'>(flow.fillBlankStartMode)
 
   // Values of each blank: { [blankId]: string }
   const [values, setValues] = useState<Record<string, string>>({})
@@ -182,6 +181,11 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
       }
       setTfWarning(null)
       setIsTfChecked(true)
+      awardCorrectAnswers(
+        exercise.trueFalseQuestions
+          .filter((q) => tfAnswers[q.id] === q.correctAnswer)
+          .map((q) => `fb-tf:${q.id}`),
+      )
       return
     }
 
@@ -196,6 +200,17 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
 
     setValidationWarning(null)
     setIsChecked(true)
+    awardCorrectAnswers(
+      exercise.rows
+        .filter((row) =>
+          row.segments.every(
+            (seg) =>
+              seg.type !== 'blank' ||
+              isBlankAnswerCorrect(values[seg.id] ?? '', seg.expected, seg.accepted),
+          ),
+        )
+        .map((row) => `fb:${row.id}`),
+    )
   }
 
   // Grading stats when checked
@@ -332,73 +347,17 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
             </svg>
           </button>
 
-          <div className="slp-fb-topic-dropdown-wrap">
-            <button
-              type="button"
-              className="slp-fb-topic-pill"
-              onClick={() => setShowTopicMenu((prev) => !prev)}
-              title="Chuyển đổi nhanh giữa các nhiệm vụ"
-            >
-              <span className="slp-fb-topic-pill__icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                </svg>
-              </span>
-              <span className="slp-fb-topic-pill__text">
-                <small>{exercise.subjectLabel}</small>
-                <strong>{exercise.topicTitle}</strong>
-              </span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-
-            {showTopicMenu && (
-              <div className="slp-fb-topic-menu">
-                <button
-                  type="button"
-                  className="slp-fb-topic-menu__item"
-                  onClick={() => {
-                    setShowTopicMenu(false)
-                    openFlashcardLesson()
-                  }}
-                >
-                  📘 1. Học lý thuyết (Flashcard)
-                </button>
-                <button
-                  type="button"
-                  className="slp-fb-topic-menu__item"
-                  onClick={() => {
-                    setShowTopicMenu(false)
-                    openMatchingExercise()
-                  }}
-                >
-                  🧩 2. Nối câu (Công thức & Mô tả)
-                </button>
-                <button
-                  type="button"
-                  className="slp-fb-topic-menu__item slp-fb-topic-menu__item--active"
-                  onClick={() => {
-                    setSubMode('fill-blank')
-                    setShowTopicMenu(false)
-                  }}
-                >
-                  ✏️ 3. Điền vào ô trống (Hằng đẳng thức)
-                </button>
-                <button
-                  type="button"
-                  className="slp-fb-topic-menu__item"
-                  onClick={() => {
-                    setSubMode('true-false')
-                    setShowTopicMenu(false)
-                  }}
-                >
-                  ✅ 4. Củng cố: Nhận định Đúng / Sai
-                </button>
-              </div>
-            )}
-          </div>
+          <StudentGameSwitcher
+            flow={flow}
+            current={subMode}
+            onSelectOverride={(key) => {
+              if (key === 'fill-blank' || key === 'true-false') {
+                setSubMode(key)
+                return true
+              }
+              return false
+            }}
+          />
         </div>
 
         {/* Top-Center: Lesson Progress Pill ("Tiến độ bài học 4 / 8 câu") */}
@@ -435,12 +394,10 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
 
             <div className="slp-fb-stat">
               <span className="slp-fb-stat__star" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" strokeWidth="1.4">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
+                <img src="/assets/gamification/xp-star-radial.png" alt="" width="24" height="24" />
               </span>
               <div className="slp-fb-stat__meta">
-                <strong>120</strong>
+                <strong>{state.xp}</strong>
                 <span>Điểm XP</span>
               </div>
             </div>
@@ -453,7 +410,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
                 aria-hidden="true"
               />
               <div className="slp-fb-stat__meta">
-                <strong>1/8</strong>
+                <strong>{state.completedStagesCount}/{state.totalStagesCount}</strong>
                 <span>Huân chương</span>
               </div>
             </div>
