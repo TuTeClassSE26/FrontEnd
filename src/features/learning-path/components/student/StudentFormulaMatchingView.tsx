@@ -122,6 +122,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
   const { state, backToStageDetail, openFillBlankExercise, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
+  /** Live mode: right answers of checked pages, from `/check` (the API never sends them up front). */
+  const [revealedRight, setRevealedRight] = useState<Record<string, string>>({})
+  // In live mode the open task is the matching activity (see useLiveStudentLearningPath.start).
+  const liveActivityId = flow.live ? flow.currentTask.id : null
+  const correctOf = (item: { id: string; correctRightId: string }) => revealedRight[item.id] ?? item.correctRightId
 
   const [currentPageIdx, setCurrentPageIdx] = useState<number>(0)
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>('m5')
@@ -241,7 +246,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
       const themeKey = colorMap[leftItem.id] ?? leftItem.defaultColorKey
       const palette = COLOR_PALETTES[themeKey]
-      const isCorrect = leftItem.correctRightId === rightId
+      const isCorrect = correctOf(leftItem) === rightId
 
       let status: 'neutral' | 'correct' | 'wrong' = 'neutral'
       let strokeColor = palette.lineColor
@@ -432,16 +437,31 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
   }
 
   // Check results for current page
-  function handleCheckResults() {
-    setCheckedByPage((prev) => ({
-      ...prev,
-      [currentPageIdx]: true,
-    }))
+  async function handleCheckResults() {
+    let keys: Record<string, string> = {}
+    if (flow.live && liveActivityId) {
+      try {
+        keys = await flow.live.checkMatches(liveActivityId, currentConnections)
+      } catch {
+        return
+      }
+      setRevealedRight((prev) => ({ ...prev, ...keys }))
+    }
+    const rightOf = (item: { id: string; correctRightId: string }) => keys[item.id] ?? correctOf(item)
+    const nextChecked = { ...checkedByPage, [currentPageIdx]: true }
+    setCheckedByPage(nextChecked)
     awardCorrectAnswers(
       currentPage.leftItems
-        .filter((item) => currentConnections[item.id] === item.correctRightId)
+        .filter((item) => currentConnections[item.id] === rightOf(item))
         .map((item) => `match:${item.id}`),
     )
+    // Every page checked → record the attempt with all pairs.
+    if (flow.live && liveActivityId && pages.every((_, idx) => nextChecked[idx])) {
+      const all = Object.values({ ...connectionsByPage, [currentPageIdx]: currentConnections })
+        .flatMap((conn) => Object.entries(conn))
+        .map(([leftId, rightId]) => ({ leftId, rightId }))
+      void flow.live.submit(liveActivityId, { matches: all })
+    }
   }
 
   // Switch page (for > 6 questions)
@@ -467,7 +487,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
   // Count correct connections on current page when checked
   const currentCorrectCount = currentPage.leftItems.filter(
-    (item) => currentConnections[item.id] === item.correctRightId,
+    (item) => currentConnections[item.id] === correctOf(item),
   ).length
 
   return (
@@ -746,11 +766,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 const isCorrect =
                   isCurrentPageChecked &&
                   isConnected &&
-                  connectedRightId === item.correctRightId
+                  connectedRightId === correctOf(item)
                 const isWrong =
                   isCurrentPageChecked &&
                   isConnected &&
-                  connectedRightId !== item.correctRightId
+                  connectedRightId !== correctOf(item)
 
                 return (
                   <button
@@ -840,11 +860,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 const isCorrect =
                   isCurrentPageChecked &&
                   pairedLeftItem &&
-                  pairedLeftItem.correctRightId === rightItem.id
+                  correctOf(pairedLeftItem) === rightItem.id
                 const isWrong =
                   isCurrentPageChecked &&
                   pairedLeftItem &&
-                  pairedLeftItem.correctRightId !== rightItem.id
+                  correctOf(pairedLeftItem) !== rightItem.id
 
                 return (
                   <button
@@ -952,7 +972,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
         <button
           type="button"
           className="slp-match-check-btn"
-          onClick={handleCheckResults}
+          onClick={() => void handleCheckResults()}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />
