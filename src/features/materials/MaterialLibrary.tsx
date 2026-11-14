@@ -138,9 +138,13 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
     { key: 'delete', label: 'Xóa tài liệu', danger: true, disabled: busy, onClick: () => setRemove(fileItem(file)) },
   ]
 
+  const libraryBreadcrumbs = parents(folderId).map(f => ({ id: f.folderId, name: f.name }))
+
   return <div className="materials-repository-page material-library">
-    <MaterialRepositoryHeader title="Kho Tài liệu" subtitle="Sắp xếp tài liệu của bạn vào thư mục. Kéo thả để di chuyển hoặc thêm file."
+    <MaterialRepositoryHeader title="Kho Tài liệu" rootTitle="Kho Tài liệu" subtitle="Sắp xếp tài liệu của bạn vào thư mục. Kéo thả để di chuyển hoặc thêm file."
       currentFolder={currentFolder} folderLoading={!!folderId && query.isPending} pending={busy}
+      breadcrumbs={libraryBreadcrumbs}
+      onNavigateBreadcrumb={navigate}
       onBackToRoot={() => navigate(currentFolder?.parentFolderId || null)}
       parentDropProps={targetProps(currentFolder?.parentFolderId || null)}
       activeTab={activeTab} onTabChange={onTabChange}

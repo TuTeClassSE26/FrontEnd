@@ -134,4 +134,15 @@ describe('repository navigation and cache', () => {
     fireEvent.drop(target, { dataTransfer })
     await waitFor(() => expect(materialsApi.moveMaterial).toHaveBeenCalledExactlyOnceWith({ assignmentId: 'file-1', folderId: 'A', expectedVersion: 'real-version' }, expect.anything()))
   })
+
+  it('renders breadcrumbs path and navigates back to root when clicking root link', async () => {
+    const { Wrapper } = setup('/teacher/materials?folderId=A')
+    render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
+    const nav = await screen.findByRole('navigation', { name: 'Đường dẫn thư mục' })
+    expect(within(nav).getByRole('button', { name: /Kho bài tập/ })).toBeInTheDocument()
+    expect(within(nav).getByText('A')).toBeInTheDocument()
+
+    fireEvent.click(within(nav).getByRole('button', { name: /Kho bài tập/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kho bài tập' })).toBeInTheDocument()
+  })
 })

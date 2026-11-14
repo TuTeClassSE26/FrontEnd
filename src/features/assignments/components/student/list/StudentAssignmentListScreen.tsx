@@ -1,3 +1,5 @@
+import { Button } from 'antd'
+import { TeamOutlined } from '@ant-design/icons'
 import { StudentClassSwitcher, type StudentClassFilter, type StudentClassSummary } from '@/features/enrollments'
 import type { useStudentAssignmentList } from '../../../hooks/student/useStudentAssignmentList'
 import { AssignmentSummaryCard } from './AssignmentSummaryCard'
@@ -22,9 +24,10 @@ interface Props {
   onOpenAttempt: (assignment: StudentAssignmentListItem) => void
   busyAssignmentId: string | null
   highlightedAssignmentId?: string | null
+  onOpenMembers?: () => void
 }
 
-export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId, highlightedAssignmentId }: Props) {
+export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId, highlightedAssignmentId, onOpenMembers }: Props) {
   return (
     <main className="student-assignment-page">
       <header className="student-assignment-page__header">
@@ -43,7 +46,18 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
             onCycleFilter={onCycleClassFilter}
           />
         </div>
-        <AssignmentSummaryCard total={assignmentFlow.totalAssignments} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {onOpenMembers && (
+            <Button
+              icon={<TeamOutlined />}
+              onClick={onOpenMembers}
+              className="student-assignment-members-btn"
+            >
+              Thành viên lớp
+            </Button>
+          )}
+          <AssignmentSummaryCard total={assignmentFlow.totalAssignments} />
+        </div>
       </header>
 
       <section className="student-assignment-board">

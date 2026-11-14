@@ -1,6 +1,7 @@
 
 import axios from 'axios';
 import { apiClient } from '@/services/api/apiClient';
+import { resolveAvatarUrl } from '@/shared/utils/avatar';
 import { createLogger, createOperationId } from '@/services/logger';
 import { classEndpoints } from '@/features/classes/api/classEndpoints';
 import { JoinRequestsApiError } from '../types/classApproval.errors';
@@ -64,7 +65,7 @@ function mapItem(item: JoinRequestItem, index: number): JoinRequestRow {
     studentId: requiredString(item.studentId, `items[${index}].studentId`),
     fullName,
     email: requiredString(item.email, `items[${index}].email`),
-    avatarUrl: typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl.trim() : null,
+    avatarUrl: resolveAvatarUrl(typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl.trim() : null),
     requestedAt: requiredDate(item.requestedAt, `items[${index}].requestedAt`),
     initials: initials(fullName),
     status: enrollmentStatus(item.status),
