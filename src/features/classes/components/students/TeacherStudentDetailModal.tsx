@@ -10,6 +10,7 @@ import { Alert, Button, DatePicker, Modal, Spin, Tabs, Tooltip } from "antd";
 import dayjs from "dayjs";
 import type { AttendanceCounts, TeacherStudentDetail } from "@/features/classes/types/classStudent.types";
 import { formatOverviewGradeLevel } from "@/features/classes/utils/teacherOverviewPresentation";
+import { TeacherLearningPathTab } from "@/features/learning-path";
 import { createLogger } from "@/services/logger";
 import { StudentOverviewTab } from "./StudentOverviewTab";
 import { StudentNotesTab } from "./StudentNotesTab";
@@ -17,17 +18,6 @@ import { StudentProgressTabContainer } from "./StudentProgressTabContainer";
 import "./teacherStudentDetail.css";
 
 const logger = createLogger("TeacherStudentDetail");
-
-function UnavailableTab({ label }: { label: string }) {
-  return (
-    <Tooltip title="Chưa có dữ liệu">
-      <div className="teacher-student-detail__unavailable">
-        <h3>{label}</h3>
-        <p>Chưa có dữ liệu từ Backend cho nội dung này.</p>
-      </div>
-    </Tooltip>
-  );
-}
 
 export function TeacherStudentDetailModal({
   detail,
@@ -171,7 +161,14 @@ export function TeacherStudentDetailModal({
                 key: "path",
                 icon: <NodeIndexOutlined />,
                 label: "Lộ trình",
-                children: <UnavailableTab label="Lộ trình" />,
+                children: (
+                  <TeacherLearningPathTab
+                    key={`${detail.classId}:${detail.studentId}`}
+                    classId={detail.classId}
+                    studentId={detail.studentId}
+                    studentName={detail.fullName}
+                  />
+                ),
               },
               {
                 key: "notes",
