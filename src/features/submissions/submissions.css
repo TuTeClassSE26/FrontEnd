@@ -1274,27 +1274,48 @@
   font-weight: 600;
 }
 
+.student-attempt-review-screen .review-notice-reason {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #ffd8b3;
+  color: #9a3412;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.student-attempt-review-screen .review-score-summary {
+  margin-bottom: 16px;
+}
+
+.student-attempt-review-screen .review-score-summary .stat-value {
+  font-size: 22px;
+}
+
 /* Essay Question Area */
 .essay-answer-wrapper {
   background: #faf8f5;
+  border: 1px solid #efd8b6;
   border-radius: 12px;
-  padding: 20px;
+  padding: 14px 16px;
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
   margin-top: 16px;
 }
 
 .essay-answer-label {
   font-size: 14px;
   font-weight: 700;
-  color: #1e293b;
-  min-width: 130px;
-  flex-shrink: 0;
+  color: #102f60;
 }
 
 .review-essay-content {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -1302,7 +1323,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
 }
 
 .review-answer-image {
@@ -1388,9 +1408,36 @@
 .student-attempt-review-screen .review-subject-tag { border-radius: 4px; padding: 3px 9px; }
 .student-attempt-review-screen .review-status-pill { border-radius: 7px; min-width: 148px; justify-content: center; padding: 8px 12px; }
 .student-attempt-review-screen .review-submitted-at { color: #5c79a1; }
-.student-attempt-review-screen .question-card-header { margin-bottom: 8px; }
-.student-attempt-review-screen .question-number { font-size: 16px; }
-.student-attempt-review-screen .question-score { font-size: 14px; font-weight: 400; }
+.student-attempt-review-screen .question-card-header {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f2dfc5;
+}
+.student-attempt-review-screen .question-number { font-size: 16px; font-weight: 750; }
+.student-attempt-review-screen .question-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff4e8;
+  border: 1px solid #ffd7b0;
+  color: #9a4b08;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.student-attempt-review-screen .question-score b {
+  font-size: 15px;
+  font-weight: 750;
+  color: #102f60;
+}
+.student-attempt-review-screen .question-score.is-pending {
+  background: #f4f7fb;
+  border-color: #d7e2ef;
+  color: #5c79a1;
+}
 .student-attempt-review-screen .question-content { margin-bottom: 10px; font-size: 14px; }
 .student-attempt-review-screen .assignment-rich-content p { margin: 0; }
 .student-attempt-review-screen .options-list-stacked { gap: 6px; width: 100%; max-width: 100%; }
@@ -1641,7 +1688,6 @@
   }
 
   .essay-answer-wrapper {
-    flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, FileTextOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, CloseOutlined, FileTextOutlined, MinusOutlined } from '@ant-design/icons'
 import { GradedSubmissionViewer } from '@/features/grading'
 import { getStudentReviewDocx, getStudentReviewFile } from '../../../api/studentAttempts.api'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
@@ -76,10 +76,34 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
         {result.submitReason === 'ANTI_CHEAT_VIOLATION' && <p className="review-notice-reason">Tự động nộp bài do vi phạm quy chế thi</p>}
         {notice && <p className="review-notice-reason" role="status">{notice}</p>}
         {showScores && <div className="result-stats-grid review-score-summary">
-          <div>Điểm: <strong>{result.score ?? '—'} / {result.totalScore ?? '—'}</strong></div>
-          <div>Đúng: {result.correctCount ?? '—'}</div>
-          <div>Sai: {result.wrongCount ?? '—'}</div>
-          <div>Chưa trả lời: {result.unansweredCount ?? '—'}</div>
+          <div className="result-stat-card stat-score">
+            <span className="stat-icon-wrapper score-icon" aria-hidden><FileTextOutlined /></span>
+            <div className="stat-info">
+              <span className="stat-label">Điểm</span>
+              <span className="stat-value text-navy">{result.score == null ? '—' : formatReviewScore(result.score)} / {result.totalScore == null ? '—' : formatReviewScore(result.totalScore)}</span>
+            </div>
+          </div>
+          <div className="result-stat-card stat-correct">
+            <span className="stat-icon-wrapper correct-icon" aria-hidden><CheckOutlined /></span>
+            <div className="stat-info">
+              <span className="stat-label">Đúng</span>
+              <span className="stat-value text-green">{result.correctCount ?? '—'}</span>
+            </div>
+          </div>
+          <div className="result-stat-card stat-wrong">
+            <span className="stat-icon-wrapper wrong-icon" aria-hidden><CloseOutlined /></span>
+            <div className="stat-info">
+              <span className="stat-label">Sai</span>
+              <span className="stat-value text-red">{result.wrongCount ?? '—'}</span>
+            </div>
+          </div>
+          <div className="result-stat-card stat-unanswered">
+            <span className="stat-icon-wrapper unanswered-icon" aria-hidden><MinusOutlined /></span>
+            <div className="stat-info">
+              <span className="stat-label">Chưa trả lời</span>
+              <span className="stat-value text-amber">{result.unansweredCount ?? '—'}</span>
+            </div>
+          </div>
         </div>}
         {showScores && result.teacherFeedback?.trim() && (
           <div className="review-teacher-feedback">
@@ -111,10 +135,13 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
                 <div className="question-card-header">
                   <h2 className="question-number">Câu {index + 1}</h2>
                   {showScores && (
-                    <span className="question-score">
-                      {isEssay
-                        ? q.earnedScore == null ? 'Chưa chấm' : `${formatReviewScore(q.earnedScore)}/${formatReviewScore(q.score)} điểm`
-                        : `${formatReviewScore(computedEarnedScore)}/${formatReviewScore(q.score)} điểm`}
+                    <span className={`question-score${isEssay && q.earnedScore == null ? ' is-pending' : ''}`}>
+                      {isEssay && q.earnedScore == null
+                        ? 'Chưa chấm'
+                        : <>
+                            <b>{formatReviewScore(isEssay ? q.earnedScore ?? 0 : computedEarnedScore)}</b>
+                            <span>/{formatReviewScore(q.score)} điểm</span>
+                          </>}
                     </span>
                   )}
                 </div>
