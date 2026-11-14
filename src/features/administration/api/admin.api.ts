@@ -1,0 +1,43 @@
+import { apiClient } from '@/services/api/apiClient'
+import type {
+  AdminAiRequest, AdminClass, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
+  AdminSubject, AdminSubjectRequest, AdminSubscriptionOrder, AdminUser, AdminUserDetail,
+  AdminUserStatus, AdminUsersQuery, SubjectFormValues,
+} from '../types/admin.types'
+
+const clean = (params: object) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== 'all'))
+
+export const adminApi = {
+  overview: async () => (await apiClient.get<AdminOverview>('/api/admin/overview')).data,
+
+  users: async (q: AdminUsersQuery) =>
+    (await apiClient.get<AdminPagedResult<AdminUser>>('/api/admin/users', { params: clean(q) })).data,
+  userDetail: async (id: string) => (await apiClient.get<AdminUserDetail>(`/api/admin/users/${id}`)).data,
+  updateUserStatus: async (id: string, status: AdminUserStatus) =>
+    (await apiClient.put(`/api/admin/users/${id}/status`, { status })).data,
+  resetPassword: async (id: string, newPassword: string) =>
+    (await apiClient.post(`/api/admin/users/${id}/reset-password`, { newPassword })).data,
+
+  classes: async (q: AdminPageQuery) =>
+    (await apiClient.get<AdminPagedResult<AdminClass>>('/api/admin/classes', { params: clean(q) })).data,
+  updateClassStatus: async (id: string, status: AdminClassStatus) =>
+    (await apiClient.put(`/api/admin/classes/${id}/status`, { status })).data,
+
+  subjects: async (q: AdminPageQuery) =>
+    (await apiClient.get<AdminPagedResult<AdminSubject>>('/api/subjects', { params: clean(q) })).data,
+  createSubject: async (v: SubjectFormValues) => (await apiClient.post<AdminSubject>('/api/subjects', v)).data,
+  updateSubject: async (id: string, v: SubjectFormValues) =>
+    (await apiClient.put<AdminSubject>(`/api/subjects/${id}`, v)).data,
+  deleteSubject: async (id: string) => { await apiClient.delete(`/api/subjects/${id}`) },
+  subjectRequests: async (q: Pick<AdminPageQuery, 'page' | 'pageSize' | 'status'>) =>
+    (await apiClient.get<AdminPagedResult<AdminSubjectRequest>>('/api/subjects/requests', { params: clean(q) })).data,
+  approveSubjectRequest: async (id: string) => (await apiClient.post(`/api/subjects/requests/${id}/approve`)).data,
+  rejectSubjectRequest: async (id: string, reviewNote?: string) =>
+    (await apiClient.post(`/api/subjects/requests/${id}/reject`, { reviewNote })).data,
+
+  subscriptions: async (q: AdminPageQuery) =>
+    (await apiClient.get<AdminPagedResult<AdminSubscriptionOrder>>('/api/admin/subscriptions', { params: clean(q) })).data,
+  aiRequests: async (q: Pick<AdminPageQuery, 'page' | 'pageSize' | 'search'>) =>
+    (await apiClient.get<AdminPagedResult<AdminAiRequest>>('/api/admin/ai-requests', { params: clean(q) })).data,
+}

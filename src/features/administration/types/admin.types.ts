@@ -1,0 +1,144 @@
+export interface AdminPagedResult<T> {
+  items: T[]
+  totalCount: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export interface AdminPageQuery {
+  page: number
+  pageSize: number
+  search?: string
+  status?: string
+}
+
+export interface AdminRevenuePoint { month: string; revenueVnd: number }
+export interface AdminUserGrowthPoint { month: string; teachers: number; students: number }
+
+export interface AdminOverview {
+  totalUsers: number
+  totalTeachers: number
+  totalStudents: number
+  activeUsers: number
+  totalClasses: number
+  activeClasses: number
+  totalRevenueVnd: number
+  monthRevenueVnd: number
+  totalAiRequests: number
+  pendingSubjectRequests: number
+  revenueChart: AdminRevenuePoint[]
+  userGrowthChart: AdminUserGrowthPoint[]
+}
+
+export type AdminUserStatus = 'Active' | 'Inactive' | 'Banned'
+
+export interface AdminUser {
+  userId: string
+  fullName: string
+  email: string
+  phone: string | null
+  avatarUrl: string | null
+  roleName: string
+  status: AdminUserStatus
+  emailVerified: boolean
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+export interface AdminUserDetail extends AdminUser {
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankAccountHolderName: string | null
+  totalClassesTaught: number | null
+  schoolName: string | null
+  parentName: string | null
+  parentPhone: string | null
+  totalClassesEnrolled: number | null
+}
+
+export interface AdminUsersQuery extends AdminPageQuery { role?: string }
+
+export type AdminClassStatus = 'Draft' | 'Active' | 'Completed' | 'Archived'
+
+export interface AdminClass {
+  classId: string
+  className: string
+  gradeLevel: string
+  teacherId: string
+  teacherName: string
+  teacherEmail: string
+  subjectId: string | null
+  subjectName: string | null
+  feeAmount: number
+  feeType: string
+  status: AdminClassStatus
+  studentCount: number
+  createdAt: string
+}
+
+export type AdminSubjectStatus = 'Active' | 'Inactive'
+
+export interface AdminSubject {
+  subjectId: string
+  subjectName: string
+  normalizedName: string
+  description: string | null
+  status: AdminSubjectStatus
+  classCount: number
+  teacherCount: number
+  createdAt: string
+}
+
+export interface SubjectFormValues {
+  subjectName: string
+  description?: string
+  status: AdminSubjectStatus
+}
+
+export type SubjectRequestStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export interface AdminSubjectRequest {
+  subjectRequestId: string
+  requestedByTeacherId: string
+  teacherName: string
+  teacherEmail: string
+  subjectName: string
+  normalizedName: string
+  description: string | null
+  status: SubjectRequestStatus
+  reviewedByAdminId: string | null
+  adminName: string | null
+  reviewedAt: string | null
+  reviewNote: string | null
+  approvedSubjectId: string | null
+  createdAt: string
+}
+
+export interface AdminSubscriptionOrder {
+  subscriptionOrderId: string
+  teacherId: string
+  teacherFullName: string
+  teacherEmail: string
+  planName: string
+  planCode: string
+  amountVnd: number
+  durationMonths: number
+  allowsAi: boolean
+  status: string
+  orderCode: number
+  paidAt: string | null
+  expiresAt: string
+  createdAt: string
+}
+
+export interface AdminAiRequest {
+  aiRequestId: string
+  userId: string
+  userFullName: string
+  userEmail: string
+  featureType: string
+  tokenUsed: number
+  cost: number | null
+  createdAt: string
+}
