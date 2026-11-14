@@ -20,6 +20,7 @@ export type StudentLearningPathViewMode =
   | 'matching'
   | 'fill-blank'
   | 'quiz'
+  | 'bingo'
 export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
 export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
 
@@ -160,6 +161,14 @@ export function useStudentLearningPath() {
         fresh.some((step) => step.achievementId === item.id) ? { ...item, status: 'completed' as const } : item,
       ),
     })
+  }
+
+  function openBingoExercise(task?: StudentStageTask) {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setTaskPopupOpen(false)
+    setViewMode('bingo')
   }
 
   function selectTask(task: StudentStageTask) {
@@ -312,6 +321,7 @@ export function useStudentLearningPath() {
     openFlashcardLesson,
     openMatchingExercise,
     openFillBlankExercise,
+    openBingoExercise,
     fillBlankStartMode,
     openQuizExercise,
     claimQuizRewards,
