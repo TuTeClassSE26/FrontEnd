@@ -34,7 +34,11 @@ export const ROUTES = {
   studentChat: '/student/chat',
   studentAttempt: '/student/assignments/:assignmentId/attempts/:attemptId',
   studentAttemptResult: '/student/attempts/:attemptId/result',
+  adminOverview: '/admin',
   adminUsers: '/admin/users',
+  adminClasses: '/admin/classes',
+  adminSubjects: '/admin/subjects',
+  adminBilling: '/admin/billing',
 } as const
 
 export const APP_ROUTES = ROUTES

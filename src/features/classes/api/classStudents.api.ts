@@ -1,6 +1,7 @@
 
 import axios from 'axios';
 import { apiClient } from '@/services/api/apiClient';
+import { resolveAvatarUrl } from '@/shared/utils/avatar';
 import { createLogger, createOperationId } from '@/services/logger';
 import { classEndpoints } from '@/features/classes/api/classEndpoints';
 import type {
@@ -112,7 +113,7 @@ function mapStudent(item: NonNullable<ClassStudentsListResponseDto['items']>[num
     fullName,
     email: requiredString(item.email, `items[${index}].email`),
     phone: typeof item.phone === 'string' && item.phone.trim() ? item.phone.trim() : null,
-    avatarUrl: typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl : null,
+    avatarUrl: resolveAvatarUrl(typeof item.avatarUrl === 'string' && item.avatarUrl.trim() ? item.avatarUrl : null),
     initials: initials(fullName),
     enrollmentStatus,
     enrollmentLabel: enrollmentLabel(enrollmentStatus),
@@ -172,7 +173,7 @@ export function normalizeTeacherStudentDetail(responseDto: ClassStudentDetailDto
     fullName,
     email: requiredString(responseDto.email, 'email'),
     phone: optionalString(responseDto.phone, 'phone'),
-    avatarUrl: optionalString(responseDto.avatarUrl, 'avatarUrl'),
+    avatarUrl: resolveAvatarUrl(optionalString(responseDto.avatarUrl, 'avatarUrl')),
     initials: initials(fullName),
     enrollmentStatus,
     enrollmentLabel: enrollmentLabel(enrollmentStatus),

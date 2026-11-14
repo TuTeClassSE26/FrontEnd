@@ -8,6 +8,7 @@ import {
 import { useEffect } from "react";
 import { Alert, Button, DatePicker, Modal, Spin, Tabs, Tooltip } from "antd";
 import dayjs from "dayjs";
+import { resolveAvatarUrl } from "@/shared/utils/avatar";
 import type { AttendanceCounts, TeacherStudentDetail } from "@/features/classes/types/classStudent.types";
 import { formatOverviewGradeLevel } from "@/features/classes/utils/teacherOverviewPresentation";
 import { TeacherLearningPathTab } from "@/features/learning-path";
@@ -87,7 +88,16 @@ export function TeacherStudentDetailModal({
           <header className="teacher-student-detail__header">
             <div className="teacher-student-detail__avatar">
               {detail.avatarUrl ? (
-                <img src={detail.avatarUrl} alt="" />
+                <img
+                  src={resolveAvatarUrl(detail.avatarUrl)!}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    if (e.currentTarget.parentElement) {
+                      e.currentTarget.parentElement.innerText = detail.initials;
+                    }
+                  }}
+                />
               ) : (
                 detail.initials
               )}

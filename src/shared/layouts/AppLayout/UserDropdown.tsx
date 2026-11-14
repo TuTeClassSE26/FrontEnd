@@ -2,6 +2,7 @@ import { BarChartOutlined, BellOutlined, CreditCardOutlined, DesktopOutlined, Fo
 import { Dropdown } from 'antd'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useSessionControls } from '@/features/auth'
 import type { UserProfile } from '@/features/profile'
 import { ROUTES } from '@/shared/constants/routes'
@@ -38,5 +39,9 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
     { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]
-  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu" open={open} onOpenChange={setOpen}><button type="button" className="workspace-user" aria-label={`Tài khoản ${profile.fullName}`} aria-expanded={open} aria-haspopup="menu" title={profile.fullName}><span className="workspace-avatar">{profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials}</span></button></Dropdown>
+  const [avatarFailed, setAvatarFailed] = useState(false)
+  const avatarSrc = resolveAvatarUrl(profile.avatarUrl)
+  const showPhoto = Boolean(avatarSrc) && !avatarFailed
+
+  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu" open={open} onOpenChange={setOpen}><button type="button" className="workspace-user" aria-label={`Tài khoản ${profile.fullName}`} aria-expanded={open} aria-haspopup="menu" title={profile.fullName}><span className="workspace-avatar">{showPhoto ? <img src={avatarSrc!} alt="" onError={() => setAvatarFailed(true)} /> : initials}</span></button></Dropdown>
 }

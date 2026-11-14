@@ -7,6 +7,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Spin } from "antd";
+import { resolveAvatarUrl } from "@/shared/utils/avatar";
 import type { JoinRequestRow } from "@/features/classes/types/classApproval.types";
 import { formatClassDateTime } from "@/features/classes/utils/class.utils";
 
@@ -44,7 +45,16 @@ export function JoinRequestCard({
             className={`teacher-approvals-avatar ${avatarToneClass(item.initials)}`}
           >
             {item.avatarUrl ? (
-              <img src={item.avatarUrl} alt={item.fullName} />
+              <img
+                src={resolveAvatarUrl(item.avatarUrl)!}
+                alt={item.fullName}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  if (e.currentTarget.parentElement) {
+                    e.currentTarget.parentElement.innerText = item.initials;
+                  }
+                }}
+              />
             ) : (
               item.initials
             )}
