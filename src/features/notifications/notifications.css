@@ -8,9 +8,9 @@
 .notification-popover { width: min(420px, calc(100vw - 48px)); }
 .notification-popover__header { justify-content: space-between; padding: 8px 0; }
 .notification-popover__list { max-height: min(460px, 55dvh); overflow-y: auto; overscroll-behavior: contain; }
-.notification-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 16px 12px; border: 0; border-bottom: 1px solid #eee5dc; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-.notification-item--unread { background: #fff8ee; }
-.notification-item:hover { background: #edf4fc; }
+.notification-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 16px 12px; border: 0; border-bottom: 1px solid #eee5dc; background: var(--tc-bg); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.notification-item--unread { background: var(--tc-bg); }
+.notification-item:hover { background: #fff8ee; }
 .notification-item:focus-visible { outline: 2px solid #0b3b75; outline-offset: -2px; }
 .notification-item__icon { flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: #e8f1fc; color: #0b3b75; font-size: 20px; }
 .notification-item__text { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
