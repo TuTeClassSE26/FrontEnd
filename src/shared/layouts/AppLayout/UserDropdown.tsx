@@ -10,6 +10,7 @@ import './user-dropdown.css'
 
 export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; profilePath: string }) {
   const [open, setOpen] = useState(false)
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const controls = useSessionControls()
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
@@ -39,7 +40,6 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
     { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]
-  const [avatarFailed, setAvatarFailed] = useState(false)
   const avatarSrc = resolveAvatarUrl(profile.avatarUrl)
   const showPhoto = Boolean(avatarSrc) && !avatarFailed
 
