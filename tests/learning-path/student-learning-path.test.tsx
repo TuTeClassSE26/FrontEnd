@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import StudentLearningPathPage from '@/features/learning-path/pages/StudentLearningPathPage'
+import { StudentLearningPathScreen } from '@/features/learning-path/components/student/StudentLearningPathScreen'
+import { useStudentLearningPath } from '@/features/learning-path/hooks/useStudentLearningPath'
+import '@/features/learning-path/pages/student-learning-path.css'
 import {
   formatTimer,
   isBlankAnswerCorrect,
@@ -19,6 +21,12 @@ import {
   StreakFireBadge,
   syncStudentLoginStreak,
 } from '@/shared/components/gamification'
+
+/** The game screens on the demo data (the page itself now plays real API data, see student-learning-path-game-live.test). */
+function StudentLearningPathPage() {
+  const flow = useStudentLearningPath()
+  return <StudentLearningPathScreen flow={flow} onNavigateAssignments={() => undefined} />
+}
 
 describe('Student Learning Path & Gamification', () => {
   beforeEach(() => {

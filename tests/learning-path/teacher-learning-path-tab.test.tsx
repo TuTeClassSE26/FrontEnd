@@ -1,0 +1,151 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { App } from 'antd'
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { curriculumApi } from '@/features/curriculum/curriculum.api'
+import { TeacherLearningPathTab } from '@/features/learning-path'
+import { learningPathApi } from '@/features/learning-path/api/learningPath.api'
+import { tomorrowIso } from '@/features/learning-path/utils/learningPathPresentation'
+import { activity, detail, stage, summary } from './fixtures'
+
+vi.mock('@/features/learning-path/api/learningPath.api', () => ({
+  learningPathApi: {
+    listForStudent: vi.fn(),
+    getSuggestion: vi.fn(),
+    create: vi.fn(),
+    getForTeacher: vi.fn(),
+    publish: vi.fn(),
+    fillQuestions: vi.fn(),
+    getReport: vi.fn(),
+    remove: vi.fn(),
+  },
+}))
+vi.mock('@/features/curriculum/curriculum.api', () => ({ curriculumApi: { listSeries: vi.fn(), getTree: vi.fn() } }))
+vi.mock('@/shared/components/question-content/AssignmentRichContent', () => ({
+  AssignmentRichContent: ({ content }: { content: string }) => <span>{content}</span>,
+}))
+
+function renderTab() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <App>{children}</App>
+    </QueryClientProvider>
+  )
+  return render(<TeacherLearningPathTab classId="class-1" studentId="student-1" studentName="Bảo Khang" />, { wrapper })
+}
+
+const draft = detail(
+  [
+    stage({
+      activities: [
+        activity({ activityId: 'q', title: 'Luyện Nhận biết: Bài A', requestedItemCount: 6, missingItemCount: 2 }),
+      ],
+    }),
+  ],
+  { status: 'DRAFT', publishedAt: null },
+)
+
+beforeEach(() => {
+  vi.mocked(learningPathApi.listForStudent).mockResolvedValue([])
+  vi.mocked(learningPathApi.getSuggestion).mockResolvedValue({
+    studentId: 'student-1',
+    subjectId: 'subject-1',
+    gradeLevel: 'Grade10',
+    learnerTier: 'AVERAGE',
+    learnerTierLabel: 'Trung bình – Khá',
+    averageScoreOn10: 6,
+    gradedAssignmentCount: 3,
+    lessons: [
+      { lessonNodeId: 'lesson-a', name: 'Bài A', chapterName: 'Chương 2', percent: 20, questionCount: 5, recognizePercent: 20, understandPercent: null, applyPercent: null, strategy: 'REMEDIATE', strategyLabel: 'Lấp lỗ hổng', reason: 'Đạt 20% trên 5 câu' },
+      { lessonNodeId: 'lesson-b', name: 'Bài B', chapterName: 'Chương 2', percent: 100, questionCount: 5, recognizePercent: null, understandPercent: null, applyPercent: 100, strategy: 'EXTEND', strategyLabel: 'Nâng cao', reason: 'Đạt 100% trên 5 câu' },
+    ],
+  })
+  vi.mocked(curriculumApi.listSeries).mockResolvedValue([{ textbookSeriesId: 'series-1', code: 'KNTT', name: 'Kết nối tri thức' }])
+  vi.mocked(curriculumApi.getTree).mockResolvedValue({
+    textbookSeriesId: 'series-1',
+    seriesName: 'Kết nối tri thức',
+    programLabel: null,
+    chapters: [
+      {
+        nodeId: 'chapter-2',
+        name: 'Chương 2. Phương trình',
+        sortOrder: 2,
+        lessons: [
+          { nodeId: 'lesson-a', name: 'Bài A', sortOrder: 1, knowledge: [] },
+          { nodeId: 'lesson-b', name: 'Bài B', sortOrder: 2, knowledge: [] },
+        ],
+      },
+    ],
+  })
+  vi.mocked(learningPathApi.create).mockResolvedValue(draft)
+  vi.mocked(learningPathApi.getForTeacher).mockResolvedValue(draft)
+  vi.mocked(learningPathApi.publish).mockResolvedValue({ ...draft, summary: { ...draft.summary, status: 'PUBLISHED' } })
+})
+
+describe('teacher learning path tab', () => {
+  it('shows an empty list, then creates a draft from the suggested lessons and publishes it', async () => {
+    renderTab()
+    expect(await screen.findByText('Bảo Khang chưa có lộ trình nào.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
+    expect(await screen.findByText('Học lực: Trung bình – Khá')).toBeInTheDocument()
+    expect(await screen.findByText('Bài A')).toBeInTheDocument()
+    expect(screen.getByText(/Lấp lỗ hổng · 20%/)).toBeInTheDocument()
+
+    const create = screen.getByRole('button', { name: 'Tạo lộ trình nháp' })
+    expect(create).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn các bài cần cải thiện' }))
+    await waitFor(() => expect(create).toBeEnabled())
+    fireEvent.click(create)
+
+    await waitFor(() =>
+      expect(learningPathApi.create).toHaveBeenCalledWith('class-1', 'student-1', {
+        title: null,
+        nodeIds: ['lesson-a'],
+        goal: 'AUTO',
+        startDate: tomorrowIso(),
+        weeks: 4,
+        weekdays: [2, 4, 6],
+        sessionMinutes: 45,
+        includePreTest: true,
+      }),
+    )
+
+    expect(await screen.findByText('Vì sao lộ trình như vậy')).toBeInTheDocument()
+    expect(screen.getByText(/Kho đề còn thiếu 2 câu/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /AI sinh bù 2 câu thiếu/ })).toBeInTheDocument()
+    expect(screen.getByText('4/6 câu')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Công bố cho học sinh' }))
+    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledWith('path-1'))
+    expect(await screen.findByText('Đã công bố. Học sinh đã nhận thông báo.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Công bố cho học sinh' })).not.toBeInTheDocument()
+  })
+
+  it('warns when the schedule cannot hold the chosen lessons', async () => {
+    renderTab()
+    fireEvent.click(await screen.findByRole('button', { name: /Tạo lộ trình/ }))
+    await screen.findByText('Bài A')
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn các bài cần cải thiện' }))
+    fireEvent.change(screen.getByLabelText('Số tuần'), { target: { value: '1' } })
+    const weekdays = screen.getByText('Học vào các ngày').parentElement!
+    fireEvent.click(within(weekdays).getByLabelText('T3'))
+    fireEvent.click(within(weekdays).getByLabelText('T5'))
+    fireEvent.click(within(weekdays).getByLabelText('T7'))
+
+    expect(await screen.findByText(/Lịch chưa đủ buổi/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tạo lộ trình nháp' })).toBeDisabled()
+  })
+
+  it('opens an existing path from the list and shows API errors from AI', async () => {
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình cũ' })])
+    vi.mocked(learningPathApi.fillQuestions).mockRejectedValue(new Error('AI đang bận'))
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cũ/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /AI sinh bù/ }))
+    expect(await screen.findByText('AI đang bận')).toBeInTheDocument()
+  })
+})
