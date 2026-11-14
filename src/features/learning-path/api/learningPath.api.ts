@@ -1,0 +1,118 @@
+import { apiClient } from '@/services/api/apiClient'
+import type {
+  AiFillResult,
+  CreateLearningPathPayload,
+  FlashcardReviewQueue,
+  FlashcardReviewResult,
+  LearningPathDetail,
+  LearningPathReport,
+  LearningPathSuggestion,
+  LearningPathSummary,
+  CheckedItem,
+  SubmitActivityPayload,
+  SubmitActivityResult,
+  UpdateActivityPayload,
+} from '../types/learningPathApi.types'
+
+/** AI calls run the generation pipeline synchronously; the default 15 s client timeout is far too short. */
+const AI_TIMEOUT_MS = 300_000
+
+const studentBase = (classId: string, studentId: string) =>
+  `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/learning-paths`
+const path = (id: string) => `/api/learning-paths/${encodeURIComponent(id)}`
+const activity = (id: string) => `/api/learning-paths/activities/${encodeURIComponent(id)}`
+const mine = (id: string) => `/api/student/learning-paths/${encodeURIComponent(id)}`
+
+export const learningPathApi = {
+  // ── Teacher ──
+  async getSuggestion(classId: string, studentId: string, nodeIds?: string[]): Promise<LearningPathSuggestion> {
+    const params = new URLSearchParams()
+    nodeIds?.forEach((id) => params.append('nodeIds', id))
+    const query = params.toString()
+    const response = await apiClient.get<LearningPathSuggestion>(
+      `${studentBase(classId, studentId)}/suggestion${query ? `?${query}` : ''}`,
+    )
+    return response.data
+  },
+
+  async listForStudent(classId: string, studentId: string): Promise<LearningPathSummary[]> {
+    return (await apiClient.get<LearningPathSummary[]>(studentBase(classId, studentId))).data
+  },
+
+  async create(classId: string, studentId: string, payload: CreateLearningPathPayload): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(studentBase(classId, studentId), payload)).data
+  },
+
+  async getForTeacher(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.get<LearningPathDetail>(path(id))).data
+  },
+
+  async enrichWithAi(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${path(id)}/ai-enrich`, null, { timeout: AI_TIMEOUT_MS })).data
+  },
+
+  async generateHints(id: string): Promise<AiFillResult> {
+    return (await apiClient.post<AiFillResult>(`${path(id)}/ai-hints`, null, { timeout: AI_TIMEOUT_MS })).data
+  },
+
+  async fillQuestions(id: string): Promise<AiFillResult> {
+    return (await apiClient.post<AiFillResult>(`${path(id)}/ai-fill-questions`, null, { timeout: AI_TIMEOUT_MS })).data
+  },
+
+  async publish(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${path(id)}/publish`)).data
+  },
+
+  async archive(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${path(id)}/archive`)).data
+  },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(path(id))
+  },
+
+  async updateActivity(activityId: string, payload: UpdateActivityPayload): Promise<LearningPathDetail> {
+    return (await apiClient.patch<LearningPathDetail>(activity(activityId), payload)).data
+  },
+
+  async replaceQuestions(activityId: string, questionIds: string[] = [], refill = true): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${activity(activityId)}/questions/replace`, { questionIds, refill })).data
+  },
+
+  // ── Both ──
+  async getReport(id: string): Promise<LearningPathReport> {
+    return (await apiClient.get<LearningPathReport>(`${path(id)}/report`)).data
+  },
+
+  // ── Student ──
+  async listMine(): Promise<LearningPathSummary[]> {
+    return (await apiClient.get<LearningPathSummary[]>('/api/student/learning-paths')).data
+  },
+
+  async getMine(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.get<LearningPathDetail>(mine(id))).data
+  },
+
+  /** Practice games only (QUIZ / MATCHING): which answered items are right, without recording an attempt. */
+  async checkActivity(activityId: string, payload: SubmitActivityPayload): Promise<CheckedItem[]> {
+    const { data } = await apiClient.post<CheckedItem[]>(`/api/student/learning-paths/activities/${encodeURIComponent(activityId)}/check`, payload)
+    return data
+  },
+
+  async submitActivity(activityId: string, payload: SubmitActivityPayload): Promise<SubmitActivityResult> {
+    return (
+      await apiClient.post<SubmitActivityResult>(
+        `/api/student/learning-paths/activities/${encodeURIComponent(activityId)}/submit`,
+        payload,
+      )
+    ).data
+  },
+
+  async getDueFlashcards(id: string): Promise<FlashcardReviewQueue> {
+    return (await apiClient.get<FlashcardReviewQueue>(`${mine(id)}/flashcards/due`)).data
+  },
+
+  async reviewFlashcard(id: string, cardId: string, remembered: boolean): Promise<FlashcardReviewResult> {
+    return (await apiClient.post<FlashcardReviewResult>(`${mine(id)}/flashcards/review`, { cardId, remembered })).data
+  },
+}
