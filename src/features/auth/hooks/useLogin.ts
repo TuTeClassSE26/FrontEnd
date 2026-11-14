@@ -29,7 +29,7 @@ export function useLogin() {
       const home: Record<string, string> = {
         Teacher: ROUTES.teacherClasses,
         Student: ROUTES.studentClasses,
-        Admin: ROUTES.adminUsers,
+        Admin: ROUTES.adminOverview,
       };
       navigate(requested || home[result.user.roleName] || ROUTES.landing, {
         replace: true,

@@ -1,11 +1,12 @@
-import { UserOutlined } from '@ant-design/icons'
+import { DashboardOutlined, UserOutlined } from '@ant-design/icons'
 import { AppLayout } from '@/shared/layouts/AppLayout'
 import { ROUTES } from '@/shared/constants/routes'
 
 const adminMenu = [
+  { key: ROUTES.adminOverview, icon: <DashboardOutlined />, label: 'Tổng quan' },
   { key: ROUTES.adminUsers, icon: <UserOutlined />, label: 'Người dùng' },
 ]
 
 export function AdminLayout() {
-  return <AppLayout menuItems={adminMenu} homePath={ROUTES.adminUsers} roleLabel="Quản trị viên" />
+  return <AppLayout menuItems={adminMenu} homePath={ROUTES.adminOverview} roleLabel="Quản trị viên" />
 }
