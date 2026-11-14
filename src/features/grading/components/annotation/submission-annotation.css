@@ -185,3 +185,8 @@
   .submission-annotation__footer .submission-annotation__pager { width: auto; }
   .submission-annotation__footer .submission-annotation__pager button { flex: none; }
 }
+
+.submission-annotation.is-readonly .submission-annotation__canvas,
+.docx-submission-preview.is-readonly .submission-annotation__canvas {
+  pointer-events: none;
+}

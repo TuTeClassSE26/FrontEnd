@@ -70,6 +70,34 @@ export interface SaveStudentAnswerRequest {
   answerText?: string | null
 }
 
+export interface StudentEssayStepResult {
+  stepNumber: number
+  stepName?: string | null
+  description: string
+  status: string
+  awardedScore?: number | null
+  maxScore?: number | null
+  feedback?: string | null
+  evidence?: string | null
+  consequentialError?: boolean
+}
+
+export interface StudentReviewMarkLayer {
+  layerKey: string
+  pageIndex: number
+  annotations: unknown
+}
+
+export interface StudentReviewFile {
+  attachmentId: string
+  originalName: string
+  contentType: string
+  kind: string
+  url: string
+  previewUrl?: string | null
+  layers?: StudentReviewMarkLayer[] | null
+}
+
 export interface StudentQuestionResultItem {
   questionId: string
   orderIndex: number
@@ -84,6 +112,9 @@ export interface StudentQuestionResultItem {
   answerImageUrl?: string | null
   correctOptionIds?: string[] | null
   isCorrect?: boolean | null
+  feedback?: string | null
+  steps?: StudentEssayStepResult[] | null
+  files?: StudentReviewFile[] | null
 }
 
 export interface StudentAttemptResultResponse {
@@ -109,6 +140,7 @@ export interface StudentAttemptResultResponse {
   submitReason?: SubmitReason | null
   questions?: StudentQuestionResultItem[]
   savedAnswers?: StudentSavedAnswerResponse[]
+  teacherFeedback?: string | null
 }
 
 

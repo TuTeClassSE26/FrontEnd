@@ -4,6 +4,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TuitionCheckout } from '../types/tuition.types'
 import { tuitionApi } from '../api/tuition.api'
 
+export function useTeacherTuitionInvoices() {
+  const cache = useQueryClient()
+  const query = useQuery({
+    queryKey: ['tuition', 'all'],
+    queryFn: () => tuitionApi.list(),
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
+  })
+  useEffect(() => {
+    const refresh = () => { void cache.invalidateQueries({ queryKey: ['tuition', 'all'] }) }
+    const unsubscribe = subscribeTuitionChanged(() => refresh())
+    const unsubscribeStarted = subscribeAppHubStarted(refresh)
+    return () => { unsubscribe(); unsubscribeStarted() }
+  }, [cache])
+  return query
+}
+
 export function useTuition(classId: string | null) {
   const cache = useQueryClient()
   const query = useQuery({ queryKey: ['tuition', classId], queryFn: () => tuitionApi.list(classId!),

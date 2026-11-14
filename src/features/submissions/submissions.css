@@ -1298,6 +1298,13 @@
   min-width: 0;
 }
 
+.graded-submission-viewer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .review-answer-image {
   max-width: min(100%, 360px);
   max-height: 400px;
@@ -1309,6 +1316,70 @@
 }
 
 .review-essay-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+
+.review-teacher-feedback,
+.review-essay-steps {
+  margin-top: 12px;
+  background: #fffdfb;
+  border: 1px solid #efd8b6;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+.review-teacher-feedback-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #102f60;
+}
+
+.review-teacher-feedback p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #244570;
+}
+
+.review-essay-steps ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.review-essay-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid #f2dfc5;
+}
+
+.review-essay-step-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #102f60;
+}
+
+.review-essay-step-status {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.review-essay-step-status.is-passed { color: #18a66a; }
+.review-essay-step-status.is-partial { color: #cf7202; }
+.review-essay-step-status.is-failed { color: #cf1322; }
+
+.review-essay-step-chain {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cf7202;
+  background: #fff1dc;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.review-essay-step-note { color: #244570; }
 
 .student-attempt-review-screen { background: #fffbf4; color: #183968; }
 .student-attempt-review-screen .review-doc-icon { color: #ff7900; font-size: 28px; background: #fff4e5; }

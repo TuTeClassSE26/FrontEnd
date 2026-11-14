@@ -34,5 +34,8 @@ export function mapTeacherClasses(response: readonly TeacherClassMineDto[]): Tea
     imageUrl: typeof item.imageUrl === 'string' && item.imageUrl.trim() ? item.imageUrl : null,
     status: requiredStatus(item.status, `items[${index}].status`),
     tone: tones[index % tones.length],
+    pendingApprovalCount: typeof item.pendingApprovalCount === 'number' && item.pendingApprovalCount >= 0
+      ? item.pendingApprovalCount
+      : 0,
   }))
 }

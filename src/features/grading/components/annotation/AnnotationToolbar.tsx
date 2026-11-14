@@ -41,6 +41,7 @@ interface Props {
   clearLabel?: string
   canClear?: boolean
   onClear?: () => void
+  readOnly?: boolean
 }
 
 const DRAW_TOOLS: Array<{ key: AnnotationTool; label: string; icon: ReactNode }> = [
@@ -78,18 +79,22 @@ export function AnnotationToolbar({
   clearLabel = 'Xóa ghi chú tài liệu',
   canClear = false,
   onClear,
+  readOnly = false,
 }: Props) {
-  const showPenColors = tool === 'pen' || tool === 'line' || tool === 'rect' || tool === 'ellipse'
-  const showHighlightColors = tool === 'highlight'
+  const showPenColors = !readOnly && (tool === 'pen' || tool === 'line' || tool === 'rect' || tool === 'ellipse')
+  const showHighlightColors = !readOnly && tool === 'highlight'
+  const tools = readOnly ? [] : DRAW_TOOLS
 
   return <div className="submission-annotation__tools">
-    {DRAW_TOOLS.map(item => <button key={item.key} type="button" className={tool === item.key ? 'is-active' : ''} title={item.label} aria-label={item.label} onClick={() => onToolChange(item.key)}>{item.icon}</button>)}
+    {tools.map(item => <button key={item.key} type="button" className={tool === item.key ? 'is-active' : ''} title={item.label} aria-label={item.label} onClick={() => onToolChange(item.key)}>{item.icon}</button>)}
     {(showPenColors || showHighlightColors) && <span className="submission-annotation__swatches" role="group" aria-label={showPenColors ? 'Màu bút' : 'Màu highlight'}>
       {(showPenColors ? PEN_COLORS : HIGHLIGHT_COLORS).map(color => <button key={color} type="button" className={`submission-annotation__swatch${(showPenColors ? penColor : highlightColor) === color ? ' is-active' : ''}`} style={{ background: color }} title={color} aria-label={color} onClick={() => showPenColors ? onPenColorChange(color) : onHighlightColorChange(color)} />)}
     </span>}
-    <span className="submission-annotation__divider" />
-    <button type="button" disabled={!canUndo} title="Hoàn tác" aria-label="Hoàn tác" onClick={onUndo}><UndoOutlined /></button>
-    <button type="button" disabled={!canRedo} title="Làm lại" aria-label="Làm lại" onClick={onRedo}><RedoOutlined /></button>
+    {!readOnly && <>
+      <span className="submission-annotation__divider" />
+      <button type="button" disabled={!canUndo} title="Hoàn tác" aria-label="Hoàn tác" onClick={onUndo}><UndoOutlined /></button>
+      <button type="button" disabled={!canRedo} title="Làm lại" aria-label="Làm lại" onClick={onRedo}><RedoOutlined /></button>
+    </>}
     <span className="submission-annotation__divider" />
     <button type="button" disabled={!canZoomOut} onClick={onZoomOut} title="Thu nhỏ" aria-label="Thu nhỏ"><ZoomOutOutlined /></button>
     <b title="Mức zoom">{zoomPercent}%</b>
@@ -102,6 +107,6 @@ export function AnnotationToolbar({
     <button type="button" className={viewMode === 'fit-page' ? 'is-active' : ''} title="Vừa khung" aria-label="Vừa khung" onClick={() => onViewMode('fit-page')}><ExpandOutlined />Khung</button>
     <button type="button" className={viewMode === 'fit-width' ? 'is-active' : ''} title="Vừa chiều rộng" aria-label="Vừa chiều rộng" onClick={() => onViewMode('fit-width')}>Rộng</button>
     <button type="button" className={viewMode === 'actual' ? 'is-active' : ''} title="Kích thước thật 100%" aria-label="100%" onClick={() => onViewMode('actual')}>100%</button>
-    {onClear && <button type="button" className="submission-annotation__clear-page" disabled={!canClear} title={clearLabel} aria-label={clearLabel} onClick={onClear}><DeleteOutlined /></button>}
+    {!readOnly && onClear && <button type="button" className="submission-annotation__clear-page" disabled={!canClear} title={clearLabel} aria-label={clearLabel} onClick={onClear}><DeleteOutlined /></button>}
   </div>
 }

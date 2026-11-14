@@ -29,6 +29,7 @@ export function TeacherLayout() {
   const isStudents = location.pathname === ROUTES.teacherStudents
   const isChat = location.pathname === ROUTES.teacherChat
   const isAssignmentList = location.pathname === ROUTES.teacherAssignments
+  const isDashboard = location.pathname === ROUTES.teacherDashboard
 
   return (
     <div className="teacher-workspace">
@@ -51,11 +52,11 @@ export function TeacherLayout() {
           <UserDropdown profile={profile.data} profilePath={ROUTES.teacherProfile} />
         </div>
       </header>
-      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}${isAssignmentList ? ' teacher-workspace__main--assignment-list' : ''}`}>
+      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}${isAssignmentList ? ' teacher-workspace__main--assignment-list' : ''}${isDashboard ? ' teacher-workspace__main--dashboard' : ''}`}>
         <Outlet />
       </div>
       <AssignmentJobTracker />
-      <TeacherWorkspaceDock />
+      {isDashboard ? null : <TeacherWorkspaceDock />}
     </div>
   )
 }

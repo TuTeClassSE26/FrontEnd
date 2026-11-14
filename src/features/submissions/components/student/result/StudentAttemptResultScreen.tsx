@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, FileTextOutlined } from '@ant-design/icons'
+import { GradedSubmissionViewer } from '@/features/grading'
+import { getStudentReviewDocx, getStudentReviewFile } from '../../../api/studentAttempts.api'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { parseTrueFalseAnswer } from '@/shared/components/question-content/trueFalseAnswer'
-import type { StudentAttemptResultResponse } from '../../../types/studentAttemptApi.types'
+import type { StudentAttemptResultResponse, StudentEssayStepResult } from '../../../types/studentAttemptApi.types'
 
 interface Props {
   result: StudentAttemptResultResponse
@@ -79,6 +81,12 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
           <div>Sai: {result.wrongCount ?? '—'}</div>
           <div>Chưa trả lời: {result.unansweredCount ?? '—'}</div>
         </div>}
+        {showScores && result.teacherFeedback?.trim() && (
+          <div className="review-teacher-feedback">
+            <div className="review-teacher-feedback-title">Nhận xét của giáo viên</div>
+            <p>{result.teacherFeedback.trim()}</p>
+          </div>
+        )}
 
 
 
@@ -103,23 +111,72 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
                 <div className="question-card-header">
                   <h2 className="question-number">Câu {index + 1}</h2>
                   {showScores && (
-                    <span className="question-score">{computedEarnedScore}/{q.score} điểm</span>
+                    <span className="question-score">
+                      {isEssay
+                        ? q.earnedScore == null ? 'Chưa chấm' : `${formatReviewScore(q.earnedScore)}/${formatReviewScore(q.score)} điểm`
+                        : `${formatReviewScore(computedEarnedScore)}/${formatReviewScore(q.score)} điểm`}
+                    </span>
                   )}
                 </div>
 
                 <AssignmentRichContent className="question-content" content={q.content} />
 
                 {isEssay ? (
-                  <div className="essay-answer-wrapper">
-                    <span className="essay-answer-label">Bài làm của bạn</span>
-                    <div className="review-essay-content">
-                      {q.answerText && <p className="review-essay-text">{q.answerText}</p>}
-                      {q.answerImageUrl && (
-                        <img className="review-answer-image" src={q.answerImageUrl} alt="Bài làm tự luận đã nộp" />
-                      )}
-                      {!q.answerText && !q.answerImageUrl && <p>Chưa trả lời</p>}
+                  <>
+                    <div className="essay-answer-wrapper">
+                      <span className="essay-answer-label">Bài làm của bạn</span>
+                      <div className="review-essay-content">
+                        {q.answerText && <p className="review-essay-text">{q.answerText}</p>}
+                        {q.answerImageUrl && (
+                          <img className="review-answer-image" src={q.answerImageUrl} alt="Bài làm tự luận đã nộp" />
+                        )}
+                        {!q.answerText && !q.answerImageUrl && !(q.files?.length) && <p>Chưa trả lời</p>}
+                        {!!q.files?.length && (
+                          <GradedSubmissionViewer
+                            files={q.files}
+                            assignmentId={result.examId}
+                            attemptId={result.attemptId}
+                            questionId={q.questionId}
+                            loadFile={attachmentId => getStudentReviewFile(result.attemptId, q.questionId, attachmentId)}
+                            loadDocx={attachmentId => getStudentReviewDocx(result.attemptId, q.questionId, attachmentId)}
+                          />
+                        )}
+                      </div>
                     </div>
-                  </div>
+                    {showScores && q.feedback?.trim() && (
+                      <div className="review-teacher-feedback">
+                        <div className="review-teacher-feedback-title">Nhận xét của giáo viên</div>
+                        <p>{q.feedback.trim()}</p>
+                      </div>
+                    )}
+                    {showScores && (q.steps?.length ?? 0) > 0 && (
+                      <div className="review-essay-steps">
+                        <div className="review-teacher-feedback-title">Chi tiết chấm bài</div>
+                        <ol>
+                          {q.steps!.map((step, stepIndex) => {
+                            const status = essayStepStatus(step.status)
+                            const stepScore = essayStepScore(step)
+                            const title = `Bước ${step.stepNumber}${step.stepName ? `: ${step.stepName}` : ''}`
+                            const description = step.description?.trim()
+                            const showDescription = Boolean(description && description !== step.stepName && description !== title)
+                            return (
+                              <li className="review-essay-step" key={`${q.questionId}-step-${step.stepNumber}-${stepIndex}`}>
+                                <div className="review-essay-step-top">
+                                  <strong>{title}</strong>
+                                  {stepScore && <span>{stepScore}</span>}
+                                </div>
+                                <span className={`review-essay-step-status ${status.tone}`}>{status.label}</span>
+                                {step.consequentialError && <span className="review-essay-step-chain">Lỗi dây chuyền</span>}
+                                {showDescription && <AssignmentRichContent content={description!} />}
+                                {step.feedback?.trim() && <AssignmentRichContent className="review-essay-step-note" content={step.feedback.trim()} />}
+                                {step.evidence?.trim() && <AssignmentRichContent className="review-essay-step-note" content={step.evidence.trim()} />}
+                              </li>
+                            )
+                          })}
+                        </ol>
+                      </div>
+                    )}
+                  </>
                 ) : isTrueFalse ? (
                   <div className="options-list-stacked">
                     {[...q.choices].sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)).map((choice, choiceIndex) => {
@@ -236,4 +293,21 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
       </div>
     </main>
   )
+}
+
+function formatReviewScore(value: number) {
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+}
+
+function essayStepStatus(status: string) {
+  const value = status.trim().toLowerCase()
+  if (value === 'passed' || value === 'correct') return { label: 'Đạt', tone: 'is-passed' }
+  if (value === 'partial') return { label: 'Đạt một phần', tone: 'is-partial' }
+  return { label: 'Chưa đạt', tone: 'is-failed' }
+}
+
+function essayStepScore(step: StudentEssayStepResult) {
+  if (step.awardedScore == null || step.maxScore == null) return null
+  if (step.maxScore === 0) return 'Không tính điểm'
+  return `${formatReviewScore(step.awardedScore)}/${formatReviewScore(step.maxScore)} điểm`
 }
