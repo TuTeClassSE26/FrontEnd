@@ -26,9 +26,10 @@
 
 /* Desktop: step 3 uses the full page width for both tabs, so the two tabs keep the place they have on the map tab.
    The content of the other tab stays in the narrower centred column. */
-.lp-main:has(.lpm-host) {
-  max-width: min(1760px, 100%);
-  padding-inline: 24px;
+/* .lp-shell prefix: learning-path-build.css caps .lp-main:has(.lp-bp) at 1180px with equal specificity and loads later. */
+.lp-shell .lp-main:has(.lpm-host) {
+  max-width: min(1920px, 100%);
+  padding-inline: 12px;
 }
 .lp-main:has(.lpm-host) .lp-bp {
   max-width: none;
@@ -85,8 +86,7 @@
   width: 15px;
   height: 15px;
 }
-button.lpm-pill,
-.lpm-pill--select {
+button.lpm-pill, .lpm-pill--select {
   cursor: pointer;
 }
 .lpm-pill select {
@@ -109,193 +109,6 @@ button.lpm-pill,
   color: #fff;
 }
 
-/* ---- week nodes ---- */
-.lpm-node {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 0;
-  border: 0;
-  padding: 0;
-  background: none;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.lpm-node.is-focus {
-  z-index: 5;
-}
-.lpm-node.is-dim {
-  opacity: 0.6;
-  filter: grayscale(0.9);
-}
-.lpm-node.is-dim .lpm-node-label {
-  display: none;
-}
-.lpm-node-dot {
-  position: absolute;
-  left: -21px;
-  top: -21px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: var(--m-ok);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 800;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-}
-.lpm-node-dot b {
-  position: absolute;
-  right: -7px;
-  top: -7px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #b91c1c;
-  font-size: 11px;
-  line-height: 1;
-}
-.lpm-node-dot b svg {
-  width: 10px;
-  height: 10px;
-}
-.lpm-node--ok .lpm-node-dot b {
-  top: auto;
-  bottom: -7px;
-  background: var(--m-ok);
-}
-.lpm-node--must .lpm-node-dot {
-  background: var(--m-must);
-}
-.lpm-node--should .lpm-node-dot {
-  background: #e0a01a;
-}
-.lpm-node--should .lpm-node-dot b {
-  background: #b45309;
-}
-.lpm-node--empty .lpm-node-dot {
-  background: #fff;
-  color: #6b778c;
-  border: 3px dashed #8b95a7;
-}
-.lpm-node.is-dashed .lpm-node-dot {
-  background: #fff;
-  color: #1e3a8a;
-  border: 3px dashed #1e3a8a;
-}
-.lpm-node.is-focus .lpm-node-dot {
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85), 0 0 0 9px rgba(194, 65, 12, 0.4), 0 3px 10px rgba(0, 0, 0, 0.3);
-}
-.lpm-node--ok.is-focus .lpm-node-dot {
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85), 0 0 0 9px rgba(21, 128, 61, 0.45), 0 3px 10px rgba(0, 0, 0, 0.3);
-}
-.lpm-node-label {
-  position: absolute;
-  left: 0;
-  bottom: 28px;
-  transform: translateX(-50%);
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--m-navy);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-.lpm-node-label.is-below {
-  bottom: auto;
-  top: 28px;
-}
-.lpm-node-card {
-  position: absolute;
-  display: grid;
-  gap: 2px;
-  min-width: 190px;
-  padding: 10px 14px;
-  border: 2.5px solid var(--m-must);
-  border-radius: 12px;
-  background: #fff;
-  text-align: left;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-  white-space: nowrap;
-}
-.lpm-node--ok .lpm-node-card {
-  border-color: var(--m-ok);
-}
-.lpm-node--should .lpm-node-card {
-  border-color: var(--m-should);
-}
-.lpm-node-card--right {
-  left: 34px;
-  top: -34px;
-}
-.lpm-node-card--left {
-  right: 34px;
-  top: -34px;
-}
-.lpm-node-card--below {
-  left: -34px;
-  top: 34px;
-}
-.lpm-node-card strong {
-  font-size: 18px;
-  color: var(--m-navy);
-}
-.lpm-node-card > span {
-  font-size: 13px;
-  color: var(--m-ink);
-}
-.lpm-card-state {
-  justify-self: start;
-  margin-top: 4px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #fde8df;
-  color: var(--m-must);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-}
-.lpm-card-state--ok {
-  background: #e3f4e8;
-  color: var(--m-ok);
-}
-.lpm-card-state--should {
-  background: #fef3d9;
-  color: #b45309;
-}
-.lpm-ctx {
-  position: absolute;
-  left: 34px;
-  top: -12px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #b91c1c;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-.lpm-node--ok .lpm-ctx {
-  background: var(--m-ok);
-}
-.lpm-node--should .lpm-ctx {
-  background: #b45309;
-}
-.lpm-ctx.is-above {
-  left: 0;
-  top: -52px;
-  transform: translateX(-50%);
-}
 .lpm-extra {
   position: absolute;
   left: 12px;
@@ -450,8 +263,7 @@ button.lpm-pill,
   font-size: 16px;
   color: var(--m-ink);
 }
-.lpm-sub,
-.lpm-note {
+.lpm-sub, .lpm-note {
   margin: 0;
   font-size: 13px;
   color: var(--m-muted);
@@ -604,8 +416,7 @@ button.lpm-pill,
   font-size: 12px;
   color: var(--m-muted);
 }
-.lpm-todo > i,
-.lpm-next > i {
+.lpm-todo > i, .lpm-next > i {
   font-style: normal;
   font-size: 20px;
   color: #1d4ed8;
@@ -1172,22 +983,6 @@ button.lpm-pill,
   cursor: pointer;
 }
 
-@media (min-width: 1500px) {
-  .lpm-node-dot {
-    left: -24px;
-    top: -24px;
-    width: 48px;
-    height: 48px;
-    font-size: 20px;
-  }
-  .lpm-node-label {
-    bottom: 32px;
-    font-size: 14px;
-  }
-  .lpm-node-label.is-below {
-    top: 32px;
-  }
-}
 @media (max-width: 1100px) {
   .lpm {
     grid-template-columns: 1fr;
@@ -1358,26 +1153,6 @@ button.lpm-pill,
     contain: none;
     max-height: 640px;
   }
-}
-
-/* focused week card sitting up-left of a node at the bottom edge, joined to it by a line */
-.lpm-node-card--upleft {
-  right: 46px;
-  top: -92px;
-}
-.lpm-node-card--upleft::after {
-  content: '';
-  position: absolute;
-  left: 100%;
-  bottom: 4px;
-  width: 34px;
-  height: 2px;
-  background: var(--m-must);
-  transform-origin: left center;
-  transform: rotate(32deg);
-}
-.lpm-node--ok .lpm-node-card--upleft::after {
-  background: var(--m-ok);
 }
 
 /* week panel: title bar, "..." menu, tasks grouped by session */
@@ -1667,29 +1442,6 @@ button.lpm-pill,
   background: var(--m-ok);
 }
 
-/* focused-week popup lives next to the node, not inside it, so it can hold buttons */
-.lpm-cardwrap {
-  position: absolute;
-  z-index: 6;
-  width: 0;
-  height: 0;
-}
-.lpm-cardwrap .lpm-node-card {
-  pointer-events: auto;
-  border-color: var(--m-must);
-}
-.lpm-cardwrap .lpm-node-card--ok {
-  border-color: var(--m-ok);
-}
-.lpm-cardwrap .lpm-node-card--should {
-  border-color: var(--m-should);
-}
-.lpm-cardwrap .lpm-node-card--upleft::after {
-  background: var(--m-must);
-}
-.lpm-cardwrap .lpm-node-card--ok.lpm-node-card--upleft::after {
-  background: var(--m-ok);
-}
 .lpm-card-sessions {
   display: grid;
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
@@ -1739,10 +1491,6 @@ button.lpm-pill,
 }
 .lpm-card-sessions button.is-active svg {
   color: #fff;
-}
-
-.lpm-cardwrap .lpm-node-card {
-  min-width: 250px;
 }
 
 /* ---- treasure: chest + slots on the map ---- */
@@ -1939,8 +1687,7 @@ button.lpm-pill,
 .lpm-rewards li {
   border-bottom: 1px solid #eef0f4;
 }
-.lpm-rewards li > div,
-.lpm-rewards li > button {
+.lpm-rewards li > div, .lpm-rewards li > button {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2006,44 +1753,6 @@ button.lpm-pill,
   color: var(--m-must);
   font-size: 16px;
   font-weight: 800;
-}
-
-/* week popup: the side is picked in code so the popup always fits inside the map */
-.lpm-node-card[data-side='right'] {
-  left: 48px;
-  top: -34px;
-}
-.lpm-node-card[data-side='left'] {
-  right: 48px;
-  top: -34px;
-}
-.lpm-node-card[data-side='below'] {
-  left: 0;
-  top: 36px;
-  transform: translateX(-50%);
-}
-.lpm-node-card[data-side='above'] {
-  left: 0;
-  bottom: 36px;
-  transform: translateX(-50%);
-}
-.lpm-node-card[data-side='upleft'] {
-  right: 46px;
-  top: -92px;
-}
-.lpm-node-card[data-side='upleft']::after {
-  content: '';
-  position: absolute;
-  left: 100%;
-  bottom: 4px;
-  width: 34px;
-  height: 2px;
-  background: var(--m-must);
-  transform-origin: left center;
-  transform: rotate(32deg);
-}
-.lpm-node-card--ok[data-side='upleft']::after {
-  background: var(--m-ok);
 }
 
 /* task panel: status block, scrolling list of questions */
@@ -2219,105 +1928,6 @@ button.lpm-pill,
   font-weight: 600;
 }
 
-/* ---- week pins: artwork badge (node_can_sua / node_xong) with the week number and a status on the ribbon ---- */
-.lpm-node-pin {
-  --pin: clamp(64px, 11cqw, 132px);
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--pin);
-  aspect-ratio: 780 / 863;
-  /* the centre of the round badge sits on the node's anchor point */
-  transform: translate(-50%, -34.8%);
-  transform-origin: 50% 93.6%;
-  transition: transform 0.15s ease, filter 0.15s ease;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
-}
-.lpm-node:hover .lpm-node-pin {
-  transform: translate(-50%, -34.8%) scale(1.06);
-}
-.lpm-node.is-focus .lpm-node-pin {
-  transform: translate(-50%, -34.8%) scale(1.1);
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));
-}
-.lpm-node.is-dashed .lpm-node-pin {
-  filter: saturate(0.55) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
-}
-.lpm-node:focus-visible {
-  outline: none;
-}
-.lpm-node:focus-visible .lpm-node-pin {
-  filter: drop-shadow(0 0 0 #2f7cff) drop-shadow(0 0 5px #2f7cff);
-}
-.lpm-node-pin img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.lpm-node-pin-week {
-  position: absolute;
-  left: 28%;
-  right: 28%;
-  top: 23%;
-  height: 24%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-.lpm-node-pin-week small {
-  font-size: calc(var(--pin) * 0.075);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.9;
-}
-.lpm-node-pin-week b {
-  font-size: calc(var(--pin) * 0.24);
-  font-weight: 800;
-}
-.lpm-node-pin-ribbon {
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  top: 55%;
-  height: 14%;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: calc(var(--pin) * 0.095);
-  font-weight: 700;
-  white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-}
-.lpm-ctx.is-above {
-  top: calc(clamp(64px, 11cqw, 132px) * -0.7);
-}
-
-/* ---- week popup: one short segment per task, red = needs fixing, green = fine ---- */
-.lpm-card-bar {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-  max-width: 180px;
-  margin-top: 6px;
-}
-.lpm-card-bar i {
-  flex: 1 1 0;
-  min-width: 3px;
-  height: 7px;
-  border-radius: 4px;
-}
-.lpm-card-bar i.is-fix {
-  background: var(--m-must);
-}
-.lpm-card-bar i.is-ok {
-  background: var(--m-ok);
-}
-
 /* ---- week panel: "Đã ổn" folds away, tasks of one topic sit under its name ---- */
 .lpm-fold {
   display: flex;
@@ -2407,8 +2017,7 @@ button.lpm-pill,
   font-weight: 400;
   color: var(--p-muted);
 }
-.lpm-panel .lpm-crumbs button,
-.lpm-panel .lpm-crumbs b {
+.lpm-panel .lpm-crumbs button, .lpm-panel .lpm-crumbs b {
   color: var(--p-muted);
   font-weight: 400;
 }
@@ -2451,16 +2060,14 @@ button.lpm-pill,
   background: transparent;
   color: var(--p-ink);
 }
-.lpm-panel .lpm-task:hover,
-.lpm-panel .lpm-task.is-next:hover {
+.lpm-panel .lpm-task:hover, .lpm-panel .lpm-task.is-next:hover {
   background: #faf8f5;
 }
 .lpm-panel .lpm-task.is-next {
   border-left: 0;
   background: transparent;
 }
-.lpm-panel .lpm-task-mark,
-.lpm-panel .lpm-task.is-should .lpm-task-mark {
+.lpm-panel .lpm-task-mark, .lpm-panel .lpm-task.is-should .lpm-task-mark {
   color: var(--p-muted);
   font-size: 13px;
   font-weight: 400;
@@ -2481,8 +2088,7 @@ button.lpm-pill,
   font-size: 13px;
   white-space: nowrap;
 }
-.lpm-panel .lpm-task > i,
-.lpm-panel .lpm-task-end i {
+.lpm-panel .lpm-task > i, .lpm-panel .lpm-task-end i {
   color: var(--p-muted);
   font-size: 18px;
 }
@@ -2502,8 +2108,7 @@ button.lpm-pill,
   color: var(--p-amber);
   font-size: 14px;
 }
-.lpm-panel .lpm-qstatus:not(.is-done) .lpm-qstatus-mark,
-.lpm-panel .lpm-qstatus:not(.is-done) .lpm-qbar {
+.lpm-panel .lpm-qstatus:not(.is-done) .lpm-qstatus-mark, .lpm-panel .lpm-qstatus:not(.is-done) .lpm-qbar {
   display: none;
 }
 .lpm-panel .lpm-qstatus header strong {
@@ -2599,8 +2204,7 @@ button.lpm-pill,
   color: var(--p-muted, #77736d);
   font-size: 13px;
 }
-.lpm-pickall input,
-.lpm-task-check {
+.lpm-pickall input, .lpm-task-check {
   flex: none;
   width: 18px;
   height: 18px;
@@ -2664,8 +2268,7 @@ button.lpm-pill,
 .lpm-pickall small {
   font-weight: 400;
 }
-.lpm-pickall input,
-.lpm-task-check {
+.lpm-pickall input, .lpm-task-check {
   width: 16px;
   height: 16px;
 }
@@ -2676,15 +2279,13 @@ button.lpm-pill,
 .lpm-task-check-gap {
   width: 16px;
 }
-.lpm-panel .lpm-task,
-.lpm-panel .lpm-task--compact {
+.lpm-panel .lpm-task, .lpm-panel .lpm-task--compact {
   grid-template-columns: 18px minmax(0, 1fr) auto 10px;
   gap: 6px;
   padding: 7px 2px 7px 0;
   border-bottom: 0;
 }
-.lpm-panel .lpm-task-mark,
-.lpm-panel .lpm-task.is-should .lpm-task-mark {
+.lpm-panel .lpm-task-mark, .lpm-panel .lpm-task.is-should .lpm-task-mark {
   font-size: 12px;
 }
 .lpm-panel .lpm-task-main {
@@ -2720,8 +2321,7 @@ button.lpm-pill,
 .lpm-panel .lpm-cta--must:hover {
   background: #c7470b;
 }
-.lpm-panel .lpm-foot-note p,
-.lpm-panel .lpm-foot-note button {
+.lpm-panel .lpm-foot-note p, .lpm-panel .lpm-foot-note button {
   font-size: 12px;
 }
 .lpm-panel .lpm-crumbs {
@@ -2753,9 +2353,7 @@ button.lpm-pill,
 .lpm-panel .lpm-qedit {
   overflow-y: auto;
 }
-.lpm-qedit-link,
-.lpm-qedit-add,
-.lpm-qedit-delete {
+.lpm-qedit-link, .lpm-qedit-add, .lpm-qedit-delete {
   border: 0;
   background: none;
   padding: 0;
@@ -2797,9 +2395,7 @@ button.lpm-pill,
   font-size: 12px;
   cursor: pointer;
 }
-.lpm-qedit textarea,
-.lpm-qedit-input,
-.lpm-qedit-option {
+.lpm-qedit textarea, .lpm-qedit-input, .lpm-qedit-option {
   box-sizing: border-box;
   width: 100%;
   border: 1px solid transparent;
@@ -2817,9 +2413,7 @@ button.lpm-pill,
 .lpm-qedit-input {
   padding: 9px 12px;
 }
-.lpm-qedit textarea:focus,
-.lpm-qedit-input:focus,
-.lpm-qedit-option:focus-within {
+.lpm-qedit textarea:focus, .lpm-qedit-input:focus, .lpm-qedit-option:focus-within {
   border-color: var(--p-action);
   outline: none;
   background: #fff;
@@ -2922,8 +2516,7 @@ button.lpm-pill,
 .lpm-panel .lpm-body .lpm-list {
   border-top: 1px solid var(--p-line);
 }
-.lpm-panel .lpm-body .lpm-list > .lpm-task,
-.lpm-panel .lpm-topic-group {
+.lpm-panel .lpm-body .lpm-list > .lpm-task, .lpm-panel .lpm-topic-group {
   border-bottom: 1px solid var(--p-line);
 }
 .lpm-panel .lpm-topic-group .lpm-task {
@@ -2970,12 +2563,10 @@ button.lpm-pill,
 .lpm-panel .lpm-qlist li > button > span {
   font-weight: 500;
 }
-.lpm-panel .lpm-qlist li > button.is-empty,
-.lpm-panel .lpm-qlist li > button.is-ai {
+.lpm-panel .lpm-qlist li > button.is-empty, .lpm-panel .lpm-qlist li > button.is-ai {
   background: transparent;
 }
-.lpm-panel .lpm-qlist li > button.is-empty > b,
-.lpm-panel .lpm-qlist li > button.is-empty > span {
+.lpm-panel .lpm-qlist li > button.is-empty > b, .lpm-panel .lpm-qlist li > button.is-empty > span {
   color: var(--p-amber);
 }
 .lpm-panel .lpm-qlist li > button.is-ai > b {
@@ -3138,8 +2729,7 @@ button.lpm-pill,
 }
 
 /* ---- panels aligned with the final reference: plain names, navy checkboxes, one orange action ---- */
-.lpm-pickall input,
-.lpm-task-check {
+.lpm-pickall input, .lpm-task-check {
   width: 18px;
   height: 18px;
   accent-color: var(--m-navy);
@@ -3158,8 +2748,7 @@ button.lpm-pill,
   width: 14px;
   height: 14px;
 }
-.lpm-panel .lpm-task-main strong,
-.lpm-panel .lpm-task--sub .lpm-task-main strong {
+.lpm-panel .lpm-task-main strong, .lpm-panel .lpm-task--sub .lpm-task-main strong {
   color: var(--p-ink);
   font-size: 14px;
   font-weight: 500;
@@ -3197,8 +2786,7 @@ button.lpm-pill,
   border-radius: 10px;
   background: #fbf3e6;
 }
-.lpm-panel .lpm-qlist li.lpm-qempty > b,
-.lpm-panel .lpm-qlist li.lpm-qempty > span {
+.lpm-panel .lpm-qlist li.lpm-qempty > b, .lpm-panel .lpm-qlist li.lpm-qempty > span {
   color: var(--p-amber);
   font-size: 14px;
 }
@@ -3234,8 +2822,7 @@ button.lpm-pill,
 .lpm-chest {
   transition: transform 0.2s ease, filter 0.2s ease;
 }
-.lpm-chest:hover,
-.lpm-chest:focus-visible {
+.lpm-chest:hover, .lpm-chest:focus-visible {
   transform: translate(-49.8%, -53%) scale(1.06);
   filter: drop-shadow(0 0 14px rgba(255, 214, 90, 0.9)) brightness(1.06);
   outline: none;
@@ -3243,8 +2830,7 @@ button.lpm-pill,
 .lpm-slot {
   transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
 }
-.lpm-slot:hover,
-.lpm-slot:focus-visible {
+.lpm-slot:hover, .lpm-slot:focus-visible {
   transform: translate(-50%, -50%) scale(1.14);
   filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95)) brightness(1.08);
   outline: none;
@@ -3255,9 +2841,7 @@ button.lpm-pill,
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
 }
 @media (prefers-reduced-motion: reduce) {
-  .lpm-progress,
-  .lpm-chest,
-  .lpm-slot {
+  .lpm-progress, .lpm-chest, .lpm-slot {
     transition: none;
   }
 }

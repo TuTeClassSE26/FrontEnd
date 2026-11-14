@@ -1,0 +1,9 @@
+/* Student overview map: built on the teacher's island map (.lpm-*, learning-path-map.css); only the differences are here. */
+.lpm.lpm--solo.slp-lpm {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  align-self: start;
+  border-radius: 20px;
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+}

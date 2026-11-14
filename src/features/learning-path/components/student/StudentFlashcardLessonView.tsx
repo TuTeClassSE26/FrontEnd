@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
+import { StudentGameSwitcher } from './StudentGameSwitcher'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 
 interface StudentFlashcardLessonViewProps {
@@ -69,37 +70,10 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="slp-fc-fs__topic-pill"
-            onClick={() => openMatchingExercise()}
-            title="Chuyển sang nhiệm vụ tiếp theo: Nối câu"
-          >
-            <span className="slp-fc-fs__topic-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-              </svg>
-            </span>
-            <span className="slp-fc-fs__topic-text">
-              <small>Toán 9A</small>
-              <strong>Ôn phép biến đổi đại số</strong>
-            </span>
-            <svg
-              className="slp-fc-fs__topic-chevron"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
+          <StudentGameSwitcher
+            flow={flow}
+            current="flashcard"
+          />
         </div>
 
         {/* Top-Center: Progress Bar with Treasure Chest */}
@@ -142,12 +116,10 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
 
             <div className="slp-fc-fs__stat-item">
               <span className="slp-fc-fs__stat-star" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" strokeWidth="1.4">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
+                <img src="/assets/gamification/xp-star-radial.png" alt="" width="26" height="26" />
               </span>
               <div className="slp-fc-fs__stat-meta">
-                <strong>120</strong>
+                <strong>{state.xp}</strong>
                 <span>Điểm XP</span>
               </div>
             </div>
@@ -160,7 +132,7 @@ export function StudentFlashcardLessonView({ flow }: StudentFlashcardLessonViewP
                 aria-hidden="true"
               />
               <div className="slp-fc-fs__stat-meta">
-                <strong>1/8</strong>
+                <strong>{state.completedStagesCount}/{state.totalStagesCount}</strong>
                 <span>Huân chương</span>
               </div>
             </div>

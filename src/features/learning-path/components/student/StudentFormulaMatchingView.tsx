@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
+import { StudentGameSwitcher } from './StudentGameSwitcher'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import type { MatchingColorThemeKey } from '../../types/studentLearningPath.types'
 
@@ -118,9 +119,14 @@ function formatTimer(seconds: number): string {
 }
 
 export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
-  const { state, backToStageDetail, openFillBlankExercise } = flow
+  const { state, backToStageDetail, openFillBlankExercise, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
+  /** Live mode: right answers of checked pages, from `/check` (the API never sends them up front). */
+  const [revealedRight, setRevealedRight] = useState<Record<string, string>>({})
+  // In live mode the open task is the matching activity (see useLiveStudentLearningPath.start).
+  const liveActivityId = flow.live ? flow.currentTask.id : null
+  const correctOf = (item: { id: string; correctRightId: string }) => revealedRight[item.id] ?? item.correctRightId
 
   const [currentPageIdx, setCurrentPageIdx] = useState<number>(0)
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>('m5')
@@ -240,7 +246,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
       const themeKey = colorMap[leftItem.id] ?? leftItem.defaultColorKey
       const palette = COLOR_PALETTES[themeKey]
-      const isCorrect = leftItem.correctRightId === rightId
+      const isCorrect = correctOf(leftItem) === rightId
 
       let status: 'neutral' | 'correct' | 'wrong' = 'neutral'
       let strokeColor = palette.lineColor
@@ -431,11 +437,31 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
   }
 
   // Check results for current page
-  function handleCheckResults() {
-    setCheckedByPage((prev) => ({
-      ...prev,
-      [currentPageIdx]: true,
-    }))
+  async function handleCheckResults() {
+    let keys: Record<string, string> = {}
+    if (flow.live && liveActivityId) {
+      try {
+        keys = await flow.live.checkMatches(liveActivityId, currentConnections)
+      } catch {
+        return
+      }
+      setRevealedRight((prev) => ({ ...prev, ...keys }))
+    }
+    const rightOf = (item: { id: string; correctRightId: string }) => keys[item.id] ?? correctOf(item)
+    const nextChecked = { ...checkedByPage, [currentPageIdx]: true }
+    setCheckedByPage(nextChecked)
+    awardCorrectAnswers(
+      currentPage.leftItems
+        .filter((item) => currentConnections[item.id] === rightOf(item))
+        .map((item) => `match:${item.id}`),
+    )
+    // Every page checked → record the attempt with all pairs.
+    if (flow.live && liveActivityId && pages.every((_, idx) => nextChecked[idx])) {
+      const all = Object.values({ ...connectionsByPage, [currentPageIdx]: currentConnections })
+        .flatMap((conn) => Object.entries(conn))
+        .map(([leftId, rightId]) => ({ leftId, rightId }))
+      void flow.live.submit(liveActivityId, { matches: all })
+    }
   }
 
   // Switch page (for > 6 questions)
@@ -461,7 +487,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
   // Count correct connections on current page when checked
   const currentCorrectCount = currentPage.leftItems.filter(
-    (item) => currentConnections[item.id] === item.correctRightId,
+    (item) => currentConnections[item.id] === correctOf(item),
   ).length
 
   return (
@@ -494,26 +520,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="slp-match-topic-pill"
-            onClick={() => openFillBlankExercise()}
-            title="Chuyển sang nhiệm vụ tiếp theo: Điền vào ô trống"
-          >
-            <span className="slp-match-topic-pill__icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-              </svg>
-            </span>
-            <span className="slp-match-topic-pill__text">
-              <small>{exercise.subjectLabel}</small>
-              <strong>{exercise.topicTitle}</strong>
-            </span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#334155" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
+          <StudentGameSwitcher
+            flow={flow}
+            current="matching"
+          />
         </div>
 
         {/* Top-Center: Progress Pill */}
@@ -550,12 +560,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
             <div className="slp-match-stat">
               <span className="slp-match-stat__star" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" strokeWidth="1.4">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
+                <img src="/assets/gamification/xp-star-radial.png" alt="" width="24" height="24" />
               </span>
               <div className="slp-match-stat__meta">
-                <strong>120</strong>
+                <strong>{state.xp}</strong>
                 <span>Điểm XP</span>
               </div>
             </div>
@@ -568,7 +576,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 aria-hidden="true"
               />
               <div className="slp-match-stat__meta">
-                <strong>1/8</strong>
+                <strong>{state.completedStagesCount}/{state.totalStagesCount}</strong>
                 <span>Huân chương</span>
               </div>
             </div>
@@ -758,11 +766,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 const isCorrect =
                   isCurrentPageChecked &&
                   isConnected &&
-                  connectedRightId === item.correctRightId
+                  connectedRightId === correctOf(item)
                 const isWrong =
                   isCurrentPageChecked &&
                   isConnected &&
-                  connectedRightId !== item.correctRightId
+                  connectedRightId !== correctOf(item)
 
                 return (
                   <button
@@ -852,11 +860,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 const isCorrect =
                   isCurrentPageChecked &&
                   pairedLeftItem &&
-                  pairedLeftItem.correctRightId === rightItem.id
+                  correctOf(pairedLeftItem) === rightItem.id
                 const isWrong =
                   isCurrentPageChecked &&
                   pairedLeftItem &&
-                  pairedLeftItem.correctRightId !== rightItem.id
+                  correctOf(pairedLeftItem) !== rightItem.id
 
                 return (
                   <button
@@ -964,7 +972,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
         <button
           type="button"
           className="slp-match-check-btn"
-          onClick={handleCheckResults}
+          onClick={() => void handleCheckResults()}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="20 6 9 17 4 12" />

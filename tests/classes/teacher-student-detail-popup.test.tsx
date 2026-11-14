@@ -21,6 +21,12 @@ vi.mock('@/features/schedules', () => ({
   useScheduleSessionDetail: vi.fn(),
 }));
 
+vi.mock('@/features/learning-path', () => ({
+  TeacherLearningPathTab: (props: { classId: string; studentId: string; studentName: string }) => (
+    <div data-testid="learning-path-tab">{`${props.classId}|${props.studentId}|${props.studentName}`}</div>
+  ),
+}));
+
 vi.mock('@/features/classes/api/studentProgress.api', () => ({
   getStudentSessionAttendance: vi.fn(),
 }));
@@ -231,12 +237,12 @@ describe('teacher student detail popup', () => {
     expect(screen.getByText('Buổi này chưa có bài tập.')).toBeInTheDocument();
   });
 
-  it('shows the learning path as unavailable', () => {
+  it('shows the learning path tab for this student', () => {
     renderPopup();
     fireEvent.click(screen.getByRole('tab', { name: /Lộ trình/ }));
 
-    expect(screen.getByRole('heading', { name: 'Lộ trình' })).toBeInTheDocument();
-    expect(screen.getByText('Chưa có dữ liệu từ Backend cho nội dung này.')).toBeInTheDocument();
+    expect(screen.getByTestId('learning-path-tab')).toHaveTextContent('class-1|student-1|Bảo Khang');
+    expect(screen.queryByText('Chưa có dữ liệu từ Backend cho nội dung này.')).not.toBeInTheDocument();
   });
 
   it('loads notes from the API and enables save when the form is valid', () => {

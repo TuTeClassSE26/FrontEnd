@@ -1,0 +1,174 @@
+import type {
+  ActivityKind,
+  ActivityStatus,
+  CognitiveLevelName,
+  LearnerTier,
+  LearningActivity,
+  LearningPathDetail,
+  LearningPathStatus,
+  LearningStage,
+  QuizQuestionView,
+  StageStrategy,
+  SubmitActivityPayload,
+} from '../types/learningPathApi.types'
+
+export const strategyLabel: Record<StageStrategy, string> = {
+  REMEDIATE: 'Lấp lỗ hổng',
+  CONSOLIDATE: 'Củng cố',
+  EXTEND: 'Nâng cao',
+  PRE_TEST: 'Kiểm tra đầu vào',
+  FINAL_TEST: 'Kiểm tra tổng kết',
+}
+
+/** antd Tag colors; semantic, not the brand accent. */
+export const strategyColor: Record<StageStrategy, string> = {
+  REMEDIATE: 'volcano',
+  CONSOLIDATE: 'gold',
+  EXTEND: 'blue',
+  PRE_TEST: 'purple',
+  FINAL_TEST: 'purple',
+}
+
+export const kindLabel: Record<ActivityKind, string> = {
+  FLASHCARD: 'Thẻ ghi nhớ',
+  MATCHING: 'Nối khái niệm',
+  QUIZ: 'Luyện tập',
+  CHECKPOINT: 'Checkpoint',
+  PRE_TEST: 'Kiểm tra đầu vào',
+  FINAL_TEST: 'Kiểm tra tổng kết',
+}
+
+export const statusLabel: Record<ActivityStatus, string> = {
+  LOCKED: 'Chưa mở',
+  AVAILABLE: 'Đang mở',
+  COMPLETED: 'Đã xong',
+  SKIPPED: 'Bỏ qua',
+}
+
+export const pathStatusLabel: Record<LearningPathStatus, string> = {
+  DRAFT: 'Nháp',
+  PUBLISHED: 'Đang học',
+  COMPLETED: 'Hoàn thành',
+  ARCHIVED: 'Đã lưu trữ',
+}
+
+export const pathStatusColor: Record<LearningPathStatus, string> = {
+  DRAFT: 'default',
+  PUBLISHED: 'processing',
+  COMPLETED: 'success',
+  ARCHIVED: 'default',
+}
+
+export const tierColor: Record<LearnerTier, string> = {
+  WEAK: 'volcano',
+  AVERAGE: 'gold',
+  STRONG: 'blue',
+  INSUFFICIENT_DATA: 'default',
+}
+
+export const levelLabel: Record<CognitiveLevelName, string> = {
+  Recognize: 'Nhận biết',
+  Understand: 'Thông hiểu',
+  Apply: 'Vận dụng',
+}
+
+/** 1 = Thứ 2 … 7 = Chủ nhật (ISO, same as the Backend). */
+export const weekdayOptions = [
+  { value: 1, label: 'T2' },
+  { value: 2, label: 'T3' },
+  { value: 3, label: 'T4' },
+  { value: 4, label: 'T5' },
+  { value: 5, label: 'T6' },
+  { value: 6, label: 'T7' },
+  { value: 7, label: 'CN' },
+] as const
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—'
+  return `${Math.round(value * 10) / 10}%`
+}
+
+export function formatDelta(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—'
+  const rounded = Math.round(value * 10) / 10
+  return `${rounded > 0 ? '+' : ''}${rounded} điểm %`
+}
+
+/** dd/MM from an ISO date (yyyy-MM-dd) without time-zone shifts. */
+export function formatShortDate(isoDate: string): string {
+  const [, month, day] = isoDate.split('-')
+  return day && month ? `${day}/${month}` : isoDate
+}
+
+export function weekdaysText(weekdays: number[]): string {
+  return weekdays
+    .map((day) => weekdayOptions.find((option) => option.value === day)?.label ?? String(day))
+    .join(', ')
+}
+
+export function tomorrowIso(today = new Date()): string {
+  const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())}`
+}
+
+export function allActivities(detail: LearningPathDetail): LearningActivity[] {
+  return detail.stages
+    .flatMap((stage) => stage.sessions)
+    .flatMap((session) => session.activities)
+    .sort((a, b) => a.orderIndex - b.orderIndex)
+}
+
+export function currentActivity(detail: LearningPathDetail): LearningActivity | undefined {
+  return allActivities(detail).find((activity) => activity.status === 'AVAILABLE')
+}
+
+export function isFinished(activity: LearningActivity): boolean {
+  return activity.status === 'COMPLETED' || activity.status === 'SKIPPED'
+}
+
+export type StageState = 'done' | 'active' | 'locked'
+
+export function stageState(stage: LearningStage): StageState {
+  const activities = stage.sessions.flatMap((session) => session.activities)
+  if (activities.length > 0 && activities.every(isFinished)) return 'done'
+  if (activities.some((activity) => activity.status === 'AVAILABLE' || isFinished(activity))) return 'active'
+  return 'locked'
+}
+
+export function stageProgress(stage: LearningStage): { done: number; total: number } {
+  const activities = stage.sessions.flatMap((session) => session.activities)
+  return { done: activities.filter(isFinished).length, total: activities.length }
+}
+
+export function totalMissing(detail: LearningPathDetail): number {
+  return allActivities(detail).reduce((sum, activity) => sum + activity.missingItemCount, 0)
+}
+
+/** Student answers kept by the quiz player: MCQ → chosen option ids, TRUE_FALSE → verdict per statement. */
+export type QuizAnswers = Record<string, { selected?: string[]; statements?: Record<string, boolean> }>
+
+export function isTrueFalse(question: QuizQuestionView): boolean {
+  return question.type.toUpperCase() === 'TRUE_FALSE'
+}
+
+export function answeredCount(questions: QuizQuestionView[], answers: QuizAnswers): number {
+  return questions.filter((question) => {
+    const answer = answers[question.id]
+    if (!answer) return false
+    return isTrueFalse(question)
+      ? question.options.every((option) => answer.statements?.[option.id] !== undefined)
+      : (answer.selected?.length ?? 0) > 0
+  }).length
+}
+
+export function buildQuizSubmission(questions: QuizQuestionView[], answers: QuizAnswers): SubmitActivityPayload {
+  return {
+    answers: questions.map((question) => {
+      const answer = answers[question.id] ?? {}
+      return isTrueFalse(question)
+        ? { questionId: question.id, statements: answer.statements ?? {} }
+        : { questionId: question.id, selectedOptionIds: answer.selected ?? [] }
+    }),
+  }
+}
