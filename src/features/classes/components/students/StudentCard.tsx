@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   FileTextOutlined,
   MoreOutlined,
@@ -5,6 +6,7 @@ import {
   UserDeleteOutlined,
 } from "@ant-design/icons";
 import { Button, Dropdown, Tooltip } from "antd";
+import { resolveAvatarUrl } from "@/shared/utils/avatar";
 import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
 import {
   academicLevelCssModifier,
@@ -92,10 +94,14 @@ export function StudentStatus({ student }: { student: TeacherStudentRow }) {
 }
 
 export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const avatarSrc = resolveAvatarUrl(student.avatarUrl);
+  const showPhoto = Boolean(avatarSrc) && !imgFailed;
+
   return (
     <div className="teacher-student-list__identity">
-      {student.avatarUrl ? (
-        <img src={student.avatarUrl} alt="" />
+      {showPhoto ? (
+        <img src={avatarSrc!} alt="" onError={() => setImgFailed(true)} />
       ) : (
         <span
           aria-hidden="true"

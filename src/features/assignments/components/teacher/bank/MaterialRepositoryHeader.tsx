@@ -4,10 +4,18 @@ import {
   AppstoreOutlined,
   FileTextOutlined,
   FolderAddOutlined,
+  FolderOpenOutlined,
+  FolderOutlined,
+  HomeOutlined,
   LeftOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons'
 import type { FolderSummary, ViewMode } from '../../../types/assignmentBank.types'
+
+export interface BreadcrumbItem {
+  id: string | null
+  name: string
+}
 
 interface MaterialRepositoryHeaderProps {
   currentFolder: Pick<FolderSummary, 'folderId' | 'parentFolderId' | 'name'> | null
@@ -22,6 +30,9 @@ interface MaterialRepositoryHeaderProps {
   parentDropProps?: HTMLAttributes<HTMLDivElement>
   activeTab?: 'materials' | 'assignments'
   onTabChange?: (tab: 'materials' | 'assignments') => void
+  breadcrumbs?: BreadcrumbItem[]
+  onNavigateBreadcrumb?: (folderId: string | null) => void
+  rootTitle?: string
 }
 
 export function MaterialRepositoryHeader({
@@ -37,7 +48,17 @@ export function MaterialRepositoryHeader({
   parentDropProps,
   activeTab,
   onTabChange,
+  breadcrumbs,
+  onNavigateBreadcrumb,
+  rootTitle,
 }: MaterialRepositoryHeaderProps) {
+  const rootName = rootTitle || title
+  const effectiveBreadcrumbs: BreadcrumbItem[] = (breadcrumbs && breadcrumbs.length > 0)
+    ? breadcrumbs
+    : (currentFolder ? [{ id: currentFolder.folderId, name: currentFolder.name }] : [])
+
+  const showBreadcrumbs = Boolean(currentFolder || (breadcrumbs && breadcrumbs.length > 0))
+
   return (
     <div className="material-repo-header">
       <div className="material-repo-header__left">
@@ -46,6 +67,51 @@ export function MaterialRepositoryHeader({
         </div>
 
         <div className="material-repo-header__titles">
+          {showBreadcrumbs && (
+            <nav className="material-repo-breadcrumbs" aria-label="Đường dẫn thư mục">
+              <button
+                type="button"
+                className="material-repo-breadcrumb-item material-repo-breadcrumb-link"
+                onClick={() => onNavigateBreadcrumb?.(null)}
+                title={`Về ${rootName}`}
+              >
+                <HomeOutlined className="material-repo-breadcrumb-icon" />
+                <span>{rootName}</span>
+              </button>
+
+              {effectiveBreadcrumbs.map((crumb, idx) => {
+                const isLast = idx === effectiveBreadcrumbs.length - 1
+                return (
+                  <span key={crumb.id || idx} className="material-repo-breadcrumb-step">
+                    <span className="material-repo-breadcrumb-separator" aria-hidden="true">
+                      /
+                    </span>
+                    {isLast ? (
+                      <span
+                        className="material-repo-breadcrumb-item material-repo-breadcrumb-current"
+                        aria-current="page"
+                        title={crumb.name}
+                      >
+                        <FolderOpenOutlined className="material-repo-breadcrumb-icon" />
+                        <span className="material-repo-breadcrumb-text">{crumb.name}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="material-repo-breadcrumb-item material-repo-breadcrumb-link"
+                        onClick={() => onNavigateBreadcrumb?.(crumb.id)}
+                        title={`Mở thư mục ${crumb.name}`}
+                      >
+                        <FolderOutlined className="material-repo-breadcrumb-icon" />
+                        <span className="material-repo-breadcrumb-text">{crumb.name}</span>
+                      </button>
+                    )}
+                  </span>
+                )
+              })}
+            </nav>
+          )}
+
           <div className="material-repo-header__title-row">
             {currentFolder && (
               <div {...parentDropProps} style={{ display: 'inline-block' }}>
@@ -53,7 +119,7 @@ export function MaterialRepositoryHeader({
                   type="button"
                   className="material-repo-header__back-btn"
                   onClick={onBackToRoot}
-                  title="Quay lại (hoặc kéo thả vào đây để di chuyển lên thư mục trước)"
+                  title="Quay lại thư mục trước (hoặc kéo thả vào đây để di chuyển lên)"
                   aria-label="Quay lại tất cả"
                 >
                   <LeftOutlined />

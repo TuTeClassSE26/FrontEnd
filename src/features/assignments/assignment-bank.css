@@ -64,6 +64,80 @@
   gap: 4px;
 }
 
+/* Breadcrumbs Navigation */
+.material-repo-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.material-repo-breadcrumb-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.material-repo-breadcrumb-separator {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.material-repo-breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  transition: all 0.15s ease-in-out;
+  text-decoration: none;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  max-width: 240px;
+}
+
+.material-repo-breadcrumb-icon {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.material-repo-breadcrumb-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.material-repo-breadcrumb-link {
+  color: #475569;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.material-repo-breadcrumb-link:hover {
+  background-color: #f1f5f9;
+  color: #1d4ed8;
+  border-color: #e2e8f0;
+}
+
+.material-repo-breadcrumb-link:active {
+  background-color: #e2e8f0;
+}
+
+.material-repo-breadcrumb-current {
+  color: #073a78;
+  font-weight: 600;
+  background-color: #eff6ff;
+  border-color: #dbeafe;
+}
+
 .material-repo-header__title-row {
   display: flex;
   align-items: center;

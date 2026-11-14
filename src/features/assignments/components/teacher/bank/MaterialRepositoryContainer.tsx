@@ -23,11 +23,33 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
   const moveSelected = async () => {
     if (moveTarget && await repo.moveItem(moveTarget, destination?.folderId ?? null)) setMoveTarget(null)
   }
+
+  const parentFolder = repo.currentFolder?.parentFolderId
+    ? (repo.breadcrumbs.find(b => b.folderId === repo.currentFolder?.parentFolderId)
+        ?? { folderId: repo.currentFolder.parentFolderId, parentFolderId: null, name: '', concurrencyToken: '' })
+    : null
+
+  const breadcrumbs = repo.breadcrumbs.map(b => ({ id: b.folderId, name: b.name }))
+
+  const handleNavigateBreadcrumb = (folderId: string | null) => {
+    if (!folderId) {
+      repo.navigateFolder(null)
+      return
+    }
+    const target = repo.breadcrumbs.find(b => b.folderId === folderId)
+      ?? repo.folders.find(f => f.folderId === folderId)
+      ?? { folderId, parentFolderId: null, name: '', concurrencyToken: '' }
+    repo.navigateFolder(target)
+  }
+
   return <div className="materials-repository-page">
     <MaterialRepositoryHeader currentFolder={repo.currentFolder} folderLoading={!!repo.selectedFolderId && !repo.currentFolder}
       pending={repo.isPending}
       parentDropProps={drag.targetProps(repo.currentFolder?.parentFolderId ?? null)}
-      onBackToRoot={() => repo.navigateFolder(null)}
+      onBackToRoot={() => repo.navigateFolder(parentFolder)}
+      rootTitle="Kho bài tập"
+      breadcrumbs={breadcrumbs}
+      onNavigateBreadcrumb={handleNavigateBreadcrumb}
       activeTab={activeTab} onTabChange={onTabChange}
       onCreateFolderClick={() => repo.setIsCreateFolderOpen(true)}
       viewMode={repo.viewMode} onViewModeChange={repo.setViewMode} />

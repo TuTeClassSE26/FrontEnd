@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import axios from 'axios'
-import { useStudentClassSelection } from '@/features/enrollments'
+import { ClassMembersModal, useStudentClassSelection } from '@/features/enrollments'
 import { startStudentAttempt } from '@/features/submissions'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { studentAttemptPath, studentAttemptResultPath } from '@/shared/constants/routes'
@@ -20,6 +20,7 @@ export function StudentAssignmentListContainer() {
   const startMutation = useMutation({ mutationFn: startStudentAttempt })
   const startingExamsRef = useRef(new Set<string>())
   const [busyAssignmentId, setBusyAssignmentId] = useState<string | null>(null)
+  const [isMembersOpen, setMembersOpen] = useState(false)
 
   if (classFlow.query.isLoading && !classFlow.query.data) return <main className="student-assignment-state"><Spin size="large" /><span>Đang tải danh sách lớp...</span></main>
   if (classFlow.query.isError && !classFlow.query.data) return <main className="student-assignment-state"><Alert type="error" showIcon title="Không thể tải danh sách lớp" action={<Button onClick={() => void classFlow.query.refetch()}>Thử lại</Button>} /></main>
@@ -28,7 +29,8 @@ export function StudentAssignmentListContainer() {
   if (assignmentFlow.query.isError) return <main className="student-assignment-state"><Alert type="error" showIcon title="Không thể tải danh sách bài thi" description={getApiErrorMessage(assignmentFlow.query.error)} action={<Button onClick={() => void assignmentFlow.query.refetch()}>Thử lại</Button>} /></main>
 
   return (
-    <StudentAssignmentListScreen
+    <>
+      <StudentAssignmentListScreen
       selectedClass={classFlow.selectedClass}
       selectedClassId={classFlow.selectedClassId}
       filteredClasses={classFlow.filteredClasses}
@@ -41,6 +43,7 @@ export function StudentAssignmentListContainer() {
       assignmentFlow={assignmentFlow}
       busyAssignmentId={busyAssignmentId}
       highlightedAssignmentId={highlightedAssignmentId}
+      onOpenMembers={() => setMembersOpen(true)}
       onOpenAttempt={async (assignment) => {
         if (assignment.primaryAction === 'result' || assignment.primaryAction === 'score') {
           if (assignment.attemptId) navigate(studentAttemptResultPath(assignment.attemptId, assignment.classId))
@@ -67,5 +70,11 @@ export function StudentAssignmentListContainer() {
         }
       }}
     />
+    <ClassMembersModal
+      classId={classFlow.selectedClassId}
+      open={isMembersOpen}
+      onClose={() => setMembersOpen(false)}
+    />
+  </>
   )
 }
