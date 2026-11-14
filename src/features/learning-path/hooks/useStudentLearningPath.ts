@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { LiveGameBridge } from './useLiveStudentLearningPath'
 import type { GamificationItemStatus } from '@/shared/components/gamification'
 import {
   initialStudentLearningPathState,
@@ -39,7 +40,12 @@ export function getTaskStatus(
   return 'locked'
 }
 
-export function useStudentLearningPath() {
+export interface StudentLearningPathOptions {
+  /** Live mode: the state comes from the API (see `useLiveStudentLearningPath`) and is not saved to localStorage. */
+  live?: boolean
+}
+
+export function useStudentLearningPath(options: StudentLearningPathOptions = {}) {
   const [state, setState] = useState<StudentLearningPathState>(loadStudentLearningPathState)
   const [viewMode, setViewMode] = useState<StudentLearningPathViewMode>('overview')
   const [mapFilter, setMapFilter] = useState<StudentLearningPathMapFilter>('all')
@@ -72,7 +78,7 @@ export function useStudentLearningPath() {
 
   function updateState(next: StudentLearningPathState) {
     setState(next)
-    saveStudentLearningPathState(next)
+    if (!options.live) saveStudentLearningPathState(next)
   }
 
   function selectStage(stage: StudentLearningStage) {
@@ -314,6 +320,8 @@ export function useStudentLearningPath() {
 
   return {
     state,
+    /** Replaces the whole state (live mode maps API data into it). */
+    replaceState: setState,
     viewMode,
     setViewMode,
     backToOverview,
@@ -335,6 +343,7 @@ export function useStudentLearningPath() {
     flashcardDeck,
     currentFlashcard,
     activeFlashcardIndex,
+    setActiveFlashcardIndex,
     isFlashcardFlipped,
     isFlashcardFullscreen,
     showFlashcardGuide,
@@ -356,4 +365,5 @@ export function useStudentLearningPath() {
   }
 }
 
-export type StudentLearningPathFlow = ReturnType<typeof useStudentLearningPath>
+/** `live` is set only by useLiveStudentLearningPath (real API data). */
+export type StudentLearningPathFlow = ReturnType<typeof useStudentLearningPath> & { live?: LiveGameBridge }

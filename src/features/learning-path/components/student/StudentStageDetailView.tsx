@@ -453,6 +453,8 @@ export function StudentStageDetailView({
                       ? 'Xem thông tin & Điền vào ô trống →'
                       : 'Xem thông tin & Bắt đầu làm bài →'}
                 </button>
+                {!flow.live && (
+                  <>
                 <button
                   type="button"
                   className="slp-secondary-toggle-btn"
@@ -497,6 +499,8 @@ export function StudentStageDetailView({
                     ? '✓ Đã hoàn thành nhiệm vụ này (Bấm để hoàn tác)'
                     : 'Đánh dấu hoàn thành nhiệm vụ này (Demo mở khóa)'}
                 </button>
+                  </>
+                )}
               </div>
             </div>
           </section>
@@ -829,7 +833,15 @@ export function StudentStageDetailView({
 
             {/* Direct Fullscreen Action Buttons */}
             <div className="slp-task-popup__actions">
-              {currentTask.type === 'lesson' ? (
+              {flow.live ? (
+                <button
+                  type="button"
+                  className="slp-task-popup__primary-btn"
+                  onClick={() => openFlashcardLesson(currentTask)}
+                >
+                  {currentTask.completed ? 'Xem lại nhiệm vụ →' : 'Bắt đầu nhiệm vụ →'}
+                </button>
+              ) : currentTask.type === 'lesson' ? (
                 <>
                   <button
                     type="button"
