@@ -1,0 +1,97 @@
+/* Topic pill + game switcher dropdown shared by the student games. */
+.slp-gs {
+  position: relative;
+}
+
+.slp-gs__chevron {
+  flex: none;
+  font-size: 12px;
+  color: #1d4ed8;
+  transition: transform 0.16s ease;
+}
+
+.slp-gs__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.slp-gs__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  border: 1.5px solid #dbeafe;
+  border-radius: 16px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
+}
+
+.slp-gs__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  text-align: left;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.slp-gs__item:hover {
+  background: #eff6ff;
+}
+
+.slp-gs__item.is-active {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.slp-gs__icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  color: #1d4ed8;
+  background: #eaf3ff;
+}
+
+.slp-gs__item.is-active .slp-gs__icon {
+  background: #fff;
+}
+
+.slp-gs__title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.slp-gs__check {
+  flex: none;
+  font-size: 13px;
+  color: #1d4ed8;
+}
+
+/* A long task name is cut with an ellipsis so the pill keeps its size; the full name is in the tooltip. */
+.slp-gs .slp-fb-topic-pill__text {
+  min-width: 0;
+}
+
+.slp-gs .slp-fb-topic-pill__text strong {
+  display: block;
+  max-width: 230px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

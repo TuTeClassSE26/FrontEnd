@@ -251,162 +251,7 @@
   height: 100%;
   pointer-events: none;
   z-index: 1;
-}
-
-/* Stage Nodes on the Map */
-.slp-stage-node {
-  position: absolute;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
-}
-
-.slp-stage-node:hover {
-  transform: translateY(-3px) scale(1.03);
-  z-index: 4;
-}
-
-.slp-stage-node--selected .slp-stage-node__card {
-  box-shadow: 0 0 0 2.5px #f97316, 0 10px 24px rgba(15, 23, 42, 0.22);
-}
-
-.slp-stage-node--dimmed {
-  opacity: 0.4;
-}
-
-.slp-stage-node__badges {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-right: -15px;
-}
-
-.slp-stage-node__num {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 2.5px solid #ffffff;
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
-}
-
-.slp-stage-node__status {
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  border: 2px solid #ffffff;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: -6px;
-  box-shadow: 0 3px 6px rgba(15, 23, 42, 0.18);
-}
-
-.slp-stage-node--completed .slp-stage-node__num,
-.slp-stage-node--completed .slp-stage-node__status {
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
-}
-
-.slp-stage-node--active .slp-stage-node__num,
-.slp-stage-node--active .slp-stage-node__status {
-  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
-}
-
-.slp-stage-node--locked .slp-stage-node__num,
-.slp-stage-node--locked .slp-stage-node__status {
-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
-}
-
-.slp-stage-node--final-locked .slp-stage-node__num,
-.slp-stage-node--final-locked .slp-stage-node__status {
-  background: linear-gradient(180deg, #a855f7 0%, #7e22ce 100%);
-}
-
-.slp-stage-node__card {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(6px);
-  border-radius: 14px;
-  padding: 8px 14px 8px 23px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  min-width: 148px;
-}
-
-.slp-stage-node__week {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.slp-stage-node--completed .slp-stage-node__week {
-  color: #15803d;
-}
-
-.slp-stage-node--active .slp-stage-node__week {
-  color: #ea580c;
-}
-
-.slp-stage-node--locked .slp-stage-node__week {
-  color: #1e3a8a;
-}
-
-.slp-stage-node--final-locked .slp-stage-node__week {
-  color: #6b21a8;
-}
-
-.slp-stage-node__title {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-  line-height: 1.3;
-  white-space: nowrap;
-  margin-top: 1px;
-}
-
-.slp-stage-node__meta {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: #64748b;
-  margin-top: 3px;
-}
-
-.slp-stage-node--completed .slp-stage-node__meta {
-  color: #15803d;
-}
-
-.slp-stage-node__bar {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  overflow: hidden;
-  margin-top: 4px;
-}
-
-.slp-stage-node__bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #22c55e;
-}
-
-/* Bottom-right Map Legend Overlay */
+}/* Bottom-right Map Legend Overlay */
 .slp-map-legend-overlay {
   position: absolute;
   bottom: 14px;
@@ -3734,7 +3579,7 @@
   left: 8px;
   bottom: 0;
   z-index: 25;
-  width: clamp(190px, 19.5vw, 275px);
+  width: 200px;
   pointer-events: none;
 }
 
@@ -4429,7 +4274,7 @@
   left: 12px;
   bottom: 12px;
   z-index: 22;
-  width: clamp(185px, 18vw, 245px);
+  width: 200px; /* smaller than the 264px native size so it does not cover the board */
   pointer-events: none;
 }
 
@@ -5580,7 +5425,7 @@
   left: 14px;
   bottom: 12px;
   z-index: 24;
-  width: clamp(185px, 18vw, 245px);
+  width: 200px; /* smaller than the 264px native size so it does not cover the board */
   pointer-events: none;
 }
 

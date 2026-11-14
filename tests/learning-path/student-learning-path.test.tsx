@@ -84,7 +84,7 @@ describe('Student Learning Path & Gamification', () => {
       expect(screen.queryByText(/Cố gắng thêm 2 ngày nữa/i)).not.toBeInTheDocument()
 
       // Enter Stage Detail view by clicking stage 1 on the island map
-      fireEvent.click(screen.getByRole('button', { name: /Chặng 1: Tuần 1 - 2/i }))
+      fireEvent.click(screen.getByRole('button', { name: /Tuần 1: Củng cố nền tảng/i }))
 
       // Click a task node on the stage trail map to open the Task Info Popup
       fireEvent.click(screen.getByRole('button', { name: /Xem thông tin & Bắt đầu làm bài/i }))
@@ -130,7 +130,7 @@ describe('Student Learning Path & Gamification', () => {
       )
 
       // Enter Stage Detail
-      fireEvent.click(screen.getByRole('button', { name: /Chặng 1: Tuần 1 - 2/i }))
+      fireEvent.click(screen.getByRole('button', { name: /Tuần 1: Củng cố nền tảng/i }))
 
       // Open Bingo task from stage quick actions
       fireEvent.click(screen.getByRole('button', { name: /Mở nhiệm vụ Vận dụng Bingo/i }))

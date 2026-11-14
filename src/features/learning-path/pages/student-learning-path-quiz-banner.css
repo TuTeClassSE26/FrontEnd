@@ -1,0 +1,231 @@
+/* Quiz toast (replaces the wood game-title banner) and the streak flame in the middle of the screen. */
+.slp-fb-banner-row .slp-qb {
+  position: relative;
+  width: min(560px, 50vw);
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 22px 14px 10px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22);
+  animation: slp-qb-in 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.slp-qb--praise {
+  --qb-a: #fb923c;
+  --qb-b: #ea580c;
+  --qb-ink: #ea580c;
+}
+.slp-qb--praise.slp-qb--l2 {
+  --qb-a: #f97316;
+  --qb-b: #dc4a0c;
+}
+.slp-qb--praise.slp-qb--l3 {
+  --qb-a: #f97316;
+  --qb-b: #c2300c;
+  --qb-ink: #c2410c;
+}
+.slp-qb--praise.slp-qb--l4 {
+  --qb-a: #fbbf24;
+  --qb-b: #d97706;
+  --qb-ink: #b45309;
+}
+.slp-qb--cheer {
+  --qb-a: #60a5fa;
+  --qb-b: #2563eb;
+  --qb-ink: #2563eb;
+}
+.slp-qb__badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--qb-a), var(--qb-b));
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.25);
+}
+.slp-qb__badge img {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 34px;
+  height: 40px;
+  transform: translateX(-50%);
+  object-fit: contain;
+  opacity: 0.55;
+}
+.slp-qb--cheer .slp-qb__badge img {
+  opacity: 0.9;
+  filter: hue-rotate(190deg) saturate(1.2);
+}
+.slp-qb__badge b {
+  position: relative;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 2px 3px rgba(120, 30, 0, 0.45);
+}
+.slp-qb__glyph {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.slp-qb__body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.slp-qb__body strong {
+  max-width: 100%;
+  color: var(--qb-ink);
+  font-size: clamp(16px, 1.7vw, 22px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.slp-qb__body small {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.slp-qb__body em {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #c2410c;
+  font-style: normal;
+  font-weight: 800;
+}
+/* time left before the toast hides itself */
+.slp-qb__bar {
+  position: absolute;
+  left: 76px;
+  right: 24px;
+  bottom: 7px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.slp-qb__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--qb-a), var(--qb-b));
+  transform-origin: left;
+  animation: slp-qb-bar var(--qb-ms, 2200ms) linear forwards;
+}
+@keyframes slp-qb-bar {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes slp-qb-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+
+.slp-qf {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.38);
+  animation: slp-qf-fade 0.2s ease-out;
+  cursor: pointer;
+}
+.slp-qf__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(92vw, 560px);
+  text-align: center;
+  cursor: default;
+  animation: slp-qf-pop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.slp-qf__flame {
+  position: relative;
+  width: clamp(150px, 26vh, 250px);
+  aspect-ratio: 200 / 240;
+  filter: drop-shadow(0 0 40px rgba(255, 140, 30, 0.75));
+}
+.slp-qf__flame img {
+  width: 100%;
+  height: 100%;
+}
+.slp-qf__flame b {
+  position: absolute;
+  inset: 38% 0 0;
+  text-align: center;
+  color: #fff;
+  font-size: clamp(52px, 10vh, 96px);
+  font-weight: 900;
+  line-height: 1;
+  -webkit-text-stroke: 3px rgba(194, 65, 12, 0.35);
+  text-shadow: 0 4px 10px rgba(124, 45, 18, 0.5);
+}
+.slp-qf__box h2 {
+  margin: 6px 0 10px;
+  color: #fff;
+  font-size: clamp(26px, 5vh, 44px);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 3px 10px rgba(124, 45, 18, 0.75);
+  text-wrap: balance;
+}
+.slp-qf__box p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+.slp-qf__box p span,
+.slp-qf__box p em {
+  padding: 5px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  font-style: normal;
+}
+.slp-qf__box p span {
+  background: #fff;
+  color: #1e293b;
+}
+.slp-qf__box p em {
+  background: #fb923c;
+  color: #fff;
+}
+@keyframes slp-qf-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slp-qf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slp-qb,
+  .slp-qf,
+  .slp-qf__box {
+    animation: none;
+  }
+}

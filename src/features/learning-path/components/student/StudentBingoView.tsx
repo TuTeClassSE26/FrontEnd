@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import { studentBingoExercise } from '../../data/studentBingoData'
 import { useStudentBingo } from '../../hooks/useStudentBingo'
@@ -8,6 +7,7 @@ import { BingoBoard } from './bingo/BingoBoard'
 import { BingoCelebrationModal } from './bingo/BingoCelebrationModal'
 import { BingoCompletionModal } from './bingo/BingoCompletionModal'
 import { BingoQuestionPanel } from './bingo/BingoQuestionPanel'
+import { StudentGameSwitcher } from './StudentGameSwitcher'
 
 interface StudentBingoViewProps {
   flow: StudentLearningPathFlow
@@ -17,12 +17,8 @@ export function StudentBingoView({ flow }: StudentBingoViewProps) {
   const {
     state,
     backToStageDetail,
-    openFlashcardLesson,
-    openMatchingExercise,
-    openFillBlankExercise,
   } = flow
 
-  const [showTopicMenu, setShowTopicMenu] = useState<boolean>(false)
   const game = useStudentBingo(studentBingoExercise)
 
   const progressPercent = Math.round((game.answeredCount / game.totalQuestions) * 100)
@@ -62,89 +58,7 @@ export function StudentBingoView({ flow }: StudentBingoViewProps) {
             </svg>
           </button>
 
-          <div className="slp-bingo-topic-dropdown-wrap">
-            <button
-              type="button"
-              className="slp-bingo-topic-pill"
-              onClick={() => setShowTopicMenu((prev) => !prev)}
-              title="Chuyển đổi nhanh giữa các nhiệm vụ"
-            >
-              <span className="slp-bingo-topic-pill__icon" aria-hidden="true">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#0284c7"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                </svg>
-              </span>
-              <span className="slp-bingo-topic-pill__text">
-                <small>{game.exercise.subjectLabel}</small>
-                <strong>{game.exercise.topicTitle}</strong>
-              </span>
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#1d4ed8"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-
-            {showTopicMenu && (
-              <div className="slp-bingo-topic-menu">
-                <button
-                  type="button"
-                  className="slp-bingo-topic-menu__item"
-                  onClick={() => {
-                    setShowTopicMenu(false)
-                    openFlashcardLesson()
-                  }}
-                >
-                  📘 1. Học lý thuyết (Flashcard)
-                </button>
-                <button
-                  type="button"
-                  className="slp-bingo-topic-menu__item"
-                  onClick={() => {
-                    setShowTopicMenu(false)
-                    openMatchingExercise()
-                  }}
-                >
-                  🧩 2. Nối câu (Công thức & Mô tả)
-                </button>
-                <button
-                  type="button"
-                  className="slp-bingo-topic-menu__item"
-                  onClick={() => {
-                    setShowTopicMenu(false)
-                    openFillBlankExercise()
-                  }}
-                >
-                  ✏️ 3. Điền vào ô trống (Hằng đẳng thức)
-                </button>
-                <button
-                  type="button"
-                  className="slp-bingo-topic-menu__item slp-bingo-topic-menu__item--active"
-                  onClick={() => setShowTopicMenu(false)}
-                >
-                  🎯 4. Vận dụng: Trò chơi Bingo
-                </button>
-              </div>
-            )}
-          </div>
+          <StudentGameSwitcher flow={flow} current="bingo" />
         </div>
 
         {/* Top-Center: Bingo Progress Pill ("Tiến độ để Bingo 12 / 30 câu") */}

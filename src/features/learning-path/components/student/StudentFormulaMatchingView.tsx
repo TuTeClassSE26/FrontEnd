@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
+import { StudentGameSwitcher } from './StudentGameSwitcher'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import type { MatchingColorThemeKey } from '../../types/studentLearningPath.types'
 
@@ -118,7 +119,7 @@ function formatTimer(seconds: number): string {
 }
 
 export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
-  const { state, backToStageDetail, openFillBlankExercise } = flow
+  const { state, backToStageDetail, openFillBlankExercise, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
 
@@ -436,6 +437,11 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       ...prev,
       [currentPageIdx]: true,
     }))
+    awardCorrectAnswers(
+      currentPage.leftItems
+        .filter((item) => currentConnections[item.id] === item.correctRightId)
+        .map((item) => `match:${item.id}`),
+    )
   }
 
   // Switch page (for > 6 questions)
@@ -494,26 +500,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="slp-match-topic-pill"
-            onClick={() => openFillBlankExercise()}
-            title="Chuyển sang nhiệm vụ tiếp theo: Điền vào ô trống"
-          >
-            <span className="slp-match-topic-pill__icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-              </svg>
-            </span>
-            <span className="slp-match-topic-pill__text">
-              <small>{exercise.subjectLabel}</small>
-              <strong>{exercise.topicTitle}</strong>
-            </span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#334155" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
+          <StudentGameSwitcher
+            flow={flow}
+            current="matching"
+          />
         </div>
 
         {/* Top-Center: Progress Pill */}
@@ -550,12 +540,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
 
             <div className="slp-match-stat">
               <span className="slp-match-stat__star" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24" stroke="#d97706" strokeWidth="1.4">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
+                <img src="/assets/gamification/xp-star-radial.png" alt="" width="24" height="24" />
               </span>
               <div className="slp-match-stat__meta">
-                <strong>120</strong>
+                <strong>{state.xp}</strong>
                 <span>Điểm XP</span>
               </div>
             </div>
@@ -568,7 +556,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                 aria-hidden="true"
               />
               <div className="slp-match-stat__meta">
-                <strong>1/8</strong>
+                <strong>{state.completedStagesCount}/{state.totalStagesCount}</strong>
                 <span>Huân chương</span>
               </div>
             </div>

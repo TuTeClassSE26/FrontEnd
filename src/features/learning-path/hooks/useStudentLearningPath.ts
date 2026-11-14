@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { GamificationItemStatus } from '@/shared/components/gamification'
 import {
   initialStudentLearningPathState,
+  XP_PER_CORRECT_ANSWER,
   loadStudentLearningPathState,
   saveStudentLearningPathState,
 } from '../data/studentLearningPathData'
@@ -18,6 +19,7 @@ export type StudentLearningPathViewMode =
   | 'flashcard'
   | 'matching'
   | 'fill-blank'
+  | 'quiz'
   | 'bingo'
 export type StudentLearningPathMapFilter = 'all' | 'completed' | 'locked'
 export type StudentLearningPathModalType = 'tasks' | 'rewards' | 'goal' | null
@@ -44,6 +46,8 @@ export function useStudentLearningPath() {
   const [activeModal, setActiveModal] = useState<StudentLearningPathModalType>(null)
   const [carouselStart, setCarouselStart] = useState<number>(0)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  /** Which part of the fill-blank game opens first (the true/false review is a part of it). */
+  const [fillBlankStartMode, setFillBlankStartMode] = useState<'fill-blank' | 'true-false'>('fill-blank')
   const [taskPopupOpen, setTaskPopupOpen] = useState<boolean>(false)
 
   // Flashcard state (defaulting to index 2 => Card 3/10 as in mockup)
@@ -116,12 +120,47 @@ export function useStudentLearningPath() {
     setViewMode('matching')
   }
 
-  function openFillBlankExercise(task?: StudentStageTask) {
+  function openFillBlankExercise(task?: StudentStageTask, mode: 'fill-blank' | 'true-false' = 'fill-blank') {
+    if (task) {
+      setSelectedTaskId(task.id)
+    }
+    setFillBlankStartMode(mode)
+    setTaskPopupOpen(false)
+    setViewMode('fill-blank')
+  }
+
+  function openQuizExercise(task?: StudentStageTask) {
     if (task) {
       setSelectedTaskId(task.id)
     }
     setTaskPopupOpen(false)
-    setViewMode('fill-blank')
+    setViewMode('quiz')
+  }
+
+  /** +10 XP for each correct answer not paid yet. `keys` identify the questions, e.g. `quiz:q1`. */
+  function awardCorrectAnswers(keys: string[]) {
+    const fresh = Array.from(new Set(keys)).filter((key) => !state.awardedAnswerKeys.includes(key))
+    if (fresh.length === 0) return
+    updateState({
+      ...state,
+      xp: state.xp + fresh.length * XP_PER_CORRECT_ANSWER,
+      awardedAnswerKeys: [...state.awardedAnswerKeys, ...fresh],
+    })
+  }
+
+  /** Grants quiz streak rewards once: adds XP and unlocks badges, and remembers them so a retry never pays twice. */
+  function claimQuizRewards(steps: Array<{ id: string; xp?: number; achievementId?: string }>) {
+    const fresh = steps.filter((step) => !state.claimedQuizRewardIds.includes(step.id))
+    if (fresh.length === 0) return
+    updateState({
+      ...state,
+      xp: state.xp + fresh.reduce((sum, step) => sum + (step.xp ?? 0), 0),
+      rewardsReceivedCount: state.rewardsReceivedCount + fresh.length,
+      claimedQuizRewardIds: [...state.claimedQuizRewardIds, ...fresh.map((step) => step.id)],
+      achievements: state.achievements.map((item) =>
+        fresh.some((step) => step.achievementId === item.id) ? { ...item, status: 'completed' as const } : item,
+      ),
+    })
   }
 
   function openBingoExercise(task?: StudentStageTask) {
@@ -283,6 +322,10 @@ export function useStudentLearningPath() {
     openMatchingExercise,
     openFillBlankExercise,
     openBingoExercise,
+    fillBlankStartMode,
+    openQuizExercise,
+    claimQuizRewards,
+    awardCorrectAnswers,
     taskPopupOpen,
     setTaskPopupOpen,
     closeTaskPopup,
