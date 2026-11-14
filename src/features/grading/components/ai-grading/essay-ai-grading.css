@@ -4,9 +4,9 @@
 }
 
 .essay-ai-question .btn-ai-single-grade {
-  background: #f5f3ff !important;
-  border: 1px solid #ddd6fe !important;
-  color: #6d28d9 !important;
+  background: linear-gradient(135deg, var(--tc-ai-from), var(--tc-ai-to)) !important;
+  border: 0 !important;
+  color: #fff !important;
   font-weight: 600 !important;
   font-size: 12.5px !important;
   height: 30px !important;
@@ -19,9 +19,9 @@
 }
 
 .essay-ai-question .btn-ai-single-grade:hover {
-  background: #ede9fe !important;
-  border-color: #c4b5fd !important;
-  color: #5b21b6 !important;
+  background: linear-gradient(135deg, var(--tc-ai-from), var(--tc-ai-to)) !important;
+  border-color: transparent !important;
+  color: #fff !important;
   box-shadow: 0 3px 8px rgba(109, 40, 217, 0.16) !important;
   transform: translateY(-1px);
 }

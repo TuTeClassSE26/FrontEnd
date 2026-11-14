@@ -66,7 +66,7 @@ export function StudentTuitionPanel() {
               <XAxis dataKey="label" tick={{ fill: '#526d8d', fontSize: 12 }} />
               <YAxis width={72} tick={{ fill: '#526d8d', fontSize: 12 }} tickFormatter={value => Number(value).toLocaleString('vi-VN')} />
               <Tooltip formatter={value => [Number(value).toLocaleString('vi-VN'), 'Đã nộp']} />
-              <Bar dataKey="amount" name="Đã nộp" fill="#ff5d13" radius={[4, 4, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="amount" name="Đã nộp" fill="#ea580c" radius={[4, 4, 0, 0]} maxBarSize={36} />
             </BarChart>
           </ResponsiveContainer>
         </section>

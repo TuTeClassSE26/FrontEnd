@@ -220,7 +220,7 @@ export function JoinClassModal({ open, onClose, onJoined }: Props) {
               <button
                 type="button"
                 className="confirm-dialog-btn confirm-dialog-btn--cancel"
-                style={{ border: '1px solid #2f7cff', color: '#2f7cff' }}
+                style={{ border: '1px solid #06b6d4', color: '#06b6d4' }}
                 onClick={handleResetSearch}
               >
                 <ReloadOutlined />

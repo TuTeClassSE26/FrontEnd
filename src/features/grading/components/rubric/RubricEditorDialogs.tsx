@@ -17,7 +17,7 @@ export function RubricEditorDialogs({ isFeedbackModalOpen, isGenerating, setIsFe
           closable={!isGenerating}
           mask={{ closable: !isGenerating }}
           title={
-            <div style={{ textAlign: 'center', width: '100%', fontSize: 16, fontWeight: 700, color: '#073d7b' }}>
+            <div style={{ textAlign: 'center', width: '100%', fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
               <Space align="center" style={{ justifyContent: 'center' }}>
                 <ReloadOutlined style={{ color: '#0284c7' }} />
                 <span>Yêu cầu AI chỉnh Barem</span>

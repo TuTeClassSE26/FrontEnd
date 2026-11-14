@@ -24,7 +24,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #073d7b;
+  color: var(--tc-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -37,7 +37,7 @@
 
 /* AI Highlight Buttons (Special Action Only) */
 .rubric-editor-container .btn-ai-suggest-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #0284c7 100%) !important;
+  background: linear-gradient(135deg, var(--tc-ai-from), var(--tc-ai-to)) !important;
   border: none !important;
   color: #ffffff !important;
   font-weight: 600 !important;
@@ -46,20 +46,20 @@
 }
 
 .rubric-editor-container .btn-ai-suggest-primary:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #0369a1 100%) !important;
+  background: linear-gradient(135deg, var(--tc-ai-from), var(--tc-ai-to)) !important;
   box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3) !important;
 }
 
 .rubric-editor-container .btn-lock-rubric {
-  background: #073d7b !important;
-  border-color: #073d7b !important;
+  background: var(--tc-primary-600) !important;
+  border-color: var(--tc-primary-600) !important;
   color: #ffffff !important;
   font-weight: 600 !important;
 }
 
 .rubric-editor-container .btn-lock-rubric:hover {
-  background: #0a4d9a !important;
-  border-color: #0a4d9a !important;
+  background: var(--tc-primary-700) !important;
+  border-color: var(--tc-primary-700) !important;
 }
 
 /* 1. Top Section: Đáp án chuẩn (Clean & Minimal) */
@@ -82,7 +82,7 @@
 .rubric-editor-container .insights-label {
   font-size: 13px;
   font-weight: 700;
-  color: #073d7b;
+  color: var(--tc-text);
 }
 
 .rubric-editor-container .final-answer-override-alert {
@@ -103,7 +103,7 @@
 }
 
 .rubric-editor-container .final-answer-textarea:focus {
-  border-color: #073d7b;
+  border-color: var(--tc-text);
   box-shadow: 0 0 0 2px rgba(7, 61, 123, 0.1);
 }
 
@@ -232,7 +232,7 @@
   padding: 6px 12px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid #073d7b;
+  border-left: 3px solid var(--tc-text);
   border-radius: 4px;
   font-size: 13.5px;
   color: #0f172a;

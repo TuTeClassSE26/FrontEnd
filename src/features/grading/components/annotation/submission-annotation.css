@@ -63,7 +63,7 @@
   overflow-x: auto;
   padding: 6px 12px;
   border-bottom: 1px solid #f0dfca;
-  background: #fffaf3;
+  background: var(--tc-primary-50);
   scrollbar-width: thin;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .submission-annotation__body > aside button { display: block; width: 100%; margin-bottom: 9px; padding: 4px; border: 2px solid transparent; border-radius: 8px; color: #4e6179; background: #fff; cursor: pointer; }
-.submission-annotation__body > aside button.is-active { border-color: #ff5d13; }
+.submission-annotation__body > aside button.is-active { border-color: var(--tc-primary-600); }
 .submission-annotation__thumbnail-media { position: relative; display: block; }
 .submission-annotation__body > aside img { display: block; width: 100%; height: 84px; object-fit: contain; background: #e8edf2; }
 .submission-annotation__body > aside .submission-annotation__loading { display: grid; height: 84px; place-items: center; color: #61748c; font-size: 11px; }

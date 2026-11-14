@@ -41,7 +41,7 @@ function ReviewArt() {
       <g className="lp-purpose-art-card">
         <rect x="30" y="22" width="224" height="118" rx="16" fill="#fff" />
         <circle cx="54" cy="46" r="11" fill="#ed6818" />
-        <circle cx="70" cy="46" r="11" fill="#0b2f66" stroke="#fff" strokeWidth="2.5" />
+        <circle cx="70" cy="46" r="11" fill="#0f172a" stroke="#fff" strokeWidth="2.5" />
         <circle cx="86" cy="46" r="11" fill="#ffc23d" stroke="#fff" strokeWidth="2.5" />
         <rect x="108" y="38" width="78" height="7" rx="3.5" fill="#d7dfeb" />
         <rect x="108" y="50" width="48" height="6" rx="3" fill="#e8edf5" />
@@ -67,10 +67,10 @@ function ReviewArt() {
         <circle cx="144" cy="104" r="10" fill="#fff" stroke="#2f6fd6" strokeWidth="3.5" />
         <circle cx="144" cy="104" r="3.2" fill="#2f6fd6" />
         <circle cx="226" cy="104" r="10" fill="#fff" stroke="#d3dbe8" strokeWidth="3.5" />
-        <text x="62" y="130" textAnchor="middle" className="lp-purpose-art-text" fill="#0b2f66">
+        <text x="62" y="130" textAnchor="middle" className="lp-purpose-art-text" fill="#0f172a">
           T1
         </text>
-        <text x="144" y="130" textAnchor="middle" className="lp-purpose-art-text" fill="#0b2f66">
+        <text x="144" y="130" textAnchor="middle" className="lp-purpose-art-text" fill="#0f172a">
           T2
         </text>
         <text x="226" y="130" textAnchor="middle" className="lp-purpose-art-text" fill="#8a97a8">
@@ -78,7 +78,7 @@ function ReviewArt() {
         </text>
       </g>
       <g className="lp-purpose-art-float">
-        <rect x="284" y="66" width="86" height="64" rx="16" fill="#0b2f66" />
+        <rect x="284" y="66" width="86" height="64" rx="16" fill="#0f172a" />
         <path
           d="M306 114 V84 M306 85 h22 l-5 7 5 7 h-22"
           fill="#ffc23d"
@@ -95,8 +95,8 @@ function ReviewArt() {
       </g>
       <g className="lp-purpose-art-float lp-purpose-art-float--late">
         <rect x="304" y="20" width="44" height="40" rx="12" fill="#ffc23d" />
-        <rect x="304" y="20" width="44" height="12" rx="6" fill="#0b2f66" opacity=".16" />
-        <g fill="#0b2f66">
+        <rect x="304" y="20" width="44" height="12" rx="6" fill="#0f172a" opacity=".16" />
+        <g fill="#0f172a">
           <rect x="312" y="38" width="6" height="6" rx="1.5" />
           <rect x="323" y="38" width="6" height="6" rx="1.5" />
           <rect x="334" y="38" width="6" height="6" rx="1.5" />
@@ -118,7 +118,7 @@ function PersonalArt() {
         <circle cx="56" cy="50" r="17" fill="#ed6818" />
         <circle cx="56" cy="45" r="6" fill="#fff" />
         <path d="M44 61 a12 10 0 0 1 24 0 z" fill="#fff" />
-        <rect x="80" y="40" width="64" height="8" rx="4" fill="#0b2f66" />
+        <rect x="80" y="40" width="64" height="8" rx="4" fill="#0f172a" />
         <rect x="80" y="54" width="42" height="6" rx="3" fill="#d7dfeb" />
         <text x="44" y="86" className="lp-purpose-art-text lp-purpose-art-text--sm" fill="#5b6e87">
           Đại số
@@ -150,7 +150,7 @@ function PersonalArt() {
           strokeDasharray="150 201"
           transform="rotate(-90 248 82)"
         />
-        <text x="248" y="86" textAnchor="middle" className="lp-purpose-art-text lp-purpose-art-text--lg" fill="#0b2f66">
+        <text x="248" y="86" textAnchor="middle" className="lp-purpose-art-text lp-purpose-art-text--lg" fill="#0f172a">
           8.0
         </text>
         <text x="248" y="99" textAnchor="middle" className="lp-purpose-art-text lp-purpose-art-text--xs" fill="#8a97a8">
@@ -159,10 +159,10 @@ function PersonalArt() {
       </g>
       <g className="lp-purpose-art-float lp-purpose-art-float--late">
         <rect x="306" y="34" width="76" height="26" rx="13" fill="#ffc23d" />
-        <text x="344" y="51" textAnchor="middle" className="lp-purpose-art-text" fill="#0b2f66">
+        <text x="344" y="51" textAnchor="middle" className="lp-purpose-art-text" fill="#0f172a">
           Nâng cao
         </text>
-        <rect x="298" y="104" width="76" height="26" rx="13" fill="#0b2f66" />
+        <rect x="298" y="104" width="76" height="26" rx="13" fill="#0f172a" />
         <text x="336" y="121" textAnchor="middle" className="lp-purpose-art-text" fill="#fff">
           Củng cố
         </text>

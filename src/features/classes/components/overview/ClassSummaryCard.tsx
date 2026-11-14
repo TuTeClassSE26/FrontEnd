@@ -47,15 +47,11 @@ export function ClassSummaryCard({ item, onClick }: ClassSummaryCardProps) {
       type="button"
       onClick={onClick}
     >
-      <div className="teacher-overview-kpi-top">
-        <OverviewToneIcon tone={item.tone} />
-        <span
-          className={`teacher-overview-badge teacher-overview-badge--${item.tone}`}
-        >
-          {item.badge}
-        </span>
-      </div>
-      <span>{item.label}</span>
+      <OverviewToneIcon tone={item.tone} />
+      <span className={`teacher-overview-badge teacher-overview-badge--${item.tone}`}>
+        {item.badge}
+      </span>
+      <span className="teacher-overview-kpi-label">{item.label}</span>
       <strong>{item.value}</strong>
     </button>
   );

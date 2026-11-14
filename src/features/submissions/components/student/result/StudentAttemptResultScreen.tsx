@@ -49,7 +49,7 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
 
         <div className="review-header-card">
           <div className="review-header-left">
-            <div className="review-doc-icon"><FileTextOutlined style={{ color: '#FA541C', fontSize: 24 }} /></div>
+            <div className="review-doc-icon"><FileTextOutlined style={{ color: '#ea580c', fontSize: 24 }} /></div>
             <div className="review-header-info">
               <div className="review-title-row">
                 <h1 className="review-main-title">Xem lại bài làm – {result.examTitle}</h1>

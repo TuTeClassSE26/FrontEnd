@@ -1,11 +1,11 @@
 .assignment-source-editor { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; font-family:var(--tc-font-display); }
-.assignment-source-workflow .teacher-assignment-workflow__heading > input { display:block; width:100%; box-sizing:border-box; padding:5px 0; border:0; border-bottom:1px solid transparent; background:transparent; color:#0b2f66; font-family:var(--tc-font-display); font-size:24px; font-weight:700; }
-.assignment-source-workflow .teacher-assignment-workflow__heading > input:focus { outline:none; border-bottom-color:#ff5c00; }
+.assignment-source-workflow .teacher-assignment-workflow__heading > input { display:block; width:100%; box-sizing:border-box; padding:5px 0; border:0; border-bottom:1px solid transparent; background:transparent; color:var(--tc-text); font-family:var(--tc-font-display); font-size:24px; font-weight:700; }
+.assignment-source-workflow .teacher-assignment-workflow__heading > input:focus { outline:none; border-bottom-color:var(--tc-primary-600); }
 .assignment-source-editor button, .assignment-source-editor input { font-family:inherit; }
-.assignment-source-editor button:not(.ant-btn) { cursor:pointer; border:1px solid #dfcfb9; border-radius:8px; padding:6px 10px; background:white; color:#0b2f66; }
+.assignment-source-editor button:not(.ant-btn) { cursor:pointer; border:1px solid #dfcfb9; border-radius:8px; padding:6px 10px; background:white; color:var(--tc-text); }
 .assignment-source-editor button:disabled { opacity:.5; cursor:default; }
 .assignment-source-editor > header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; flex:none; }
-.assignment-source-editor:fullscreen, .assignment-source-editor.is-expanded { background:var(--tei-bg, #fffaf1); padding:16px; width:100%; height:100dvh; box-sizing:border-box; overflow:hidden; }
+.assignment-source-editor:fullscreen, .assignment-source-editor.is-expanded { background:var(--tei-bg, var(--tc-bg)); padding:16px; width:100%; height:100dvh; box-sizing:border-box; overflow:hidden; }
 .assignment-source-editor.is-expanded { position:fixed; inset:0; z-index:1100; }
 .assignment-source-editor .teacher-exam-import__review-layout { grid-template-columns:minmax(0, 42fr) minmax(0, 58fr); }
 .assignment-source-editor .teacher-exam-import__review-layout.is-preview-collapsed { grid-template-columns:48px minmax(0, 1fr); }
@@ -19,7 +19,7 @@
 .assignment-question-workspace[hidden] { display:none; }
 .assignment-question-workspace > .assignment-essay-batch-guard { display:flex; flex:1; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
 .assignment-source-editor__navigator { display:flex; gap:5px; padding:10px; flex-wrap:wrap; flex:none; border-bottom:1px solid #dfcfb9; }
-.assignment-source-editor__navigator button[aria-current=true] { color:white; background:#0b2f66; }
+.assignment-source-editor__navigator button[aria-current=true] { color:white; background:var(--tc-primary-600); }
 .assignment-source { display:flex; flex-direction:column; min-height:0; min-width:0; background:white; border-right:1px solid #dfcfb9; }
 .assignment-source > header { display:flex; justify-content:space-between; align-items:center; padding:10px; min-height:44px; }
 .assignment-source__actions { display:flex; align-items:center; gap:14px; padding:8px 10px; flex-wrap:wrap; }
@@ -60,7 +60,7 @@
 .assignment-prose-shell__formula:hover,
 .assignment-prose-shell__image:hover,
 .assignment-source-editor .assignment-prose-shell__formula:hover,
-.assignment-source-editor .assignment-prose-shell__image:hover { color:#0b2f66; background:hsla(0, 0%, 70%, .3); }
+.assignment-source-editor .assignment-prose-shell__image:hover { color:var(--tc-text); background:hsla(0, 0%, 70%, .3); }
 .assignment-prose-shell__image { font-size:18px; font-weight:400; }
 .assignment-math-editor.is-compact .assignment-rich-editor__tools { bottom:2px; right:2px; }
 .assignment-math-editor.is-compact .assignment-prose-shell__formula,
@@ -78,7 +78,7 @@
   border:1px solid #dfcfb9;
   border-radius:10px;
   background:white;
-  color:#0b2f66;
+  color:var(--tc-text);
   font-size:18px;
   line-height:1.55;
   white-space:pre-wrap;
@@ -89,7 +89,7 @@
 }
 .assignment-rich-editor .tiptap { font-weight:400; }
 .assignment-prose-editor:focus,
-.assignment-rich-editor .tiptap:focus { box-shadow:inset 0 0 0 2px #2f7cff; }
+.assignment-rich-editor .tiptap:focus { box-shadow:inset 0 0 0 2px var(--tc-accent); }
 .assignment-rich-editor .tiptap p { margin:0 0 6px; }
 .assignment-rich-editor .tiptap img { max-width:100%; }
 .assignment-math-editor.is-compact .assignment-prose-editor,
@@ -128,7 +128,7 @@
   border:0;
   border-radius:8px;
   background:transparent;
-  color:#0b2f66;
+  color:var(--tc-text);
   font-size:15px;
   cursor:pointer;
 }
@@ -145,7 +145,7 @@
   color:#e11d48;
 }
 .assignment-tiptap-media-actions__btn:hover {
-  background:#fff4e8;
+  background:var(--tc-primary-50);
 }
 .assignment-tiptap-media-actions__btn.is-danger {
   color:#e11d48;
@@ -155,8 +155,8 @@
   color:#cf1322;
 }
 .assignment-tiptap-image.is-selected,
-.assignment-tiptap-mathpix.is-selected { outline:2px solid #2f7cff; outline-offset:2px; border-radius:8px; }
-.assignment-file-tray { display:grid; gap:8px; margin-top:8px; color:#0b2f66; }
+.assignment-tiptap-mathpix.is-selected { outline:2px solid var(--tc-accent); outline-offset:2px; border-radius:8px; }
+.assignment-file-tray { display:grid; gap:8px; margin-top:8px; color:var(--tc-text); }
 .assignment-file-tray > strong { font-size:13px; font-weight:800; }
 .assignment-file-tray__list { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; }
 .assignment-file-tile {
@@ -171,7 +171,7 @@
   border:1px solid #dfcfb9;
   border-radius:12px;
   background:#fff;
-  color:#0b2f66;
+  color:var(--tc-text);
   text-decoration:none;
   box-sizing:border-box;
 }
@@ -222,7 +222,7 @@
   font-size:22px;
   cursor:pointer;
 }
-.assignment-file-tile.is-add:hover { border-color:#0b2f66; color:#0b2f66; background:#fff; }
+.assignment-file-tile.is-add:hover { border-color:var(--tc-text); color:var(--tc-text); background:#fff; }
 .assignment-source-editor .assignment-file-tile,
 .assignment-source-editor .assignment-file-tile.is-add { padding:10px 6px 8px; border:1px solid #dfcfb9; border-radius:12px; }
 .assignment-source-editor .assignment-file-tile.is-add { border-style:dashed; background:transparent; }
@@ -231,13 +231,13 @@
 .assignment-prose-formula { display:inline; cursor:pointer; vertical-align:baseline; padding:0 1px; border-radius:4px; }
 .assignment-prose-formula.is-display { display:block; margin:6px 0; text-align:center; }
 .assignment-prose-formula:hover,
-.assignment-prose-formula:focus { background:#fff4e8; }
+.assignment-prose-formula:focus { background:var(--tc-primary-50); }
 .assignment-prose-editor .katex { white-space:normal; }
 .ML__keyboard, math-virtual-keyboard { z-index:1300; }
 .assignment-rich-editor .tiptap .tiptap-mathematics-render { cursor:pointer; }
 .assignment-rich-editor .katex { white-space:normal; }
 .assignment-formula-backdrop { position:fixed; inset:0; z-index:1200; background:rgb(11 47 102 / 20%); display:flex; justify-content:center; align-items:center; padding:16px; }
-.assignment-formula-panel { width:min(900px, 100%); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; background:#fffaf1; color:#0b2f66; border:1px solid #dfcfb9; border-radius:16px; box-shadow:0 12px 50px #0003; overflow:hidden; }
+.assignment-formula-panel { width:min(900px, 100%); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; background:var(--tc-bg); color:var(--tc-text); border:1px solid #dfcfb9; border-radius:16px; box-shadow:0 12px 50px #0003; overflow:hidden; }
 .assignment-formula-panel > header, .assignment-formula-panel > footer { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; flex:none; gap:8px; }
 .assignment-formula-panel > header { padding-bottom:4px; }
 .assignment-formula-panel > header > strong { font-size:16px; font-weight:800; }
@@ -245,14 +245,14 @@
 .assignment-formula-panel__body { padding:0 16px; flex:none; }
 .assignment-formula-panel__close.ant-btn { width:32px; min-width:32px; height:32px; padding:0; border:0; box-shadow:none; color:#6b7c91; background:transparent; }
 .assignment-formula-panel__close.ant-btn:hover,
-.assignment-formula-panel__close.ant-btn:focus { color:#0b2f66; background:rgb(11 47 102 / 8%); }
+.assignment-formula-panel__close.ant-btn:focus { color:var(--tc-text); background:rgb(11 47 102 / 8%); }
 .assignment-formula-panel__cancel.ant-btn { height:36px; padding-inline:14px; border:0; box-shadow:none; color:#5b6b82; font-weight:700; background:transparent; }
 .assignment-formula-panel__cancel.ant-btn:hover,
-.assignment-formula-panel__cancel.ant-btn:focus { color:#0b2f66; background:rgb(11 47 102 / 8%); }
-.assignment-formula-panel__apply.ant-btn { height:36px; padding-inline:18px; font-weight:800; color:#fff !important; border-color:#0b2f66; background:#0b2f66; }
+.assignment-formula-panel__cancel.ant-btn:focus { color:var(--tc-text); background:rgb(11 47 102 / 8%); }
+.assignment-formula-panel__apply.ant-btn { height:36px; padding-inline:18px; font-weight:800; color:#fff !important; border-color:var(--tc-text); background:var(--tc-text); }
 .assignment-formula-panel__apply.ant-btn span { color:#fff !important; }
 .assignment-formula-panel__apply.ant-btn:not(:disabled):hover,
-.assignment-formula-panel__apply.ant-btn:not(:disabled):focus { color:#fff !important; border-color:#ff5c00; background:#ff5c00; }
+.assignment-formula-panel__apply.ant-btn:not(:disabled):focus { color:#fff !important; border-color:var(--tc-primary-600); background:var(--tc-primary-600); }
 .assignment-formula-panel math-field { display:block; width:100%; min-height:65px; box-sizing:border-box; padding:10px; margin:8px 0 12px; background:white; border:1px solid #dfcfb9; border-radius:8px; font-size:24px; }
 .assignment-formula-panel math-field::part(menu-toggle),
 .assignment-formula-panel math-field::part(virtual-keyboard-toggle) { display:none; }

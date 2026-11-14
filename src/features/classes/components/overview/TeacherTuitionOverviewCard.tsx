@@ -31,33 +31,24 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
   const chip = tuitionReleaseChip(data?.feeType, invoices, now, figures.units, figures.cycle)
   const tuitionLink = teacherTuitionPath(classId)
   const caption = query.isLoading ? 'Đang tải học phí…' : query.isError ? 'Không thể tải học phí' : figures.caption
-  return <article className={`teacher-overview-kpi teacher-overview-kpi--tuition${chip ? ' has-release-chip' : ''}`}>
-    <div className="teacher-overview-kpi-top">
-      <span className="teacher-tuition-heading">
-        <span className="teacher-overview-icon teacher-overview-icon--amber"><CreditCardOutlined /></span>
-        <span>Học phí</span>
-      </span>
-      <Link to={`/classes/${encodeURIComponent(classId)}/settings#tuition-settings`}>Sửa</Link>
-    </div>
+  const statusChip = chip?.kind === 'provisional'
+    ? <Link className="teacher-tuition-review-window is-provisional" to={tuitionLink} title="Khoản học phí tạm tính trong chu kỳ hiện tại">Tạm tính</Link>
+    : chip?.kind === 'countdown'
+      ? <Link className="teacher-tuition-review-window" to={tuitionLink} title="Hết giờ kiểm tra thì khoản học phí được phát hành">Hạn sửa còn {formatTuitionCountdown(chip.deadline - now)}</Link>
+      : chip?.kind === 'published'
+        ? <Link className="teacher-tuition-review-window is-published" to={tuitionLink}>Đã phát hành</Link>
+        : null
+  return <article className="teacher-overview-kpi teacher-overview-kpi--tuition">
+    <span className="teacher-overview-icon teacher-overview-icon--amber"><CreditCardOutlined /></span>
+    <Link className="teacher-overview-kpi-action" to={`/classes/${encodeURIComponent(classId)}/settings#tuition-settings`}>Sửa</Link>
+    <span className="teacher-overview-kpi-label">Học phí</span>
     <strong>{settings.isLoading ? 'Đang tải…' : settings.isError ? 'Không thể tải' : money(figures.amount)}</strong>
-    <span>{caption}</span>
-    {figures.term && <small className="teacher-tuition-term">{figures.term}</small>}
-    {chip?.kind === 'provisional' && <Link
-      className="teacher-tuition-review-window is-provisional"
-      to={tuitionLink}
-      title="Khoản học phí tạm tính trong chu kỳ hiện tại"
-    >
-      Tạm tính
-    </Link>}
-    {chip?.kind === 'countdown' && <Link
-      className="teacher-tuition-review-window"
-      to={tuitionLink}
-      title="Hết giờ kiểm tra thì khoản học phí được phát hành"
-    >
-      Hạn sửa còn {formatTuitionCountdown(chip.deadline - now)}
-    </Link>}
-    {chip?.kind === 'published' && <Link className="teacher-tuition-review-window is-published" to={tuitionLink}>
-      Đã phát hành
-    </Link>}
+    <div className="teacher-overview-kpi-detail">
+      <div className="teacher-tuition-copy">
+        <span>{caption}</span>
+        {figures.term && <small className="teacher-tuition-term">{figures.term}</small>}
+      </div>
+      {statusChip}
+    </div>
   </article>
 }

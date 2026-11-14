@@ -39,7 +39,6 @@ export function TeacherLayout() {
         </NavLink>
         <nav className="teacher-workspace__nav" aria-label="Điều hướng giáo viên">
           <TeacherTopbarItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overviewPath} end />
-          <TeacherTopbarItem label="Dashboard" icon={<WorkspaceIcon name="chart" />} to={ROUTES.teacherDashboard} />
           <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />

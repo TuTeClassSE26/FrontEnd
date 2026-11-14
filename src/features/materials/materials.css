@@ -44,7 +44,7 @@
 .material-library-row-content { display: flex; align-items: center; gap: 12px; width: 100%; }
 .material-library-hint { color: #75849a; font-size: 14px; }
 .material-library [draggable="true"] { cursor: grab; }
-.material-library [role="button"]:focus-visible { outline: 2px solid #ff951b; outline-offset: 3px; }
+.material-library [role="button"]:focus-visible { outline: 2px solid var(--tc-primary-500); outline-offset: 3px; }
 @media (max-width: 600px) { .material-library-toolbar { justify-content: stretch; } .material-library-toolbar .ant-input-search { width: 100%; } }
 @media (max-width: 600px) {
   .material-library .material-repo-header { flex-direction: column; align-items: stretch; gap: 16px; }

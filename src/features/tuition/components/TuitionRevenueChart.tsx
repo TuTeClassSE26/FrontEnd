@@ -135,7 +135,7 @@ export function TuitionRevenueChart({
               }}
               formatter={(value) => [money(Number(value ?? 0)), 'Đã thu']}
               labelStyle={{
-                color: '#073d7b',
+                color: '#0f172a',
                 fontWeight: 700,
                 marginBottom: 4,
               }}
@@ -144,7 +144,7 @@ export function TuitionRevenueChart({
               {chart.map((entry, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={entry.name === 'Tháng 10' ? '#ff6517' : '#ff8539'}
+                  fill={entry.name === 'Tháng 10' ? '#ea580c' : '#ff8539'}
                 />
               ))}
             </Bar>

@@ -183,7 +183,7 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
         <QRCode
           className="teacher-overview-invite__qr"
           value={flow.invitation.inviteLink}
-          color="#073d7b"
+          color="#0f172a"
           bgColor="#ffffff"
           size={120}
           bordered={false}

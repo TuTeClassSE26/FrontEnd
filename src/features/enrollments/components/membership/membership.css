@@ -17,7 +17,7 @@
 
 .student-membership-input:focus,
 .student-membership-input:hover {
-  border-color: #2f7cff !important;
+  border-color: var(--tc-accent) !important;
   box-shadow: 0 0 0 3px rgba(47, 124, 255, 0.12) !important;
 }
 
@@ -52,7 +52,7 @@
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   font-size: 16px;
   font-weight: 700;
-  color: #0b2f66;
+  color: var(--tc-text);
 }
 
 .student-join-preview > div span {
