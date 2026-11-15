@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, main]
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,3 +39,36 @@ jobs:
           build-args: |
             VITE_API_BASE_URL=http://localhost:8080
             VITE_SIGNALR_URL=http://localhost:8080
+
+  deploy:
+    name: Deploy to VPS
+    needs: [verify, docker]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+        run: |
+          set -eu
+          docker build \
+            --target production \
+            --build-arg VITE_API_BASE_URL=https://tuteclass.site \
+            --build-arg VITE_SIGNALR_URL=https://tuteclass.site \
+            --build-arg VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+            --build-arg VITE_EXAM_MAX_UPLOAD_MB=50 \
+            --tag "tuteclass-frontend:${GITHUB_SHA}" \
+            .
+      - name: Send image to VPS
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -eu
+          test -n "$SSH_KEY"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+          ssh-keyscan -H 36.50.176.204 >> ~/.ssh/known_hosts
+          docker save "tuteclass-frontend:${GITHUB_SHA}" | gzip -1 | ssh -T -i ~/.ssh/vps_key -o IdentitiesOnly=yes -o ServerAliveInterval=30 qkiet2kk@36.50.176.204 frontend
