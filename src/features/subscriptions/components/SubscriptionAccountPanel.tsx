@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, CloseCircleOutlined, CreditCardOutlined, RightOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Empty, Modal, Popconfirm, Space } from 'antd'
 import type { MySubscription, ServicePlanCode, SubscriptionOrder } from '../types/subscription.types'
+import { AiCreditMeter } from './AiCreditMeter'
 
 const names: Record<ServicePlanCode, string> = { Free: 'Free', Monthly: 'Gói Tháng', Yearly: 'Gói Năm' }
 const statuses: Record<SubscriptionOrder['status'], string> = {
@@ -52,6 +53,7 @@ export function SubscriptionAccountPanel({ subscription, orders, page, busy, ret
         <h2>Gói đang dùng: {names[subscription.planCode]}</h2>
         <p>{subscription.endsAt ? 'Có hiệu lực đến ' + date(subscription.endsAt) : 'Miễn phí, không giới hạn thời hạn'} · {subscription.allowsAi ? 'Được AI hỗ trợ' : 'Chưa bao gồm AI'}</p>
         <div className="subscriptions__current-badges"><span><CrownIcon />{names[subscription.planCode]}</span><span><SparkleIcon />Đang hoạt động</span></div>
+        {subscription.allowsAi && <AiCreditMeter />}
         {subscription.scheduled.map(period => <p key={period.startsAt}>{names[period.planCode]} đã mua: {date(period.startsAt)} – {date(period.endsAt)}</p>)}
       </div>
       <Button className="subscriptions__manage" icon={<SettingOutlined />} href="#subscription-plans">Quản lý gói</Button>
