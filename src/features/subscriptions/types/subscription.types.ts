@@ -52,3 +52,14 @@ export interface AiCreditBalance {
   reserved: number
   available: number
 }
+
+/** Backend feature keys that accept an AI credit estimate. */
+export type AiCreditFeature = 'AssignmentGenerate' | 'ExamImport' | 'QuestionEdit'
+
+export interface AiCreditEstimate {
+  feature: AiCreditFeature
+  units: number
+  estimatedCredits: number
+  /** Credits left in the active period; null without an AI-enabled plan. */
+  available: number | null
+}
