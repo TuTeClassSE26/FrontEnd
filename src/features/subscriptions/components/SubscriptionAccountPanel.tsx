@@ -6,7 +6,7 @@ import type { MySubscription, ServicePlanCode, SubscriptionOrder } from '../type
 const names: Record<ServicePlanCode, string> = { Free: 'Free', Monthly: 'Gói Tháng', Yearly: 'Gói Năm' }
 const statuses: Record<SubscriptionOrder['status'], string> = {
   Creating: 'Đang tạo', Pending: 'Chờ thanh toán', Paid: 'Đã thanh toán',
-  Cancelled: 'Đã hủy', Expired: 'Hết hạn', NeedsReview: 'Cần đối soát',
+  Cancelled: 'Đã hủy', Expired: 'Hết hạn', NeedsReview: 'Cần đối soát', Rejected: 'Bị từ chối',
 }
 const date = (value: string) => new Date(value).toLocaleString('vi-VN')
 const money = (value: number) => value.toLocaleString('vi-VN') + 'đ'
@@ -27,6 +27,7 @@ function orderNote(order: SubscriptionOrder) {
     case 'Cancelled': return 'Giao dịch đã bị hủy'
     case 'Expired': return 'Đã hết thời hạn thanh toán'
     case 'NeedsReview': return 'Đơn cần được quản trị viên đối soát. Vui lòng liên hệ hỗ trợ trước khi thanh toán thêm.'
+    case 'Rejected': return 'Quản trị viên đã từ chối đơn sau khi đối soát. Vui lòng liên hệ hỗ trợ về khoản đã thanh toán.'
     default: return 'Hạn thanh toán: ' + date(order.expiresAt)
   }
 }
