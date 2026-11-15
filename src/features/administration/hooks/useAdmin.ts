@@ -12,6 +12,8 @@ export const adminKeys = {
   subjectRequests: (q: object) => [...adminKeys.all, 'subject-requests', q] as const,
   subscriptions: (q: AdminPageQuery) => [...adminKeys.all, 'subscriptions', q] as const,
   aiRequests: (q: object) => [...adminKeys.all, 'ai-requests', q] as const,
+  teacherCredits: (userId: string) => [...adminKeys.all, 'teacher-credits', userId] as const,
+  plans: () => [...adminKeys.all, 'plans'] as const,
 }
 
 const keep = { placeholderData: keepPreviousData }
@@ -27,6 +29,10 @@ export const useAdminSubjectRequests = (q: Pick<AdminPageQuery, 'page' | 'pageSi
 export const useAdminSubscriptions = (q: AdminPageQuery) => useQuery({ queryKey: adminKeys.subscriptions(q), queryFn: () => adminApi.subscriptions(q), ...keep })
 export const useAdminAiRequests = (q: Pick<AdminPageQuery, 'page' | 'pageSize' | 'search'>) =>
   useQuery({ queryKey: adminKeys.aiRequests(q), queryFn: () => adminApi.aiRequests(q), ...keep })
+
+export const useAdminTeacherCredits = (userId: string) =>
+  useQuery({ queryKey: adminKeys.teacherCredits(userId), queryFn: () => adminApi.teacherCredits(userId) })
+export const useAdminPlans = () => useQuery({ queryKey: adminKeys.plans(), queryFn: adminApi.plans })
 
 /** Mutation that invalidates every admin query on success (lists, overview counters, details). */
 export function useAdminMutation<TVars, TData = unknown>(fn: (vars: TVars) => Promise<TData>) {
