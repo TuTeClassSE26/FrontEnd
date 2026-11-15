@@ -41,10 +41,10 @@ export function StudentTable({
         <thead>
           <tr>
             <th>Học viên</th>
-            <th>Trạng thái</th>
-            <th>Học lực</th>
-            <th>Điểm TB</th>
-            <th>Cần chú ý</th>
+            <th className="teacher-student-list__metric-column">Trạng thái</th>
+            <th className="teacher-student-list__metric-column">Học lực</th>
+            <th className="teacher-student-list__metric-column">Điểm TB</th>
+            <th className="teacher-student-list__metric-column">Cần chú ý</th>
             <th className="teacher-student-list__note-column">Ghi chú</th>
             <th
               className="teacher-student-list__actions-column"
@@ -65,16 +65,16 @@ export function StudentTable({
               <td>
                 <StudentIdentity student={student} />
               </td>
-              <td>
+              <td className="teacher-student-list__metric-column">
                 <StudentStatus student={student} />
               </td>
-              <td>
+              <td className="teacher-student-list__metric-column">
                 <StudentAcademicLevel student={student} />
               </td>
-              <td>
+              <td className="teacher-student-list__metric-column">
                 <StudentAverageScore student={student} />
               </td>
-              <td>
+              <td className="teacher-student-list__metric-column">
                 <StudentAttentionReasons student={student} />
               </td>
               <td className="teacher-student-list__note-column">

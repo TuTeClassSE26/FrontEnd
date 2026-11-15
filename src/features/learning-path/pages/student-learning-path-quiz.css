@@ -121,7 +121,7 @@
 
 .slp-qz-option:not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: #2f7cff;
+  border-color: var(--tc-accent);
 }
 
 .slp-qz-option:disabled {
@@ -133,7 +133,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #2f7cff;
+  background: var(--tc-accent);
   color: #fff;
   display: grid;
   place-items: center;
@@ -316,7 +316,7 @@
 }
 
 .slp-qz-grid button.is-current {
-  outline: 2px solid #2f7cff;
+  outline: 2px solid var(--tc-accent);
 }
 
 .slp-qz-rewards {

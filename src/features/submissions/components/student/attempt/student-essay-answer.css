@@ -32,7 +32,7 @@
   cursor: pointer;
   font-size: 18px;
 }
-.student-essay-answer-box__tool:hover:not(:disabled) { color: #0b2f66; background: hsla(0, 0%, 70%, .3); }
+.student-essay-answer-box__tool:hover:not(:disabled) { color: var(--tc-text); background: hsla(0, 0%, 70%, .3); }
 .student-essay-answer-box__tool:disabled { opacity: .5; cursor: default; }
 
 .student-essay-answer-box .student-essay-textarea {

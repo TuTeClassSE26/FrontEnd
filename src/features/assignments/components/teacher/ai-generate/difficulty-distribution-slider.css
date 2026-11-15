@@ -4,7 +4,7 @@
 }
 
 .difficulty-slider > .difficulty-slider__title {
-  color: #073d7b;
+  color: var(--tc-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -69,5 +69,5 @@
 
 .difficulty-slider__handle.is-active,
 .difficulty-slider__handle:hover {
-  background: #ff5d13;
+  background: var(--tc-primary-600);
 }

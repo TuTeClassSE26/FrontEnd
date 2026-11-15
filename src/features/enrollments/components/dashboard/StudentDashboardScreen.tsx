@@ -22,7 +22,7 @@ const ranges: { value: StudentDashboardRange; label: string }[] = [
   { value: '90d', label: '3 tháng' },
   { value: 'all', label: 'Tất cả' },
 ]
-const classColors = ['#073d7b', '#ff5d13', '#0f766e', '#7c3aed', '#b45309', '#0369a1']
+const classColors = ['#0f172a', '#ea580c', '#0f766e', '#7c3aed', '#b45309', '#0369a1']
 const listPagination = { defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [5, 10, 15, 20] }
 
 interface StudentDashboardScreenProps {
@@ -235,8 +235,8 @@ function AttendanceDonut({ title = 'Điểm danh tất cả lớp', present, abs
 }) {
   const rate = attendanceRate(present, completed)
   const items = [
-    { name: 'Có mặt', value: present, color: '#073d7b', note: 'Buổi đã học' },
-    { name: 'Nghỉ', value: absent, color: '#ff5d13', note: 'Trong khoảng đã chọn' },
+    { name: 'Có mặt', value: present, color: '#0f172a', note: 'Buổi đã học' },
+    { name: 'Nghỉ', value: absent, color: '#ea580c', note: 'Trong khoảng đã chọn' },
   ]
   const slices = items.filter(item => item.value > 0)
   return (
@@ -303,7 +303,7 @@ function ScoreChart({ months, rows, filters }: {
             ? classNames.map((name, index) => (
                 <Line key={name} type="monotone" dataKey={name} name={name} stroke={classColors[index % classColors.length]} strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />
               ))
-            : <Line type="monotone" dataKey="averageScore" name="Điểm" stroke="#073d7b" strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />}
+            : <Line type="monotone" dataKey="averageScore" name="Điểm" stroke="#0f172a" strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />}
         </LineChart>
       </ResponsiveContainer>
     </section>

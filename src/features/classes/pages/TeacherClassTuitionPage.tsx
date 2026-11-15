@@ -1,50 +1,76 @@
-import { Button, Spin, Alert } from 'antd'
-import { SettingOutlined, TeamOutlined } from '@ant-design/icons'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { Alert, Button, Spin } from 'antd'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ROUTES } from '@/shared/constants/routes'
 import { useTeacherClasses } from '@/features/classes/hooks/useTeacherClasses'
 import { useTeacherClassFilter } from '@/features/classes/hooks/useTeacherClassFilter'
 import { TeacherClassSelector } from '@/features/classes/components/overview/TeacherClassSelector'
-import { formatOverviewGradeLevel } from '@/features/classes/utils/teacherOverviewPresentation'
 import { useClassSettingsQuery } from '@/features/classes/hooks/useClassSettingsQueries'
 import { TeacherTuitionPanel } from '@/features/tuition'
-import { useTeacherTuitionStudents } from '../hooks/useTeacherTuitionStudents'
 import '@/features/tuition/tuition.css'
 
-export default function TeacherClassTuitionPage() {
+export default function TeacherClassFeePage() {
+  const [params, setParams] = useSearchParams()
+  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
+  const classId = params.get('classId') ?? ''
   const classes = useTeacherClasses()
   const classFilter = useTeacherClassFilter()
-  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const classId = params.get('classId') ?? classes.data?.[0]?.classId
-  const selected = classes.data?.find(c => c.classId === classId)
-  const settings = useClassSettingsQuery(selected?.classId)
-  const students = useTeacherTuitionStudents(selected?.classId)
-  useEffect(() => { if (!params.get('classId') && classes.data?.[0]) setParams({ classId: classes.data[0].classId }, { replace: true }) }, [classes.data, params, setParams])
-  if (classes.isLoading) return <main className="teacher-tuition tuition-state"><Spin /></main>
-  if (classes.isError) return <main className="teacher-tuition"><Alert type="error" title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} /></main>
-  return <main className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
-    <div className="teacher-tuition__content">
-    <header className="tuition-page-head"><TeacherClassSelector
-      heading="Quản lí lớp"
-      subtitle={settings.isLoading ? 'Đang tải khối và môn học…' : settings.isError
-        ? <span>Không thể tải thông tin lớp. <Button type="link" onClick={() => void settings.refetch()}>Thử lại</Button></span>
-        : [formatOverviewGradeLevel(settings.data?.gradeLevel), settings.data?.subject.subjectName].filter(Boolean).join(' · ') || 'Quản lý thanh toán học phí'}
-      selectedClass={selected}
-      classes={classes.data ?? []}
-      filter={classFilter}
-      variant="push"
-      isOpen={isClassDrawerOpen}
-      onOpen={() => setIsClassDrawerOpen(true)}
-      onClose={() => setIsClassDrawerOpen(false)}
-      onSelect={value => { setParams({ classId: value }); setIsClassDrawerOpen(false) }}
-    />
-      <div className="tuition-toolbar">
-        {selected && <><Link to={`/classes/${selected.classId}/settings`}><Button icon={<SettingOutlined />}>Cài đặt lớp</Button></Link><Link to={`/classes/${selected.classId}/approval-requests`}><Button icon={<TeamOutlined />}>Duyệt học viên</Button></Link></>}
+  const settings = useClassSettingsQuery(classId || undefined)
+  const owned = (classes.data ?? []).find(item => item.classId === classId) ?? null
+
+  function selectClass(nextClassId: string) {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('classId', nextClassId)
+      return next
+    }, { replace: true })
+    setIsClassDrawerOpen(false)
+  }
+
+  let body
+  if (classes.isLoading || (Boolean(classId) && settings.isLoading)) {
+    body = <div className="tuition-state"><Spin /> Đang tải học phí…</div>
+  } else if (classes.isError) {
+    body = <Alert type="error" showIcon title="Không thể tải danh sách lớp" action={<Button onClick={() => void classes.refetch()}>Thử lại</Button>} />
+  } else if (!classId) {
+    body = (
+      <Alert
+        type="info"
+        showIcon
+        title="Hãy mở một lớp để xem học phí."
+        action={<Link to={ROUTES.teacherClasses}><Button>Về trang chủ</Button></Link>}
+      />
+    )
+  } else if (!owned) {
+    body = <Alert type="warning" showIcon title="Không tìm thấy lớp này." />
+  } else {
+    body = (
+      <>
+        {settings.isError ? <Alert type="error" showIcon title="Không thể tải cài đặt học phí" action={<Button onClick={() => void settings.refetch()}>Thử lại</Button>} /> : null}
+        <TeacherTuitionPanel classId={classId} feeType={settings.data?.feeType} />
+      </>
+    )
+  }
+
+  return (
+    <main className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
+      <div className="teacher-tuition__content">
+        <header className="tuition-page-head">
+          <TeacherClassSelector
+            heading="Học phí"
+            subtitle="Biểu đồ và bảng học phí của lớp đang mở"
+            selectedClass={owned}
+            classes={classes.data ?? []}
+            filter={classFilter}
+            variant="push"
+            isOpen={isClassDrawerOpen}
+            onOpen={() => setIsClassDrawerOpen(true)}
+            onClose={() => setIsClassDrawerOpen(false)}
+            onSelect={selectClass}
+          />
+        </header>
+        {body}
       </div>
-    </header>
-    {students.isError && <Alert type="error" title="Không thể tải học viên" action={<Button onClick={() => void students.refetch()}>Thử lại</Button>} />}
-    {selected && !students.isError ? <TeacherTuitionPanel key={selected.classId} classId={selected.classId} feeType={settings.data?.feeType} students={students.data?.items} totalStudents={students.data?.totalCount} studentsLoading={students.isLoading} /> : <Alert type="info" title="Chọn một lớp để quản lý học phí." />}
-    </div>
-  </main>
+    </main>
+  )
 }

@@ -53,7 +53,7 @@ export function CreateFolderModal({ open, onClose, onSubmit, pending = false }: 
       mask={{ closable: !pending }}
       okText="Tạo thư mục"
       cancelText="Hủy"
-      okButtonProps={{ style: { background: '#073a78', borderColor: '#073a78' } }}
+      okButtonProps={{ style: { background: '#0f172a', borderColor: '#0f172a' } }}
     >
       <div style={{ marginTop: 16 }}>
         <label htmlFor="folder-name-input" style={{ display: 'block', marginBottom: 6, fontWeight: 600, fontSize: 13, color: '#334155' }}>

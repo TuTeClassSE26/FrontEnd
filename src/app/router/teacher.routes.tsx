@@ -1,4 +1,4 @@
-import type { RouteObject } from 'react-router-dom'
+import { type RouteObject } from 'react-router-dom'
 import {
   ClassJoinRequestsPage,
   ClassStudentsPage,
@@ -8,7 +8,8 @@ import {
   TeacherNotificationsPage,
   TeacherOverviewPage,
   LearningPathPage,
-  TeacherTuitionPage,
+  TeacherClassFeePage,
+  TeacherDashboardPage,
   TeacherSubscriptionsPage,
   TeacherSchedulePage,
   TeacherClassSchedulePage,
@@ -42,7 +43,8 @@ export const teacherRoutes: RouteObject[] = [
       { path: '/classes/:classId/settings', element: <ClassSettingsPage /> },
       { path: '/classes/:classId/approval-requests', element: <ClassJoinRequestsPage /> },
       { path: '/teacher/notifications', element: <TeacherNotificationsPage /> },
-      { path: '/teacher/tuition', element: <TeacherTuitionPage /> },
+      { path: '/teacher/dashboard', element: <TeacherDashboardPage /> },
+      { path: '/teacher/tuition', element: <TeacherClassFeePage /> },
       { path: '/teacher/subscriptions', element: <TeacherSubscriptionsPage /> },
       { path: '/teacher/subscriptions/result', element: <TeacherSubscriptionsPage /> },
       { path: '/teacher/subscriptions/cancel', element: <TeacherSubscriptionsPage /> },

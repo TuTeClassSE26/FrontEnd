@@ -23,12 +23,12 @@
   border: 1px solid #dfcfb9;
   border-radius: 10px;
   background: #fff;
-  color: #0b2f66;
+  color: var(--tc-text);
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.assignment-file-chip:hover { border-color: #ff5c00; color: #ff5c00; }
+.assignment-file-chip:hover { border-color: var(--tc-primary-600); color: var(--tc-primary-600); }
 .assignment-file-chip.is-pdf { border-color: #f2c7c7; }
 .assignment-file-chip.is-docx { border-color: #c7d8f2; }
 .assignment-rich-content table,

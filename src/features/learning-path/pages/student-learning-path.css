@@ -1085,7 +1085,7 @@
 
 .slp-stage-tab--selected {
   border-color: #fdba74;
-  background: linear-gradient(180deg, #fffcf8 0%, #ffffff 100%);
+  background: linear-gradient(180deg, var(--tc-bg) 0%, #ffffff 100%);
   box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
 }
 

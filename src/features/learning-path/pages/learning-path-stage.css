@@ -43,7 +43,7 @@
 }
 
 .lpm-stage:focus-visible .lpm-stage__card {
-  box-shadow: 0 0 0 2.5px #2f7cff, 0 8px 20px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 0 0 2.5px var(--tc-accent), 0 8px 20px rgba(15, 23, 42, 0.22);
 }
 
 .lpm-stage.is-selected {

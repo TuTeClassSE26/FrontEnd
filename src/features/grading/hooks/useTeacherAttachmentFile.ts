@@ -12,6 +12,37 @@ export function attachmentFileErrorMessage(error: unknown) {
   return getApiErrorMessage(error, 'Không tải được tệp bài làm.')
 }
 
+export function reviewLoadErrorMessage(error: unknown, fallback = 'Không tải được tệp bài làm.') {
+  if (!axios.isAxiosError(error)) {
+    return error instanceof Error && error.message ? error.message : fallback
+  }
+  const data = error.response?.data
+  if (data && typeof data === 'object' && !(data instanceof Blob)) {
+    const title = (data as { title?: unknown }).title
+    if (typeof title === 'string' && title.trim() && title !== 'Validation failed') return title.trim()
+  }
+  const status = error.response?.status
+  if (status === 403) return 'Bạn chưa được xem tệp này (403).'
+  if (status === 404) return 'Không tìm thấy tệp bài làm (404).'
+  if (status === 500) return 'Máy chủ không tải được tệp (500).'
+  if (status) return `Không tải được tệp bài làm (${status}).`
+  return fallback
+}
+
+export async function reviewBlobErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await error.response.data.text()) as { title?: unknown }
+      if (typeof parsed.title === 'string' && parsed.title.trim() && parsed.title !== 'Validation failed') {
+        return parsed.title.trim()
+      }
+    } catch {
+      // The error body is not JSON.
+    }
+  }
+  return reviewLoadErrorMessage(error)
+}
+
 export function useTeacherAttachmentFile(options: {
   enabled: boolean
   assignmentId?: string

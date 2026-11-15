@@ -5,27 +5,27 @@
 .assignment-question-player__card::-webkit-scrollbar-thumb { border-radius: 6px; background: #d4e0f0; }
 .assignment-question-player__card::-webkit-scrollbar-thumb:hover { background: #b0c4de; }
 .assignment-question-player__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.assignment-question-player__meta > strong { color: #ff5c00; font-size: 18px; }
+.assignment-question-player__meta > strong { color: var(--tc-primary-600); font-size: 18px; }
 .assignment-question-player__meta-end { display: flex; min-width: 0; margin-left: auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.assignment-question-player__score { padding: 5px 10px; color: #0b2f66; border-radius: 999px; background: #edf4ff; font-size: 14px; font-weight: 750; white-space: nowrap; }
+.assignment-question-player__score { padding: 5px 10px; color: var(--tc-text); border-radius: 999px; background: #edf4ff; font-size: 14px; font-weight: 750; white-space: nowrap; }
 .assignment-question-player__meta button { color: #617491; font-size: 13px; border: 0; background: none; cursor: pointer; }
 .assignment-question-player__meta button.is-flagged { color: #e68a00; font-weight: 700; }
-.assignment-question-player__content { min-width: 0; margin: 18px 0 20px; color: #0b2f66; font-size: 17px; line-height: 1.5; font-weight: 650; overflow-x: auto; }
+.assignment-question-player__content { min-width: 0; margin: 18px 0 20px; color: var(--tc-text); font-size: 17px; line-height: 1.5; font-weight: 650; overflow-x: auto; }
 .assignment-question-player__answers { display: grid; gap: 11px; margin-top: 18px; }
 .assignment-question-player__statements { display: grid; gap: 12px; margin-top: 18px; }
 .assignment-question-player__statement { display: grid; min-width: 0; align-items: center; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; padding: 10px 14px; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; }
-.assignment-question-player__statement-label { display: grid; width: 34px; height: 34px; place-items: center; color: #ff5c00; font-size: 15px; font-weight: 700; border: 1px solid #efdbc5; border-radius: 50%; }
+.assignment-question-player__statement-label { display: grid; width: 34px; height: 34px; place-items: center; color: var(--tc-primary-600); font-size: 15px; font-weight: 700; border: 1px solid #efdbc5; border-radius: 50%; }
 .assignment-question-player__statement-content { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .assignment-question-player__verdict { display: flex; gap: 8px; }
-.assignment-question-player__verdict-btn { min-width: 64px; padding: 6px 12px; color: #0b2f66; font-weight: 700; border: 1px solid #ecd9c3; border-radius: 999px; background: #fff; cursor: pointer; }
+.assignment-question-player__verdict-btn { min-width: 64px; padding: 6px 12px; color: var(--tc-text); font-weight: 700; border: 1px solid #ecd9c3; border-radius: 999px; background: #fff; cursor: pointer; }
 .assignment-question-player__verdict-btn.is-selected { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
 .assignment-question-player__verdict-btn.is-correct { color: #fff; border-color: #15915e; background: #15915e; }
 .assignment-question-player__verdict-btn.is-readonly { cursor: default; }
-.assignment-question-player__answer { display: grid; min-width: 0; min-height: 52px; align-items: center; grid-template-columns: 36px minmax(0, 1fr) 26px; gap: 12px; padding: 9px 15px; color: #0b2f66; text-align: left; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; cursor: pointer; transition: all .15s ease; }
-.assignment-question-player__answer > span { display: grid; width: 34px; height: 34px; place-items: center; color: #ff5c00; font-size: 15px; font-weight: 700; border: 1px solid #efdbc5; border-radius: 50%; }
+.assignment-question-player__answer { display: grid; min-width: 0; min-height: 52px; align-items: center; grid-template-columns: 36px minmax(0, 1fr) 26px; gap: 12px; padding: 9px 15px; color: var(--tc-text); text-align: left; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; cursor: pointer; transition: all .15s ease; }
+.assignment-question-player__answer > span { display: grid; width: 34px; height: 34px; place-items: center; color: var(--tc-primary-600); font-size: 15px; font-weight: 700; border: 1px solid #efdbc5; border-radius: 50%; }
 .assignment-question-player__answer > span.is-checkbox { border-radius: 9px; }
 .assignment-question-player__answer-content { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.assignment-question-player__answer > i { display: grid; width: 24px; height: 24px; place-items: center; color: #0b2f66; font-size: 13px; border: 1px solid #aac4eb; border-radius: 50%; font-style: normal; }
+.assignment-question-player__answer > i { display: grid; width: 24px; height: 24px; place-items: center; color: var(--tc-text); font-size: 13px; border: 1px solid #aac4eb; border-radius: 50%; font-style: normal; }
 .assignment-question-player__answer.is-selected { border-color: #0b3f7f; background: #f0f6ff; box-shadow: 0 0 0 1px rgb(11 63 127 / 8%); }
 .assignment-question-player__answer.is-selected > span { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
 .assignment-question-player__answer.is-correct { border-color: #54b68c; background: #edfaf4; }
@@ -34,7 +34,7 @@
 .assignment-question-player__answer.is-readonly { cursor: default; }
 .assignment-question-player__essay-answer { width: 100%; min-height: 150px; margin-top: 18px; padding: 14px; color: #52657c; border: 1px solid #ecd9c3; border-radius: 12px; background: #fff; font: inherit; resize: none; }
 .assignment-question-player__essay-answer:disabled,
-.assignment-question-player__essay-answer.is-readonly { color: #0b2f66; background: #fffdf9; cursor: default; opacity: 1; box-sizing: border-box; }
+.assignment-question-player__essay-answer.is-readonly { color: var(--tc-text); background: var(--tc-bg); cursor: default; opacity: 1; box-sizing: border-box; }
 .assignment-question-player__essay-editor { margin-top: 18px; }
 .assignment-question-player__essay-editor .assignment-rich-editor .tiptap,
 .assignment-question-player__essay-editor .assignment-prose-editor {
@@ -45,7 +45,7 @@
   color: #52657c;
   font-size: inherit;
 }
-.assignment-question-player__file-tray { display: grid; gap: 8px; margin-top: 12px; color: #0b2f66; }
+.assignment-question-player__file-tray { display: grid; gap: 8px; margin-top: 12px; color: var(--tc-text); }
 .assignment-question-player__file-tray > strong { font-size: 13px; font-weight: 800; }
 .assignment-question-player__file-list { display: flex; flex-wrap: wrap; gap: 10px; }
 .assignment-question-player__file {
@@ -127,7 +127,7 @@
   font-weight: 700;
   text-align: center;
   border-radius: 4px;
-  background: #fff8eb;
+  background: var(--tc-primary-50);
 }
 .assignment-question-player__file-remove {
   position: absolute;
@@ -170,9 +170,9 @@
 .assignment-question-player__file.is-image { padding-top: 6px; }
 .assignment-question-player__file.is-pdf,
 .assignment-question-player__file.is-docx { background: #f8fafc; }
-.assignment-question-player__unsupported { padding: 14px 16px; color: #9b5a0b; line-height: 1.5; border: 1px solid #f2d09c; border-radius: 12px; background: #fff8eb; }
+.assignment-question-player__unsupported { padding: 14px 16px; color: #9b5a0b; line-height: 1.5; border: 1px solid #f2d09c; border-radius: 12px; background: var(--tc-primary-50); }
 .assignment-question-player__navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; }
-.assignment-question-player__navigation button { min-width: 140px; padding: 10px 18px; color: #0b2f66; font-size: 14px; font-weight: 700; border: 1px solid #ecd9c3; border-radius: 99px; background: #fff; cursor: pointer; }
+.assignment-question-player__navigation button { min-width: 140px; padding: 10px 18px; color: var(--tc-text); font-size: 14px; font-weight: 700; border: 1px solid #ecd9c3; border-radius: 99px; background: #fff; cursor: pointer; }
 .assignment-question-player__navigation button:last-child { color: #fff; border-color: #0b3f7f; background: #0b3f7f; }
 .assignment-question-player__navigation button:disabled { opacity: .4; cursor: not-allowed; }
 

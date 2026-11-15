@@ -6,11 +6,12 @@ import { useAnnotationViewer } from '../../hooks/useAnnotationViewer'
 import { useMultiAttachmentAnnotations } from '../../hooks/useMultiAttachmentAnnotations'
 import { usePdfDocument } from '../../hooks/usePdfDocument'
 import { useSubmissionAnnotations } from '../../hooks/useSubmissionAnnotations'
-import { useTeacherAttachmentFile } from '../../hooks/useTeacherAttachmentFile'
+import { reviewBlobErrorMessage, useTeacherAttachmentFile } from '../../hooks/useTeacherAttachmentFile'
 import { HIGHLIGHT_COLORS, PEN_COLORS, type AnnotationContext, type AnnotationTool, type SubmissionMediaDimensions, type SubmissionAttachment, type SubmissionPageLayout } from '../../types/submissionAnnotation.types'
 import { isImageAnnotation } from '../../utils/annotationGeometry'
 import { AnnotationCanvas } from './AnnotationCanvas'
 import { AnnotationToolbar } from './AnnotationToolbar'
+import { readStoredAnnotations, type ReadonlyReviewLayer } from './ReadonlySubmissionMarks'
 import './submission-annotation.css'
 
 const CONFIRM_Z = 2200
@@ -25,6 +26,10 @@ interface Props {
   maxScore: number
   onSaveScore: (score: number | null) => void
   onClose: () => void
+  readOnly?: boolean
+  loadFile?: (attachmentId: string) => Promise<Blob>
+  readOnlyLayers?: ReadonlyReviewLayer[] | null
+  readOnlyLayersByAttachment?: Record<string, ReadonlyReviewLayer[] | null | undefined>
 }
 
 interface ImageSlide {
@@ -42,6 +47,62 @@ interface PdfPageProps {
   isLoading?: boolean
   failedMessage?: string
   onReady?: (dimensions: SubmissionMediaDimensions) => void
+}
+
+function useLoadedBlob(
+  enabled: boolean,
+  attachmentId: string | undefined,
+  loadFile?: (attachmentId: string) => Promise<Blob>,
+) {
+  const [bytes, setBytes] = useState<Uint8Array | null>(null)
+  const [objectUrl, setObjectUrl] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string>()
+
+  useEffect(() => {
+    if (!enabled || !loadFile || !attachmentId) {
+      setBytes(null)
+      setObjectUrl('')
+      setErrorMessage(undefined)
+      setIsLoading(false)
+      return
+    }
+    let cancelled = false
+    let url = ''
+    setIsLoading(true)
+    setErrorMessage(undefined)
+    void loadFile(attachmentId)
+      .then(async blob => {
+        if (!(blob instanceof Blob) || typeof blob.arrayBuffer !== 'function') {
+          throw new Error('Không tải được tệp bài làm.')
+        }
+        const buffer = new Uint8Array(await blob.arrayBuffer())
+        if (cancelled) return
+        url = URL.createObjectURL(blob)
+        setBytes(buffer)
+        setObjectUrl(url)
+        setIsLoading(false)
+      })
+      .catch(async (error: unknown) => {
+        const message = await reviewBlobErrorMessage(error)
+        if (cancelled) return
+        setBytes(null)
+        setObjectUrl('')
+        setErrorMessage(message)
+        setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [attachmentId, enabled, loadFile])
+
+  return { bytes, objectUrl, isLoading, isError: Boolean(errorMessage), errorMessage }
+}
+
+function marksOnPage(layers: ReadonlyReviewLayer[] | null | undefined, pageIndex: number) {
+  const layer = (layers ?? []).find(item => item.pageIndex === pageIndex || item.layerKey === String(pageIndex))
+  return readStoredAnnotations(layer?.annotations).filter(isImageAnnotation)
 }
 
 function PdfPage({ pdf, page, isLoading, failedMessage, onReady }: PdfPageProps) {
@@ -90,7 +151,7 @@ function PdfPage({ pdf, page, isLoading, failedMessage, onReady }: PdfPageProps)
   return <img src={src} alt={`Trang PDF ${page}`} draggable={false}/>
 }
 
-export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachments, context, initialPageIndex = 0, score, maxScore, onSaveScore, onClose }: Props) {
+export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachments, context, initialPageIndex = 0, score, maxScore, onSaveScore, onClose, readOnly = false, loadFile, readOnlyLayers, readOnlyLayersByAttachment }: Props) {
   const galleryAttachments = attachment?.kind === 'images'
     ? (imageAttachments && imageAttachments.length > 0 ? imageAttachments : [attachment])
     : []
@@ -111,13 +172,16 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
   const pageRefs = useRef<(HTMLElement | null)[]>([])
   const activeSlide = slides[Math.min(slideIndex, Math.max(slides.length - 1, 0))]
   const activeAttachment = isGallery ? activeSlide?.attachment ?? attachment : attachment
-  const file = useTeacherAttachmentFile({
-    enabled: open && Boolean(activeAttachment),
+  const viewingContext = readOnly ? { ...context, attemptId: undefined } : context
+  const teacherFile = useTeacherAttachmentFile({
+    enabled: open && Boolean(activeAttachment) && !loadFile,
     assignmentId: context.assignmentId,
     attemptId: context.attemptId,
     questionId: context.questionId,
     attachmentId: activeAttachment?.attachmentId,
   })
+  const providedFile = useLoadedBlob(open && Boolean(loadFile), activeAttachment?.attachmentId, loadFile)
+  const file = loadFile ? providedFile : teacherFile
   const pdf = usePdfDocument(!isGallery && attachment?.kind === 'pdf' ? file.bytes : null)
   const pageCount = isGallery ? 0 : Math.max(pdf.numPages, attachment?.pageCount || 1)
   const facing = !isGallery && attachment?.kind === 'pdf' && pageLayout === 'facing' && pageCount > 1
@@ -128,9 +192,9 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
     ? `${activeAttachment?.attachmentId ?? 'none'}:${activePage}`
     : attachment?.attachmentId ?? 'none'
   const viewer = useAnnotationViewer({ open, pageKey, columns: facing ? 2 : 1 })
-  const galleryStore = useMultiAttachmentAnnotations(context, galleryAttachments, open && isGallery)
+  const galleryStore = useMultiAttachmentAnnotations(viewingContext, galleryAttachments, open && isGallery && !readOnly)
   const pdfStore = useSubmissionAnnotations(
-    { ...context, attachmentId: isGallery ? '' : attachment?.attachmentId ?? '' },
+    { ...viewingContext, attachmentId: isGallery || readOnly ? '' : attachment?.attachmentId ?? '' },
     pageCount,
   )
 
@@ -153,14 +217,23 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
   const scoreChanged = draftScore !== score
   const dirty = storeDirty || scoreChanged
   const imageUrl = file.objectUrl || activeAttachment.imageUrls?.[activePage]
-  const pageAnnotations = (isGallery
-    ? galleryStore.pagesOf(activeAttachment.attachmentId)[activePage] ?? []
-    : pdfStore.pages[activePage] ?? []
+  const layersOf = (attachmentId: string | undefined) => (
+    readOnlyLayersByAttachment && attachmentId && Object.prototype.hasOwnProperty.call(readOnlyLayersByAttachment, attachmentId)
+      ? readOnlyLayersByAttachment[attachmentId]
+      : readOnlyLayers
+  )
+  const pageAnnotations = (readOnly
+    ? marksOnPage(layersOf(activeAttachment.attachmentId), activePage)
+    : isGallery
+      ? galleryStore.pagesOf(activeAttachment.attachmentId)[activePage] ?? []
+      : pdfStore.pages[activePage] ?? []
   ).filter(isImageAnnotation)
   const hasPageAnnotations = (target: { attachmentId: string; pageIndex: number }) => (
-    isGallery
-      ? Boolean(galleryStore.pagesOf(target.attachmentId)[target.pageIndex]?.length)
-      : Boolean(pdfStore.pages[target.pageIndex]?.length)
+    readOnly
+      ? marksOnPage(layersOf(target.attachmentId), target.pageIndex).length > 0
+      : isGallery
+        ? Boolean(galleryStore.pagesOf(target.attachmentId)[target.pageIndex]?.length)
+        : Boolean(pdfStore.pages[target.pageIndex]?.length)
   )
   const lastIndex = isGallery ? slides.length - 1 : pageCount - 1
   const currentIndex = isGallery ? slideIndex : page
@@ -206,14 +279,15 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
   }
 
   const requestClose = () => {
-    if (dirty) setCloseConfirm(true)
-    else onClose()
+    if (readOnly || !dirty) onClose()
+    else setCloseConfirm(true)
   }
+  const activeTool: AnnotationTool = readOnly ? 'pan' : tool
 
   return <>
     <Modal
       rootClassName="submission-annotation-root"
-      className="submission-annotation"
+      className={`submission-annotation${readOnly ? ' is-readonly' : ''}`}
       open={open}
       onCancel={requestClose}
       footer={null}
@@ -223,7 +297,8 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
       destroyOnHidden
     >
       <AnnotationToolbar
-        tool={tool}
+        tool={activeTool}
+        readOnly={readOnly}
         onToolChange={setTool}
         penColor={penColor}
         highlightColor={highlightColor}
@@ -251,7 +326,7 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
       <div className="submission-annotation__body">
         <aside>{isGallery
           ? slides.map((slide, index) => <button type="button" key={`${slide.attachment.attachmentId}:${slide.pageIndex}`} className={index === slideIndex ? 'is-active' : ''} onClick={() => selectIndex(index)}>
-            <span className="submission-annotation__thumbnail-media"><img src={slide.attachment.imageUrls?.[slide.pageIndex] ?? slide.attachment.imageUrls?.[0]} alt={`Ảnh ${index + 1}`} draggable={false}/> {hasPageAnnotations({ attachmentId: slide.attachment.attachmentId, pageIndex: slide.pageIndex }) && <CheckCircleFilled className="submission-annotation__annotated" aria-label="Có ghi chú"/>}</span>
+            <span className="submission-annotation__thumbnail-media"><img src={slide.attachment.imageUrls?.[slide.pageIndex] ?? (slide.attachment.attachmentId === activeAttachment.attachmentId ? file.objectUrl : slide.attachment.imageUrls?.[0])} alt={`Ảnh ${index + 1}`} draggable={false}/> {hasPageAnnotations({ attachmentId: slide.attachment.attachmentId, pageIndex: slide.pageIndex }) && <CheckCircleFilled className="submission-annotation__annotated" aria-label="Có ghi chú"/>}</span>
             <small>Ảnh {index + 1}</small>
           </button>)
           : Array.from({ length: pageCount }, (_, index) => <button type="button" key={index} className={index === page ? 'is-active' : ''} onClick={() => selectIndex(index)}>
@@ -263,8 +338,10 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
           <div className="submission-annotation__stage" ref={viewer.stageRef}>
             <div className={`submission-annotation__stage-content${isGallery ? '' : facing ? ' is-facing' : ' is-stack'}`}>
               {isGallery
-                ? <AnnotationCanvas tool={tool} annotations={pageAnnotations} width={viewer.displayWidth} height={viewer.displayHeight} penColor={penColor} highlightColor={highlightColor} onChange={editCurrent}>
-                  <img src={imageUrl} alt={`Bài nộp ${currentIndex + 1}`} draggable={false} onLoad={event => viewer.setMedia({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}/>
+                ? <AnnotationCanvas tool={activeTool} annotations={pageAnnotations} width={viewer.displayWidth} height={viewer.displayHeight} penColor={penColor} highlightColor={highlightColor} onChange={readOnly ? () => undefined : editCurrent}>
+                  {readOnly && !imageUrl
+                    ? <span className="submission-annotation__loading">{file.errorMessage || (file.isLoading ? 'Đang tải ảnh…' : 'Không có ảnh bài làm.')}</span>
+                    : <img src={imageUrl} alt={`Bài nộp ${currentIndex + 1}`} draggable={false} onLoad={event => viewer.setMedia({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}/>}
                 </AnnotationCanvas>
                 : Array.from({ length: pageCount }, (_, index) => (
                   <article
@@ -273,7 +350,7 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
                     aria-label={`Trang ${index + 1}`}
                     ref={node => { pageRefs.current[index] = node }}
                   >
-                    <AnnotationCanvas tool={tool} annotations={(pdfStore.pages[index] ?? []).filter(isImageAnnotation)} width={viewer.displayWidth} height={viewer.displayHeight} penColor={penColor} highlightColor={highlightColor} onChange={next => pdfStore.edit(index, next)}>
+                    <AnnotationCanvas tool={activeTool} annotations={readOnly ? marksOnPage(layersOf(attachment.attachmentId), index) : (pdfStore.pages[index] ?? []).filter(isImageAnnotation)} width={viewer.displayWidth} height={viewer.displayHeight} penColor={penColor} highlightColor={highlightColor} onChange={readOnly ? () => undefined : next => pdfStore.edit(index, next)}>
                       <PdfPage pdf={pdf.document} page={index + 1} isLoading={file.isLoading || pdf.isLoading} failedMessage={file.errorMessage || pdf.error} onReady={index === 0 ? viewer.setMedia : undefined}/>
                     </AnnotationCanvas>
                   </article>
@@ -284,13 +361,13 @@ export function SubmissionAnnotationWorkspace({ open, attachment, imageAttachmen
       </div>
 
       <footer className="submission-annotation__footer">
-        <label>Điểm câu tự luận <InputNumber min={0} max={maxScore} step={0.5} value={draftScore ?? undefined} onChange={value => setDraftScore(typeof value === 'number' ? value : null)}/><span>/ {maxScore}</span></label>
+        {readOnly ? <span /> : <label>Điểm câu tự luận <InputNumber min={0} max={maxScore} step={0.5} value={draftScore ?? undefined} onChange={value => setDraftScore(typeof value === 'number' ? value : null)}/><span>/ {maxScore}</span></label>}
         <div className="submission-annotation__pager" role="navigation" aria-label="Trang bài nộp">
           <button type="button" disabled={!pagerIndex} onClick={() => selectIndex(pagerIndex - pagerStep)} aria-label="Trang trước"><LeftOutlined/></button>
           <span>{pagerLabel}</span>
           <button type="button" disabled={pagerIndex + pagerStep > lastIndex} onClick={() => selectIndex(pagerIndex + pagerStep)} aria-label="Trang sau"><RightOutlined/></button>
         </div>
-        <div><Button onClick={requestClose}>Đóng</Button><Button type="primary" icon={<SaveOutlined/>} onClick={() => { void save() }}>Lưu</Button></div>
+        <div><Button onClick={requestClose}>Đóng</Button>{!readOnly && <Button type="primary" icon={<SaveOutlined/>} onClick={() => { void save() }}>Lưu</Button>}</div>
       </footer>
     </Modal>
 

@@ -14,7 +14,7 @@ const money = (value: number) => value.toLocaleString('vi-VN') + 'đ'
 function CrownIcon() {
   const id = useId()
   return <svg viewBox="0 0 64 64" width="1em" height="1em" fill="none" aria-hidden="true">
-    <defs><linearGradient id={id} x1="8" y1="12" x2="55" y2="49" gradientUnits="userSpaceOnUse"><stop stopColor="#ffbb60" /><stop offset=".6" stopColor="#ff9415" /><stop offset="1" stopColor="#ff7900" /></linearGradient></defs>
+    <defs><linearGradient id={id} x1="8" y1="12" x2="55" y2="49" gradientUnits="userSpaceOnUse"><stop stopColor="#ffbb60" /><stop offset=".6" stopColor="#ff9415" /><stop offset="1" stopColor="#ea580c" /></linearGradient></defs>
     <path d="M10 42 4 17c-.6-2.7 1.8-4.4 4-2.8l15 10L29 6c1-3 5-3 6 0l7 18 14-10c2.2-1.6 4.7.1 4 2.8L54 42a5 5 0 0 1-5 4H15a5 5 0 0 1-5-4Z" fill={`url(#${id})`} />
     <rect x="12" y="51" width="40" height="7" rx="3.5" fill={`url(#${id})`} />
   </svg>

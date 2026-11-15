@@ -1,16 +1,18 @@
 import { LeftOutlined, ReloadOutlined, RightOutlined, SaveOutlined, WarningOutlined } from '@ant-design/icons'
 import { Button, InputNumber, Modal, Spin, message } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import katex from 'katex'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStructuredDocxPreview } from '../../hooks/useDocxPreview'
-import { attachmentFileErrorMessage } from '../../hooks/useTeacherAttachmentFile'
+import { attachmentFileErrorMessage, reviewLoadErrorMessage } from '../../hooks/useTeacherAttachmentFile'
 import { DOCX_BLOCKS_LAYER, imageLayerKey, useKeyedAnnotations } from '../../hooks/useKeyedAnnotations'
 import { useDocumentZoom } from '../../hooks/useDocumentZoom'
-import type { DocxPreviewBlockDto, DocxPreviewInlineDto, DocxPreviewTableCellDto } from '../../types/docxPreview.types'
+import type { DocxPreviewBlockDto, DocxPreviewInlineDto, DocxPreviewTableCellDto, DocxStructuredPreviewDto } from '../../types/docxPreview.types'
 import { HIGHLIGHT_COLORS, PEN_COLORS, type AnnotationContext, type AnnotationTool, type BlockNoteAnnotation, type ImageAnnotation, type SubmissionPageLayout } from '../../types/submissionAnnotation.types'
 import { isImageAnnotation } from '../../utils/annotationGeometry'
 import { DOCX_PAGE, paginateDocxBlocks, type DocxPageItem } from '../../utils/paginateDocxBlocks'
 import { AnnotationToolbar } from '../annotation/AnnotationToolbar'
+import { readStoredAnnotations, type ReadonlyReviewLayer } from '../annotation/ReadonlySubmissionMarks'
 import { AnnotatedDocxImage } from './AnnotatedDocxImage'
 import 'katex/dist/katex.min.css'
 import '../annotation/submission-annotation.css'
@@ -26,6 +28,9 @@ interface Props {
   score?: number | null
   maxScore?: number
   onSaveScore?: (score: number | null) => void
+  readOnly?: boolean
+  loadPreview?: () => Promise<DocxStructuredPreviewDto>
+  readOnlyLayers?: ReadonlyReviewLayer[] | null
 }
 
 const createId = () => `annotation-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -104,15 +109,31 @@ function ErrorState({ detail, onRetry }: { detail?: string; onRetry: () => void 
   return <div className="docx-submission-preview__state"><WarningOutlined /><strong>Không thể hiển thị bài DOCX.</strong><p>{detail ?? 'Kiểm tra Backend Development hoặc thử lại.'}</p><button type="button" onClick={onRetry}><ReloadOutlined /> Thử lại</button></div>
 }
 
-export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 'docx-preview', attemptId, context, score = null, maxScore = 0, onSaveScore }: Props) {
-  const structured = useStructuredDocxPreview({
-    enabled: open,
+function storedLayer(layers: ReadonlyReviewLayer[] | null | undefined, key: string) {
+  const layer = (layers ?? []).find(item => item.layerKey === key)
+  return readStoredAnnotations(layer?.annotations)
+}
+
+export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 'docx-preview', attemptId, context, score = null, maxScore = 0, onSaveScore, readOnly = false, loadPreview, readOnlyLayers }: Props) {
+  const teacherPreview = useStructuredDocxPreview({
+    enabled: open && !readOnly,
     assignmentId: context?.assignmentId,
     attemptId: attemptId ?? context?.attemptId,
     questionId: context?.questionId,
     attachmentId,
   })
-  const annotationContext = context ?? { assignmentId: 'demo', studentId: 'demo', questionId: 'demo' }
+  const studentPreview = useQuery({
+    queryKey: ['student-review-docx', attemptId, attachmentId],
+    queryFn: () => loadPreview!(),
+    enabled: open && readOnly && Boolean(loadPreview),
+    staleTime: Infinity,
+    retry: 1,
+  })
+  const structured = readOnly ? studentPreview : teacherPreview
+  const annotationContext = {
+    ...(context ?? { assignmentId: 'demo', studentId: 'demo', questionId: 'demo' }),
+    attemptId: readOnly ? undefined : attemptId ?? context?.attemptId,
+  }
   const imageHashes = useMemo(() => collectImageHashes(structured.data?.blocks ?? []), [structured.data?.blocks])
   const layerKeys = useMemo(() => [...imageHashes.map(imageLayerKey), DOCX_BLOCKS_LAYER], [imageHashes])
   const store = useKeyedAnnotations({ ...annotationContext, attachmentId }, layerKeys)
@@ -162,15 +183,16 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
     }
   }
 
-  const blockNotes = (store.layers[DOCX_BLOCKS_LAYER] ?? []).filter((item): item is BlockNoteAnnotation => item.type === 'block_note')
+  const activeTool: AnnotationTool = readOnly ? 'pan' : tool
+  const blockNotes = (readOnly ? storedLayer(readOnlyLayers, DOCX_BLOCKS_LAYER) : store.layers[DOCX_BLOCKS_LAYER] ?? []).filter((item): item is BlockNoteAnnotation => item.type === 'block_note')
   const notesByBlock = (index: number) => blockNotes.filter(note => note.blockIndex === index)
 
   const imageLayer = (sha256: string): ImageLayerProps => ({
-    tool,
+    tool: activeTool,
     penColor,
     highlightColor,
-    annotations: (store.layers[imageLayerKey(sha256)] ?? []).filter(isImageAnnotation),
-    onChange: items => store.edit(imageLayerKey(sha256), items),
+    annotations: (readOnly ? storedLayer(readOnlyLayers, imageLayerKey(sha256)) : store.layers[imageLayerKey(sha256)] ?? []).filter(isImageAnnotation),
+    onChange: readOnly ? () => undefined : items => store.edit(imageLayerKey(sha256), items),
   })
 
   const addBlockNote = (blockIndex: number, text: string) => {
@@ -201,8 +223,8 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
   }
 
   const requestClose = () => {
-    if (dirty) setCloseConfirm(true)
-    else onClose()
+    if (readOnly || !dirty) onClose()
+    else setCloseConfirm(true)
   }
 
   const renderTable = (block: DocxPreviewBlockDto, preview: boolean, slice?: DocxPageItem) => {
@@ -240,7 +262,7 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
           : null
     if (!body) return null
     if (preview) return <div className="docx-submission-preview__block">{body}</div>
-    return <NoteableBlock tool={tool} notes={notesByBlock(index)} onAdd={text => addBlockNote(index, text)} onRemove={removeBlockNote}>{body}</NoteableBlock>
+    return <NoteableBlock tool={activeTool} notes={notesByBlock(index)} onAdd={text => addBlockNote(index, text)} onRemove={removeBlockNote}>{body}</NoteableBlock>
   }
 
   const renderPageBlocks = (pageIndex: number, preview = false) => (pages[pageIndex] ?? []).map((item) => (
@@ -249,10 +271,11 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
 
   return <>
     <Modal open={open} onCancel={requestClose} footer={null} closable={false} centered={false} width="calc(100% - 48px)" rootClassName="docx-submission-preview-modal" styles={{ wrapper: { height: '100%' }, container: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }, body: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', padding: 0, flex: 1 } }}>
-      <section className="docx-submission-preview" aria-label={fileName}>
+      <section className={`docx-submission-preview${readOnly ? ' is-readonly' : ''}`} aria-label={fileName}>
         {warnings.length > 0 && <div className="docx-submission-preview__warnings"><WarningOutlined /> {warnings.slice(0, 3).join(' · ')}</div>}
         <AnnotationToolbar
-          tool={tool}
+          tool={activeTool}
+          readOnly={readOnly}
           onToolChange={setTool}
           penColor={penColor}
           highlightColor={highlightColor}
@@ -309,7 +332,7 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
               onPointerCancel={() => { pan.current = null }}
             >
               {structured.isLoading && <div className="docx-submission-preview__state"><Spin /><p>Đang xử lý DOCX…</p></div>}
-              {structured.isError && <ErrorState detail={attachmentFileErrorMessage(structured.error)} onRetry={() => { void structured.refetch() }} />}
+              {structured.isError && <ErrorState detail={readOnly ? reviewLoadErrorMessage(structured.error) : attachmentFileErrorMessage(structured.error)} onRetry={() => { void structured.refetch() }} />}
               {!structured.isLoading && !structured.isError && <div className="docx-submission-preview__paper-slot" style={{ width: zoom.paper.width * zoom.scale, height: zoom.paper.height * zoom.scale }}>
                 <div className={`docx-submission-preview__spread${facing ? ' is-facing' : ''}`} style={{ transform: `scale(${zoom.scale})`, width: zoom.paper.width }}>
                   {pages.map((_, pageIndex) => (
@@ -328,7 +351,7 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
           </section>
         </div>
         <footer className="submission-annotation__footer">
-          <label>Điểm câu tự luận <InputNumber min={0} max={maxScore} step={0.5} value={draftScore ?? undefined} onChange={value => setDraftScore(typeof value === 'number' ? value : null)} /><span>/ {maxScore}</span></label>
+          {readOnly ? <span /> : <label>Điểm câu tự luận <InputNumber min={0} max={maxScore} step={0.5} value={draftScore ?? undefined} onChange={value => setDraftScore(typeof value === 'number' ? value : null)} /><span>/ {maxScore}</span></label>}
           <div className="submission-annotation__pager" role="navigation" aria-label="Trang bài nộp">
             <button type="button" disabled={!spreadStart} onClick={() => goToPage(spreadStart - pagerStep)} aria-label="Trang trước"><LeftOutlined /></button>
             <span>{facing && facingRight != null ? `Trang ${spreadStart + 1}–${facingRight + 1}` : `Trang ${Math.min(page, lastIndex) + 1}`}</span>
@@ -336,7 +359,7 @@ export function DocxSubmissionPreview({ open, fileName, onClose, attachmentId = 
           </div>
           <div>
             <Button onClick={requestClose}>Đóng</Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={() => { void save() }}>Lưu</Button>
+            {!readOnly && <Button type="primary" icon={<SaveOutlined />} onClick={() => { void save() }}>Lưu</Button>}
           </div>
         </footer>
       </section>

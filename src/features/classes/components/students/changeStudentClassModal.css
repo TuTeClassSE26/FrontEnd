@@ -7,7 +7,7 @@
 .change-class-modal .ant-modal-content {
   border-radius: 20px;
   padding: 24px 28px;
-  background: #fffaf1;
+  background: var(--tc-bg);
   box-shadow: 0 20px 50px -10px rgba(7, 61, 123, 0.22);
 }
 
@@ -24,13 +24,13 @@
   place-items: center;
   border-radius: 12px;
   background: #fff0eb;
-  color: #ff5d13;
+  color: var(--tc-primary-600);
   font-size: 20px;
 }
 
 .change-class-modal__header h2 {
   margin: 0;
-  color: #073d7b;
+  color: var(--tc-text);
   font-size: 20px;
   font-weight: 800;
   line-height: 1.2;
@@ -68,7 +68,7 @@
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  background: #073d7b;
+  background: var(--tc-text);
   color: #ffffff;
   font-weight: 700;
   font-size: 15px;
@@ -111,7 +111,7 @@
 
 .change-class-modal__current-tag strong {
   font-size: 14px;
-  color: #ff5d13;
+  color: var(--tc-primary-600);
 }
 
 .change-class-modal__section-title {
@@ -123,7 +123,7 @@
 
 .change-class-modal__section-title span {
   font-weight: 700;
-  color: #073d7b;
+  color: var(--tc-text);
   font-size: 15px;
 }
 
@@ -170,7 +170,7 @@
 
 .change-class-modal .teacher-overview-class-card.is-selected {
   outline: none !important;
-  border-color: #ff5d13 !important;
+  border-color: var(--tc-primary-600) !important;
   box-shadow: 0 6px 20px rgba(255, 93, 19, 0.22) !important;
 }
 
@@ -184,15 +184,15 @@
   top: 10px;
   right: 10px;
   font-size: 20px;
-  color: #ff5d13;
+  color: var(--tc-primary-600);
   z-index: 5;
   background: #ffffff;
   border-radius: 50%;
 }
 
 .change-class-modal__confirm-btn {
-  background: #ff5d13 !important;
-  border-color: #ff5d13 !important;
+  background: var(--tc-primary-600) !important;
+  border-color: var(--tc-primary-600) !important;
   font-weight: 600;
 }
 

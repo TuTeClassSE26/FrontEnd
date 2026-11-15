@@ -26,7 +26,7 @@
 }
 .assignment-grading .assignment-grading__resizable .ant-splitter-bar-collapse-bar:hover {
   background: #e9f1ff;
-  color: #073d7b;
+  color: var(--tc-text);
 }
 .assignment-grading__resizable .assignment-grading__students-head h2 { padding-right: 30px; }
 .assignment-grading__resizable .assignment-grading__score-panel > h2 { padding-left: 30px; }
@@ -89,7 +89,7 @@
   color: #51657d;
   cursor: pointer;
 }
-.assignment-grading__student-nav:hover:not(:disabled) { background: #e9f1ff; color: #073d7b; }
+.assignment-grading__student-nav:hover:not(:disabled) { background: #e9f1ff; color: var(--tc-text); }
 .assignment-grading__student-nav:disabled { opacity: .4; cursor: not-allowed; }
 .assignment-grading .assignment-grading__violation-button {
   display: inline-flex;
@@ -173,7 +173,7 @@
   color: #b45309;
   font-size: 12px;
 }
-.assignment-grading__question-map button:hover { border-color: #ff8b52; background: #fff0e3; }
+.assignment-grading__question-map button:hover { border-color: #ff8b52; background: var(--tc-primary-50); }
 .assignment-grading__question-map button:focus-visible { outline: 2px solid #ff8b52; outline-offset: 2px; }
 .assignment-grading .assignment-grading__total {
   display: flex;

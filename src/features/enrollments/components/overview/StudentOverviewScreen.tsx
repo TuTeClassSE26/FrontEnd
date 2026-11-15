@@ -180,7 +180,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
         </section>
         <section
           style={{
-            background: 'linear-gradient(135deg, #fffaf3 0%, #fff0e5 100%)',
+            background: 'linear-gradient(135deg, #fff7ed 0%, #fff7ed 100%)',
             border: '1px solid #fed7aa',
             borderRadius: 16,
             padding: '14px 18px',

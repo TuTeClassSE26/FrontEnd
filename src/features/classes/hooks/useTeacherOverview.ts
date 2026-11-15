@@ -125,7 +125,11 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
     closeInviteDialog: () => setIsInviteDialogOpen(false),
     retryInvitation: () => { void invitationQuery.refetch(); },
     selectClass: (classId) => {
-      setSearchParams({ classId }, { replace: true });
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.set('classId', classId);
+        return next;
+      }, { replace: true });
       setIsClassDrawerOpen(false);
       setIsInviteDialogOpen(false);
     },

@@ -98,7 +98,7 @@
   border-radius: 20px;
   background: #fff;
   text-align: left;
-  box-shadow: 0 1px 2px #0b2f660a,0 8px 24px #0b2f660a;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--tc-text) 4%, transparent),0 8px 24px color-mix(in srgb, var(--tc-text) 4%, transparent);
   transition: transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s;
 }
 .lp-purpose-page-option--personal {
@@ -109,7 +109,7 @@
 .lp-purpose-page-option:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb,var(--lp-card-accent) 45%,#ece3d6);
-  box-shadow: 0 2px 4px #0b2f660d,0 18px 36px #0b2f661a;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--tc-text) 5%, transparent),0 18px 36px color-mix(in srgb, var(--tc-text) 10%, transparent);
 }
 .lp-purpose-page-option.selected {
   border-color: var(--lp-card-accent);
@@ -117,7 +117,7 @@
   box-shadow: 0 0 0 4px color-mix(in srgb,var(--lp-card-accent) 14%,transparent),0 18px 38px color-mix(in srgb,var(--lp-card-accent) 18%,transparent);
 }
 .lp-purpose-page-option:focus-visible {
-  outline: 3px solid #0b2f66;
+  outline: 3px solid var(--tc-text);
   outline-offset: 4px;
 }
 .lp-purpose-card-art {
@@ -129,7 +129,7 @@
   background: linear-gradient(135deg,#2a7be4 0%,#0d4a9c 100%);
 }
 .lp-purpose-page-option--personal .lp-purpose-card-art {
-  background: linear-gradient(135deg,#f97316 0%,#e8590c 100%);
+  background: linear-gradient(135deg,#f97316 0%,var(--tc-primary-600) 100%);
 }
 .lp-purpose-card-art::after {
   position: absolute;
@@ -152,10 +152,10 @@
   transform: scale(1.025);
 }
 .lp-purpose-art-card {
-  filter: drop-shadow(0 10px 0 #0b2f6624) drop-shadow(0 16px 22px #0b2f6633);
+  filter: drop-shadow(0 10px 0 color-mix(in srgb, var(--tc-text) 14%, transparent)) drop-shadow(0 16px 22px color-mix(in srgb, var(--tc-text) 20%, transparent));
 }
 .lp-purpose-art-float {
-  filter: drop-shadow(0 8px 14px #0b2f6640);
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--tc-text) 25%, transparent));
   transition: transform .35s cubic-bezier(.2,.8,.2,1);
 }
 .lp-purpose-page-option:hover .lp-purpose-art-float,.lp-purpose-page-option.selected .lp-purpose-art-float {
@@ -190,7 +190,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .8px;
-  box-shadow: 0 2px 6px #0b2f6612;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tc-text) 7%, transparent);
 }
 .lp-purpose-card-check {
   position: absolute;
@@ -304,8 +304,8 @@
   padding: 14px 16px 14px 18px;
   border: 1px solid #ece3d6;
   border-radius: 16px;
-  background: #fffdf9;
-  box-shadow: 0 6px 20px #0b2f6608;
+  background: var(--tc-bg);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--tc-text) 3%, transparent);
 }
 .lp-purpose-page-footer>div {
   gap: 12px;

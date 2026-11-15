@@ -11,7 +11,7 @@ export const tuitionApi = {
   saveDates: async (classId: string, studentId: string, input: TuitionDatesSaveInput) =>
     (await apiClient.put<TuitionDatesPreview>(`/api/tuition/classes/${classId}/students/${studentId}/dates`, input)).data,
   banks: async () => (await apiClient.get<TuitionBank[]>('/api/tuition/banks')).data,
-  list: async (classId: string) => (await apiClient.get<TuitionInvoice[]>('/api/tuition', { params: { classId } })).data,
+  list: async (classId?: string) => (await apiClient.get<TuitionInvoice[]>('/api/tuition', { params: classId ? { classId } : undefined })).data,
   checkout: async (invoiceId: string) => (await apiClient.get<TuitionCheckout>(`/api/tuition/${invoiceId}/checkout`)).data,
   action: async (invoiceId: string, action: 'report-transfer' | 'received' | 'not-received' | 'cash', checkout?: TuitionCheckout) => {
     await apiClient.post(`/api/tuition/${invoiceId}/${action}`, checkout ? { bankBin: checkout.bankBin, accountNumber: checkout.accountNumber, accountHolder: checkout.accountHolder } : undefined)

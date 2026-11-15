@@ -1,12 +1,12 @@
 .teacher-assignments {
-  --ta-navy: #073d7b;
-  --ta-orange: #ff5d13;
-  --ta-paper: #fffaf1;
-  --ta-surface: #fffdfb;
+  --ta-navy: var(--tc-text);
+  --ta-orange: var(--tc-primary-600);
+  --ta-paper: var(--tc-bg);
+  --ta-surface: var(--tc-bg);
   --ta-line: #e5e0d8;
   min-height: calc(100dvh - 62px);
   padding: 18px 24px 24px;
-  color: #0b2f66;
+  color: var(--tc-text);
   background: var(--ta-paper);
 }
 
@@ -115,7 +115,7 @@
   padding: 3px 9px;
   border-radius: 999px;
   color: var(--ta-orange);
-  background: #fff0e2;
+  background: var(--tc-primary-50);
   font-size: 11px;
   font-weight: 800;
 }
@@ -141,7 +141,7 @@
   cursor: pointer;
 }
 .teacher-assignments__session > header[role="button"] { cursor: pointer; }
-.teacher-assignments__session > header[role="button"]:focus-visible { outline: 2px solid #ff5d13; outline-offset: -2px; }
+.teacher-assignments__session > header[role="button"]:focus-visible { outline: 2px solid var(--tc-primary-600); outline-offset: -2px; }
 .teacher-assignments__session > div[hidden] { display: none; }
 .teacher-assignments__session-badge { color: #5e6c7d; }
 .teacher-assignments__assignment-row { gap: 14px; padding: 13px 36px; border-top: 1px solid #ebe7e1; background: #fff; transition: background .15s ease; }
@@ -198,7 +198,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 .teacher-assignments__sidebar section > header { justify-content: space-between; margin-bottom: 12px; }
 .teacher-assignments__sidebar h2 { margin: 0; color: var(--ta-navy); font-size: 15px; }
 .teacher-assignments__sidebar p { color: #748499; font-size: 12px; }
-.teacher-assignments__class-card { display: flex; align-items: center; gap: 13px; background: #fffdfb; }
+.teacher-assignments__class-card { display: flex; align-items: center; gap: 13px; background: var(--tc-bg); }
 .teacher-assignments__class-avatar { display: grid; width: 54px; height: 54px; flex: none; place-items: center; border-radius: 15px; color: #fff; background: var(--ta-navy); font-weight: 850; }
 .teacher-assignments__class-card > div:last-child { min-width: 0; }
 .teacher-assignments__class-card span { color: var(--ta-orange); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
@@ -280,7 +280,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
   box-shadow: 0 6px 18px rgb(78 49 22 / 4%);
 }
 .teacher-assignments__toolbar { min-height: 64px; border-bottom: 1px solid var(--ta-line); }
-.teacher-assignments__toolbar > div:first-child span { color: #ed5b10; background: #fff0e2; }
+.teacher-assignments__toolbar > div:first-child span { color: #ed5b10; background: var(--tc-primary-50); }
 .teacher-assignments__sessions { gap: 10px; }
 .teacher-assignments__session,
 .teacher-assignments__session:last-of-type {
@@ -292,11 +292,11 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 }
 .teacher-assignments__session > header,
 .teacher-assignments__session > header[role="button"]:hover { min-height: 52px; padding: 8px 12px; background: #fff; }
-.teacher-assignments__session-toggle strong { color: #0b3d7a; }
+.teacher-assignments__session-toggle strong { color: var(--tc-text); }
 .teacher-assignments__session > header > span:last-child {
   padding: 5px 10px;
   border-radius: 999px;
-  color: #0b2f66;
+  color: var(--tc-text);
   background: #eaf0fa;
   font-weight: 800;
 }
@@ -311,7 +311,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 .teacher-assignments__assignment-row:hover,
 .teacher-assignments__assignment-row.is-deleted:hover { background: #f2f6fb; }
 .teacher-assignments__assignment-row { border-top: 1px solid #ebe7e1; }
-.teacher-assignments__assignment-copy strong { color: #0b3d7a; }
+.teacher-assignments__assignment-copy strong { color: var(--tc-text); }
 .teacher-assignments__sidebar { gap: 12px; }
 .teacher-assignments__sidebar > section {
   padding: 16px 18px;
@@ -350,8 +350,8 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
   background: transparent;
   font-size: 17px;
 }
-.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-badge { color: #ff5d13; }
-.teacher-assignments__session-toggle strong { color: #0b3d7a; font-size: 16px; font-weight: 700; }
+.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-badge { color: var(--tc-primary-600); }
+.teacher-assignments__session-toggle strong { color: var(--tc-text); font-size: 16px; font-weight: 700; }
 .teacher-assignments__session-count,
 .teacher-assignments__session > header > span:last-child { margin-left: auto; padding: 0; color: #718198; background: transparent; font-size: 13px; font-weight: 500; }
 .teacher-assignments__session-chevron { color: #607895; font-size: 13px; transition: transform .18s ease; }
@@ -383,7 +383,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 }
 /* Combine attention and class totals in one sidebar card. */
 .teacher-assignments__overview-card > header { margin-bottom: 14px; }
-.teacher-assignments__overview-card > header .anticon { color: #ff5d13; font-size: 18px; }
+.teacher-assignments__overview-card > header .anticon { color: var(--tc-primary-600); font-size: 18px; }
 .teacher-assignments__overview-card > header h2 { font-size: 16px; }
 .teacher-assignments__overview-card dl { margin: 12px 0 0; }
 .teacher-assignments__overview-card dl > div {
@@ -396,7 +396,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 }
 .teacher-assignments__overview-card dl > div:last-child { padding-bottom: 0; }
 .teacher-assignments__overview-card dt { display: flex; align-items: center; gap: 12px; color: #405978; font-size: 14px; }
-.teacher-assignments__overview-card dd { margin: 0; color: #0b2f66; font-size: 16px; font-weight: 800; }
+.teacher-assignments__overview-card dd { margin: 0; color: var(--tc-text); font-size: 16px; font-weight: 800; }
 @media (max-width: 980px) { .teacher-assignments__sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .teacher-assignments__sidebar { grid-template-columns: 1fr; } }
 /* Clear open/closed states and content-sized assignment rows. */
