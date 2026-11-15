@@ -140,6 +140,8 @@ export interface AdminSubscriptionOrder {
   paidAt: string | null
   expiresAt: string
   createdAt: string
+  reviewReason: string | null
+  paidAmountVnd: number
 }
 
 export interface AdminAiRequest {

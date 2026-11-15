@@ -40,6 +40,8 @@ export const adminApi = {
 
   subscriptions: async (q: AdminPageQuery) =>
     (await apiClient.get<AdminPagedResult<AdminSubscriptionOrder>>('/api/admin/subscriptions', { params: clean(q) })).data,
+  approveSubscription: async (id: string) => (await apiClient.post(`/api/admin/subscriptions/${id}/approve`)).data,
+  rejectSubscription: async (id: string) => (await apiClient.post(`/api/admin/subscriptions/${id}/reject`)).data,
   aiRequests: async (q: Pick<AdminPageQuery, 'page' | 'pageSize' | 'search'>) =>
     (await apiClient.get<AdminPagedResult<AdminAiRequest>>('/api/admin/ai-requests', { params: clean(q) })).data,
 }
