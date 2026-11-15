@@ -6,6 +6,7 @@ import type { Key } from 'react'
 import type { ClassSettingsDetail, TeacherOwnedClass } from '@/features/classes'
 import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import type { ScheduleSessionDto } from '@/features/schedules'
+import { AiCreditEstimate, useAiCreditEstimate } from '@/features/subscriptions'
 import type { CreateAssignmentAiGenerateInput } from '../../../types/assignmentImport.types'
 import {
   AssignmentMatrixTable,
@@ -248,6 +249,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
 
   const questionTotal = matrixRows.reduce((sum, row) => sum + matrixTypeTotal(row.counts), 0)
   const hasUnbalancedRow = matrixRows.some((row) => matrixRowIsUnbalanced(row.counts))
+  const creditEstimate = useAiCreditEstimate('AssignmentGenerate', questionTotal)
   const hasFilledRow = matrixRows.some((row) => matrixTypeTotal(row.counts) > 0 && matrixLevelTotal(row.counts) === matrixTypeTotal(row.counts))
   const canSubmit = Boolean(
     examName.trim()
@@ -550,11 +552,12 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
           {props.errorMessage && (
             <Alert type="error" showIcon message="Không thể tạo đề bằng AI" description={props.errorMessage} />
           )}
+          <AiCreditEstimate estimate={creditEstimate.estimate} />
           <Button
             type="primary"
             size="large"
             icon={props.isSubmitting ? <Spin size="small" /> : <RobotOutlined />}
-            disabled={!canSubmit}
+            disabled={!canSubmit || creditEstimate.insufficient}
             onClick={() => void submit()}
           >
             {props.isSubmitting ? 'Đang gửi yêu cầu...' : 'Tạo đề bằng AI'}

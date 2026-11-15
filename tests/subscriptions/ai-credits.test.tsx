@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { subscriptionsApi } from '@/features/subscriptions/api/subscriptions.api'
+import { AiCreditEstimate, useAiCreditEstimate } from '@/features/subscriptions'
 import { AiCreditMeter } from '@/features/subscriptions/components/AiCreditMeter'
 import { mapSubscriptionPlan } from '@/features/subscriptions/services/subscriptionMapper'
 
-vi.mock('@/features/subscriptions/api/subscriptions.api', () => ({ subscriptionsApi: { aiCredits: vi.fn() } }))
+vi.mock('@/features/subscriptions/api/subscriptions.api', () => ({ subscriptionsApi: { aiCredits: vi.fn(), estimateAiCredits: vi.fn() } }))
 
 function renderMeter() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -43,5 +45,39 @@ describe('AI credits for teachers', () => {
     })
 
     expect(view.features).toContain('240.000 điểm AI cho cả chu kỳ gói')
+  })
+
+  it('estimates credits for the generated question count and flags a short balance', async () => {
+    vi.mocked(subscriptionsApi.estimateAiCredits).mockResolvedValue({
+      feature: 'AssignmentGenerate', units: 20, estimatedCredits: 1500, available: 900,
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+
+    const { result } = renderHook(() => useAiCreditEstimate('AssignmentGenerate', 20), { wrapper })
+
+    await waitFor(() => expect(result.current.insufficient).toBe(true))
+    expect(subscriptionsApi.estimateAiCredits).toHaveBeenCalledWith('AssignmentGenerate', 20)
+    render(<AiCreditEstimate estimate={result.current.estimate} />)
+    expect(screen.getByText(/Không đủ điểm AI: cần khoảng 1\.500 điểm, còn 900 điểm/)).toBeInTheDocument()
+  })
+
+  it('does not ask for an estimate before any question is planned', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+
+    const { result } = renderHook(() => useAiCreditEstimate('AssignmentGenerate', 0), { wrapper })
+
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    expect(subscriptionsApi.estimateAiCredits).not.toHaveBeenCalled()
+    expect(result.current.insufficient).toBe(false)
+  })
+
+  it('shows the estimate and balance when credits are enough, or the plan requirement without a plan', () => {
+    const { rerender } = render(<AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: 15000 }} />)
+    expect(screen.getByText('Ước tính khoảng 900 điểm AI · còn 15.000 điểm')).toBeInTheDocument()
+
+    rerender(<AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: null }} />)
+    expect(screen.getByText('Cần gói Tháng hoặc Năm còn hiệu lực để dùng AI.')).toBeInTheDocument()
   })
 })
