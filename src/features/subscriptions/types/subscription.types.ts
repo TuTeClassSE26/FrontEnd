@@ -20,7 +20,7 @@ export interface SubscriptionOrder {
   orderCode: number
   planCode: ServicePlanCode
   amountVnd: number
-  status: 'Creating' | 'Pending' | 'Paid' | 'Cancelled' | 'Expired' | 'NeedsReview'
+  status: 'Creating' | 'Pending' | 'Paid' | 'Cancelled' | 'Expired' | 'NeedsReview' | 'Rejected'
   checkoutUrl: string | null
   createdAt: string
   expiresAt: string
