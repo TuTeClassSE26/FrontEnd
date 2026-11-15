@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
-  AdminAiRequest, AdminClass, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
+  AdminAiRequest, AdminClass, AdminCreateUserValues, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
   AdminSubject, AdminSubjectRequest, AdminSubscriptionOrder, AdminUser, AdminUserDetail,
   AdminUserStatus, AdminUsersQuery, SubjectFormValues,
 } from '../types/admin.types'
@@ -18,6 +18,8 @@ export const adminApi = {
     (await apiClient.put(`/api/admin/users/${id}/status`, { status })).data,
   resetPassword: async (id: string, newPassword: string) =>
     (await apiClient.post(`/api/admin/users/${id}/reset-password`, { newPassword })).data,
+  createUser: async (v: AdminCreateUserValues) => (await apiClient.post<AdminUser>('/api/admin/users', v)).data,
+  deleteUser: async (id: string) => { await apiClient.delete(`/api/admin/users/${id}`) },
 
   classes: async (q: AdminPageQuery) =>
     (await apiClient.get<AdminPagedResult<AdminClass>>('/api/admin/classes', { params: clean(q) })).data,

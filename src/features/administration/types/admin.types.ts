@@ -59,6 +59,16 @@ export interface AdminUserDetail extends AdminUser {
 
 export interface AdminUsersQuery extends AdminPageQuery { role?: string }
 
+export type AdminCreatableRole = 'Teacher' | 'Student'
+
+export interface AdminCreateUserValues {
+  fullName: string
+  email: string
+  password: string
+  role: AdminCreatableRole
+  phone?: string
+}
+
 export type AdminClassStatus = 'Draft' | 'Active' | 'Completed' | 'Archived'
 
 export interface AdminClass {

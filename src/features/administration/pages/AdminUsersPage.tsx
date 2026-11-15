@@ -1,9 +1,11 @@
+import { PlusOutlined } from '@ant-design/icons'
 import { App, Avatar, Button, Card, Drawer, Form, Input, Modal, Popconfirm, Select, Skeleton, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { formatDate } from '@/shared/utils/formatDate'
+import { normalizeEmail, normalizeFullName, validateEmail, validateFullName } from '@/features/auth/utils/authValidation'
 import { validatePassword } from '@/shared/utils/passwordValidation'
 import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
@@ -11,7 +13,7 @@ import {
   AdminPageHeader, AdminSearchInput, ROLE_LABELS, StatusTag, statusOptions, toPagination,
 } from '../components/adminShared'
 import { useAdminMutation, useAdminUserDetail, useAdminUsers } from '../hooks/useAdmin'
-import type { AdminUser } from '../types/admin.types'
+import type { AdminCreateUserValues, AdminUser } from '../types/admin.types'
 
 const ROLE_OPTIONS = [
   { value: 'all', label: 'Tất cả vai trò' },
@@ -118,6 +120,75 @@ function ResetPasswordModal({ user, onClose }: { user: AdminUser | null; onClose
   )
 }
 
+const toRule = (validate: (value?: string) => string | undefined) => ({
+  validator: (_: unknown, value?: string) => {
+    const error = validate(value)
+    return error ? Promise.reject(new Error(error)) : Promise.resolve()
+  },
+})
+
+function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { message } = App.useApp()
+  const [form] = Form.useForm<AdminCreateUserValues>()
+  const mutation = useAdminMutation((v: AdminCreateUserValues) => adminApi.createUser(v))
+
+  const close = () => { form.resetFields(); onClose() }
+
+  const submit = async (values: AdminCreateUserValues) => {
+    try {
+      await mutation.mutateAsync({
+        ...values,
+        fullName: normalizeFullName(values.fullName),
+        email: normalizeEmail(values.email),
+        phone: values.phone?.trim() || undefined,
+      })
+      message.success('Đã tạo tài khoản.')
+      close()
+    } catch (error) {
+      message.error(getApiErrorMessage(error, 'Không thể tạo tài khoản.'))
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      title="Tạo tài khoản"
+      okText="Tạo tài khoản"
+      cancelText="Huỷ"
+      confirmLoading={mutation.isPending}
+      onOk={() => form.submit()}
+      onCancel={close}
+      destroyOnHidden
+    >
+      <Form form={form} layout="vertical" onFinish={submit} initialValues={{ role: 'Teacher' }}>
+        <Form.Item name="role" label="Vai trò" rules={[{ required: true }]}>
+          <Select options={[
+            { value: 'Teacher', label: ROLE_LABELS.Teacher },
+            { value: 'Student', label: ROLE_LABELS.Student },
+          ]} />
+        </Form.Item>
+        <Form.Item name="fullName" label="Họ tên" rules={[toRule(validateFullName)]}>
+          <Input maxLength={100} autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="email" label="Email" rules={[toRule(validateEmail)]}>
+          <Input type="email" maxLength={255} autoComplete="off" />
+        </Form.Item>
+        <Form.Item name="phone" label="Số điện thoại (không bắt buộc)" rules={[{ max: 20, message: 'Tối đa 20 ký tự.' }]}>
+          <Input maxLength={20} autoComplete="off" />
+        </Form.Item>
+        <Form.Item
+          name="password"
+          label="Mật khẩu"
+          extra="Tài khoản được kích hoạt ngay, không cần xác minh email. Hãy gửi mật khẩu cho người dùng."
+          rules={[toRule(validatePassword)]}
+        >
+          <Input.Password autoComplete="new-password" />
+        </Form.Item>
+      </Form>
+    </Modal>
+  )
+}
+
 export default function AdminUsersPage() {
   const { message } = App.useApp()
   const [search, setSearch] = useState('')
@@ -127,10 +198,21 @@ export default function AdminUsersPage() {
   const [pageSize, setPageSize] = useState(10)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [resetTarget, setResetTarget] = useState<AdminUser | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
   const debouncedSearch = useDebounce(search.trim(), 400)
 
   const { data, isLoading, isFetching, error } = useAdminUsers({ page, pageSize, search: debouncedSearch, role, status })
   const statusMutation = useAdminMutation((v: { id: string; status: 'Active' | 'Banned' }) => adminApi.updateUserStatus(v.id, v.status))
+  const deleteMutation = useAdminMutation((id: string) => adminApi.deleteUser(id))
+
+  const remove = async (user: AdminUser) => {
+    try {
+      await deleteMutation.mutateAsync(user.userId)
+      message.success('Đã xoá tài khoản.')
+    } catch (err) {
+      message.error(getApiErrorMessage(err, 'Không thể xoá tài khoản.'))
+    }
+  }
 
   const toggleStatus = async (user: AdminUser) => {
     const next = user.status === 'Banned' ? 'Active' : 'Banned'
@@ -179,6 +261,18 @@ export default function AdminUsersPage() {
               {u.status === 'Banned' ? 'Mở khoá' : 'Khoá'}
             </Button>
           </Popconfirm>
+          {u.roleName !== 'Admin' ? (
+            <Popconfirm
+              title="Xoá tài khoản này?"
+              description="Người dùng sẽ bị đăng xuất và không thể đăng nhập lại."
+              okText="Xoá"
+              cancelText="Huỷ"
+              okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
+              onConfirm={() => remove(u)}
+            >
+              <Button size="small" type="link" danger>Xoá</Button>
+            </Popconfirm>
+          ) : null}
         </Space>
       ),
     },
@@ -192,6 +286,7 @@ export default function AdminUsersPage() {
           <AdminSearchInput value={search} onChange={(v) => reset(() => setSearch(v))} placeholder="Tìm theo tên hoặc email..." />
           <Select value={role} options={ROLE_OPTIONS} onChange={(v) => reset(() => setRole(v))} style={{ width: 170 }} />
           <Select value={status} options={statusOptions(['Active', 'Inactive', 'Banned'])} onChange={(v) => reset(() => setStatus(v))} style={{ width: 190 }} />
+          <Button type="primary" icon={<PlusOutlined />} style={{ marginLeft: 'auto' }} onClick={() => setCreateOpen(true)}>Tạo tài khoản</Button>
         </div>
         <div className="admin-page__table">
           <Table<AdminUser>
@@ -207,6 +302,7 @@ export default function AdminUsersPage() {
       </Card>
       <UserDetailDrawer userId={detailId} onClose={() => setDetailId(null)} />
       <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />
+      <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </main>
   )
 }
