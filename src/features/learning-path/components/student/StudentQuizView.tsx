@@ -15,8 +15,14 @@ const LETTERS = ['A', 'B', 'C', 'D']
 
 export function StudentQuizView({ flow }: StudentQuizViewProps) {
   const { state, backToStageDetail, claimQuizRewards, awardCorrectAnswers } = flow
-  const exercise = studentQuizExercise
+  const liveQuiz = flow.live?.quiz ?? null
+  const exercise = liveQuiz ?? studentQuizExercise
   const total = exercise.questions.length
+  /** Live mode: answer keys arrive one by one from `/check`, never with the questions. */
+  const [revealed, setRevealed] = useState<Record<string, { correctIndex: number; explanation: string }>>({})
+  const checking = useRef(false)
+  const correctIndexOf = (item: { id: string; correctIndex: number }) => revealed[item.id]?.correctIndex ?? item.correctIndex
+  const explanationOf = (item: { id: string; explanation: string }) => revealed[item.id]?.explanation ?? item.explanation
 
   const [current, setCurrent] = useState(0)
   /** questionId -> chosen option index. A question is locked once answered. */
@@ -40,7 +46,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
   const stats = useMemo(() => {
     const results = order.map((id) => {
       const item = exercise.questions.find((entry) => entry.id === id)
-      return !!item && answers[id] === item.correctIndex
+      return !!item && answers[id] === correctIndexOf(item)
     })
     let best = 0
     let run = 0
@@ -53,7 +59,8 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
     let wrongRun = 0
     for (let index = results.length - 1; index >= 0 && !results[index]; index -= 1) wrongRun += 1
     return { correct: results.filter(Boolean).length, streak, wrongRun, best, count: order.length }
-  }, [order, answers, exercise.questions])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order, answers, exercise.questions, revealed])
 
   const progressPercent = Math.round((stats.count / total) * 100)
 
@@ -73,11 +80,24 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats.best])
 
-  function choose(index: number) {
-    if (answered) return
+  async function choose(index: number) {
+    if (answered || checking.current) return
+    let correctIndex = question.correctIndex
+    if (liveQuiz && flow.live) {
+      checking.current = true
+      try {
+        const key = await flow.live.checkQuizAnswer(liveQuiz.activityId, question.id, index)
+        setRevealed((prev) => ({ ...prev, [question.id]: key }))
+        correctIndex = key.correctIndex
+      } catch {
+        return
+      } finally {
+        checking.current = false
+      }
+    }
     setAnswers((prev) => ({ ...prev, [question.id]: index }))
     setOrder((prev) => [...prev, question.id])
-    const right = index === question.correctIndex
+    const right = index === correctIndex
     if (right) awardCorrectAnswers([`quiz:${question.id}`])
     // Praise / cheering for the run this answer makes: a toast, or the flame on every 5th correct answer in a row.
     const run = right ? stats.streak + 1 : 0
@@ -85,6 +105,19 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
     const step = exercise.rewardSteps.find((item) => item.streak === run && !state.claimedQuizRewardIds.includes(item.id))
     const next = quizBanner(run, right ? 0 : stats.wrongRun + 1, step?.label)
     setBanner(next ? { data: next, token: Date.now() } : null)
+  }
+
+  /** Live mode records the attempt; the result modal of the page shows the score. */
+  function finish() {
+    setFinished(true)
+    if (!liveQuiz || !flow.live) return
+    void flow.live.submit(liveQuiz.activityId, {
+      answers: exercise.questions.map((item) => {
+        const pick = answers[item.id]
+        const optionId = pick === undefined ? undefined : liveQuiz.optionIds[item.id]?.[pick]
+        return { questionId: item.id, selectedOptionIds: optionId ? [optionId] : [] }
+      }),
+    })
   }
 
   function go(offset: number) {
@@ -262,8 +295,8 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
               <p className="slp-qz-question__prompt" tabIndex={0}>{question.prompt}</p>
               <div className="slp-qz-options" role="radiogroup" aria-label="Các đáp án">
                 {question.options.map((option, index) => {
-                  const isCorrect = answered && index === question.correctIndex
-                  const isWrong = answered && index === chosen && index !== question.correctIndex
+                  const isCorrect = answered && index === correctIndexOf(question)
+                  const isWrong = answered && index === chosen && index !== correctIndexOf(question)
                   return (
                     <button
                       key={option}
@@ -272,7 +305,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
                       aria-checked={chosen === index}
                       disabled={answered}
                       className={`slp-qz-option ${isCorrect ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}
-                      onClick={() => choose(index)}
+                      onClick={() => void choose(index)}
                     >
                       <span className="slp-qz-option__letter">{LETTERS[index]}</span>
                       <span className="slp-qz-option__text">{option}</span>
@@ -284,15 +317,15 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
               <div className="slp-qz-explain-slot">
                 {answered && (
                   <div
-                    className={`slp-qz-explain ${chosen === question.correctIndex ? 'is-correct' : 'is-wrong'}`}
+                    className={`slp-qz-explain ${chosen === correctIndexOf(question) ? 'is-correct' : 'is-wrong'}`}
                     role="status"
                   >
                     <span className="slp-qz-explain__icon" aria-hidden="true">
-                      {chosen === question.correctIndex ? '✓' : '!'}
+                      {chosen === correctIndexOf(question) ? '✓' : '!'}
                     </span>
                     <div className="slp-qz-explain__text">
-                      <strong>{chosen === question.correctIndex ? 'Chính xác!' : 'Chưa đúng'}</strong>
-                      <p>{question.explanation}</p>
+                      <strong>{chosen === correctIndexOf(question) ? 'Chính xác!' : 'Chưa đúng'}</strong>
+                      <p>{explanationOf(question)}</p>
                     </div>
                   </div>
                 )}
@@ -315,7 +348,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
               <div className="slp-qz-grid" ref={gridRef}>
                 {exercise.questions.map((item, index) => {
                   const pick = answers[item.id]
-                  const status = pick === undefined ? '' : pick === item.correctIndex ? 'is-correct' : 'is-wrong'
+                  const status = pick === undefined ? '' : pick === correctIndexOf(item) ? 'is-correct' : 'is-wrong'
                   return (
                     <button
                       key={item.id}
@@ -393,7 +426,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
           <button
             type="button"
             className={`slp-qz-btn slp-qz-btn--primary ${current === total - 1 ? 'is-finish' : ''} ${answered ? 'is-ready' : ''}`}
-            onClick={() => (current === total - 1 ? setFinished(true) : go(1))}
+            onClick={() => (current === total - 1 ? finish() : go(1))}
           >
             {nextLabel} <span aria-hidden="true">{current === total - 1 ? '✓' : '→'}</span>
           </button>

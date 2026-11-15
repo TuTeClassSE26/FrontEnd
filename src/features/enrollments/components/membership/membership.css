@@ -90,3 +90,500 @@
 .student-membership-teacher small {
   color: #7186a3;
 }
+
+/* ==========================================================================
+   Class Members Modal - Modern warm playful UI matching design
+   ========================================================================== */
+
+.class-members-modal .ant-modal-content {
+  border-radius: 24px !important;
+  padding: 24px 28px !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+  border: 1px solid #fed7aa;
+  background-color: #ffffff;
+}
+
+.class-members-modal .ant-modal-close {
+  top: 20px !important;
+  right: 24px !important;
+  width: 32px !important;
+  height: 32px !important;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 50% !important;
+  color: #64748b;
+  transition: all 0.2s ease;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.class-members-modal .ant-modal-close:hover {
+  background: #fee2e2;
+  color: #ef4444;
+  border-color: #fca5a5;
+}
+
+.class-members-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding-right: 36px;
+}
+
+.class-members-modal__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.class-members-modal__title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #fff7ed;
+  color: #ea580c;
+  font-size: 19px;
+  border: 1px solid #ffedd5;
+  flex-shrink: 0;
+}
+
+.class-members-modal__title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.class-members-modal__title-main {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.class-members-modal__title-highlight {
+  font-weight: 800;
+  color: #ea580c;
+}
+
+.class-members-modal__header-decor {
+  display: flex;
+  align-items: center;
+  margin-right: 8px;
+}
+
+/* Teacher Banner Card */
+.class-members-modal__teacher-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #fff9f2;
+  border: 1px solid #fed7aa;
+  border-radius: 20px;
+  padding: 16px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.05);
+}
+
+.class-members-modal__teacher-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.class-members-modal__teacher-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+  background: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.class-members-modal__teacher-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.class-members-modal__teacher-avatar-initials {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  user-select: none;
+}
+
+.class-members-modal__teacher-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.class-members-modal__teacher-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.class-members-modal__teacher-name {
+  font-size: 21px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.2px;
+}
+
+.class-members-modal__teacher-decor {
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+/* Subhead */
+.class-members-modal__subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.class-members-modal__section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.class-members-modal__section-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: #fff7ed;
+  color: #ea580c;
+  font-size: 15px;
+}
+
+.class-members-modal__search {
+  width: 230px;
+  border-radius: 9999px !important;
+}
+
+.class-members-modal__search .ant-input {
+  border-radius: 9999px !important;
+  font-size: 13.5px;
+}
+
+.class-members-modal__search.ant-input-affix-wrapper {
+  border-radius: 9999px !important;
+  border-color: #fed7aa !important;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.class-members-modal__search.ant-input-affix-wrapper:hover,
+.class-members-modal__search.ant-input-affix-wrapper:focus-within {
+  border-color: #f97316 !important;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.15) !important;
+}
+
+/* Table layout */
+.class-members-modal__table-container {
+  border: 1px solid #fed7aa;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.class-members-modal__table-head {
+  display: grid;
+  grid-template-columns: 60px 1fr 180px 80px;
+  padding: 11px 16px;
+  background-color: #fff7ed;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  border-bottom: 1px solid #fed7aa;
+  align-items: center;
+}
+
+.class-members-modal__col-stt {
+  text-align: center;
+}
+
+.class-members-modal__col-student {
+  padding-left: 8px;
+}
+
+.class-members-modal__col-date {
+  padding-left: 4px;
+}
+
+.class-members-modal__col-actions {
+  text-align: center;
+}
+
+.class-members-modal__table-body {
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+/* Custom Orange Scrollbar matching screenshot */
+.class-members-modal__table-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.class-members-modal__table-body::-webkit-scrollbar-track {
+  background: #fff7ed;
+  border-radius: 8px;
+}
+
+.class-members-modal__table-body::-webkit-scrollbar-thumb {
+  background: #f97316;
+  border-radius: 8px;
+}
+
+.class-members-modal__table-body::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
+
+.class-members-modal__row {
+  display: grid;
+  grid-template-columns: 60px 1fr 180px 80px;
+  padding: 10px 16px;
+  align-items: center;
+  border-bottom: 1px solid #f8fafc;
+  transition: background-color 0.15s ease;
+}
+
+.class-members-modal__row:last-child {
+  border-bottom: none;
+}
+
+.class-members-modal__row:hover {
+  background-color: #fffaf5;
+}
+
+.class-members-modal__stt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 auto;
+}
+
+.class-members-modal__student-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 8px;
+}
+
+.class-members-modal__student-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.class-members-modal__student-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.class-members-modal__student-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.class-members-modal__date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.class-members-modal__date-icon {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.class-members-modal__more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin: 0 auto;
+}
+
+.class-members-modal__more-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.class-members-modal__empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* Footer */
+.class-members-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #ffedd5;
+}
+
+.class-members-modal__total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.class-members-modal__total-icon {
+  color: #ea580c;
+  font-size: 18px;
+}
+
+.class-members-modal__add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff7a18 0%, #ff5200 100%);
+  color: #ffffff !important;
+  font-size: 14.5px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(255, 82, 0, 0.35);
+  transition: all 0.2s ease;
+}
+
+.class-members-modal__add-btn:hover {
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 82, 0, 0.4);
+}
+
+.class-members-modal__add-btn:active {
+  transform: translateY(0);
+}
+
+/* Invite Modal */
+.class-members-invite-modal .ant-modal-content {
+  border-radius: 20px !important;
+  padding: 24px !important;
+  border: 1px solid #fed7aa;
+}
+
+.class-members-invite-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.class-members-invite-desc {
+  margin: 0;
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.class-members-invite-code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background-color: #fff7ed;
+  border: 1px dashed #f97316;
+  border-radius: 12px;
+  gap: 12px;
+}
+
+.class-members-invite-code {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 1px;
+  word-break: break-all;
+}
+
+.class-members-invite-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background-color: #f97316;
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.class-members-invite-copy-btn:hover {
+  background-color: #ea580c;
+}
+

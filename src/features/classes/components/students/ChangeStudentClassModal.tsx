@@ -6,6 +6,7 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { useState } from "react";
+import { resolveAvatarUrl } from "@/shared/utils/avatar";
 import type { TeacherOwnedClass } from "@/features/classes/types/class.types";
 import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
 import "./changeStudentClassModal.css";
@@ -149,7 +150,16 @@ export function ChangeStudentClassModal({
         <div className="change-class-modal__student-card">
           <div className="change-class-modal__student-avatar">
             {student.avatarUrl ? (
-              <img src={student.avatarUrl} alt="" />
+              <img
+                src={resolveAvatarUrl(student.avatarUrl)!}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  if (e.currentTarget.parentElement) {
+                    e.currentTarget.parentElement.innerText = student.initials || '';
+                  }
+                }}
+              />
             ) : (
               student.initials || <UserOutlined />
             )}

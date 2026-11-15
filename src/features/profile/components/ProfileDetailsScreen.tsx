@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   CameraOutlined,
   CheckCircleFilled,
@@ -12,6 +13,7 @@ import {
 import { Form, Input, Select } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import { tuitionApi } from "@/features/tuition/api/tuition.api";
+import { resolveAvatarUrl } from "@/shared/utils/avatar";
 import type { useProfileFlow } from "@/features/profile/hooks/useProfileFlow";
 import type {
   ProfileUpdate,
@@ -34,6 +36,17 @@ export function ProfileDetailsScreen({
   const teacher = profile.roleName === "Teacher";
   const banks = useQuery({ queryKey: ["tuition-banks"], queryFn: tuitionApi.banks, enabled: teacher, staleTime: Infinity });
   const role = teacher ? "Giáo viên" : "Học sinh";
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatarSrc = resolveAvatarUrl(profile.avatarUrl);
+  const showPhoto = Boolean(avatarSrc) && !avatarFailed;
+  const initials = profile.fullName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase() || "TC";
   const profileInitial: ProfileUpdate = {
     fullName: profile.fullName,
     phone: profile.phone ?? "",
@@ -80,10 +93,17 @@ export function ProfileDetailsScreen({
         <div className="profile-match-body">
           <aside>
             <div className="profile-match-avatar">
-              <img
-                src={profile.avatarUrl || "/assets/lam/orbit-core.png"}
-                alt={profile.fullName}
-              />
+              <div className="profile-match-avatar-circle">
+                {showPhoto ? (
+                  <img
+                    src={avatarSrc!}
+                    alt={profile.fullName}
+                    onError={() => setAvatarFailed(true)}
+                  />
+                ) : (
+                  <span className="profile-match-avatar-initials">{initials}</span>
+                )}
+              </div>
               <input
                 ref={flow.avatarInputRef}
                 type="file"

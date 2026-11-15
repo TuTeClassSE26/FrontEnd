@@ -65,6 +65,9 @@ export function useProfileFlow() {
       queryClient.setQueryData(profileKeys.me, (current: typeof query.data) =>
         current ? { ...current, avatarUrl } : current,
       );
+      void queryClient.invalidateQueries({ queryKey: ['student'] });
+      void queryClient.invalidateQueries({ queryKey: ['classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['chat'] });
       message.success("Cập nhật ảnh đại diện thành công.");
     },
     onError: showMutationError,

@@ -32,6 +32,7 @@ export function StudentStageDetailView({
     openFlashcardLesson,
     openMatchingExercise,
     openFillBlankExercise,
+    openBingoExercise,
     openQuizExercise,
     taskPopupOpen,
     setTaskPopupOpen,
@@ -452,6 +453,15 @@ export function StudentStageDetailView({
                       ? 'Xem thông tin & Điền vào ô trống →'
                       : 'Xem thông tin & Bắt đầu làm bài →'}
                 </button>
+                {!flow.live && (
+                  <>
+                <button
+                  type="button"
+                  className="slp-secondary-toggle-btn"
+                  onClick={() => openBingoExercise(selectedStage.tasks[2] ?? currentTask)}
+                >
+                  🎯 Mở nhiệm vụ Vận dụng Bingo (Hằng đẳng thức) →
+                </button>
                 <button
                   type="button"
                   className="slp-secondary-toggle-btn"
@@ -489,6 +499,8 @@ export function StudentStageDetailView({
                     ? '✓ Đã hoàn thành nhiệm vụ này (Bấm để hoàn tác)'
                     : 'Đánh dấu hoàn thành nhiệm vụ này (Demo mở khóa)'}
                 </button>
+                  </>
+                )}
               </div>
             </div>
           </section>
@@ -821,7 +833,15 @@ export function StudentStageDetailView({
 
             {/* Direct Fullscreen Action Buttons */}
             <div className="slp-task-popup__actions">
-              {currentTask.type === 'lesson' ? (
+              {flow.live ? (
+                <button
+                  type="button"
+                  className="slp-task-popup__primary-btn"
+                  onClick={() => openFlashcardLesson(currentTask)}
+                >
+                  {currentTask.completed ? 'Xem lại nhiệm vụ →' : 'Bắt đầu nhiệm vụ →'}
+                </button>
+              ) : currentTask.type === 'lesson' ? (
                 <>
                   <button
                     type="button"
@@ -844,6 +864,13 @@ export function StudentStageDetailView({
                   >
                     ✏️ Điền ô trống
                   </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openBingoExercise(currentTask)}
+                  >
+                    🎯 Chơi Bingo
+                  </button>
                 </>
               ) : currentTask.type === 'practice' ? (
                 <>
@@ -853,6 +880,13 @@ export function StudentStageDetailView({
                     onClick={() => openFillBlankExercise(currentTask)}
                   >
                     ✏️ Vào làm Điền vào ô trống ngay →
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
+                    onClick={() => openBingoExercise(currentTask)}
+                  >
+                    🎯 Chơi Bingo
                   </button>
                   <button
                     type="button"
@@ -874,9 +908,16 @@ export function StudentStageDetailView({
                   <button
                     type="button"
                     className="slp-task-popup__primary-btn"
+                    onClick={() => openBingoExercise(currentTask)}
+                  >
+                    🎯 Vào chơi Bingo ngay →
+                  </button>
+                  <button
+                    type="button"
+                    className="slp-task-popup__secondary-btn"
                     onClick={() => openMatchingExercise(currentTask)}
                   >
-                    🧩 Vào chơi Nối câu ngay →
+                    🧩 Chơi Nối câu
                   </button>
                   <button
                     type="button"

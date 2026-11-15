@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AimOutlined,
+  AppstoreOutlined,
   CheckOutlined,
   CheckSquareOutlined,
   DownOutlined,
@@ -10,7 +11,7 @@ import {
 } from '@ant-design/icons'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 
-export type StudentGameKey = 'flashcard' | 'matching' | 'fill-blank' | 'true-false' | 'quiz'
+export type StudentGameKey = 'flashcard' | 'matching' | 'fill-blank' | 'true-false' | 'quiz' | 'bingo'
 
 interface GameItem {
   key: StudentGameKey
@@ -25,6 +26,7 @@ const GAMES: GameItem[] = [
   { key: 'fill-blank', icon: <EditOutlined />, title: 'Điền ô trống' },
   { key: 'true-false', icon: <CheckSquareOutlined />, title: 'Đúng / Sai' },
   { key: 'quiz', icon: <AimOutlined />, title: 'Quiz' },
+  { key: 'bingo', icon: <AppstoreOutlined />, title: 'Bingo' },
 ]
 
 interface StudentGameSwitcherProps {
@@ -70,6 +72,7 @@ export function StudentGameSwitcher({
     else if (key === 'matching') flow.openMatchingExercise()
     else if (key === 'fill-blank') flow.openFillBlankExercise(undefined, 'fill-blank')
     else if (key === 'true-false') flow.openFillBlankExercise(undefined, 'true-false')
+    else if (key === 'bingo') flow.openBingoExercise()
     else flow.openQuizExercise()
   }
 

@@ -2,11 +2,12 @@ import { useId, useState } from 'react'
 import { CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, CloseCircleOutlined, CreditCardOutlined, RightOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Empty, Modal, Popconfirm, Space } from 'antd'
 import type { MySubscription, ServicePlanCode, SubscriptionOrder } from '../types/subscription.types'
+import { AiCreditMeter } from './AiCreditMeter'
 
 const names: Record<ServicePlanCode, string> = { Free: 'Free', Monthly: 'Gói Tháng', Yearly: 'Gói Năm' }
 const statuses: Record<SubscriptionOrder['status'], string> = {
   Creating: 'Đang tạo', Pending: 'Chờ thanh toán', Paid: 'Đã thanh toán',
-  Cancelled: 'Đã hủy', Expired: 'Hết hạn', NeedsReview: 'Cần đối soát',
+  Cancelled: 'Đã hủy', Expired: 'Hết hạn', NeedsReview: 'Cần đối soát', Rejected: 'Bị từ chối',
 }
 const date = (value: string) => new Date(value).toLocaleString('vi-VN')
 const money = (value: number) => value.toLocaleString('vi-VN') + 'đ'
@@ -27,6 +28,7 @@ function orderNote(order: SubscriptionOrder) {
     case 'Cancelled': return 'Giao dịch đã bị hủy'
     case 'Expired': return 'Đã hết thời hạn thanh toán'
     case 'NeedsReview': return 'Đơn cần được quản trị viên đối soát. Vui lòng liên hệ hỗ trợ trước khi thanh toán thêm.'
+    case 'Rejected': return 'Quản trị viên đã từ chối đơn sau khi đối soát. Vui lòng liên hệ hỗ trợ về khoản đã thanh toán.'
     default: return 'Hạn thanh toán: ' + date(order.expiresAt)
   }
 }
@@ -51,6 +53,7 @@ export function SubscriptionAccountPanel({ subscription, orders, page, busy, ret
         <h2>Gói đang dùng: {names[subscription.planCode]}</h2>
         <p>{subscription.endsAt ? 'Có hiệu lực đến ' + date(subscription.endsAt) : 'Miễn phí, không giới hạn thời hạn'} · {subscription.allowsAi ? 'Được AI hỗ trợ' : 'Chưa bao gồm AI'}</p>
         <div className="subscriptions__current-badges"><span><CrownIcon />{names[subscription.planCode]}</span><span><SparkleIcon />Đang hoạt động</span></div>
+        {subscription.allowsAi && <AiCreditMeter />}
         {subscription.scheduled.map(period => <p key={period.startsAt}>{names[period.planCode]} đã mua: {date(period.startsAt)} – {date(period.endsAt)}</p>)}
       </div>
       <Button className="subscriptions__manage" icon={<SettingOutlined />} href="#subscription-plans">Quản lý gói</Button>
