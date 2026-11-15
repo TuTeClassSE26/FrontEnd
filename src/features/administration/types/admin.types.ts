@@ -154,3 +154,24 @@ export interface AdminAiRequest {
   cost: number | null
   createdAt: string
 }
+
+export interface AdminAiCreditBalance {
+  teacherSubscriptionId: string
+  planCode: string
+  startsAt: string
+  endsAt: string
+  limit: number
+  used: number
+  reserved: number
+  available: number
+}
+
+export interface AdminServicePlan {
+  code: string
+  name: string
+  priceVnd: number
+  durationMonths: number
+  allowsAi: boolean
+  isAvailable: boolean
+  aiCreditQuota: number
+}

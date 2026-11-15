@@ -233,3 +233,8 @@ html:has(.subscriptions), body:has(.subscriptions) { overflow: hidden; }
   .subscriptions__stage--history .subscriptions__current-badges { margin-top: 8px; }
   .subscriptions__stage--history .subscriptions__history-heading { margin: 12px 0; }
 }
+.subscriptions__credits { max-width: 460px; margin-top: 14px; }
+.subscriptions__credits-head { display: flex; justify-content: space-between; gap: 12px; color: #7583a2; font-size: 14px; }
+.subscriptions__credits-head strong { color: #d94a00; font-weight: 700; }
+.subscriptions__credits .ant-progress { margin: 2px 0 4px; }
+.subscriptions__current .subscriptions__credits p { font-size: 13px; line-height: 1.5; }

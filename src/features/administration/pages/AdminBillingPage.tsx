@@ -7,6 +7,7 @@ import { formatCurrency } from '@/shared/utils/formatCurrency'
 import { formatDate } from '@/shared/utils/formatDate'
 import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
+import { PlansTab } from '../components/AdminAiCredits'
 import { AdminPageHeader, AdminSearchInput, StatusTag, statusOptions, toPagination } from '../components/adminShared'
 import { useAdminAiRequests, useAdminMutation, useAdminSubscriptions } from '../hooks/useAdmin'
 import type { AdminAiRequest, AdminSubscriptionOrder } from '../types/admin.types'
@@ -175,13 +176,14 @@ function AiRequestsTab() {
 export default function AdminBillingPage() {
   return (
     <main className="admin-page">
-      <AdminPageHeader title="Gói đăng ký & AI" description="Theo dõi đơn đăng ký của giáo viên và lượt sử dụng AI." />
+      <AdminPageHeader title="Gói đăng ký & AI" description="Theo dõi đơn đăng ký, lượt sử dụng AI và cấu hình điểm AI của từng gói." />
       <Card className="admin-page__card" styles={{ body: { padding: 0 } }}>
         <Tabs
           style={{ padding: '0 20px' }}
           items={[
             { key: 'subscriptions', label: 'Đơn đăng ký', children: <SubscriptionsTab /> },
             { key: 'ai', label: 'Lượt dùng AI', children: <AiRequestsTab /> },
+            { key: 'plans', label: 'Gói & điểm AI', children: <PlansTab /> },
           ]}
         />
       </Card>

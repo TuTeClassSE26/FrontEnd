@@ -9,6 +9,6 @@ export function mapSubscriptionPlan(plan: ServicePlan): SubscriptionPlanView {
     price: !plan.isAvailable && plan.code !== 'Free' ? 'Chưa mở bán' : `${plan.priceVnd.toLocaleString('vi-VN')}đ`,
     period: plan.code === 'Free' || !plan.isAvailable ? '' : `/${plan.durationMonths === 12 ? 'năm' : plan.durationMonths === 1 ? 'tháng' : `${plan.durationMonths} tháng`}`,
     isAvailable: plan.isAvailable && (plan.code === 'Free' || plan.priceVnd > 0),
-    features: ['Tạo và quản lý lớp học', 'Giao bài tập và tổ chức kiểm tra', 'Quản lý tài liệu giảng dạy', ...(plan.allowsAi ? ['Sử dụng các tính năng AI'] : [])],
+    features: ['Tạo và quản lý lớp học', 'Giao bài tập và tổ chức kiểm tra', 'Quản lý tài liệu giảng dạy', ...(plan.allowsAi ? [plan.aiCreditQuota ? `${plan.aiCreditQuota.toLocaleString('vi-VN')} điểm AI cho cả chu kỳ gói` : 'Sử dụng các tính năng AI'] : [])],
   }
 }

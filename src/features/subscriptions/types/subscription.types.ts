@@ -8,6 +8,8 @@ export interface ServicePlan {
   durationMonths: number
   allowsAi: boolean
   isAvailable: boolean
+  /** AI credits granted for each purchased period (absent on older API responses). */
+  aiCreditQuota?: number
 }
 export interface MySubscription {
   planCode: ServicePlanCode
@@ -38,4 +40,15 @@ export interface SubscriptionPlanView {
   price: string
   period: string
   features: readonly string[]
+}
+
+export interface AiCreditBalance {
+  teacherSubscriptionId: string
+  planCode: ServicePlanCode
+  startsAt: string
+  endsAt: string
+  limit: number
+  used: number
+  reserved: number
+  available: number
 }

@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
-  AdminAiRequest, AdminClass, AdminCreateUserValues, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
+  AdminAiCreditBalance, AdminAiRequest, AdminClass, AdminCreateUserValues, AdminServicePlan, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
   AdminSubject, AdminSubjectRequest, AdminSubscriptionOrder, AdminUser, AdminUserDetail,
   AdminUserStatus, AdminUsersQuery, SubjectFormValues,
 } from '../types/admin.types'
@@ -42,6 +42,14 @@ export const adminApi = {
     (await apiClient.get<AdminPagedResult<AdminSubscriptionOrder>>('/api/admin/subscriptions', { params: clean(q) })).data,
   approveSubscription: async (id: string) => (await apiClient.post(`/api/admin/subscriptions/${id}/approve`)).data,
   rejectSubscription: async (id: string) => (await apiClient.post(`/api/admin/subscriptions/${id}/reject`)).data,
+  /** 204 (no active AI period) comes back as an empty body. */
+  teacherCredits: async (userId: string) =>
+    (await apiClient.get<AdminAiCreditBalance | ''>(`/api/admin/users/${userId}/ai-credits`)).data || null,
+  setTeacherCredits: async (userId: string, limit: number) =>
+    (await apiClient.put<AdminAiCreditBalance>(`/api/admin/users/${userId}/ai-credits`, { limit })).data,
+  plans: async () => (await apiClient.get<AdminServicePlan[]>('/api/subscriptions/plans')).data,
+  updatePlan: async (code: string, v: { priceVnd: number; isAvailable: boolean; aiCreditQuota: number }) =>
+    (await apiClient.put<AdminServicePlan>(`/api/subscriptions/admin/plans/${code}`, v)).data,
   aiRequests: async (q: Pick<AdminPageQuery, 'page' | 'pageSize' | 'search'>) =>
     (await apiClient.get<AdminPagedResult<AdminAiRequest>>('/api/admin/ai-requests', { params: clean(q) })).data,
 }

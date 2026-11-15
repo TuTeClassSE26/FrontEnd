@@ -9,6 +9,7 @@ import { normalizeEmail, normalizeFullName, validateEmail, validateFullName } fr
 import { validatePassword } from '@/shared/utils/passwordValidation'
 import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
+import { TeacherAiCreditsSection } from '../components/AdminAiCredits'
 import {
   AdminPageHeader, AdminSearchInput, ROLE_LABELS, StatusTag, statusOptions, toPagination,
 } from '../components/adminShared'
@@ -73,6 +74,12 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
               </div>
             ))}
           </dl>
+          {data.roleName === 'Teacher' ? (
+            <section style={{ marginTop: 24 }}>
+              <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>Điểm AI</h3>
+              <TeacherAiCreditsSection userId={data.userId} />
+            </section>
+          ) : null}
         </>
       )}
     </Drawer>
