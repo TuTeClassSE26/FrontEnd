@@ -43,7 +43,7 @@ jobs:
   deploy:
     name: Deploy to VPS
     needs: [verify, docker]
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
