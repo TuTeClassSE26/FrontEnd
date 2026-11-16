@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeftOutlined, EditOutlined, EyeOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Collapse, Empty, InputNumber, Input, Modal, Popconfirm, Progress, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import { ArrowLeftOutlined, RobotOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Empty, InputNumber, Input, Modal, Popconfirm, Progress, Skeleton, Tabs, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   useActivityEdit,
@@ -11,22 +11,16 @@ import {
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, UpdateActivityPayload } from '../../types/learningPathApi.types'
 import {
-  formatPercent,
   formatShortDate,
-  isFinished,
-  kindLabel,
-  levelLabel,
   pathStatusColor,
   pathStatusLabel,
-  statusLabel,
-  strategyColor,
-  strategyLabel,
   tierColor,
   totalMissing,
   weekdaysText,
 } from '../../utils/learningPathPresentation'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
+import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
 
 interface Props {
   pathId: string
@@ -98,7 +92,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   if (detail.isError || !detail.data)
     return <Alert type="error" showIcon message={getApiErrorMessage(detail.error, 'Không tải được lộ trình.')} />
 
-  const { summary, stages, rationale } = detail.data
+  const { summary, rationale } = detail.data
   const editable = summary.status === 'DRAFT' || summary.status === 'PUBLISHED'
   const missing = totalMissing(detail.data)
   const busy = action.isPending
@@ -180,85 +174,16 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             key: 'plan',
             label: 'Kế hoạch',
             children: (
-              <Collapse
-                defaultActiveKey={stages.map((s) => s.stageId)}
-                items={stages.map((stage) => ({
-                  key: stage.stageId,
-                  label: (
-                    <span className="lp-live-stage-label">
-                      <b>{stage.title}</b>
-                      <Tag color={strategyColor[stage.strategy]}>{strategyLabel[stage.strategy]}</Tag>
-                      {stage.adjustedByPreTest && <Tag color="purple">Điều chỉnh sau đầu vào</Tag>}
-                      {stage.remedialCount > 0 && <Tag color="orange">Có buổi bổ sung</Tag>}
-                    </span>
-                  ),
-                  children: (
-                    <div className="lp-live-stage-body">
-                      {stage.strategyReason && <p className="lp-live-muted">{stage.strategyReason}</p>}
-                      {stage.sessions.map((session) => (
-                        <div key={session.sessionId} className="lp-live-session">
-                          <div className="lp-live-session-head">
-                            <b>{session.title}</b>
-                            <span className="lp-live-muted">
-                              {formatShortDate(session.scheduledDate)} · tuần {session.weekIndex} · {session.minutes} phút
-                            </span>
-                          </div>
-                          {session.goal && <p className="lp-live-muted">{session.goal}</p>}
-                          <ul className="lp-live-activity-list">
-                            {session.activities.map((activity) => {
-                              const untouched = activity.attemptCount === 0 && !isFinished(activity)
-                              const hasQuestions = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST'].includes(activity.kind)
-                              return (
-                                <li key={activity.activityId} className={`lp-live-activity is-${activity.status.toLowerCase()}`}>
-                                  <div className="lp-live-activity-main">
-                                    <Tag>{kindLabel[activity.kind]}</Tag>
-                                    <span className="lp-live-activity-title">{activity.title}</span>
-                                  </div>
-                                  <div className="lp-live-activity-meta">
-                                    <span>{activity.estimatedMinutes} phút</span>
-                                    <span>
-                                      {activity.requestedItemCount - activity.missingItemCount}/{activity.requestedItemCount}{' '}
-                                      {activity.kind === 'FLASHCARD' ? 'thẻ' : activity.kind === 'MATCHING' ? 'cặp' : 'câu'}
-                                    </span>
-                                    {activity.targetLevel && <span>{levelLabel[activity.targetLevel]}</span>}
-                                    {activity.passThresholdPercent > 0 && <span>Qua ≥ {activity.passThresholdPercent}%</span>}
-                                    {activity.missingItemCount > 0 && <Tag color="warning">Thiếu {activity.missingItemCount}</Tag>}
-                                    {summary.status !== 'DRAFT' && (
-                                      <Tag color={activity.status === 'COMPLETED' ? (activity.passed === false ? 'error' : 'success') : 'default'}>
-                                        {statusLabel[activity.status]}
-                                        {activity.bestScorePercent !== null ? ` · ${formatPercent(activity.bestScorePercent)}` : ''}
-                                      </Tag>
-                                    )}
-                                  </div>
-                                  <div className="lp-live-activity-tools">
-                                    <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem nội dung" onClick={() => setPreview(activity)} />
-                                    {editable && untouched && (
-                                      <Button
-                                        size="small"
-                                        type="text"
-                                        icon={<EditOutlined />}
-                                        aria-label="Sửa hoạt động"
-                                        onClick={() => {
-                                          setEditing(activity)
-                                          setDraft({})
-                                        }}
-                                      />
-                                    )}
-                                    {editable && untouched && hasQuestions && (
-                                      <Popconfirm title="Đổi toàn bộ câu sang câu khác trong kho?" okText="Đổi" cancelText="Huỷ" onConfirm={() => void replaceQuestions(activity)}>
-                                        <Button size="small" type="text" icon={<SwapOutlined />} aria-label="Đổi câu hỏi" loading={replace.isPending} />
-                                      </Popconfirm>
-                                    )}
-                                  </div>
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  ),
-                }))}
+              <TeacherLearningPathPlan
+                detail={detail.data}
+                editable={editable}
+                replacing={replace.isPending}
+                onPreview={setPreview}
+                onEdit={(activity) => {
+                  setEditing(activity)
+                  setDraft({})
+                }}
+                onReplace={(activity) => void replaceQuestions(activity)}
               />
             ),
           },
