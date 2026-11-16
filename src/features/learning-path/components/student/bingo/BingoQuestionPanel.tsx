@@ -57,11 +57,15 @@ export function BingoQuestionPanel({ game }: BingoQuestionPanelProps) {
                 type="button"
                 className={`slp-bingo-opt ${state}`.trim()}
                 onClick={() => answerActive(option.key)}
-                disabled={Boolean(activeAnswer)}
+                disabled={Boolean(activeAnswer) || game.checking}
                 aria-label={`Đáp án ${option.key}`}
               >
                 <span className="slp-bingo-opt__key">{option.key}</span>
-                <BingoMath latex={option.latex} className="slp-bingo-opt__math" />
+                {option.text !== undefined ? (
+                  <BingoRichText text={option.text} className="slp-bingo-opt__math" />
+                ) : (
+                  <BingoMath latex={option.latex} className="slp-bingo-opt__math" />
+                )}
                 {activeAnswer && (isCorrectKey || isSelected) && (
                   <span
                     className={`slp-bingo-opt__mark ${
@@ -100,11 +104,13 @@ export function BingoQuestionPanel({ game }: BingoQuestionPanelProps) {
               </span>
             </h3>
             <p className="slp-bingo-solution__intro">{activeQuestion.solutionIntro}</p>
-            <BingoMath
-              latex={`\\begin{aligned}${activeQuestion.solutionLatex}\\end{aligned}`}
-              display
-              className="slp-bingo-solution__math"
-            />
+            {activeQuestion.solutionLatex && (
+              <BingoMath
+                latex={`\\begin{aligned}${activeQuestion.solutionLatex}\\end{aligned}`}
+                display
+                className="slp-bingo-solution__math"
+              />
+            )}
           </section>
         ) : (
           <p className="slp-bingo-q__hint">
