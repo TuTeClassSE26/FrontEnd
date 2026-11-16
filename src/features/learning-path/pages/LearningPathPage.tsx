@@ -1,11 +1,6 @@
-import { LearningPathWorkspace } from '../components/LearningPathWorkspace'
-import './learning-path.css'
-import './learning-path-purpose.css'
-import './learning-path-setup.css'
-import './learning-path-build.css'
-import './learning-path-map.css'
-import './learning-path-stage.css'
+import { TeacherLearningPathManager } from '../components/teacher/TeacherLearningPathManager'
 
+/** /teacher/learning-path — every learning path of the teacher, with each student's progress (real API). */
 export default function LearningPathPage() {
-  return <LearningPathWorkspace />
+  return <TeacherLearningPathManager />
 }
