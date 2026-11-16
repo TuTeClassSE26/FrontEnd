@@ -4,11 +4,15 @@ import type {
   CreateLearningPathPayload,
   LearningPathDetail,
   SubmitActivityPayload,
+  TeacherLearningPathFilters,
   UpdateActivityPayload,
 } from '../types/learningPathApi.types'
 
 export const learningPathKeys = {
   all: ['learning-paths'] as const,
+  teacherLists: ['learning-paths', 'teacher-list'] as const,
+  teacherList: (filters: TeacherLearningPathFilters) =>
+    ['learning-paths', 'teacher-list', filters.classId ?? 'all', filters.status ?? 'all'] as const,
   suggestion: (classId: string, studentId: string) => ['learning-paths', 'suggestion', classId, studentId] as const,
   forStudent: (classId: string, studentId: string) => ['learning-paths', 'student', classId, studentId] as const,
   teacherDetail: (id: string) => ['learning-paths', 'teacher-detail', id] as const,
@@ -24,6 +28,17 @@ function noRetryOnClientError(attempt: number, error: unknown) {
 }
 
 // ── Teacher ────────────────────────────────────────────────────────────────
+
+export function useTeacherLearningPathList(filters: TeacherLearningPathFilters) {
+  return useQuery({
+    queryKey: learningPathKeys.teacherList(filters),
+    queryFn: () => learningPathApi.listForTeacher(filters),
+    retry: noRetryOnClientError,
+    // Students keep working while the teacher watches the page.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  })
+}
 
 export function useLearningPathSuggestion(classId: string, studentId: string) {
   return useQuery({
@@ -66,6 +81,7 @@ export function useCreateLearningPath(classId: string, studentId: string) {
     onSuccess: (detail) => {
       queryClient.setQueryData(learningPathKeys.teacherDetail(detail.summary.learningPathId), detail)
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
     },
   })
 }
@@ -97,6 +113,7 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
     onSuccess: ({ detail }) => {
       queryClient.setQueryData(learningPathKeys.teacherDetail(id), detail)
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
     },
   })
 }
@@ -105,7 +122,10 @@ export function useDeleteLearningPath(classId: string, studentId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => learningPathApi.remove(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
+    },
   })
 }
 

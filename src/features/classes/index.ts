@@ -1,4 +1,6 @@
 export { useTeacherClasses } from './hooks/useTeacherClasses'
+export { useClassStudentOptions } from './hooks/useClassStudentOptions'
+export type { ClassStudentOption } from './hooks/useClassStudentOptions'
 export { useTeacherClassFilter } from './hooks/useTeacherClassFilter'
 export { useCreateClassOptions } from './hooks/useCreateClass'
 export { useClassSettingsQuery } from './hooks/useClassSettingsQueries'

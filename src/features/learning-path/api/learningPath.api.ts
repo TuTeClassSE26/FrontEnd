@@ -8,6 +8,8 @@ import type {
   LearningPathReport,
   LearningPathSuggestion,
   LearningPathSummary,
+  LearningPathTracking,
+  TeacherLearningPathFilters,
   CheckedItem,
   SubmitActivityPayload,
   SubmitActivityResult,
@@ -25,6 +27,14 @@ const mine = (id: string) => `/api/student/learning-paths/${encodeURIComponent(i
 
 export const learningPathApi = {
   // ── Teacher ──
+  /** Every path of the teacher with the student's position and schedule lag. */
+  async listForTeacher(filters: TeacherLearningPathFilters = {}): Promise<LearningPathTracking[]> {
+    const response = await apiClient.get<LearningPathTracking[]>('/api/learning-paths', {
+      params: { classId: filters.classId || undefined, status: filters.status || undefined },
+    })
+    return response.data
+  },
+
   async getSuggestion(classId: string, studentId: string, nodeIds?: string[]): Promise<LearningPathSuggestion> {
     const params = new URLSearchParams()
     nodeIds?.forEach((id) => params.append('nodeIds', id))
