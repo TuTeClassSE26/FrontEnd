@@ -1,4 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { App } from 'antd'
+import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { learningPathApi } from '@/features/learning-path/api/learningPath.api'
+import StudentLearningPathPage from '@/features/learning-path/pages/StudentLearningPathPage'
 import {
   gameFor,
   mapPosition,
@@ -7,7 +14,21 @@ import {
   toStudentState,
 } from '@/features/learning-path/utils/liveStudentGame'
 import { initialStudentLearningPathState } from '@/features/learning-path/data/studentLearningPathData'
-import { activity, detail, stage } from './fixtures'
+import { activity, detail, stage, summary } from './fixtures'
+
+vi.mock('@/features/learning-path/api/learningPath.api', () => ({
+  learningPathApi: {
+    listMine: vi.fn(),
+    getMine: vi.fn(),
+    checkActivity: vi.fn(),
+    submitActivity: vi.fn(),
+    getDueFlashcards: vi.fn(),
+    getReport: vi.fn(),
+  },
+}))
+vi.mock('@/shared/components/question-content/AssignmentRichContent', () => ({
+  AssignmentRichContent: ({ content }: { content: string }) => <span>{content}</span>,
+}))
 
 const quiz = activity({
   activityId: 'quiz-1',
@@ -22,6 +43,61 @@ const quiz = activity({
 })
 const test = activity({ activityId: 'cp', orderIndex: 2, kind: 'CHECKPOINT', title: 'Kiểm tra chặng', passThresholdPercent: 80 })
 const path = detail([stage({ stageId: 'lesson', title: 'Bài A', activities: [quiz, test] })])
+
+function renderPage(url = '/student/learning-path?classId=class-1') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <App>
+        <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
+      </App>
+    </QueryClientProvider>
+  )
+  return render(<StudentLearningPathPage />, { wrapper })
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.mocked(learningPathApi.listMine).mockResolvedValue([summary()])
+  vi.mocked(learningPathApi.getMine).mockResolvedValue(path)
+  vi.mocked(learningPathApi.checkActivity).mockResolvedValue([
+    { itemId: 'q1', correct: true, correctOptionIds: ['o1'], correctStatements: null, correctRightId: null, explanation: 'Vì 1 + 1 = 2' },
+  ])
+  vi.mocked(learningPathApi.submitActivity).mockResolvedValue({
+    activityId: 'quiz-1', scorePercent: 100, passed: null, status: 'COMPLETED', attemptCount: 1, attemptsLeft: 0,
+    items: [{ itemId: 'q1', correct: true, earned: 1 }], nextActivityId: 'cp', pathStatus: 'PUBLISHED', revealedContent: null, planChanges: [],
+  })
+})
+
+describe('student game screen on real data', () => {
+  it('maps the API path onto the map, plays the quiz with /check and records it with /submit', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Chặng 1: Bài A/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Xem thông tin/ }))
+    // A QUIZ task can be played as Quiz (default) or Đúng / Sai; Bingo needs at least 3 cells.
+    expect(screen.queryByRole('button', { name: /Bingo/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Đúng \/ Sai/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Quiz trắc nghiệm/ }))
+
+    expect(await screen.findByText('1 + 1 = ?')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('2'))
+    await waitFor(() =>
+      expect(learningPathApi.checkActivity).toHaveBeenCalledWith('quiz-1', { answers: [{ questionId: 'q1', selectedOptionIds: ['o1'] }] }),
+    )
+    expect(await screen.findByText('Vì 1 + 1 = 2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn thành/ }))
+    await waitFor(() =>
+      expect(learningPathApi.submitActivity).toHaveBeenCalledWith('quiz-1', { answers: [{ questionId: 'q1', selectedOptionIds: ['o1'] }] }),
+    )
+  })
+
+  it('says so when the class has no path', async () => {
+    renderPage('/student/learning-path?classId=class-9')
+    expect(await screen.findByText('Thầy/cô chưa giao lộ trình nào cho em ở lớp này.')).toBeInTheDocument()
+  })
+})
 
 describe('live adapter', () => {
   it('maps stages, tasks and progress without leaking answers', () => {

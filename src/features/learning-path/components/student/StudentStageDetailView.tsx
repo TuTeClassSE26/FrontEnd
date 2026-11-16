@@ -7,6 +7,8 @@ import {
   getTaskStatus,
   type StudentLearningPathFlow,
 } from '../../hooks/useStudentLearningPath'
+import type { StudentStageTask } from '../../types/studentLearningPath.types'
+import type { StudentGameKey } from './StudentGameSwitcher'
 
 interface StudentStageDetailViewProps {
   flow: StudentLearningPathFlow
@@ -120,7 +122,7 @@ export function StudentStageDetailView({
             </div>
             <div className="slp-detail-kpi__body">
               <span className="slp-detail-kpi__label">Thời gian còn lại</span>
-              <strong className="slp-detail-kpi__value">8 tuần</strong>
+              <strong className="slp-detail-kpi__value">{flow.live ? state.remainingWeeksLabel : '8 tuần'}</strong>
               <small className="slp-detail-kpi__sub">{state.fullDateRange}</small>
             </div>
           </article>
@@ -447,11 +449,15 @@ export function StudentStageDetailView({
                   className="slp-primary-cta-btn"
                   onClick={() => setTaskPopupOpen(true)}
                 >
-                  {currentTask.type === 'lesson'
-                    ? 'Xem thông tin & Học Flashcard →'
-                    : currentTask.type === 'practice'
-                      ? 'Xem thông tin & Điền vào ô trống →'
-                      : 'Xem thông tin & Bắt đầu làm bài →'}
+                  {flow.live
+                    ? currentTask.type === 'exam'
+                      ? 'Xem thông tin & Bắt đầu làm bài →'
+                      : 'Xem thông tin & Chọn trò chơi →'
+                    : currentTask.type === 'lesson'
+                      ? 'Xem thông tin & Học Flashcard →'
+                      : currentTask.type === 'practice'
+                        ? 'Xem thông tin & Điền vào ô trống →'
+                        : 'Xem thông tin & Bắt đầu làm bài →'}
                 </button>
                 {!flow.live && (
                   <>
@@ -834,13 +840,7 @@ export function StudentStageDetailView({
             {/* Direct Fullscreen Action Buttons */}
             <div className="slp-task-popup__actions">
               {flow.live ? (
-                <button
-                  type="button"
-                  className="slp-task-popup__primary-btn"
-                  onClick={() => openFlashcardLesson(currentTask)}
-                >
-                  {currentTask.completed ? 'Xem lại nhiệm vụ →' : 'Bắt đầu nhiệm vụ →'}
-                </button>
+                <LiveTaskButtons flow={flow} task={currentTask} />
               ) : currentTask.type === 'lesson' ? (
                 <>
                   <button
@@ -943,5 +943,44 @@ export function StudentStageDetailView({
         </div>
       )}
     </div>
+  )
+}
+
+const LIVE_GAME_LABEL: Record<StudentGameKey, string> = {
+  flashcard: '📘 Học Flashcard',
+  'fill-blank': '✏️ Điền ô trống',
+  matching: '🧩 Nối câu',
+  quiz: '🎯 Quiz trắc nghiệm',
+  bingo: '🎲 Bingo',
+  'true-false': '✅ Đúng / Sai',
+}
+
+/** Live mode: the default game of the task first, then the other games that can play it (tests: exam player). */
+function LiveTaskButtons({ flow, task }: { flow: StudentLearningPathFlow; task: StudentStageTask }) {
+  const games = flow.live?.gamesFor(task.id) ?? []
+  const open = (game: StudentGameKey) => {
+    if (game === 'flashcard') flow.openFlashcardLesson(task)
+    else if (game === 'matching') flow.openMatchingExercise(task)
+    else if (game === 'quiz') flow.openQuizExercise(task)
+    else if (game === 'bingo') flow.openBingoExercise(task)
+    else flow.openFillBlankExercise(task, game)
+  }
+  if (games.length === 0)
+    return (
+      <button type="button" className="slp-task-popup__primary-btn" onClick={() => flow.openFlashcardLesson(task)}>
+        {task.completed ? 'Xem lại bài kiểm tra →' : 'Bắt đầu làm bài →'}
+      </button>
+    )
+  return (
+    <>
+      <button type="button" className="slp-task-popup__primary-btn" onClick={() => open(games[0])}>
+        {LIVE_GAME_LABEL[games[0]]} →
+      </button>
+      {games.slice(1).map((game) => (
+        <button key={game} type="button" className="slp-task-popup__secondary-btn" onClick={() => open(game)}>
+          {LIVE_GAME_LABEL[game]}
+        </button>
+      ))}
+    </>
   )
 }

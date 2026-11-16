@@ -125,7 +125,7 @@ export type FillBlankSegment =
       id: string
       expected: string
       accepted: string[]
-      width?: 'xs' | 'sm' | 'md'
+      width?: 'xs' | 'sm' | 'md' | 'lg'
     }
 
 export interface StudentFillBlankRow {

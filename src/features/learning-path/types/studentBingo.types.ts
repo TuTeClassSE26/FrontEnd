@@ -4,6 +4,8 @@ export interface BingoOption {
   key: BingoOptionKey
   /** LaTeX shown inside the answer card. */
   latex: string
+  /** Plain text with optional `$...$` math (real questions); used instead of `latex` when set. */
+  text?: string
 }
 
 export interface BingoQuestion {
@@ -40,6 +42,8 @@ export interface StudentBingoExercise {
   topicTitle: string
   boardSize: number
   freeCellIndex: number
+  /** Extra cells with no question (small real quizzes); they count as free for Bingo lines. */
+  extraFreeCells?: number[]
   baseXp: number
   xpPerCorrect: number
   xpPerBingo: number

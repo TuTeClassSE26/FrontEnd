@@ -29,7 +29,7 @@ export function BingoBoard({ game }: BingoBoardProps) {
       >
         {cells.map((cell) => {
           const number = cell + 1
-          const isFree = cell === exercise.freeCellIndex
+          const isFree = cell === exercise.freeCellIndex || (exercise.extraFreeCells ?? []).includes(cell)
           const isStar = starCells.has(cell)
           const answer = answers[cell]
           const isActive = cell === activeCell

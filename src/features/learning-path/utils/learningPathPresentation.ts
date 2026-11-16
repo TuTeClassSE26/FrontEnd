@@ -100,6 +100,21 @@ export function formatShortDate(isoDate: string): string {
   return day && month ? `${day}/${month}` : isoDate
 }
 
+/** "Vừa xong", "15 phút trước", "3 giờ trước", "2 ngày trước", or a date after a week. */
+export function timeAgo(iso: string | null | undefined, now: Date = new Date()): string {
+  if (!iso) return 'Chưa bắt đầu'
+  const then = new Date(iso)
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000)
+  if (Number.isNaN(minutes)) return '—'
+  if (minutes < 1) return 'Vừa xong'
+  if (minutes < 60) return `${minutes} phút trước`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} giờ trước`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days} ngày trước`
+  return then.toLocaleDateString('vi-VN')
+}
+
 export function weekdaysText(weekdays: number[]): string {
   return weekdays
     .map((day) => weekdayOptions.find((option) => option.value === day)?.label ?? String(day))

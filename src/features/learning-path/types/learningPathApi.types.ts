@@ -61,6 +61,33 @@ export interface LearningPathSummary {
   publishedAt: string | null
 }
 
+/** One row of GET /api/learning-paths (teacher management page). */
+export interface LearningPathTracking {
+  summary: LearningPathSummary
+  className: string
+  studentName: string
+  studentAvatarUrl: string | null
+  completedStages: number
+  totalStages: number
+  currentStageTitle: string | null
+  currentActivityId: string | null
+  currentActivityTitle: string | null
+  currentActivityKind: ActivityKind | null
+  currentSessionDate: string | null
+  /** Activities of sessions scheduled up to today. */
+  expectedActivities: number
+  behindActivities: number
+  failedCheckpoints: number
+  averageScorePercent: number | null
+  lastActivityAt: string | null
+  needsAttention: boolean
+}
+
+export interface TeacherLearningPathFilters {
+  classId?: string
+  status?: LearningPathStatus
+}
+
 // ── Activity content (teacher sees answers; student sees them only after finishing) ──
 
 export interface FlashcardCard {
