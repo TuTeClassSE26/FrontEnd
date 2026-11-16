@@ -1,5 +1,6 @@
 import { Segmented } from 'antd'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useProfileDetails } from '@/features/profile'
 import { studentAssignmentPath } from '@/shared/constants/routes'
 import { StudentLearningPathScreen } from '../components/student/StudentLearningPathScreen'
 import { LiveGameEmptyState, LiveGameOverlays } from '../components/student/live/LiveGameOverlays'
@@ -21,7 +22,10 @@ export default function StudentLearningPathPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const classId = searchParams.get('classId') ?? undefined
-  const flow = useLiveStudentLearningPath(classId)
+  const profile = useProfileDetails()
+  // Vietnamese names: the given name is the last word ("Nguyễn Minh Anh" → "Anh").
+  const firstName = profile.data?.fullName.trim().split(/\s+/).at(-1)
+  const flow = useLiveStudentLearningPath(classId, firstName || 'bạn')
   const { live } = flow
 
   if (!live.ready) {
@@ -48,7 +52,7 @@ export default function StudentLearningPathPage() {
       <LiveGameOverlays
         live={live}
         onResultClosed={() => {
-          if (flow.viewMode === 'quiz' || flow.viewMode === 'matching') flow.backToStageDetail()
+          if (['quiz', 'matching', 'bingo', 'fill-blank'].includes(flow.viewMode)) flow.backToStageDetail()
         }}
       />
     </>
