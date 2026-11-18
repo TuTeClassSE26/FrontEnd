@@ -5,11 +5,13 @@ import {
   BarChartOutlined,
   CheckSquareFilled,
   CalendarOutlined,
+  DownOutlined,
   FileTextOutlined,
   MinusOutlined,
   QuestionOutlined,
   ReloadOutlined,
   TrophyOutlined,
+  UpOutlined,
   WarningFilled,
 } from "@ant-design/icons";
 import { Alert, Button, Spin, Tooltip } from "antd";
@@ -26,12 +28,12 @@ import type {
   InsightStatus,
   OverviewSavedComment,
   ScoreTrend,
-  ThinkingLevel,
   TopicRate,
 } from "@/features/classes/types/studentAssessment.types";
 import { summarizeAttendance } from "@/features/classes/utils/studentProgress.utils";
 import {
   formatAssessmentDate,
+  formatAssessmentDateShort,
   formatAssessmentScore,
   formatCorrectRate,
   formatScoreDelta,
@@ -59,7 +61,15 @@ export type OverviewInsights =
       status: "ready";
       strengths: OverviewInsightItem[];
       weaknesses: OverviewInsightItem[];
+      /** Overview comment cache stale vs overview hash. */
       isStale: boolean;
+      /** Highlight narratives stale vs highlight hash. */
+      highlightsStale?: boolean;
+      /** AI natural-language blurb under the strengths card (HIGHLIGHTS scope). */
+      strengthNarrative?: string | null;
+      /** AI natural-language blurb under the weaknesses card (HIGHLIGHTS scope). */
+      weaknessNarrative?: string | null;
+      hasHighlightNarratives?: boolean;
     };
 
 function Unavailable({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -130,26 +140,26 @@ function OverviewKpis({
   );
 
   return (
-    <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
-      <article className="teacher-student-overview__card">
-        <h3>
-          <TrophyOutlined /> Điểm trung bình
-        </h3>
+      <section className="teacher-student-overview__kpis" aria-label="Chỉ số tổng quan">
+        <article className="teacher-student-overview__card">
+          <h3>
+            <TrophyOutlined /> Điểm trung bình
+          </h3>
         {dimmed ? <Unavailable>{scoreRow}</Unavailable> : scoreRow}
-      </article>
-      <article className="teacher-student-overview__card">
-        <h3>
-          <BarChartOutlined /> Xếp loại
-          <Tooltip title={RANK_LEVELS}>
-            <Button
-              size="small"
-              shape="circle"
-              className="teacher-student-overview__help"
-              aria-label="Giải thích xếp loại"
-              icon={<QuestionOutlined />}
-            />
-          </Tooltip>
-        </h3>
+        </article>
+        <article className="teacher-student-overview__card">
+          <h3>
+            <BarChartOutlined /> Xếp loại
+            <Tooltip title={RANK_LEVELS}>
+              <Button
+                size="small"
+                shape="circle"
+                className="teacher-student-overview__help"
+                aria-label="Giải thích xếp loại"
+                icon={<QuestionOutlined />}
+              />
+            </Tooltip>
+          </h3>
         {dimmed ? (
           <Unavailable className="teacher-student-overview__rank">—</Unavailable>
         ) : (
@@ -157,18 +167,18 @@ function OverviewKpis({
             {labelAcademicLevel(level)}
           </div>
         )}
-      </article>
-      <article className="teacher-student-overview__card">
-        <h3>
+        </article>
+        <article className="teacher-student-overview__card">
+          <h3>
           <CalendarOutlined /> Chuyên cần
-        </h3>
+          </h3>
         {dimmed || absent == null ? (
           <Unavailable className="teacher-student-overview__attendance">—</Unavailable>
         ) : (
           <p className="teacher-student-overview__attendance">{attendanceText(absent)}</p>
         )}
-      </article>
-    </section>
+        </article>
+      </section>
   );
 }
 
@@ -183,16 +193,58 @@ function cleanInsightTopicName(name: string): string {
   );
 }
 
+const COGNITIVE_STRENGTH_LABELS: Record<string, string> = {
+  RECOGNIZE: "Nắm được kiến thức cơ bản",
+  UNDERSTAND: "Hiểu bản chất, giải thích và phân tích được vấn đề",
+  APPLY: "Biết áp dụng kiến thức để giải quyết bài tập",
+};
+
+const COGNITIVE_WEAKNESS_LABELS: Record<string, string> = {
+  RECOGNIZE: "Chưa nắm chắc kiến thức cơ bản",
+  UNDERSTAND: "Chưa hiểu rõ bản chất kiến thức",
+  APPLY: "Còn khó khăn khi vận dụng kiến thức để giải quyết bài tập",
+};
+
+const COGNITIVE_LEGACY_NAME_TO_BUCKET: Record<string, string> = {
+  "kiến thức nhận biết": "RECOGNIZE",
+  "khả năng thông hiểu": "UNDERSTAND",
+  "khả năng vận dụng": "APPLY",
+  "nhận biết": "RECOGNIZE",
+  "thông hiểu": "UNDERSTAND",
+  "vận dụng": "APPLY",
+};
+
+function resolveCognitiveBucket(item: OverviewInsightItem, cleanedName: string): string | null {
+  const ref = (item.targetRef || "").toUpperCase();
+  if (ref === "RECOGNIZE" || ref === "UNDERSTAND" || ref === "APPLY") return ref;
+  const id = (item.assessmentId || "").toUpperCase();
+  for (const bucket of ["RECOGNIZE", "UNDERSTAND", "APPLY"] as const) {
+    if (id.endsWith(`:${bucket}`) || id === `COGNITIVE:${bucket}`) return bucket;
+  }
+  return COGNITIVE_LEGACY_NAME_TO_BUCKET[cleanedName.toLowerCase()] ?? null;
+}
+
+/** Strength/weakness cards use descriptive cognitive phrases instead of bare level names. */
+function formatInsightTopicName(
+  item: OverviewInsightItem,
+  tone: "strength" | "weakness",
+): string {
+  const cleaned = cleanInsightTopicName(item.topicName);
+  const bucket = resolveCognitiveBucket(item, cleaned);
+  if (!bucket) return cleaned;
+  const map = tone === "strength" ? COGNITIVE_STRENGTH_LABELS : COGNITIVE_WEAKNESS_LABELS;
+  return map[bucket] ?? cleaned;
+}
+
 function resolveDrilldownScope(
   item: OverviewInsightItem,
-): "KNOWLEDGE" | "COGNITIVE" | null {
+): "KNOWLEDGE" | null {
   const dim = (item.dimension || "").toUpperCase();
-  if (dim === "COGNITIVE") return "COGNITIVE";
-  if (dim === "KNOWLEDGE") return "KNOWLEDGE";
-  // Heuristic for older payloads without dimension.
+  if (dim === "COGNITIVE") return null;
   if ((item.targetRef || "").toUpperCase().match(/RECOGNIZE|UNDERSTAND|APPLY/)) {
-    return "COGNITIVE";
+    return null;
   }
+  if (dim === "KNOWLEDGE") return "KNOWLEDGE";
   if (item.targetRef || item.assessmentId) return "KNOWLEDGE";
   return null;
 }
@@ -202,17 +254,19 @@ function InsightTopics({
   emptyLabel = "Chưa có dữ liệu",
   onSelect,
   selectedKey,
+  tone,
 }: {
   items: OverviewInsightItem[];
   emptyLabel?: string;
   onSelect?: (item: OverviewInsightItem) => void;
   selectedKey?: string | null;
+  tone: "strength" | "weakness";
 }) {
   if (items.length === 0) return <Unavailable>{emptyLabel}</Unavailable>;
   return (
     <ul>
       {items.map((item, index) => {
-        const topicName = cleanInsightTopicName(item.topicName);
+        const topicName = formatInsightTopicName(item, tone);
         const key = item.assessmentId || item.targetRef || `${topicName}-${index}`;
         const canDrill = Boolean(onSelect && resolveDrilldownScope(item));
         return (
@@ -235,16 +289,90 @@ function InsightTopics({
   );
 }
 
-/** One teacher-facing paragraph for overview AI — never a bullet dump. */
-function composeOverviewAiParagraph(items: InsightItem[]): string | null {
+/** Narrative first; topic list collapsed until teacher expands. */
+function InsightCardContent({
+  items,
+  emptyLabel,
+  narrative,
+  onSelect,
+  selectedKey,
+  tone,
+}: {
+  items: OverviewInsightItem[];
+  emptyLabel?: string;
+  narrative?: string | null;
+  onSelect?: (item: OverviewInsightItem) => void;
+  selectedKey?: string | null;
+  tone: "strength" | "weakness";
+}) {
+  const hasNarrative = Boolean(narrative?.trim());
+  const [listOpen, setListOpen] = useState(false);
+
+  return (
+    <div className="teacher-student-overview__insight-body">
+      {hasNarrative ? (
+        <p className="teacher-student-overview__insight-narrative teacher-student-overview__insight-narrative--primary">
+          {narrative}
+        </p>
+      ) : null}
+      {items.length > 0 ? (
+        <>
+          <button
+            type="button"
+            className="teacher-student-overview__topic-toggle"
+            aria-expanded={listOpen}
+            onClick={() => setListOpen((open) => !open)}
+          >
+            {listOpen ? <UpOutlined /> : <DownOutlined />}
+            <span>
+              {listOpen ? "Ẩn danh sách" : "Xem danh sách"} ({items.length})
+            </span>
+          </button>
+          {listOpen ? (
+            <InsightTopics
+              items={items}
+              emptyLabel={emptyLabel}
+              onSelect={onSelect}
+              selectedKey={selectedKey}
+              tone={tone}
+            />
+          ) : null}
+        </>
+      ) : !hasNarrative ? (
+        <Unavailable>{emptyLabel || "Chưa có dữ liệu"}</Unavailable>
+      ) : null}
+    </div>
+  );
+}
+
+type OverviewAiBlocks = {
+  interpretation: string;
+  explanation: string | null;
+  recommendation: string | null;
+};
+
+/** Teacher-facing overview AI blocks — interpretation + optional explanation/recommendation. */
+function composeOverviewAiBlocks(items: InsightItem[]): OverviewAiBlocks | null {
   const usable = items.filter(
     (item) => item.type !== "INSUFFICIENT" && item.interpretation.trim().length > 0,
   );
-  if (usable.length === 0) {
-    const fallback = items.find((item) => item.interpretation.trim().length > 0);
-    return fallback?.interpretation.trim() || null;
-  }
-  return usable[0].interpretation.trim();
+  const chosen =
+    usable[0] ?? items.find((item) => item.interpretation.trim().length > 0) ?? null;
+  if (!chosen) return null;
+  const recText = chosen.recommendation?.text?.trim() || null;
+  return {
+    interpretation: chosen.interpretation.trim(),
+    explanation: chosen.explanation?.trim() || null,
+    recommendation: recText || null,
+  };
+}
+
+function composeOverviewAiParagraph(items: InsightItem[]): string | null {
+  const blocks = composeOverviewAiBlocks(items);
+  if (!blocks) return null;
+  return [blocks.interpretation, blocks.explanation, blocks.recommendation]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function TrendVisual({ trend }: { trend: ScoreTrend }) {
@@ -288,6 +416,13 @@ function TopicList({ items }: { items: { topicName: string; correctRate: number 
   );
 }
 
+function chartPointLabel(point: OverviewPoint): string {
+  const date = formatAssessmentDate(point.gradedAt);
+  const score = formatAssessmentScore(point.score);
+  const title = point.title?.trim() || "Bài kiểm tra";
+  return `${title} · ${date} · ${score}/10`;
+}
+
 function ScoreChart({
   points,
   selectedAssignmentId,
@@ -298,13 +433,13 @@ function ScoreChart({
   onSelect: (assignmentId: string) => void;
 }) {
   const plot = useMemo(() => {
-    // Labels sit in a HTML column; SVG only covers the plot — keep Y pads in sync with labelTopPct.
+    // HTML Y/X labels sit outside the stretched SVG plot — keep pads in sync with % positions.
     const width = 560;
     const height = 190;
-    const padLeft = 28;
+    const padLeft = 8;
     const padRight = 8;
-    const padTop = 10;
-    const padBottom = 10;
+    const padTop = 12;
+    const padBottom = 8;
     const plotLeft = padLeft;
     const plotRight = width - padRight;
     const plotTop = padTop;
@@ -321,8 +456,10 @@ function ScoreChart({
         height,
         padTop,
         padBottom,
+        plotLeft,
+        plotW,
         ticks,
-        coords: [] as Array<OverviewPoint & { x: number; y: number }>,
+        coords: [] as Array<OverviewPoint & { x: number; y: number; xPct: number }>,
         polyline: "",
       };
     }
@@ -330,13 +467,16 @@ function ScoreChart({
     const coords = points.map((point, index) => {
       const x =
         plotLeft + (points.length === 1 ? plotW / 2 : (index / (points.length - 1)) * plotW);
-      return { ...point, x, y: yForScore(point.score) };
+      const xPct = ((x - plotLeft) / plotW) * 100;
+      return { ...point, x, y: yForScore(point.score), xPct };
     });
     return {
       width,
       height,
       padTop,
       padBottom,
+      plotLeft,
+      plotW,
       ticks,
       coords,
       polyline: coords.map((c) => `${c.x},${c.y}`).join(" "),
@@ -352,69 +492,98 @@ function ScoreChart({
     <div
       className={`teacher-student-overview__chart${points.length === 0 ? " teacher-student-overview__chart--empty" : ""}`}
     >
-      <div className="teacher-student-overview__chart-labels" aria-hidden="true">
+      <div className="teacher-student-overview__chart-ylabels" aria-hidden="true">
+        <span className="teacher-student-overview__chart-yunit">điểm</span>
         {CHART_TICKS.map((tick) => (
           <span key={tick} style={{ top: `${labelTopPct(tick)}%` }}>
             {tick}
           </span>
         ))}
       </div>
-      <svg
-        className="teacher-student-overview__chart-svg"
-        viewBox={`0 0 ${plot.width} ${plot.height}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label="Biểu đồ điểm theo thời gian"
-      >
-        {plot.ticks.map(({ tick, y }) => (
-          <line
-            key={tick}
-            x1={4}
-            x2={plot.width - 8}
-            y1={y}
-            y2={y}
-            className={
-              tick === 0
-                ? "teacher-student-overview__chart-axis"
-                : "teacher-student-overview__chart-gridline"
-            }
-          />
-        ))}
-        {plot.coords.length > 0 ? (
-          <>
-            <polyline
-              fill="none"
-              stroke="#1f6fe5"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              points={plot.polyline}
+      <div className="teacher-student-overview__chart-plot">
+        <svg
+          className="teacher-student-overview__chart-svg"
+          viewBox={`0 0 ${plot.width} ${plot.height}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="Biểu đồ điểm theo thời gian (thang điểm 10)"
+        >
+          {plot.ticks.map(({ tick, y }) => (
+            <line
+              key={tick}
+              x1={4}
+              x2={plot.width - 8}
+              y1={y}
+              y2={y}
+              className={
+                tick === 0
+                  ? "teacher-student-overview__chart-axis"
+                  : "teacher-student-overview__chart-gridline"
+              }
             />
-            {plot.coords.map((point) => {
-              const selected = point.assignmentId === selectedAssignmentId;
-              return (
-                <circle
-                  key={point.assignmentId}
-                  cx={point.x}
-                  cy={point.y}
-                  r={selected ? 7 : 5}
-                  vectorEffect="non-scaling-stroke"
-                  className={`teacher-student-overview__chart-point${selected ? " is-selected" : ""}`}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${point.title}, ${formatAssessmentScore(point.score)} điểm`}
-                  onClick={() => onSelect(point.assignmentId)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onSelect(point.assignmentId);
-                    }
-                  }}
-                />
-              );
-            })}
-          </>
+          ))}
+          {plot.coords.length > 0 ? (
+            <>
+              <polyline
+                fill="none"
+                stroke="#1f6fe5"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+                points={plot.polyline}
+              />
+              {plot.coords.map((point) => {
+                const selected = point.assignmentId === selectedAssignmentId;
+                return (
+                  <circle
+                    key={point.assignmentId}
+                    cx={point.x}
+                    cy={point.y}
+                    r={selected ? 7 : 5}
+                    vectorEffect="non-scaling-stroke"
+                    className={`teacher-student-overview__chart-point${selected ? " is-selected" : ""}`}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={chartPointLabel(point)}
+                    onClick={() => onSelect(point.assignmentId)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onSelect(point.assignmentId);
+                      }
+                    }}
+                  >
+                    <title>{chartPointLabel(point)}</title>
+                  </circle>
+                );
+              })}
+            </>
+          ) : null}
+        </svg>
+        {plot.coords.length > 0 ? (
+          <div
+            className={`teacher-student-overview__chart-xlabels${plot.coords.length > 6 ? " is-dense" : ""}`}
+            aria-hidden="true"
+          >
+            {plot.coords.map((point) => (
+              <span
+                key={point.assignmentId}
+                className={
+                  point.assignmentId === selectedAssignmentId
+                    ? "is-selected"
+                    : undefined
+                }
+                style={{ left: `${point.xPct}%` }}
+                title={chartPointLabel(point)}
+              >
+                <em>{formatAssessmentDateShort(point.gradedAt)}</em>
+                {plot.coords.length <= 6 ? (
+                  <strong>{point.title?.trim() || "Bài"}</strong>
+                ) : null}
+              </span>
+            ))}
+          </div>
         ) : null}
-      </svg>
+      </div>
       {points.length === 0 ? (
         <p>Chưa có bài đã chấm trong khoảng thời gian này</p>
       ) : null}
@@ -422,24 +591,14 @@ function ScoreChart({
   );
 }
 
-const THINKING_LEVEL_TO_COGNITIVE: Record<ThinkingLevel, string> = {
-  Remember: "RECOGNIZE",
-  Understand: "UNDERSTAND",
-  Apply: "APPLY",
-};
-
 function AssignmentAnalysisPanel({
   classId,
   studentId,
   assignmentId,
-  onSelectCognitive,
-  selectedCognitiveRef = null,
 }: {
   classId: string;
   studentId: string;
   assignmentId: string;
-  onSelectCognitive?: (targetRef: string, label: string) => void;
-  selectedCognitiveRef?: string | null;
 }) {
   const analysisQuery = useAssignmentAnalysis(classId, studentId, assignmentId);
 
@@ -503,39 +662,19 @@ function AssignmentAnalysisPanel({
           <h5>Mức tư duy</h5>
           <ul className="teacher-student-overview__levels">
             {analysis.thinkingLevels.map((row) => {
-              const targetRef = THINKING_LEVEL_TO_COGNITIVE[row.level];
               const label = labelThinkingLevel(row.level);
-              const canDrill = Boolean(onSelectCognitive && targetRef);
-              const selected = selectedCognitiveRef === targetRef;
               const pct =
                 row.correctRate == null ? 0 : Math.round(row.correctRate * 100);
               const tone = row.level.toLowerCase();
-              const bar = (
-                <span
-                  className={`teacher-student-overview__bar teacher-student-overview__bar--${tone}`}
-                  style={{ ["--bar-pct" as string]: `${pct}%` }}
-                  role="presentation"
-                />
-              );
               return (
                 <li key={row.level}>
-                  {canDrill ? (
-                    <button
-                      type="button"
-                      className={`teacher-student-overview__level-btn${selected ? " is-selected" : ""}`}
-                      onClick={() => onSelectCognitive?.(targetRef, label)}
-                    >
-                      <span className="teacher-student-overview__level-label">{label}</span>
-                      {bar}
-                      <strong>{formatCorrectRate(row.correctRate)}</strong>
-                    </button>
-                  ) : (
-                    <>
-                      <span className="teacher-student-overview__level-label">{label}</span>
-                      {bar}
-                      <strong>{formatCorrectRate(row.correctRate)}</strong>
-                    </>
-                  )}
+                  <span className="teacher-student-overview__level-label">{label}</span>
+                  <span
+                    className={`teacher-student-overview__bar teacher-student-overview__bar--${tone}`}
+                    style={{ ["--bar-pct" as string]: `${pct}%` }}
+                    role="presentation"
+                  />
+                  <strong>{formatCorrectRate(row.correctRate)}</strong>
                 </li>
               );
             })}
@@ -576,7 +715,9 @@ function InsightEvaluationBlock({
   insights,
   canGenerate = false,
   isGenerating = false,
+  isGeneratingHighlights = false,
   onGenerate,
+  onGenerateHighlights,
   aiComment = null,
   aiInsights = null,
   insightStatus = null,
@@ -588,8 +729,10 @@ function InsightEvaluationBlock({
   insights: OverviewInsights;
   canGenerate?: boolean;
   isGenerating?: boolean;
+  isGeneratingHighlights?: boolean;
   /** `force` is false for first-time generation and true for regeneration. */
   onGenerate?: (force: boolean) => void;
+  onGenerateHighlights?: (force: boolean) => void;
   aiComment?: OverviewSavedComment | null;
   aiInsights?: InsightItem[] | null;
   insightStatus?: InsightStatus | null;
@@ -599,23 +742,39 @@ function InsightEvaluationBlock({
   drilldownTitle?: string | null;
 }) {
   const hasEvaluation = insights.status === "ready";
+  const aiBlocks = aiInsights ? composeOverviewAiBlocks(aiInsights) : null;
   const aiParagraph =
-    (aiInsights && composeOverviewAiParagraph(aiInsights)) ||
+    (aiBlocks && aiBlocks.interpretation) ||
     aiComment?.output.nhanXetChung?.trim() ||
     null;
   const hasAiComment = Boolean(aiComment) || Boolean(aiParagraph);
   // Prop-driven preview (no generate handler) keeps Huân's regen UI when insights are ready.
   const showRegen = hasAiComment || (hasEvaluation && onGenerate == null);
+  const hasHighlightNarratives =
+    insights.status === "ready" && Boolean(insights.hasHighlightNarratives);
+  const showHighlightRegen =
+    hasHighlightNarratives || (hasEvaluation && onGenerateHighlights == null);
   const statusNote = insightStatusLabel(insightStatus);
+  const busy = isGenerating || isGeneratingHighlights;
 
   const createButton = (
     <Button
       type="primary"
-      disabled={!canGenerate || isGenerating}
+      disabled={!canGenerate || busy}
       loading={isGenerating}
       onClick={() => onGenerate?.(false)}
     >
       Tạo đánh giá
+    </Button>
+  );
+
+  const createHighlightsButton = (
+    <Button
+      disabled={!canGenerate || busy || !hasEvaluation}
+      loading={isGeneratingHighlights}
+      onClick={() => onGenerateHighlights?.(false)}
+    >
+      Đánh giá mạnh/yếu
     </Button>
   );
 
@@ -624,23 +783,51 @@ function InsightEvaluationBlock({
       <div className="teacher-student-overview__insight-bar">
         {showRegen && insights.status === "ready" && insights.isStale ? (
           <p>Đã có bài mới. Hãy tạo lại đánh giá.</p>
+        ) : showHighlightRegen &&
+          insights.status === "ready" &&
+          insights.highlightsStale ? (
+          <p>Danh sách mạnh/yếu đã đổi. Hãy tạo lại nhận xét mạnh/yếu.</p>
         ) : null}
-        {showRegen ? (
-          <Button
-            className={`teacher-student-overview__regen${insights.status === "ready" && insights.isStale ? " is-stale" : ""}`}
-            aria-label="Tạo lại đánh giá"
-            icon={<ReloadOutlined />}
-            loading={isGenerating}
-            disabled={!canGenerate || isGenerating}
-            onClick={() => onGenerate?.(true)}
-          />
-        ) : canGenerate ? (
-          createButton
-        ) : (
-          <Tooltip title="Chưa có dữ liệu">
-            <span>{createButton}</span>
-          </Tooltip>
-        )}
+        <div className="teacher-student-overview__insight-actions">
+          {showHighlightRegen ? (
+            <Button
+              className={`teacher-student-overview__regen${
+                insights.status === "ready" && insights.highlightsStale ? " is-stale" : ""
+              }`}
+              aria-label="Tạo lại đánh giá mạnh/yếu"
+              icon={<ReloadOutlined />}
+              loading={isGeneratingHighlights}
+              disabled={!canGenerate || busy || !hasEvaluation}
+              onClick={() => onGenerateHighlights?.(true)}
+            >
+              Mạnh/yếu
+            </Button>
+          ) : canGenerate && hasEvaluation ? (
+            createHighlightsButton
+          ) : (
+            <Tooltip title={!hasEvaluation ? "Chưa có danh sách mạnh/yếu" : "Chưa có dữ liệu"}>
+              <span>{createHighlightsButton}</span>
+            </Tooltip>
+          )}
+          {showRegen ? (
+            <Button
+              className={`teacher-student-overview__regen${insights.status === "ready" && insights.isStale ? " is-stale" : ""}`}
+              aria-label="Tạo lại đánh giá tổng quan"
+              icon={<ReloadOutlined />}
+              loading={isGenerating}
+              disabled={!canGenerate || busy}
+              onClick={() => onGenerate?.(true)}
+            >
+              Tổng quan
+            </Button>
+          ) : canGenerate ? (
+            createButton
+          ) : (
+            <Tooltip title="Chưa có dữ liệu">
+              <span>{createButton}</span>
+            </Tooltip>
+          )}
+        </div>
       </div>
       <div className="teacher-student-overview__insights">
         <article className="teacher-student-overview__insight teacher-student-overview__insight--good">
@@ -648,13 +835,15 @@ function InsightEvaluationBlock({
             <CheckSquareFilled /> Điểm mạnh nổi bật
           </h3>
           {hasEvaluation ? (
-            <InsightTopics
+            <InsightCardContent
               items={insights.strengths}
+              narrative={insights.strengthNarrative}
               onSelect={onSelectTopic}
               selectedKey={selectedTopicKey}
+              tone="strength"
             />
           ) : (
-            <Unavailable>Chưa có dữ liệu</Unavailable>
+          <Unavailable>Chưa có dữ liệu</Unavailable>
           )}
         </article>
         <article className="teacher-student-overview__insight teacher-student-overview__insight--bad">
@@ -662,14 +851,16 @@ function InsightEvaluationBlock({
             <WarningFilled /> Cần cải thiện
           </h3>
           {hasEvaluation ? (
-            <InsightTopics
+            <InsightCardContent
               items={insights.weaknesses}
               emptyLabel="Không có mục cần cải thiện đủ điều kiện"
+              narrative={insights.weaknessNarrative}
               onSelect={onSelectTopic}
               selectedKey={selectedTopicKey}
+              tone="weakness"
             />
           ) : (
-            <Unavailable>Chưa có dữ liệu</Unavailable>
+          <Unavailable>Chưa có dữ liệu</Unavailable>
           )}
         </article>
       </div>
@@ -680,8 +871,14 @@ function InsightEvaluationBlock({
       ) : null}
       {aiParagraph ? (
         <article className="teacher-student-overview__ai-comment">
-          <h3>Nhận xét AI</h3>
+          <h3>Nhận xét</h3>
           <p>{aiParagraph}</p>
+          {aiBlocks?.recommendation ? (
+            <p className="teacher-student-overview__ai-recommendation">
+              <strong>Gợi ý: </strong>
+              {aiBlocks.recommendation}
+            </p>
+          ) : null}
         </article>
       ) : null}
       {drilldownParagraph ? (
@@ -690,7 +887,7 @@ function InsightEvaluationBlock({
           <p>{drilldownParagraph}</p>
         </article>
       ) : null}
-    </section>
+      </section>
   );
 }
 
@@ -710,16 +907,27 @@ function buildInsightsFromOverview(
   aiInputHash: string,
   savedComment: OverviewSavedComment | null,
   savedInsightsHash: string | null = null,
+  highlightInsight: InsightItem | null = null,
+  highlightInputHash: string | null = null,
+  highlightCachedHash: string | null = null,
 ): OverviewInsights {
   if (strengths.length === 0 && weaknesses.length === 0) {
     return { status: "unavailable" };
   }
   const cachedHash = savedInsightsHash || savedComment?.inputHash || null;
+  const strengthNarrative = highlightInsight?.strengthNarrative?.trim() || null;
+  const weaknessNarrative = highlightInsight?.weaknessNarrative?.trim() || null;
   return {
     status: "ready",
     strengths: strengths.map(toOverviewInsightItem),
     weaknesses: weaknesses.map(toOverviewInsightItem),
     isStale: Boolean(cachedHash && aiInputHash && cachedHash !== aiInputHash),
+    highlightsStale: Boolean(
+      highlightCachedHash && highlightInputHash && highlightCachedHash !== highlightInputHash,
+    ),
+    strengthNarrative,
+    weaknessNarrative,
+    hasHighlightNarratives: Boolean(strengthNarrative || weaknessNarrative),
   };
 }
 
@@ -775,6 +983,10 @@ function LiveOverview({
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
 
   const [aiInsights, setAiInsights] = useState<InsightItem[] | null>(null);
+  const [highlightInsights, setHighlightInsights] = useState<InsightItem[] | null>(null);
+  const [generatingScope, setGeneratingScope] = useState<
+    "OVERVIEW" | "HIGHLIGHTS" | "DRILLDOWN" | null
+  >(null);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [drilldownTitle, setDrilldownTitle] = useState<string | null>(null);
   const [drilldownParagraph, setDrilldownParagraph] = useState<string | null>(null);
@@ -782,24 +994,41 @@ function LiveOverview({
   useEffect(() => {
     setSelectedAssignmentId(null);
     setAiInsights(null);
+    setHighlightInsights(null);
+    setGeneratingScope(null);
     setSelectedTopicKey(null);
     setDrilldownTitle(null);
     setDrilldownParagraph(null);
   }, [classId, studentId]);
 
   const handleGenerate = (force: boolean) => {
+    setGeneratingScope("OVERVIEW");
     generateComment.mutate(
       { force, scope: "OVERVIEW" },
       {
         onSuccess: (result) => {
           setAiInsights(result.insights.insights);
         },
+        onSettled: () => setGeneratingScope(null),
+      },
+    );
+  };
+
+  const handleGenerateHighlights = (force: boolean) => {
+    setGeneratingScope("HIGHLIGHTS");
+    generateComment.mutate(
+      { force, scope: "HIGHLIGHTS" },
+      {
+        onSuccess: (result) => {
+          setHighlightInsights(result.insights.insights);
+        },
+        onSettled: () => setGeneratingScope(null),
       },
     );
   };
 
   const runDrilldown = (
-    scope: "KNOWLEDGE" | "COGNITIVE",
+    scope: "KNOWLEDGE",
     targetRef: string,
     title: string,
     selectedKey: string,
@@ -807,12 +1036,14 @@ function LiveOverview({
     setSelectedTopicKey(selectedKey);
     setDrilldownTitle(title);
     setDrilldownParagraph(null);
+    setGeneratingScope("DRILLDOWN");
     generateComment.mutate(
       { force: true, scope, targetRef },
       {
         onSuccess: (result) => {
           setDrilldownParagraph(composeOverviewAiParagraph(result.insights.insights));
         },
+        onSettled: () => setGeneratingScope(null),
       },
     );
   };
@@ -825,12 +1056,9 @@ function LiveOverview({
     runDrilldown(scope, targetRef, `Nhận xét: ${cleanInsightTopicName(item.topicName)}`, key);
   };
 
-  const handleSelectCognitive = (targetRef: string, label: string) => {
-    runDrilldown("COGNITIVE", targetRef, `Nhận xét: ${label}`, targetRef);
-  };
-
   // Prefer freshly generated insights; otherwise hydrate from overview cache.
   const cachedInsights = overviewQuery.data?.savedInsights;
+  const cachedHighlightInsights = overviewQuery.data?.savedHighlightInsights;
   const hydratedAiInsights =
     aiInsights ??
     (cachedInsights &&
@@ -839,6 +1067,15 @@ function LiveOverview({
       || cachedInsights.status === "INSUFFICIENT_EVIDENCE"
       || cachedInsights.status === "SAFE_FALLBACK")
       ? cachedInsights.insights
+      : null);
+  const hydratedHighlightInsights =
+    highlightInsights ??
+    (cachedHighlightInsights &&
+    (cachedHighlightInsights.status === "READY"
+      || cachedHighlightInsights.status === "INSUFFICIENT_DATA"
+      || cachedHighlightInsights.status === "INSUFFICIENT_EVIDENCE"
+      || cachedHighlightInsights.status === "SAFE_FALLBACK")
+      ? cachedHighlightInsights.insights
       : null);
 
   useEffect(() => {
@@ -879,12 +1116,23 @@ function LiveOverview({
   const overview = overviewQuery.data;
   if (!overview) return null;
 
+  const highlightAiInsight =
+    hydratedHighlightInsights?.find(
+      (item) =>
+        Boolean(item.strengthNarrative?.trim() || item.weaknessNarrative?.trim()),
+    ) ??
+    hydratedHighlightInsights?.[0] ??
+    null;
+
   const insights = buildInsightsFromOverview(
     overview.strengths,
     overview.weaknesses,
     overview.aiInputHash,
     overview.savedComment,
     overview.savedInsights?.inputHash ?? null,
+    highlightAiInsight,
+    overview.highlightInputHash,
+    overview.savedHighlightInsights?.inputHash ?? null,
   );
 
   return (
@@ -900,12 +1148,14 @@ function LiveOverview({
       <InsightEvaluationBlock
         insights={insights}
         canGenerate={overview.points.length > 0}
-        isGenerating={generateComment.isPending}
+        isGenerating={generatingScope === "OVERVIEW" || generatingScope === "DRILLDOWN"}
+        isGeneratingHighlights={generatingScope === "HIGHLIGHTS"}
         onGenerate={handleGenerate}
+        onGenerateHighlights={handleGenerateHighlights}
         aiComment={overview.savedComment}
         aiInsights={hydratedAiInsights}
         insightStatus={
-          generateComment.isPending
+          generatingScope === "OVERVIEW" || generatingScope === "DRILLDOWN"
             ? "GENERATING"
             : generateComment.data?.insights.status ?? overview.savedInsights?.status ?? null
         }
@@ -931,14 +1181,6 @@ function LiveOverview({
               classId={classId}
               studentId={studentId}
               assignmentId={selectedAssignmentId}
-              onSelectCognitive={handleSelectCognitive}
-              selectedCognitiveRef={
-                selectedTopicKey === "RECOGNIZE"
-                  || selectedTopicKey === "UNDERSTAND"
-                  || selectedTopicKey === "APPLY"
-                  ? selectedTopicKey
-                  : null
-              }
             />
           ) : (
             <div className="teacher-student-overview__selected">

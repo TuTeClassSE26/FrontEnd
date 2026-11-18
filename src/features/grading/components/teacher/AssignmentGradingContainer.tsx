@@ -118,7 +118,10 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
             for(const question of essays) {
               const answer=student.answers.find(item => item.questionId===question.questionId)!
               await actions.confirmQuestion(student.attemptId, question.questionId, {
-                finalScore: answer.score!, feedbackComment: answer.comment,
+                finalScore: answer.score!,
+                feedbackComment: answer.comment,
+                confirmErrorClassifications: Boolean(answer.confirmErrorClassifications),
+                aiFeedbackJson: answer.draftAiFeedbackJson ?? answer.aiFeedbackJson ?? null,
               })
             }
             await actions.finalizeAttempt(student.attemptId)

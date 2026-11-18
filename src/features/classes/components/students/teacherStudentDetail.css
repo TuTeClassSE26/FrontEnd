@@ -124,6 +124,11 @@
   font-size: 15px;
   font-weight: 700;
 }
+.teacher-student-overview h3 small {
+  color: var(--sd-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
 .teacher-student-overview__card {
   padding: 16px 18px;
   border: 1px solid var(--sd-line);
@@ -177,13 +182,23 @@
   gap: 8px;
 }
 .teacher-student-overview__topic-list strong { color: var(--sd-blue); font-weight: 800; }
-.teacher-student-overview__chart-labels {
+.teacher-student-overview__chart-ylabels {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 22px;
+  inset: 0 auto 44px 0;
+  width: 34px;
   pointer-events: none;
 }
-.teacher-student-overview__chart-labels span {
+.teacher-student-overview__chart-yunit {
+  position: absolute;
+  top: -14px;
+  right: 0;
+  color: var(--sd-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+}
+.teacher-student-overview__chart-ylabels > span:not(.teacher-student-overview__chart-yunit) {
   position: absolute;
   right: 0;
   transform: translateY(-50%);
@@ -191,12 +206,56 @@
   font-size: 11px;
   line-height: 1;
 }
-.teacher-student-overview__chart-svg {
+.teacher-student-overview__chart-plot {
   position: absolute;
-  inset: 0 0 0 22px;
-  width: calc(100% - 22px);
+  inset: 0 0 0 34px;
+  display: grid;
+  grid-template-rows: 1fr 44px;
+}
+.teacher-student-overview__chart-svg {
+  width: 100%;
   height: 100%;
+  min-height: 0;
   overflow: visible;
+}
+.teacher-student-overview__chart-xlabels {
+  position: relative;
+  min-height: 44px;
+  pointer-events: none;
+}
+.teacher-student-overview__chart-xlabels span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  max-width: 88px;
+  color: var(--sd-muted);
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+}
+.teacher-student-overview__chart-xlabels span.is-selected {
+  color: var(--sd-navy);
+}
+.teacher-student-overview__chart-xlabels em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.teacher-student-overview__chart-xlabels strong {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-word;
+}
+.teacher-student-overview__chart-xlabels.is-dense span {
+  max-width: 64px;
 }
 .teacher-student-overview__chart-gridline {
   stroke: var(--sd-line);
@@ -224,7 +283,7 @@
   stroke-width: 3;
 }
 .teacher-student-overview__chart--empty p { opacity: .55; }
-.teacher-student-overview__analysis { display: grid; gap: 10px; min-height: 190px; align-content: start; }
+.teacher-student-overview__analysis { display: grid; gap: 10px; min-height: 236px; align-content: start; }
 .teacher-student-overview__analysis header h4 { margin: 0; color: var(--sd-navy); font-size: 14px; }
 .teacher-student-overview__analysis header small { color: var(--sd-muted); font-size: 12px; }
 .teacher-student-overview__analysis-headline { display: flex; align-items: center; gap: 16px; }
@@ -294,6 +353,7 @@
 .teacher-student-overview__insight-block { display: grid; gap: 10px; }
 .teacher-student-overview__insight-bar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 32px; }
 .teacher-student-overview__insight-bar p { margin: 0 auto 0 0; color: #9a5b00; font-size: 13px; font-weight: 700; }
+.teacher-student-overview__insight-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .teacher-student-overview__regen.is-stale { color: #9a5b00; background: #fff6e8; border-color: #f0d7a8; }
 .teacher-student-overview__ai-comment {
   padding: 14px 16px;
@@ -317,6 +377,36 @@
 .teacher-student-overview__insights { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .teacher-student-overview__insight { min-height: 120px; padding: 16px 18px; border-radius: 14px; }
 .teacher-student-overview__insight ul { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.teacher-student-overview__insight-body { display: grid; gap: 8px; margin-top: 8px; }
+.teacher-student-overview__insight-narrative {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 40, 70, 0.08);
+  color: var(--sd-navy, #1a2b4a);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.teacher-student-overview__insight-narrative--primary {
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.teacher-student-overview__topic-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #5b6b7c;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.teacher-student-overview__topic-toggle:hover { color: var(--sd-navy, #1a2b4a); }
+.teacher-student-overview__insight-body > ul { margin-top: 0; }
 .teacher-student-overview__insight li { display: flex; gap: 12px; color: var(--sd-navy); }
 /* Strengths / weaknesses: topic name only — never show achievement %. */
 .teacher-student-overview__insight li > b,
@@ -391,7 +481,7 @@
 
 .teacher-student-overview__charts { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 14px; }
 .teacher-student-overview__charts .teacher-student-overview__card { background: #fff; }
-.teacher-student-overview__chart { position: relative; height: 190px; }
+.teacher-student-overview__chart { position: relative; height: 236px; }
 .teacher-student-overview__chart p {
   position: absolute;
   inset: 0;
@@ -402,7 +492,7 @@
 }
 .teacher-student-overview__selected {
   display: grid;
-  min-height: 190px;
+  min-height: 236px;
   place-content: center;
   justify-items: center;
   gap: 8px;

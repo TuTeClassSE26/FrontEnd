@@ -33,9 +33,7 @@ export interface OverviewPointDto {
 export const insightScopes = [
   'OVERVIEW',
   'KNOWLEDGE',
-  'COGNITIVE',
-  'ASSIGNMENT',
-  'ERROR_PATTERN',
+  'HIGHLIGHTS',
 ] as const;
 export type InsightScope = (typeof insightScopes)[number];
 
@@ -65,6 +63,8 @@ export interface InsightItemDto {
   readonly evidenceIds?: readonly string[];
   readonly recommendation?: string | InsightRecommendationDto | null;
   readonly limitations?: readonly string[];
+  readonly strengthNarrative?: string | null;
+  readonly weaknessNarrative?: string | null;
 }
 
 export interface StructuredInsightsResponseDto {
@@ -94,6 +94,8 @@ export interface InsightItem {
   evidenceIds: string[];
   recommendation: InsightRecommendation | null;
   limitations: string[];
+  strengthNarrative: string | null;
+  weaknessNarrative: string | null;
 }
 
 export interface StructuredInsightsResult {
@@ -138,6 +140,8 @@ export interface StudentOverviewResponseDto {
   readonly aiInputHash?: string;
   readonly savedComment?: OverviewSavedCommentDto | null;
   readonly savedInsights?: StructuredInsightsResponseDto | null;
+  readonly savedHighlightInsights?: StructuredInsightsResponseDto | null;
+  readonly highlightInputHash?: string | null;
 }
 
 export interface GenerateAssessmentCommentResponseDto {
@@ -213,6 +217,8 @@ export interface StudentOverview {
   aiInputHash: string;
   savedComment: OverviewSavedComment | null;
   savedInsights: StructuredInsightsResult | null;
+  savedHighlightInsights: StructuredInsightsResult | null;
+  highlightInputHash: string | null;
 }
 
 export interface GenerateAssessmentCommentResult {
