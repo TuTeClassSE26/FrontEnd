@@ -187,3 +187,32 @@ export function buildQuizSubmission(questions: QuizQuestionView[], answers: Quiz
     }),
   }
 }
+
+export interface PublishBlocker {
+  activity: LearningActivity
+  reason: string
+}
+
+const QUESTION_ACTIVITY_KINDS = new Set(['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST'])
+
+/**
+ * Same rule as the API: a test (pre-test, checkpoint, final test) must be complete and every question activity needs
+ * at least one question, otherwise the student "passes" an empty test and the report has nothing to compare.
+ */
+export function publishBlockers(detail: LearningPathDetail): PublishBlocker[] {
+  return allActivities(detail)
+    .filter((a) => QUESTION_ACTIVITY_KINDS.has(a.kind))
+    .flatMap((a) => {
+      const count = a.content.questions?.length ?? 0
+      if (count === 0) return [{ activity: a, reason: 'chưa có câu hỏi' }]
+      if (a.kind !== 'QUIZ' && a.missingItemCount > 0) return [{ activity: a, reason: `còn thiếu ${a.missingItemCount} câu` }]
+      return []
+    })
+}
+
+/** Flashcard / matching tasks with nothing in them; the API drops them when publishing. */
+export function emptyPractice(detail: LearningPathDetail): LearningActivity[] {
+  return allActivities(detail).filter(
+    (a) => (a.kind === 'FLASHCARD' && !(a.content.cards?.length ?? 0)) || (a.kind === 'MATCHING' && !(a.content.pairs?.length ?? 0)),
+  )
+}
