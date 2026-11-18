@@ -149,11 +149,20 @@ describe('assignment feature architecture', () => {
     expect(styles).toMatch(/\.teacher-exam-import__question-card\.is-active/)
   })
 
-  it('keeps Session Detail assignment data inside the schedules contract without a feature cycle', () => {
+  it('keeps Session Detail assignment data in schedules with only the chooser integration', () => {
+    const detailModal = resolve(projectRoot, 'src/features/schedules/components/session-detail/ScheduleDetailModal.tsx')
+    const allowedChooserImport = "from '@/features/assignments/components/teacher/list/AssignmentSourceChooserModal'"
     const scheduleFiles = filesUnder(resolve(projectRoot, 'src/features/schedules'))
       .filter((file) => /\.[jt]sx?$/.test(file))
-      .map((file) => readFileSync(file, 'utf8'))
-    scheduleFiles.forEach((source) => expect(source).not.toContain('@/features/assignments'))
+    scheduleFiles.forEach((file) => {
+      const source = readFileSync(file, 'utf8')
+      if (file === detailModal) {
+        expect(source).toContain(allowedChooserImport)
+        expect(source.replace(allowedChooserImport, '')).not.toContain('@/features/assignments')
+      } else {
+        expect(source).not.toContain('@/features/assignments')
+      }
+    })
     expect(readFileSync(resolve(projectRoot, 'src/features/schedules/types/schedule.types.ts'), 'utf8'))
       .toContain('assignments: SessionAssignmentSummaryDto[]')
   })
