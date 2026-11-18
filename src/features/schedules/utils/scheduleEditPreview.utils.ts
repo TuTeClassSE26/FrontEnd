@@ -3,6 +3,27 @@ import type { CalendarPreviewSlot } from '../types/scheduleEdit.types';
 import type { ScheduleSessionDto } from '../types/schedule.types';
 import { parseUtcToScheduleDayjs } from './scheduleDateTime.utils';
 
+export function getOccurrenceDatesForDays(
+  startDate: Dayjs,
+  weekdays: number[],
+  repeatType: string,
+  occurrences: number,
+  endDate: Dayjs | null,
+): Dayjs[] {
+  const seen = new Set<string>();
+  const dates: Dayjs[] = [];
+  for (const weekday of weekdays) {
+    for (const date of getOccurrenceDates(startDate, weekday, repeatType, occurrences, endDate)) {
+      const key = date.format('YYYY-MM-DD');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      dates.push(date);
+    }
+  }
+  dates.sort((left, right) => left.valueOf() - right.valueOf());
+  return dates;
+}
+
 export function getOccurrenceDates(startDate: Dayjs, weekday: number, repeatType: string, occurrences: number, endDate: Dayjs | null): Dayjs[] {
   const offset = (weekday - startDate.day() + 7) % 7;
   let current = startDate.startOf('day').add(offset, 'day');
