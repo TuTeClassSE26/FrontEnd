@@ -14,13 +14,13 @@ export function PlanIcon({ code }: { code: SubscriptionPlanCode }) {
     {code === 'free' ? <>
       <path d="M24 42V24M24 31l-9-11M24 26l10-13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <path d="M21 30C8 29 8 17 8 17c13-1 17 7 13 13ZM26 25C24 12 39 9 39 9s3 14-13 16Z" fill="currentColor" />
-      <path d="m12 21 8 7m8-6 7-9" stroke="#fff8ed" strokeWidth="1.2" />
+      <path d="m12 21 8 7m8-6 7-9" stroke="#fff7ed" strokeWidth="1.2" />
     </> : code === 'monthly' ? <>
       <path d="m3 17 21-10 21 10-21 11L3 17ZM11 24v12c8 6 18 6 26 0V24l-13 7-13-7Z" fill="currentColor" />
       <path d="M43 19v16" stroke="currentColor" strokeWidth="2" /><circle cx="43" cy="37" r="2" fill="currentColor" />
     </> : <>
       <path d="m5 17 9-10h20l9 10-19 25L5 17Z" fill="currentColor" />
-      <path d="M5 17h38M14 7l-1 10 11 25 11-25-1-10M13 17 24 7l11 10M24 7v35" stroke="#fff8ed" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M5 17h38M14 7l-1 10 11 25 11-25-1-10M13 17 24 7l11 10M24 7v35" stroke="#fff7ed" strokeWidth="1.3" strokeLinejoin="round" />
     </>}
   </svg>
 }

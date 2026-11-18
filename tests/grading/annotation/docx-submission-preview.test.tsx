@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DocxSubmissionPreview } from '@/features/grading/components/docx-preview/DocxSubmissionPreview'
@@ -101,7 +102,12 @@ describe('paginateDocxBlocks', () => {
 describe('DocxSubmissionPreview', () => {
   it('keeps A4 sheets, facing grid, table continuation, and matching rail thumbs', () => {
     Element.prototype.scrollIntoView = vi.fn()
-    render(<div style={{ position: 'relative', height: 800 }}><DocxSubmissionPreview open fileName="Answerdocx.docx" onClose={vi.fn()} /></div>)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <div style={{ position: 'relative', height: 800 }}><DocxSubmissionPreview open fileName="Answerdocx.docx" onClose={vi.fn()} /></div>
+      </QueryClientProvider>,
+    )
 
     expect(screen.getByLabelText('Answerdocx.docx')).toBeInTheDocument()
     const stage = document.querySelector('.docx-submission-preview__spread') as HTMLElement

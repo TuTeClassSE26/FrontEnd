@@ -142,7 +142,7 @@ export function AssignmentJobTracker() {
                 {trackedJobs.length > 1 && <span>+{trackedJobs.length - 1} đề khác</span>}
               </div>
               <p>{statusLabel}</p>
-              {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ff5d13" />}
+              {!isFailed && !isReady && <Progress percent={job?.progress ?? 0} showInfo={false} size="small" strokeColor="#ea580c" />}
             </div>
             {(isFailed || isReady) && <Button type="text" onClick={() => {
               removeTrackedAssignmentImportJob(latest.tracked.jobId)

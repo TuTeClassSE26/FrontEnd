@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import { studentBingoExercise } from '../../data/studentBingoData'
 import { useStudentBingo } from '../../hooks/useStudentBingo'
@@ -19,7 +20,16 @@ export function StudentBingoView({ flow }: StudentBingoViewProps) {
     backToStageDetail,
   } = flow
 
-  const game = useStudentBingo(studentBingoExercise)
+  const liveBingo = flow.live?.bingo ?? null
+  const game = useStudentBingo(liveBingo?.exercise ?? studentBingoExercise, liveBingo ? flow.live?.checkBingo : undefined)
+
+  // Live mode: once every cell is answered the attempt is recorded; the page shows the score.
+  const submitted = useRef(false)
+  useEffect(() => {
+    if (!liveBingo || !game.allAnswered || submitted.current) return
+    submitted.current = true
+    void flow.live?.finishBingo(game.answers)
+  }, [liveBingo, game.allAnswered, game.answers, flow.live])
 
   const progressPercent = Math.round((game.answeredCount / game.totalQuestions) * 100)
 
@@ -182,10 +192,12 @@ export function StudentBingoView({ flow }: StudentBingoViewProps) {
       <BingoCelebrationModal game={game} />
 
       {/* 4. ALL QUESTIONS COMPLETED SUMMARY MODAL */}
+      {!liveBingo && (
       <BingoCompletionModal
         game={game}
         onBackToStageDetail={backToStageDetail}
       />
+      )}
     </div>
   )
 }

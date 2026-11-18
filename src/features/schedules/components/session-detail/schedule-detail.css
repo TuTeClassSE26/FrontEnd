@@ -5,9 +5,9 @@
   --sd-ink: #0e1118;
   --sd-ink-soft: #344054;
   --sd-muted: #667085;
-  --sd-accent: #ff5c00;
-  --sd-accent-hover: #e65300;
-  --sd-accent-soft: #fff0e2;
+  --sd-accent: var(--tc-primary-600);
+  --sd-accent-hover: var(--tc-primary-700);
+  --sd-accent-soft: var(--tc-primary-50);
   --sd-green: #15803d;
   --sd-green-bg: #ecfdf3;
   --sd-violet: #7c3aed;

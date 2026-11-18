@@ -340,6 +340,8 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
     selectedStage,
     currentTask,
     selectTask,
+    /** Forgets the picked task, so the first unfinished task of the stage becomes current again. */
+    clearTaskSelection: () => setSelectedTaskId(null),
     flashcardDeck,
     currentFlashcard,
     activeFlashcardIndex,

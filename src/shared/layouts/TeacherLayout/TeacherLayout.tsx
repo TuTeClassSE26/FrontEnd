@@ -6,6 +6,7 @@ import { AssignmentJobTracker } from '@/features/assignments'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
 import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
+import { useOpenTeacherClassId } from '@/shared/layouts/TeacherLayout/useOpenTeacherClassId'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import '@/shared/layouts/TeacherLayout/teacher-workspace.css'
@@ -19,7 +20,7 @@ export function TeacherLayout() {
   const profile = useProfileDetails()
   const location = useLocation()
   const headerHidden = useScrollAwareHeader(location.pathname)
-  const classId = new URLSearchParams(location.search).get('classId')
+  const classId = useOpenTeacherClassId()
   const overviewPath = teacherOverviewPath(classId ?? undefined)
   const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
@@ -28,6 +29,7 @@ export function TeacherLayout() {
   const isStudents = location.pathname === ROUTES.teacherStudents
   const isChat = location.pathname === ROUTES.teacherChat
   const isAssignmentList = location.pathname === ROUTES.teacherAssignments
+  const isDashboard = location.pathname === ROUTES.teacherDashboard
 
   return (
     <div className="teacher-workspace">
@@ -49,11 +51,11 @@ export function TeacherLayout() {
           <UserDropdown profile={profile.data} profilePath={ROUTES.teacherProfile} />
         </div>
       </header>
-      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}${isAssignmentList ? ' teacher-workspace__main--assignment-list' : ''}`}>
+      <div className={`teacher-workspace__main${isOverview ? ' teacher-workspace__main--overview' : ''}${isStudents ? ' teacher-workspace__main--students' : ''}${isChat ? ' teacher-workspace__main--chat' : ''}${isAssignmentList ? ' teacher-workspace__main--assignment-list' : ''}${isDashboard ? ' teacher-workspace__main--dashboard' : ''}`}>
         <Outlet />
       </div>
       <AssignmentJobTracker />
-      <TeacherWorkspaceDock />
+      {isDashboard ? null : <TeacherWorkspaceDock />}
     </div>
   )
 }

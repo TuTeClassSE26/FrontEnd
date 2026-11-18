@@ -55,7 +55,7 @@ export function UploadMaterialModal({
       open={open}
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0f172a' }}>
-          <UploadOutlined style={{ color: '#ff5d13', fontSize: 20 }} />
+          <UploadOutlined style={{ color: '#ea580c', fontSize: 20 }} />
           <span>Tải bài tập mới lên kho</span>
         </div>
       }
@@ -63,7 +63,7 @@ export function UploadMaterialModal({
       onCancel={handleCancel}
       okText="Tải bài tập lên"
       cancelText="Hủy"
-      okButtonProps={{ style: { background: '#ff5d13', borderColor: '#ff5d13' } }}
+      okButtonProps={{ style: { background: '#ea580c', borderColor: '#ea580c' } }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 16 }}>
         <div>

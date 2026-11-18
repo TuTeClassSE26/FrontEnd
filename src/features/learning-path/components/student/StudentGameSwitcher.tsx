@@ -47,6 +47,8 @@ export function StudentGameSwitcher({
   const weekLabel = flow.selectedStage.weekLabel
   const taskTitle = flow.currentTask.title
   const rootRef = useRef<HTMLDivElement>(null)
+  const liveGames = flow.live?.gamesFor(flow.currentTask.id)
+  const games = liveGames ? GAMES.filter((game) => liveGames.includes(game.key)) : GAMES
 
   useEffect(() => {
     if (!open) return
@@ -101,7 +103,7 @@ export function StudentGameSwitcher({
 
       {open && (
         <div className="slp-gs__menu" role="listbox" aria-label="Các nhiệm vụ của chủ đề">
-          {GAMES.map((game) => (
+          {games.map((game) => (
             <button
               key={game.key}
               type="button"

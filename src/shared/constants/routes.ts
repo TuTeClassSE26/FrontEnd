@@ -16,6 +16,7 @@ export const ROUTES = {
   teacherNotifications: '/teacher/notifications',
   studentNotifications: '/student/notifications',
   teacherTuition: '/teacher/tuition',
+  teacherDashboard: '/teacher/dashboard',
   teacherSubscriptions: '/teacher/subscriptions',
   teacherSchedules: '/teacher/schedules',
   teacherAssignments: '/teacher/assignments',
@@ -44,6 +45,14 @@ export const APP_ROUTES = ROUTES
 
 export function teacherOverviewPath(classId?: string) {
   return classId ? `${ROUTES.teacherClasses}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherClasses
+}
+
+export function teacherDashboardPath(classId?: string) {
+  return classId ? `${ROUTES.teacherDashboard}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherDashboard
+}
+
+export function teacherTuitionPath(classId?: string) {
+  return classId ? `${ROUTES.teacherTuition}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherTuition
 }
 
 export function teacherAssignmentsPath(classId?: string) {

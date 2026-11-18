@@ -164,7 +164,7 @@
 .teacher-student-overview--loading { display: grid; min-height: 280px; place-content: center; }
 .teacher-student-overview__trend-icon--up { color: #14804a; background: #e5f8ee; }
 .teacher-student-overview__trend-icon--down { color: #b42318; background: #ffe8e8; }
-.teacher-student-overview__trend-icon--stable { color: #4775c5; background: #e8f1ff; }
+.teacher-student-overview__trend-icon--stable { color: var(--tc-muted); background: #e8f1ff; }
 .teacher-student-overview__empty-insight { margin: 0; color: var(--sd-muted); font-size: 13px; }
 .teacher-student-overview__topic-list {
   display: grid;
@@ -644,7 +644,7 @@
 .teacher-student-progress__bar { display: block; height: 8px; border-radius: 999px; background: #e6ebf3; opacity: .55; }
 .teacher-student-progress__bar--remember { background: #b7ebc9; }
 .teacher-student-progress__bar--understand { background: #c5dcff; }
-.teacher-student-progress__bar--apply { background: #ffd7b0; }
+.teacher-student-progress__bar--apply { background: var(--tc-primary-100); }
 
 .teacher-student-notes {
   height: 100%;

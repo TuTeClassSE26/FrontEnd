@@ -29,9 +29,12 @@ export function getCompletedLines(
   lines: BingoLine[],
   answers: Record<number, BingoAnswerRecord>,
   freeCellIndex: number,
+  extraFreeCells: readonly number[] = [],
 ): BingoLine[] {
   return lines.filter((line) =>
-    line.cells.every((cell) => cell === freeCellIndex || answers[cell]?.correct === true),
+    line.cells.every(
+      (cell) => cell === freeCellIndex || extraFreeCells.includes(cell) || answers[cell]?.correct === true,
+    ),
   )
 }
 

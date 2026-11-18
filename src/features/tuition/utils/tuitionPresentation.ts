@@ -2,6 +2,30 @@ import dayjs from 'dayjs'
 
 export const money = (value: number) => `${new Intl.NumberFormat('vi-VN').format(value)}đ`
 
+export function collectedTuitionPoint(invoice: {
+  amount: number
+  status: string
+  dueDate: string
+  payments?: readonly { status: string; reviewedAt: string | null }[] | null
+}) {
+  const confirmed = (invoice.payments ?? []).filter(payment => payment.status === 'Confirmed' && payment.reviewedAt)
+  if (confirmed.length > 0) {
+    const reviewedAt = confirmed.map(payment => payment.reviewedAt!).sort().at(-1)!
+    return { amount: invoice.amount, date: dayjs(reviewedAt) }
+  }
+  if (invoice.status === 'Paid') return { amount: invoice.amount, date: dayjs(invoice.dueDate) }
+  return null
+}
+
+export function collectedTuitionAmount(invoices: readonly {
+  amount: number
+  status: string
+  dueDate: string
+  payments?: readonly { status: string; reviewedAt: string | null }[] | null
+}[]) {
+  return invoices.reduce((sum, invoice) => sum + (collectedTuitionPoint(invoice)?.amount ?? 0), 0)
+}
+
 export function formatTuitionCountdown(remainingMs: number) {
   const secondsLeft = Math.max(0, Math.floor(remainingMs / 1000))
   const hours = Math.floor(secondsLeft / 3600)

@@ -2,6 +2,9 @@ import { Alert, Modal } from 'antd'
 import type { LiveGameBridge } from '../../../hooks/useLiveStudentLearningPath'
 import { StudentActivityPlayer, StudentActivityResult } from './StudentActivityPlayers'
 
+/** Above the full-screen game stages (z-index up to 3000), so the exam and the result are never hidden. */
+const GAME_OVERLAY_Z = 3100
+
 /** Exam player (tests) and the result of every submit, on top of the game screens. */
 export function LiveGameOverlays({ live, onResultClosed }: { live: LiveGameBridge; onResultClosed: () => void }) {
   return (
@@ -11,6 +14,7 @@ export function LiveGameOverlays({ live, onResultClosed }: { live: LiveGameBridg
         title={live.exam?.title}
         footer={null}
         width={760}
+        zIndex={GAME_OVERLAY_Z}
         destroyOnHidden
         onCancel={live.closeExam}
       >
@@ -28,6 +32,7 @@ export function LiveGameOverlays({ live, onResultClosed }: { live: LiveGameBridg
         title={live.result?.activity.title}
         footer={null}
         width={760}
+        zIndex={GAME_OVERLAY_Z}
         destroyOnHidden
         onCancel={() => {
           live.closeResult()

@@ -10,15 +10,18 @@ import './user-dropdown.css'
 
 export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; profilePath: string }) {
   const [open, setOpen] = useState(false)
+  const [avatarFailed, setAvatarFailed] = useState(false)
   const controls = useSessionControls()
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
   const initials = profile.fullName.split(' ').slice(-2).map((part) => part[0]).join('').toUpperCase()
   const selected = location.pathname === ROUTES.teacherSubscriptions
     ? 'subscriptions'
-    : location.pathname === ROUTES.studentDashboard
-      ? 'dashboard'
-      : new URLSearchParams(location.search).get('tab') || 'profile'
+    : location.pathname === ROUTES.teacherDashboard
+      ? 'teacher-dashboard'
+      : location.pathname === ROUTES.studentDashboard
+        ? 'dashboard'
+        : new URLSearchParams(location.search).get('tab') || 'profile'
   const items = [
     { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ của tôi', onClick: () => controls.navigateTo(profilePath) },
     { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu', onClick: () => controls.navigateTo(`${profilePath}?tab=password`) },
@@ -31,12 +34,12 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
           { key: 'subscriptions', icon: <CreditCardOutlined />, label: 'Gói dịch vụ', onClick: () => controls.navigateTo(ROUTES.teacherSubscriptions) },
           { key: 'materials', icon: <FolderOutlined />, label: 'Kho tài liệu', onClick: () => controls.navigateTo(ROUTES.teacherMaterials) },
           { key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', onClick: () => controls.navigateTo(ROUTES.teacherNotifications) },
+          { key: 'teacher-dashboard', icon: <BarChartOutlined />, label: 'Dashboard', onClick: () => controls.navigateTo(ROUTES.teacherDashboard) },
         ]
       : []),
     { type: 'divider' as const },
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]
-  const [avatarFailed, setAvatarFailed] = useState(false)
   const avatarSrc = resolveAvatarUrl(profile.avatarUrl)
   const showPhoto = Boolean(avatarSrc) && !avatarFailed
 

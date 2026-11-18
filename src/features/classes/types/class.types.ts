@@ -19,6 +19,7 @@ export interface TeacherOwnedClass {
   imageUrl: string | null;
   status: TeacherClassStatus;
   tone: TeacherClassTone;
+  pendingApprovalCount?: number;
 }
 
 export interface TeacherClassFilterController {

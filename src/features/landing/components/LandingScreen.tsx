@@ -71,16 +71,16 @@ export function LandingScreen({ flow }: { flow: LandingFlowController }) {
                   <svg className="lam-orbit-svg" viewBox="0 0 680 600" fill="none" aria-hidden="true">
                     <g className="orbit-layer-slow">
                       <circle cx="340" cy="300" r="245" stroke="#ff8a3d" strokeWidth="1.4" opacity="0.52"/>
-                      <circle className="orbit-dash" cx="340" cy="300" r="245" stroke="#ff5c00" strokeWidth="1.3" opacity="0.46"/>
-                      <ellipse cx="340" cy="300" rx="245" ry="150" stroke="#0b2f66" strokeWidth="1.1" opacity="0.24"/>
-                      <circle className="orbit-glow-dot" cx="585" cy="300" r="7" fill="#ff5c00"/>
-                      <circle className="orbit-glow-dot" cx="340" cy="55" r="5" fill="#0b2f66"/>
+                      <circle className="orbit-dash" cx="340" cy="300" r="245" stroke="#ea580c" strokeWidth="1.3" opacity="0.46"/>
+                      <ellipse cx="340" cy="300" rx="245" ry="150" stroke="#0f172a" strokeWidth="1.1" opacity="0.24"/>
+                      <circle className="orbit-glow-dot" cx="585" cy="300" r="7" fill="#ea580c"/>
+                      <circle className="orbit-glow-dot" cx="340" cy="55" r="5" fill="#0f172a"/>
                       <circle className="orbit-glow-dot" cx="128" cy="423" r="4" fill="#ffb15f"/>
                     </g>
                     <g className="orbit-layer-fast">
-                      <ellipse className="orbit-dash" cx="340" cy="300" rx="150" ry="245" stroke="#0b2f66" strokeWidth="1.1" opacity="0.3"/>
-                      <circle className="orbit-glow-dot" cx="340" cy="545" r="5" fill="#ff5c00"/>
-                      <circle className="orbit-glow-dot" cx="552" cy="178" r="6" fill="#0b2f66"/>
+                      <ellipse className="orbit-dash" cx="340" cy="300" rx="150" ry="245" stroke="#0f172a" strokeWidth="1.1" opacity="0.3"/>
+                      <circle className="orbit-glow-dot" cx="340" cy="545" r="5" fill="#ea580c"/>
+                      <circle className="orbit-glow-dot" cx="552" cy="178" r="6" fill="#0f172a"/>
                     </g>
                   </svg>
 
@@ -103,10 +103,10 @@ export function LandingScreen({ flow }: { flow: LandingFlowController }) {
                   <div className="lam-orbit-node-pos lam-orbit-node-pos--1">
                     <div className="lam-orbit-node-wrap">
                       <div className="lam-orbit-node" style={{ animationDelay: '0s' }}>
-                        <div className="lam-node-halo" style={{ background: '#ff5c00' }}></div>
-                        <div className="lam-node-ring" style={{ background: 'conic-gradient(from 0deg, transparent, #ff5c00, transparent 35%, transparent 100%)' }}><div className="lam-node-ring-inner"></div></div>
-                        <span className="lam-node-status" style={{ background: '#ff5c00', boxShadow: '0 0 18px #ff5c00' }}></span>
-                        <div className="lam-node-icon" style={{ background: 'linear-gradient(135deg,#ff5c00,#ff5c00cc)', boxShadow: '0 14px 34px rgba(255,92,0,.27)' }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+                        <div className="lam-node-halo" style={{ background: '#ea580c' }}></div>
+                        <div className="lam-node-ring" style={{ background: 'conic-gradient(from 0deg, transparent, #ea580c, transparent 35%, transparent 100%)' }}><div className="lam-node-ring-inner"></div></div>
+                        <span className="lam-node-status" style={{ background: '#ea580c', boxShadow: '0 0 18px #ea580c' }}></span>
+                        <div className="lam-node-icon" style={{ background: 'linear-gradient(135deg,#ea580c,#ea580ccc)', boxShadow: '0 14px 34px rgba(255,92,0,.27)' }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
                         <span className="lam-node-label">Lịch học</span>
                         <span className="lam-node-caption">Quản lý lịch học</span>
                       </div>
@@ -127,10 +127,10 @@ export function LandingScreen({ flow }: { flow: LandingFlowController }) {
                   <div className="lam-orbit-node-pos lam-orbit-node-pos--3">
                     <div className="lam-orbit-node-wrap">
                       <div className="lam-orbit-node" style={{ animationDelay: '0.8s' }}>
-                        <div className="lam-node-halo" style={{ background: '#2f7cff' }}></div>
-                        <div className="lam-node-ring" style={{ background: 'conic-gradient(from 0deg, transparent, #2f7cff, transparent 35%, transparent 100%)' }}><div className="lam-node-ring-inner"></div></div>
-                        <span className="lam-node-status" style={{ background: '#2f7cff', boxShadow: '0 0 18px #2f7cff' }}></span>
-                        <div className="lam-node-icon" style={{ background: 'linear-gradient(135deg,#2f7cff,#2f7cffcc)', boxShadow: '0 14px 34px rgba(47,124,255,.27)' }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                        <div className="lam-node-halo" style={{ background: '#06b6d4' }}></div>
+                        <div className="lam-node-ring" style={{ background: 'conic-gradient(from 0deg, transparent, #06b6d4, transparent 35%, transparent 100%)' }}><div className="lam-node-ring-inner"></div></div>
+                        <span className="lam-node-status" style={{ background: '#06b6d4', boxShadow: '0 0 18px #06b6d4' }}></span>
+                        <div className="lam-node-icon" style={{ background: 'linear-gradient(135deg,#06b6d4,#06b6d4cc)', boxShadow: '0 14px 34px rgba(47,124,255,.27)' }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
                         <span className="lam-node-label">Lớp học</span>
                         <span className="lam-node-caption">Quản lý học sinh</span>
                       </div>

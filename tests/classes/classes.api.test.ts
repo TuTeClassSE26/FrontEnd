@@ -36,6 +36,7 @@ describe('teacher classes API', () => {
       imageUrl: null,
       status: 'Active',
       tone: 'amber',
+      pendingApprovalCount: 0,
     }])
   })
 

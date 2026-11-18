@@ -595,7 +595,7 @@
   padding: 22px;
   border: 1px solid #f1d3ac;
   border-radius: 16px;
-  background: #fff8ea;
+  background: var(--tc-bg);
   text-align: left;
 }
 

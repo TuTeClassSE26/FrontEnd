@@ -1,11 +1,11 @@
 .teacher-student-list {
-  --ts-navy: #101078;
-  --ts-orange: #ff6517;
-  --ts-line: #f2dfc5;
+  --ts-navy: var(--tc-text);
+  --ts-orange: var(--tc-primary-600);
+  --ts-line: var(--tc-border);
   min-height: calc(100dvh - 62px);
   padding: 24px 32px 82px;
   color: var(--ts-navy);
-  background: #fffaf1;
+  background: var(--tc-bg);
 }
 
 .teacher-student-list__header {
@@ -44,7 +44,7 @@
   height: 32px;
   place-items: center;
   flex: none;
-  border: 1px solid #efd8b6;
+  border: 1px solid var(--tc-border);
   border-radius: 10px;
   color: #5a4a47;
 }
@@ -110,17 +110,17 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.teacher-student-list__attention-chip--lowacademic { color: #b54708; background: #fff0e3; }
+.teacher-student-list__attention-chip--lowacademic { color: #b54708; background: var(--tc-primary-50); }
 .teacher-student-list__attention-chip--frequentabsence { color: #b42318; background: #ffe8e8; }
 .teacher-student-list__note-button {
   width: 32px;
   height: 32px;
-  color: #4775c5;
+  color: var(--tc-muted);
 }
 .teacher-student-list__note-button:hover,
 .teacher-student-list__note-button:focus-visible {
   color: var(--ts-orange) !important;
-  background: #fff0e3 !important;
+  background: var(--tc-primary-50) !important;
 }
 
 .teacher-student-list__toolbar {
@@ -153,17 +153,17 @@
   padding: 3px;
   border: 1px solid var(--ts-line);
   border-radius: 12px;
-  background: #fffdfb;
+  background: var(--tc-bg);
 }
 .teacher-student-list__view-toggle .ant-btn { width: 36px; height: 34px; border-radius: 9px; color: #6d819a; }
-.teacher-student-list__view-toggle .ant-btn.is-active { color: var(--ts-orange); background: #fff0e3; }
+.teacher-student-list__view-toggle .ant-btn.is-active { color: var(--ts-orange); background: var(--tc-primary-50); }
 
 .teacher-student-list__table-wrap { overflow: auto; }
 .teacher-student-list table { width: 100%; min-width: 900px; border-collapse: collapse; }
 .teacher-student-list th {
   padding: 12px 14px;
   border-bottom: 1px solid var(--ts-line);
-  color: #4775c5;
+  color: var(--tc-muted);
   font-size: 12.5px;
   font-weight: 700;
   text-align: left;
@@ -175,8 +175,11 @@
   font-size: 13px;
 }
 .teacher-student-list th.teacher-student-list__note-column,
-.teacher-student-list td.teacher-student-list__note-column {
+.teacher-student-list td.teacher-student-list__note-column,
+.teacher-student-list th.teacher-student-list__metric-column,
+.teacher-student-list td.teacher-student-list__metric-column {
   text-align: center;
+  vertical-align: middle;
 }
 .teacher-student-list tbody tr:last-child td { border-bottom: 0; }
 .teacher-student-list tbody tr[role="button"] { cursor: pointer; }
@@ -194,12 +197,12 @@
   overflow: hidden;
   border-radius: 50%;
   color: #fff;
-  background: #0b3d7a;
+  background: var(--tc-text);
   font-size: 12px;
   font-weight: 800;
   object-fit: cover;
 }
-.teacher-student-list__identity > span.teacher-student-list__avatar--tone-0 { background: #4775c5; }
+.teacher-student-list__identity > span.teacher-student-list__avatar--tone-0 { background: var(--tc-muted); }
 .teacher-student-list__identity > span.teacher-student-list__avatar--tone-1 { background: #ff8a3d; }
 .teacher-student-list__identity > span.teacher-student-list__avatar--tone-2 { background: #22b07d; }
 .teacher-student-list__identity > span.teacher-student-list__avatar--tone-3 { background: #8b6cf0; }
@@ -228,7 +231,7 @@
 .teacher-student-list__actions-column { width: 58px; text-align: center !important; }
 .teacher-student-list__row-action { width: 32px; height: 32px; border-radius: 8px; color: #58718f; }
 .teacher-student-list__row-action:hover,
-.teacher-student-list__row-action:focus-visible { color: var(--ts-orange) !important; background: #fff0e3 !important; }
+.teacher-student-list__row-action:focus-visible { color: var(--ts-orange) !important; background: var(--tc-primary-50) !important; }
 .teacher-student-list__empty { padding: 38px; color: #7186a3; text-align: center; }
 .teacher-student-list__pagination { justify-content: space-between; padding-top: 14px; color: #7186a3; font-size: 13px; }
 

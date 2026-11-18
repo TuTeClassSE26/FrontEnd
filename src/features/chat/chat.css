@@ -1,19 +1,19 @@
 .chat-page {
-  --bg: #fffaf1;
+  --bg: var(--tc-bg);
   --surface: #ffffff;
-  --ink: #0b2f66;
+  --ink: var(--tc-text);
   --ink-soft: #385178;
   --muted: #7d8aa0;
-  --line: #ecd9bd;
-  --accent: #ff5c00;
-  --accent-soft: #fff0e2;
+  --line: var(--tc-border);
+  --accent: var(--tc-primary-600);
+  --accent-soft: var(--tc-primary-50);
   --green: #21b37b;
   --green-bg: #e8f7ef;
   --amber: #f6a23a;
   --amber-bg: #fff7ea;
   --rose: #ec4899;
   --rose-bg: #fce7f3;
-  --blue: #2f7cff;
+  --blue: var(--tc-accent);
   --blue-bg: #e8f0ff;
   --violet: #8b5cf6;
   --violet-bg: #f3ecff;

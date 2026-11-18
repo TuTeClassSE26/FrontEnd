@@ -1,11 +1,11 @@
 /* Step 3 · "Bản đồ lộ trình": island map on the left, overview → week → session → task panel on the right. */
 .lpm {
-  --m-navy: #073d7b;
-  --m-ink: #0b2f66;
+  --m-navy: var(--tc-text);
+  --m-ink: var(--tc-text);
   --m-must: #c2410c;
   --m-should: #f59e0b;
   --m-ok: #15803d;
-  --m-line: #efd8b6;
+  --m-line: var(--tc-border);
   --m-muted: #6b778c;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(380px, 28vw, 480px);
@@ -393,7 +393,7 @@ button.lpm-pill, .lpm-pill--select {
   cursor: pointer;
 }
 .lpm-todo:hover {
-  background: #fffaf1;
+  background: var(--tc-bg);
 }
 .lpm-todo--should .lpm-num {
   background: var(--m-should);
@@ -767,7 +767,7 @@ button.lpm-pill, .lpm-pill--select {
   padding: 11px 14px;
   border: 1px solid #e3e6ec;
   border-radius: 12px;
-  background: #faf6ee;
+  background: var(--tc-bg);
   color: var(--m-ink);
   text-align: left;
   cursor: pointer;
@@ -963,9 +963,9 @@ button.lpm-pill, .lpm-pill--select {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border: 1px solid #efd8b6;
+  border: 1px solid var(--tc-border);
   border-radius: 12px;
-  background: #fffaf1;
+  background: var(--tc-bg);
   font-size: 13px;
   color: #7b879c;
 }
@@ -976,7 +976,7 @@ button.lpm-pill, .lpm-pill--select {
   padding: 7px 14px;
   border: 0;
   border-radius: 10px;
-  background: #073d7b;
+  background: var(--tc-primary-600);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -1066,7 +1066,7 @@ button.lpm-pill, .lpm-pill--select {
   cursor: pointer;
 }
 .lpm-task:hover {
-  background: #fffaf1;
+  background: var(--tc-bg);
 }
 .lpm-task-mark {
   display: grid;
@@ -1702,7 +1702,7 @@ button.lpm-pill, .lpm-pill--select {
   cursor: pointer;
 }
 .lpm-rewards li > button:hover {
-  background: #fffaf1;
+  background: var(--tc-bg);
 }
 .lpm-rewards li span {
   flex: 1;
@@ -2235,7 +2235,7 @@ button.lpm-pill, .lpm-pill--select {
 
 /* ---- panel: tighter spacing, fonts and colours aligned with the rest of the page ---- */
 .lpm-panel {
-  --p-ink: #0b2f66;
+  --p-ink: var(--tc-text);
   --p-muted: #6b778c;
   --p-line: #efe6d6;
   --p-amber: #c2410c;
@@ -2912,7 +2912,7 @@ button.lpm-pill, .lpm-pill--select {
   border: 0;
   border-bottom: 1px solid var(--p-line, #efe6d6);
   background: none;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   text-align: left;
   cursor: pointer;
 }
@@ -2956,7 +2956,7 @@ button.lpm-pill, .lpm-pill--select {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font-size: 13px;
 }
 .lpm-panel .lpm-checks li svg {
@@ -2996,7 +2996,7 @@ button.lpm-pill, .lpm-pill--select {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font-size: 13px;
   font-weight: 500;
 }
@@ -3048,7 +3048,7 @@ button.lpm-pill, .lpm-pill--select {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font-size: 14px;
   font-weight: 500;
 }
@@ -3200,7 +3200,7 @@ button.lpm-pill, .lpm-pill--select {
   min-width: 0;
 }
 .lpm-tr-cond-main strong {
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font-size: 13px;
   font-weight: 600;
 }
@@ -3222,7 +3222,7 @@ button.lpm-pill, .lpm-pill--select {
   border-radius: 8px;
   background: #fff;
   padding: 4px 6px;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font: inherit;
   font-size: 14px;
   text-align: center;
@@ -3257,7 +3257,7 @@ button.lpm-pill, .lpm-pill--select {
 }
 .lpm-tr-summary p {
   margin: 0;
-  color: var(--p-ink, #0b2f66);
+  color: var(--p-ink, var(--tc-text));
   font-size: 13px;
   line-height: 1.45;
 }

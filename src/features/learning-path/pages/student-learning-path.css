@@ -1085,7 +1085,7 @@
 
 .slp-stage-tab--selected {
   border-color: #fdba74;
-  background: linear-gradient(180deg, #fffcf8 0%, #ffffff 100%);
+  background: linear-gradient(180deg, var(--tc-bg) 0%, #ffffff 100%);
   box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
 }
 
@@ -6879,4 +6879,21 @@
     max-width: 380px;
     margin: 0 auto;
   }
+}
+
+/* ── Fill-blank with long answers (real flashcards: a definition per concept) ── */
+.slp-fb-row--long { flex-wrap: wrap; align-items: flex-start; }
+.slp-fb-row--long .slp-fb-row__formula { flex-direction: column; align-items: stretch; gap: 6px; }
+.slp-fb-row--long .slp-fb-row__prefix { white-space: normal; }
+.slp-fb-blank-wrap--lg { display: flex; align-items: stretch; width: 100%; }
+.slp-fb-blank-wrap--lg .slp-fb-blank { width: 100%; height: auto; min-height: 44px; padding: 6px 10px; justify-content: flex-start; }
+.slp-fb-blank__input--long {
+  resize: none; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.4;
+  font-family: inherit; min-height: 40px; field-sizing: content;
+}
+.slp-fb-blank__input--long::placeholder { color: #94a3b8; font-weight: 500; }
+.slp-fb-wordbank-card__pills--long { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: stretch; }
+.slp-fb-wordbank-card__pills--long .slp-fb-word-pill {
+  height: auto; min-height: 38px; border-radius: 12px; padding: 8px 12px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.35; text-align: left; justify-content: flex-start; white-space: normal;
 }

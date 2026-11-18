@@ -1,3 +1,4 @@
+import type { DocxStructuredPreviewDto } from '@/features/grading'
 import { apiClient } from '@/services/api/apiClient'
 import type { ViolationReportBody,ViolationResponse } from '../types/antiCheat.types'
 import type { SaveStudentAnswerRequest,StudentAnswerAttachmentResponse,StudentAttachmentOcrResult,StudentAttemptResponse,StudentAttemptResultResponse,StudentAttemptStartResponse } from '../types/studentAttemptApi.types'
@@ -43,4 +44,18 @@ export async function submitStudentAttempt(attemptId: string): Promise<StudentAt
 }
 export async function getStudentAttemptResult(attemptId: string): Promise<StudentAttemptResultResponse> {
   return (await apiClient.get<StudentAttemptResultResponse>(`/api/student/attempts/${attemptId}/result`)).data
+}
+export async function getStudentReviewFile(attemptId: string, questionId: string, attachmentId: string): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(
+    `/api/student/attempts/${encodeURIComponent(attemptId)}/questions/${encodeURIComponent(questionId)}/files/${encodeURIComponent(attachmentId)}/content`,
+    { responseType: 'blob', timeout: 120_000 },
+  )
+  return data
+}
+export async function getStudentReviewDocx(attemptId: string, questionId: string, attachmentId: string): Promise<DocxStructuredPreviewDto> {
+  const { data } = await apiClient.get<DocxStructuredPreviewDto>(
+    `/api/student/attempts/${encodeURIComponent(attemptId)}/questions/${encodeURIComponent(questionId)}/files/${encodeURIComponent(attachmentId)}/docx-preview`,
+    { timeout: 120_000 },
+  )
+  return data
 }
