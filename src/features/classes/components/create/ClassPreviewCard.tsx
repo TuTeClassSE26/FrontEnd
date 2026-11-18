@@ -6,6 +6,7 @@ import {
 } from "@ant-design/icons";
 import { DatePicker, Select, message } from "antd";
 import dayjs from "dayjs";
+import { useState } from "react";
 import type {
   ClassInvitation,
   CreateClassEditableField,
@@ -43,6 +44,9 @@ export function ClassPreviewCard({
   )?.displayLabel;
   const hasInfo = Boolean(
     values.className.trim() || values.subjectId || values.gradeLevel,
+  );
+  const [expiryMode, setExpiryMode] = useState<"unlimited" | "dated">(
+    values.expiresAt ? "dated" : "unlimited",
   );
   const className = values.className.trim() || "Tên lớp học";
   const description =
@@ -127,14 +131,14 @@ export function ClassPreviewCard({
                 values.maxUses === null ? "unlimited" : String(values.maxUses)
               }
               disabled={disabled}
-              placeholder="Để trống nếu không giới hạn"
+              placeholder="Không giới hạn"
               onChange={(value) => {
                 const maxUsesVal =
                   value === "unlimited" ? null : Number.parseInt(value, 10);
                 onFieldChange?.("maxUses", maxUsesVal);
               }}
               options={[
-                { value: "unlimited", label: "Để trống nếu không giới hạn" },
+                { value: "unlimited", label: "Không giới hạn" },
                 { value: "5", label: "5 lượt" },
                 { value: "10", label: "10 lượt (Tối đa 10 học sinh)" },
                 { value: "20", label: "20 lượt" },
@@ -149,27 +153,40 @@ export function ClassPreviewCard({
 
           <div className="create-class-invite-card__field">
             <label htmlFor="create-class-expires-at">Hạn sử dụng</label>
-            <DatePicker
+            <Select
               id="create-class-expires-at"
               aria-label="Hạn sử dụng"
-              format="DD/MM/YYYY"
-              placeholder="Chọn ngày hết hạn"
+              value={expiryMode}
               disabled={disabled}
-              value={values.expiresAt ? dayjs(values.expiresAt) : null}
-              disabledDate={(current) =>
-                current && current.isBefore(dayjs().startOf("day"))
-              }
-              onChange={(date) => {
-                onFieldChange?.(
-                  "expiresAt",
-                  date ? date.endOf("day").toISOString() : null,
-                );
-              }}
               style={{ width: "100%" }}
+              onChange={(value: "unlimited" | "dated") => {
+                setExpiryMode(value);
+                if (value === "unlimited") onFieldChange?.("expiresAt", null);
+              }}
+              options={[
+                { value: "unlimited", label: "Không giới hạn" },
+                { value: "dated", label: "Chọn ngày" },
+              ]}
             />
-            <span className="create-class-invite-card__hint">
-              Để trống nếu không hết hạn
-            </span>
+            {expiryMode === "dated" ? (
+              <DatePicker
+                aria-label="Ngày hết hạn"
+                format="DD/MM/YYYY"
+                placeholder="Chọn ngày hết hạn"
+                disabled={disabled}
+                value={values.expiresAt ? dayjs(values.expiresAt) : null}
+                disabledDate={(current) =>
+                  current && current.isBefore(dayjs().startOf("day"))
+                }
+                onChange={(date) => {
+                  onFieldChange?.(
+                    "expiresAt",
+                    date ? date.endOf("day").toISOString() : null,
+                  );
+                }}
+                style={{ width: "100%", marginTop: 8 }}
+              />
+            ) : null}
           </div>
         </div>
 
