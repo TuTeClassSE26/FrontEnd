@@ -10,11 +10,11 @@ import {
   FormOutlined,
   LockOutlined,
   ReadOutlined,
-  SwapOutlined,
   TrophyOutlined,
+  UnorderedListOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Button, Popconfirm, Progress, Tag, Tooltip } from 'antd'
+import { Button, Progress, Tag, Tooltip } from 'antd'
 import type { ActivityKind, LearningActivity, LearningPathDetail, LearningSession, LearningStage } from '../../types/learningPathApi.types'
 import {
   formatPercent,
@@ -105,22 +105,27 @@ export function groupPlanByWeek(detail: LearningPathDetail): PlanWeek[] {
     })
 }
 
+export type PlanMode = 'track' | 'edit'
+
 interface Props {
   detail: LearningPathDetail
-  editable: boolean
-  replacing: boolean
+  /** track = the student's progress, read only; edit = change what the student has not started. */
+  mode: PlanMode
   onPreview: (activity: LearningActivity) => void
   onEdit: (activity: LearningActivity) => void
-  onReplace: (activity: LearningActivity) => void
+  onQuestions: (activity: LearningActivity) => void
 }
 
 /** "Kế hoạch" tab: week rail on the left, the chosen week's sessions and tasks on the right. */
-export function TeacherLearningPathPlan({ detail, editable, replacing, onPreview, onEdit, onReplace }: Props) {
+export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQuestions }: Props) {
   const weeks = useMemo(() => groupPlanByWeek(detail), [detail])
   const defaultWeek = (weeks.find((w) => w.hasCurrent) ?? weeks[0])?.week ?? 1
   const [chosen, setChosen] = useState<number | null>(null)
   const current = weeks.find((w) => w.week === (chosen ?? defaultWeek)) ?? weeks[0]
-  const started = detail.summary.status !== 'DRAFT'
+  const running = detail.summary.status !== 'DRAFT'
+  // Progress is shown only while tracking; editing shows what is missing and what is locked.
+  const started = running && mode === 'track'
+  const editable = mode === 'edit' && (detail.summary.status === 'DRAFT' || detail.summary.status === 'PUBLISHED')
 
   if (!current) return <p className="lp-live-muted">Lộ trình chưa có buổi học nào.</p>
 
@@ -140,13 +145,13 @@ export function TeacherLearningPathPlan({ detail, editable, replacing, onPreview
             >
               <span className="lp-plan-week-top">
                 <b>Tuần {w.week}</b>
-                {w.missing > 0 ? (
+                {!started && w.missing > 0 ? (
                   <Tooltip title={`Thiếu ${w.missing} câu hỏi`}>
                     <WarningFilled className="lp-plan-warn" aria-label={`Thiếu ${w.missing} câu`} />
                   </Tooltip>
                 ) : started && w.finished === w.activities.length && w.activities.length > 0 ? (
                   <CheckCircleFilled className="lp-plan-ok" aria-label="Đã hoàn thành" />
-                ) : w.hasCurrent ? (
+                ) : running && w.hasCurrent ? (
                   <span className="lp-plan-now">Đang học</span>
                 ) : null}
               </span>
@@ -215,10 +220,9 @@ export function TeacherLearningPathPlan({ detail, editable, replacing, onPreview
                       activity={activity}
                       started={started}
                       editable={editable}
-                      replacing={replacing}
                       onPreview={onPreview}
                       onEdit={onEdit}
-                      onReplace={onReplace}
+                      onQuestions={onQuestions}
                     />
                   ))}
                 </ul>
@@ -235,18 +239,16 @@ function PlanTask({
   activity,
   started,
   editable,
-  replacing,
   onPreview,
   onEdit,
-  onReplace,
+  onQuestions,
 }: {
   activity: LearningActivity
   started: boolean
   editable: boolean
-  replacing: boolean
   onPreview: (activity: LearningActivity) => void
   onEdit: (activity: LearningActivity) => void
-  onReplace: (activity: LearningActivity) => void
+  onQuestions: (activity: LearningActivity) => void
 }) {
   const untouched = activity.attemptCount === 0 && !isFinished(activity)
   const have = activity.requestedItemCount - activity.missingItemCount
@@ -281,22 +283,34 @@ function PlanTask({
         </span>
       </div>
       <span className="lp-plan-task-state">
-        {activity.missingItemCount > 0 && <Tag color="warning">Thiếu {activity.missingItemCount} {itemUnit(activity.kind)}</Tag>}
+        {activity.missingItemCount > 0 && !started &&
+          (editable && untouched && QUESTION_KINDS.includes(activity.kind) ? (
+            <Tag color="warning" className="lp-plan-tag-link" onClick={() => onQuestions(activity)}>
+              Thiếu {activity.missingItemCount} {itemUnit(activity.kind)} · bổ sung
+            </Tag>
+          ) : (
+            <Tag color="warning">Thiếu {activity.missingItemCount} {itemUnit(activity.kind)}</Tag>
+          ))}
+        {editable && !untouched && (
+          <Tooltip title="Học sinh đã làm nhiệm vụ này nên không sửa được nữa.">
+            <Tag icon={<LockOutlined />}>Đã làm · khoá</Tag>
+          </Tooltip>
+        )}
         {state && <Tag color={state.tone}>{state.label}</Tag>}
       </span>
       <span className="lp-live-activity-tools">
-        <Tooltip title="Xem nội dung">
-          <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem nội dung" onClick={() => onPreview(activity)} />
+        <Tooltip title="Xem nội dung và xem trước như học sinh">
+          <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem trước" onClick={() => onPreview(activity)} />
         </Tooltip>
         {editable && untouched && (
-          <Tooltip title="Sửa nhiệm vụ">
+          <Tooltip title="Sửa tên, hướng dẫn, ngưỡng qua, số lần làm">
             <Button size="small" type="text" icon={<EditOutlined />} aria-label="Sửa hoạt động" onClick={() => onEdit(activity)} />
           </Tooltip>
         )}
         {editable && untouched && QUESTION_KINDS.includes(activity.kind) && (
-          <Popconfirm title="Đổi toàn bộ câu sang câu khác trong kho?" okText="Đổi" cancelText="Huỷ" onConfirm={() => onReplace(activity)}>
-            <Button size="small" type="text" icon={<SwapOutlined />} aria-label="Đổi câu hỏi" loading={replacing} />
-          </Popconfirm>
+          <Tooltip title="Xem, đổi, bỏ câu hoặc thêm câu từ kho đề">
+            <Button size="small" type="text" icon={<UnorderedListOutlined />} aria-label="Quản lý câu hỏi" onClick={() => onQuestions(activity)} />
+          </Tooltip>
         )}
       </span>
     </li>
