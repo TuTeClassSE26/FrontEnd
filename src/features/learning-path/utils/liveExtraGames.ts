@@ -21,6 +21,8 @@ export function liveGamesFor(activity: LearningActivity): StudentGameKey[] {
   const questions = activity.content.questions ?? []
   if (questions.length === 0) return []
   const games: StudentGameKey[] = []
+  // Single-answer MCQ practice also comes as a matching board (stem ↔ answer) from the API.
+  if ((activity.content.left ?? []).length >= 2) games.push('matching')
   if (questions.every((q) => !isTrueFalse(q))) games.push('quiz')
   if (bingoCells(questions) !== null) games.push('bingo')
   games.push('true-false')
