@@ -3,7 +3,13 @@ import type {
   ActivityBank,
   AiFillResult,
   BankFillResult,
+  CardRefreshResult,
   CreateLearningPathPayload,
+  KnowledgeCard,
+  KnowledgeCardDraftResult,
+  KnowledgeCardLesson,
+  KnowledgeCardPayload,
+  PublishResult,
   FlashcardReviewQueue,
   FlashcardReviewResult,
   LearningPathDetail,
@@ -20,6 +26,11 @@ import type {
 
 /** AI calls run the generation pipeline synchronously; the default 15 s client timeout is far too short. */
 const AI_TIMEOUT_MS = 300_000
+
+/** Publishing may run up to 4 minutes of AI calls (the API stops starting new ones after that) plus the last one. */
+const PUBLISH_TIMEOUT_MS = 600_000
+
+const CARDS = '/api/learning-paths/knowledge-cards'
 
 const studentBase = (classId: string, studentId: string) =>
   `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/learning-paths`
@@ -71,8 +82,47 @@ export const learningPathApi = {
     return (await apiClient.post<AiFillResult>(`${path(id)}/ai-fill-questions`, null, { timeout: AI_TIMEOUT_MS })).data
   },
 
-  async publish(id: string): Promise<LearningPathDetail> {
-    return (await apiClient.post<LearningPathDetail>(`${path(id)}/publish`)).data
+  /** Fills gaps first (knowledge cards → bank → AI), so it can take minutes. */
+  async publish(id: string): Promise<PublishResult> {
+    return (await apiClient.post<PublishResult>(`${path(id)}/publish`, null, { timeout: PUBLISH_TIMEOUT_MS })).data
+  },
+
+  async refreshCards(id: string): Promise<CardRefreshResult> {
+    return (await apiClient.post<CardRefreshResult>(`${path(id)}/refresh-cards`)).data
+  },
+
+  async setMatchText(activityId: string, questionId: string, matchText: string | null): Promise<LearningPathDetail> {
+    return (
+      await apiClient.put<LearningPathDetail>(
+        `${activity(activityId)}/questions/${encodeURIComponent(questionId)}/match-text`,
+        { matchText },
+      )
+    ).data
+  },
+
+  // ── Knowledge cards ──
+  async getKnowledgeCards(lessonNodeId: string): Promise<KnowledgeCardLesson> {
+    return (await apiClient.get<KnowledgeCardLesson>(CARDS, { params: { lessonNodeId } })).data
+  },
+
+  async createKnowledgeCard(payload: KnowledgeCardPayload): Promise<KnowledgeCard> {
+    return (await apiClient.post<KnowledgeCard>(CARDS, payload)).data
+  },
+
+  async updateKnowledgeCard(cardId: string, payload: KnowledgeCardPayload): Promise<KnowledgeCard> {
+    return (await apiClient.put<KnowledgeCard>(`${CARDS}/${encodeURIComponent(cardId)}`, payload)).data
+  },
+
+  async deleteKnowledgeCard(cardId: string): Promise<void> {
+    await apiClient.delete(`${CARDS}/${encodeURIComponent(cardId)}`)
+  },
+
+  async approveKnowledgeCards(cardIds: string[]): Promise<number> {
+    return (await apiClient.post<number>(`${CARDS}/approve`, { cardIds })).data
+  },
+
+  async draftKnowledgeCards(lessonNodeId: string): Promise<KnowledgeCardDraftResult> {
+    return (await apiClient.post<KnowledgeCardDraftResult>(`${CARDS}/ai-draft`, { lessonNodeId }, { timeout: AI_TIMEOUT_MS })).data
   },
 
   async archive(id: string): Promise<LearningPathDetail> {
