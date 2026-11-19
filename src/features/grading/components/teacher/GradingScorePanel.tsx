@@ -119,19 +119,23 @@ export function GradingScorePanel({
         <small>/ {formatPoints(props.data.totalScore)} điểm</small>
       </div>
       <dl>
-        <div>
-          <dt>Trắc nghiệm</dt>
-          <dd>
-            {formatPoints(mcScore)}/{formatPoints(mcMax || 0)}
-          </dd>
-        </div>
-        <div>
-          <dt>Tự luận</dt>
-          <dd>
-            {showEssayScore ? formatPoints(essayScore) : '—'}/
-            {formatPoints(essayMax || 0)}
-          </dd>
-        </div>
+        {mcMax > 0 && (
+          <div>
+            <dt>Trắc nghiệm</dt>
+            <dd>
+              {formatPoints(mcScore)}/{formatPoints(mcMax)}
+            </dd>
+          </div>
+        )}
+        {essayMax > 0 && (
+          <div>
+            <dt>Tự luận</dt>
+            <dd>
+              {showEssayScore ? formatPoints(essayScore) : '—'}/
+              {formatPoints(essayMax)}
+            </dd>
+          </div>
+        )}
       </dl>
       <label>
         Nhận xét chung

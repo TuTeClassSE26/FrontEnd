@@ -52,7 +52,6 @@ export function useEssayAiGrading({ question, answer, questionIndex, attemptId, 
     }
 
     setLoadingLocal(true)
-    const hide=message.loading(`AI đang chấm Câu ${questionIndex+1}...`, 0)
     try {
       const result=attemptId
         ? await evaluate.mutateAsync({ attemptId, questionId: question.questionId, assignmentId })
@@ -104,11 +103,9 @@ export function useEssayAiGrading({ question, answer, questionIndex, attemptId, 
         onCommentChange(summaryText)
       }
 
-      hide()
       setLoadingLocal(false)
       message.success(`Đã chấm xong Câu ${questionIndex+1} bằng AI!`)
     } catch(err) {
-      hide()
       setLoadingLocal(false)
       message.error(getApiErrorMessage(err, `Lỗi khi chấm tự động bằng AI cho Câu ${questionIndex+1}`))
     }

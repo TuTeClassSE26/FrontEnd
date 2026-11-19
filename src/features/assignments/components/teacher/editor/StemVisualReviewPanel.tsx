@@ -30,17 +30,6 @@ function visualFailureMessage(candidate?: VisualCandidate, review?: VisualReview
       : 'Tạo hình thất bại. Hãy thử tạo lại hoặc kiểm tra nội dung đề.'
 }
 
-function FigureDataNote({ review }: { review?: VisualReview }) {
-  const source = review?.snapshot?.visualRole === 'data' ? review.snapshot.figureSource?.trim() : ''
-  if (!source) return null
-  return (
-    <div className="stem-visual-inline__figure-data">
-      <span className="stem-visual-inline__figure-data-label">Dữ kiện của hình (học sinh không thấy đoạn này)</span>
-      <span>{source}</span>
-    </div>
-  )
-}
-
 interface Props {
   review?: VisualReview
   loading: boolean
@@ -92,7 +81,7 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
   if (mode === 'preview') {
     if (!review) return null
     const preview = previewVisual(review, dirty, archived)
-    return <>{preview}<FigureDataNote review={review} /></>
+    return <>{preview}</>
   }
 
   const current = review?.candidates.filter(item =>
@@ -176,8 +165,6 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
         ) : isGenerating ? (
           <div className="stem-visual-inline__placeholder" />
         ) : null}
-
-        <FigureDataNote review={review} />
 
         {review?.visual.cannotRegenerateReason && current.at(-1)?.status !== 'DISABLED'
           && !candidate && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&

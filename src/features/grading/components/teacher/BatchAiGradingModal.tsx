@@ -5,6 +5,8 @@ interface BatchAiGradingModalProps {
   open: boolean
   submissionCount: number
   essayQuestionCount: number | null
+  missingRubricCount?: number
+  missingRubricLabels?: string[]
   loading?: boolean
   onCancel: () => void
   onStart: () => void
@@ -14,6 +16,8 @@ export function BatchAiGradingModal({
   open,
   submissionCount,
   essayQuestionCount,
+  missingRubricCount = 0,
+  missingRubricLabels = [],
   loading = false,
   onCancel,
   onStart,
@@ -36,21 +40,30 @@ export function BatchAiGradingModal({
           event.stopPropagation()
         }}
       >
-        <Space style={{ color: '#6d28d9', fontSize: 16, width: '100%', justifyContent: 'center', marginBottom: 16 }}>
+        <Space style={{ color: '#4f46e5', fontSize: 16, width: '100%', justifyContent: 'center', marginBottom: 16 }}>
           <strong>Chấm tự động cả lớp</strong>
         </Space>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, background: '#faf5ff', padding: '16px 12px', borderRadius: 10, border: '1px solid #e9d5ff', marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, background: '#eef2ff', padding: '16px 12px', borderRadius: 10, border: '1px solid #c7d2fe', marginBottom: 20 }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Số bài nộp</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#6d28d9' }}>{submissionCount} học sinh</div>
+            <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 4 }}>Số bài nộp</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#4f46e5' }}>{submissionCount} học sinh</div>
           </div>
-          <div style={{ textAlign: 'center', borderLeft: '1px solid #e9d5ff' }}>
-            <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Câu tự luận</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#0284c7' }}>
+          <div style={{ textAlign: 'center', borderLeft: '1px solid #c7d2fe' }}>
+            <div style={{ fontSize: 13, color: '#6b7280', marginBottom: 4 }}>Câu tự luận</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: '#4f46e5' }}>
               {essayQuestionCount == null ? 'Đang tải...' : `${essayQuestionCount} câu/bài`}
             </div>
           </div>
         </div>
+        {missingRubricCount > 0 ? (
+          <div
+            role="alert"
+            style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', borderRadius: 8, padding: '10px 12px', fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}
+          >
+            <strong>{missingRubricCount} câu chưa có barem</strong>
+            {missingRubricLabels.length > 0 ? ` (${missingRubricLabels.join(', ')})` : ''} nên AI sẽ bỏ qua. Bạn cần tự chấm thủ công các câu này sau khi AI chấm xong.
+          </div>
+        ) : null}
         <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
           <button
             type="button"
@@ -72,7 +85,7 @@ export function BatchAiGradingModal({
               event.stopPropagation()
               onStart()
             }}
-            style={{ background: '#6d28d9', borderColor: '#6d28d9', padding: '0 24px' }}
+            style={{ background: '#4f46e5', borderColor: '#4f46e5', padding: '0 24px' }}
           >
             Bắt đầu
           </Button>

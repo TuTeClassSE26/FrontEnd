@@ -10,6 +10,7 @@ export interface TeacherGradingQuestion {
   score: number
   options?: Array<{ label: string; content: string }>
   correctOptionLabel?: string
+  hasRubric?: boolean
 }
 
 export interface TeacherGradingAnswer {
@@ -129,6 +130,7 @@ export interface TeacherGradingQuestionResponse {
   score: number
   options: TeacherGradingOptionResponse[]
   correctOptionLabel?: string | null
+  hasRubric?: boolean
 }
 
 export interface TeacherAssignmentGradingResponse {

@@ -165,6 +165,7 @@ export function mapTeacherGradingResponse(data: TeacherAssignmentGradingResponse
       score: question.score,
       options: question.options.map((option) => ({ label: option.label, content: option.content })),
       correctOptionLabel: question.correctOptionLabel ?? undefined,
+      hasRubric: question.hasRubric ?? true,
     })),
     students: data.students.map(mapStudent),
   }

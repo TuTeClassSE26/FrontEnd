@@ -78,6 +78,12 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     (question) => question.type === 'essay',
   )
   const essayCount = essayQuestions.length
+  const missingRubricCount = essayQuestions.filter(
+    (question) => question.hasRubric === false,
+  ).length
+  const missingRubricLabels = props.data.questions.flatMap((question, questionIndex) =>
+    question.type === 'essay' && question.hasRubric === false ? [`Câu ${questionIndex + 1}`] : [],
+  )
 
   const settingsItems: MenuProps['items'] = [
     {
@@ -318,6 +324,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                     content: question.content,
                     score: question.score,
                     type: 'essay',
+                    hasRubric: question.hasRubric,
                   }}
                   answer={{
                     questionId: essayAnswer.questionId,
@@ -451,6 +458,8 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         open={isBatchModalOpen}
         submissionCount={props.data.students.length}
         essayQuestionCount={essayCount}
+        missingRubricCount={missingRubricCount}
+        missingRubricLabels={missingRubricLabels}
         loading={isBatchRunning}
         onCancel={() => setIsBatchModalOpen(false)}
         onStart={() => {
