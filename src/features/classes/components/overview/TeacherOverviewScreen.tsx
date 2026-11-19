@@ -180,15 +180,18 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
 
     return (
       <>
-        <QRCode
-          className="teacher-overview-invite__qr"
-          value={flow.invitation.inviteLink}
-          color="#0f172a"
-          bgColor="#ffffff"
-          size={120}
-          bordered={false}
-        />
-        <dl>
+        <div className="teacher-overview-invite__body">
+          <div className="teacher-overview-invite__qr-frame">
+            <QRCode
+              className="teacher-overview-invite__qr"
+              value={flow.invitation.inviteLink}
+              color="#0f172a"
+              bgColor="#ffffff"
+              size={240}
+              bordered={false}
+            />
+          </div>
+          <dl>
           <div>
             <dt>Mã mời</dt>
             <dd>
@@ -221,7 +224,8 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
               </button>
             </dd>
           </div>
-        </dl>
+          </dl>
+        </div>
         {copiedField && (
           <span className="teacher-overview-invite__copied" role="status">
             Đã sao chép {copiedField === "code" ? "mã mời" : "link mời"}

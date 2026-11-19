@@ -1,6 +1,8 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
+  ActivityBank,
   AiFillResult,
+  BankFillResult,
   CreateLearningPathPayload,
   FlashcardReviewQueue,
   FlashcardReviewResult,
@@ -87,6 +89,22 @@ export const learningPathApi = {
 
   async replaceQuestions(activityId: string, questionIds: string[] = [], refill = true): Promise<LearningPathDetail> {
     return (await apiClient.post<LearningPathDetail>(`${activity(activityId)}/questions/replace`, { questionIds, refill })).data
+  },
+
+  async getActivityBank(activityId: string): Promise<ActivityBank> {
+    return (await apiClient.get<ActivityBank>(`${activity(activityId)}/bank`)).data
+  },
+
+  async addBankQuestions(activityId: string, bankQuestionIds: string[]): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${activity(activityId)}/questions/add`, { bankQuestionIds })).data
+  },
+
+  async fillActivityFromBank(activityId: string): Promise<BankFillResult> {
+    return (await apiClient.post<BankFillResult>(`${activity(activityId)}/questions/fill-from-bank`)).data
+  },
+
+  async fillPathFromBank(id: string): Promise<BankFillResult> {
+    return (await apiClient.post<BankFillResult>(`${path(id)}/fill-from-bank`)).data
   },
 
   // ── Both ──

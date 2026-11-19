@@ -272,3 +272,40 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-live-flashcard { transition: none; }
 }
+
+/* ── Teacher: track / edit switch, publish checklist ── */
+.lp-live-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lp-live-checklist { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lp-live-checklist li {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid #fde68a; border-radius: 10px; background: #fffbeb;
+}
+.lp-plan-tag-link { cursor: pointer; }
+.lp-plan-tag-link:hover { text-decoration: underline; }
+.lp-live-report-empty { display: flex; flex-direction: column; gap: 4px; max-width: 520px; margin: 0 auto; color: #475569; }
+.lp-live-report-empty b { color: #0f172a; }
+
+/* ── Teacher: question manager ── */
+.lp-qm { display: flex; flex-direction: column; gap: 12px; }
+.lp-qm-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 10px; background: #f8fafc; }
+.lp-qm-count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lp-qm-count b { font-size: 16px; margin-right: 4px; color: #0f172a; }
+.lp-qm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 56vh; overflow-y: auto; padding-right: 4px; width: 100%; }
+.lp-qm-item { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.lp-qm-item.is-pickable { cursor: pointer; }
+.lp-qm-item.is-pickable:hover { border-color: #fdba74; }
+.lp-qm-item.is-picked { border-color: var(--tc-primary-600, #ea580c); background: var(--tc-primary-50, #fff7ed); }
+.lp-qm-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-qm-bank { display: flex; flex-direction: column; gap: 12px; }
+.lp-qm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lp-qm-knowledge { min-width: 220px; }
+.lp-qm-footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
+
+/* ── Teacher: "Học sinh sẽ thấy" preview ── */
+.lp-gp { display: flex; flex-direction: column; gap: 12px; }
+.lp-gp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.lp-gp-stage { max-height: 72vh; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+.lp-gp-stage .lpx-side { top: 72px; }
+@media (max-width: 640px) {
+  .lp-qm-knowledge { min-width: 0; width: 100%; }
+}

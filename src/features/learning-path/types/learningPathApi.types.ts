@@ -24,6 +24,8 @@ export interface LessonSuggestion {
   strategy: StageStrategy
   strategyLabel: string
   reason: string
+  /** Series of the lesson node, so the wizard can open on the book that holds the weak lessons. */
+  textbookSeriesId?: string | null
 }
 
 export interface LearningPathSuggestion {
@@ -219,12 +221,46 @@ export interface UpdateActivityPayload {
   maxAttempts?: number | null
   hintsAllowed?: number | null
   estimatedMinutes?: number | null
+  /** Question activities only: new size (≥ questions it holds). */
+  requestedItemCount?: number | null
 }
 
 export interface AiFillResult {
   activitiesUpdated: number
   itemsAdded: number
   itemsRejected: number
+  path: LearningPathDetail
+}
+
+// ── Question bank (teacher) ──
+
+export interface BankQuestionPick {
+  bankQuestionId: string
+  knowledgeNodeId: string
+  knowledgeName: string | null
+  level: CognitiveLevelName
+  type: 'MCQ' | 'TRUE_FALSE' | string
+  content: string
+  options: { id: string; content: string; isCorrect: boolean }[]
+  inActivity: boolean
+  usedElsewhereInPath: boolean
+  seenByStudent: boolean
+}
+
+export interface ActivityBank {
+  activityId: string
+  requestedItemCount: number
+  missingItemCount: number
+  /** Questions per level the activity should hold. */
+  wanted: Partial<Record<CognitiveLevelName, number>>
+  current: Partial<Record<CognitiveLevelName, number>>
+  questions: BankQuestionPick[]
+}
+
+export interface BankFillResult {
+  activitiesUpdated: number
+  itemsAdded: number
+  stillMissing: number
   path: LearningPathDetail
 }
 

@@ -13,8 +13,40 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
   if (!report.data) return <Empty />
 
   const data = report.data
+  // Tests answered without any question (old paths published before the publish check) score 100% on nothing.
+  const noTestData = data.stages.every(
+    (s) => s.preTestQuestionCount === 0 && s.finalTestQuestionCount === 0 && s.checkpointBestPercent === null,
+  )
+  const hollowScores = noTestData && (data.preTestPercent !== null || data.finalTestPercent !== null)
+
+  if (noTestData && !hollowScores)
+    return (
+      <div className="lp-live-report">
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={
+            <span className="lp-live-report-empty">
+              <b>Chưa có kết quả để so sánh</b>
+              <span>
+                Kết quả theo từng bài xuất hiện khi học sinh làm bài kiểm tra đầu vào, các bài kiểm tra chặng và bài tổng kết. Tiến độ hiện tại:{' '}
+                {formatPercent(data.progressPercent)}.
+              </span>
+            </span>
+          }
+        />
+      </div>
+    )
+
   return (
     <div className="lp-live-report">
+      {hollowScores && (
+        <Alert
+          type="warning"
+          showIcon
+          message="Bài kiểm tra của lộ trình này không có câu hỏi"
+          description="Học sinh được tính đạt mà không trả lời câu nào, nên điểm bên dưới không phản ánh năng lực. Lộ trình mới sẽ không công bố được khi bài kiểm tra còn thiếu câu."
+        />
+      )}
       <div className="lp-live-stats">
         <div className="lp-live-stat">
           <span>Tiến độ</span>
@@ -30,10 +62,10 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
         </div>
         <div className={`lp-live-stat ${data.deltaFromPreTest && data.deltaFromPreTest > 0 ? 'is-good' : ''}`}>
           <span>Thay đổi</span>
-          <b>{formatDelta(data.deltaFromPreTest)}</b>
+          <b>{hollowScores ? '—' : formatDelta(data.deltaFromPreTest)}</b>
         </div>
       </div>
-      <Alert type={data.comparableDifficulty ? 'success' : 'info'} showIcon message={data.note} />
+      {!hollowScores && <Alert type={data.comparableDifficulty ? 'success' : 'info'} showIcon message={data.note} />}
       <Table<StageImprovement>
         rowKey="stageId"
         size="small"

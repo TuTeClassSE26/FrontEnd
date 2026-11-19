@@ -33,6 +33,7 @@ import {
   toStudentState,
   type LiveQuizExercise,
 } from '../utils/liveStudentGame'
+import { matchingPayload } from '../utils/matchingGame'
 import { useMyLearningPath, useMyLearningPaths, useSubmitActivity } from './useLearningPathQueries'
 import { useStudentLearningPath } from './useStudentLearningPath'
 
@@ -40,6 +41,8 @@ export interface LiveGameBridge {
   /** True once the game state holds this path (not the demo data). */
   ready: boolean
   loading: boolean
+  /** The list of paths has loaded (even when empty). */
+  pathsLoaded: boolean
   error: unknown
   paths: LearningPathSummary[]
   activePathId: string | null
@@ -61,6 +64,8 @@ export interface LiveGameBridge {
   checkQuizAnswer: (activityId: string, questionId: string, optionIndex: number) => Promise<{ correctIndex: number; explanation: string }>
   /** Instant feedback for matching pairs: leftId → right id of the correct pair. */
   checkMatches: (activityId: string, matches: Record<string, string>) => Promise<Record<string, string>>
+  /** Is one pair of the matching board right? Works for MATCHING and for a QUIZ played as matching. Records nothing. */
+  checkPair: (activityId: string, leftId: string, rightId: string) => Promise<boolean>
   /** Games that can play a task (default first); empty for tests, which open in the exam player. */
   gamesFor: (taskId: string) => StudentGameKey[]
   /** Bingo on the open QUIZ activity. */
@@ -81,16 +86,23 @@ export interface LiveGameBridge {
  * stages/tasks come from GET /api/student/learning-paths/{id}, every "open game" button opens the game that
  * fits the activity kind, and results go to POST .../activities/{id}/check|submit.
  */
-export function useLiveStudentLearningPath(classId: string | undefined, studentName = 'bạn') {
+/**
+ * @param requestedPathId path chosen on the list page (`?pathId=`). `null` = nothing chosen yet (no detail is loaded);
+ * `undefined` = pick the first path.
+ */
+export function useLiveStudentLearningPath(classId: string | undefined, studentName = 'bạn', requestedPathId?: string | null) {
   const { message } = App.useApp()
   const base = useStudentLearningPath({ live: true })
   const { replaceState, setActiveFlashcardIndex } = base
   const pathsQuery = useMyLearningPaths()
   const paths = (pathsQuery.data ?? []).filter((p) => !classId || p.classId === classId)
   const [chosenPathId, setChosenPathId] = useState<string | null>(null)
-  const activePathId = paths.some((p) => p.learningPathId === chosenPathId)
-    ? chosenPathId
-    : (paths[0]?.learningPathId ?? null)
+  const wanted = requestedPathId === undefined ? chosenPathId : requestedPathId
+  const activePathId = paths.some((p) => p.learningPathId === wanted)
+    ? wanted
+    : requestedPathId === null
+      ? null
+      : (paths[0]?.learningPathId ?? null)
   const detailQuery = useMyLearningPath(activePathId)
   const detail = detailQuery.data
   const submitMutation = useSubmitActivity(activePathId ?? 'none')
@@ -274,6 +286,13 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     base.backToStageDetail()
   }
 
+  async function checkPair(activityId: string, leftId: string, rightId: string) {
+    const found = findActivity(detail, activityId)
+    if (!found) return false
+    const items = await learningPathApi.checkActivity(activityId, matchingPayload(found.activity, { [leftId]: rightId }))
+    return items.find((i) => i.itemId === leftId)?.correct ?? false
+  }
+
   function retry() {
     const activityId = result?.activity.activityId
     setResult(null)
@@ -285,6 +304,7 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
   const live: LiveGameBridge = {
     ready: Boolean(detail && findActivity(detail, firstTaskId)),
     loading: pathsQuery.isLoading || (Boolean(activePathId) && detailQuery.isLoading),
+    pathsLoaded: pathsQuery.isSuccess,
     error: pathsQuery.error ?? detailQuery.error,
     paths,
     activePathId,
@@ -300,6 +320,7 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     submit,
     checkQuizAnswer,
     checkMatches,
+    checkPair,
     gamesFor,
     bingo,
     checkBingo,

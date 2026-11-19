@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, DatePicker, Empty, Input, InputNumber, Segmented, Select, Skeleton, Switch, Tag, Tree } from 'antd'
+import { Alert, App, Button, Checkbox, DatePicker, Empty, Input, InputNumber, Segmented, Select, Skeleton, Switch, Tag, Tooltip, Tree } from 'antd'
 import type { TreeDataNode as DataNode } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { curriculumApi } from '@/features/curriculum/curriculum.api'
@@ -15,6 +15,19 @@ interface Props {
   studentName: string
   onCreated: (learningPathId: string) => void
   onCancel: () => void
+}
+
+/** Lessons the assessment page marks as needing work (Bổ trợ / Củng cố). */
+export function weakLessons(lessons: LessonSuggestion[]): LessonSuggestion[] {
+  return lessons.filter((l) => l.strategy === 'REMEDIATE' || l.strategy === 'CONSOLIDATE')
+}
+
+/** The series holding most weak lessons, so the form opens on the book the student actually studied. */
+export function seriesOfWeakLessons(lessons: LessonSuggestion[]): string | undefined {
+  const counts = new Map<string, number>()
+  for (const lesson of weakLessons(lessons))
+    if (lesson.textbookSeriesId) counts.set(lesson.textbookSeriesId, (counts.get(lesson.textbookSeriesId) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
 const goalOptions: { label: string; value: LearningPathGoal }[] = [
@@ -45,7 +58,10 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
     queryFn: () => curriculumApi.listSeries(subjectId!, gradeLevel!),
     enabled: Boolean(subjectId && gradeLevel),
   })
-  const activeSeriesId = seriesId ?? series.data?.[0]?.textbookSeriesId
+  const suggestedSeriesId = seriesOfWeakLessons(suggestion.data?.lessons ?? [])
+  const activeSeriesId =
+    seriesId ??
+    (suggestedSeriesId && series.data?.some((s) => s.textbookSeriesId === suggestedSeriesId) ? suggestedSeriesId : series.data?.[0]?.textbookSeriesId)
   const tree = useQuery({
     queryKey: ['curriculum-tree', subjectId, gradeLevel, activeSeriesId],
     queryFn: () => curriculumApi.getTree(subjectId!, gradeLevel!, activeSeriesId!),
@@ -87,11 +103,37 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
   const scheduleTooShort = lessonIds.length > 0 && totalSessions < lessonIds.length + 1
   const preTestDropped = includePreTest && lessonIds.length > 0 && !scheduleTooShort && totalSessions < neededSessions
 
-  function pickSuggested() {
-    const weak = (suggestion.data?.lessons ?? []).filter((l) => l.strategy !== 'EXTEND').map((l) => l.lessonNodeId)
+  const weak = useMemo(() => weakLessons(suggestion.data?.lessons ?? []), [suggestion.data])
+  const weakInTree = useMemo(() => {
     const inTree = new Set((tree.data?.chapters ?? []).flatMap((c) => c.lessons.map((l) => l.nodeId)))
-    setLessonIds(weak.filter((id) => inTree.has(id)))
+    return weak.filter((l) => inTree.has(l.lessonNodeId))
+  }, [weak, tree.data])
+  const weakElsewhere = weak.length - weakInTree.length
+
+  // Chapters holding weak lessons open by default; without any, every chapter opens.
+  const [expanded, setExpanded] = useState<string[] | null>(null)
+  const weakChapters = useMemo(
+    () =>
+      (tree.data?.chapters ?? [])
+        .filter((c) => c.lessons.some((l) => weakInTree.some((w) => w.lessonNodeId === l.nodeId)))
+        .map((c) => `chapter:${c.nodeId}`),
+    [tree.data, weakInTree],
+  )
+  const allChapters = useMemo(() => (tree.data?.chapters ?? []).map((c) => `chapter:${c.nodeId}`), [tree.data])
+  const expandedKeys = expanded ?? (weakChapters.length ? weakChapters : allChapters)
+
+  function pickSuggested() {
+    setLessonIds(weakInTree.map((l) => l.lessonNodeId))
+    setExpanded(null)
   }
+
+  // Opening the form (or another book) pre-ticks the lessons to improve, once per tree.
+  const [autoPickedFor, setAutoPickedFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (!tree.data || !activeSeriesId || autoPickedFor === activeSeriesId) return
+    setAutoPickedFor(activeSeriesId)
+    setLessonIds(weakInTree.map((l) => l.lessonNodeId))
+  }, [tree.data, activeSeriesId, autoPickedFor, weakInTree])
 
   async function submit() {
     try {
@@ -143,14 +185,54 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
             onChange={(value) => {
               setSeriesId(value)
               setLessonIds([])
+              setExpanded(null)
             }}
             options={(series.data ?? []).map((s) => ({ value: s.textbookSeriesId, label: s.name }))}
             placeholder="Chọn bộ sách"
           />
-          <Button onClick={pickSuggested} disabled={!data.lessons.length || !tree.data}>
-            Chọn các bài cần cải thiện
-          </Button>
+          <Tooltip
+            title={
+              weak.length === 0
+                ? 'Trang Đánh giá học sinh chưa có bài nào cần cải thiện (chưa có câu đã chấm gắn bài học).'
+                : 'Chọn lại đúng các bài cần cải thiện theo trang Đánh giá học sinh'
+            }
+          >
+            <Button onClick={pickSuggested} disabled={weakInTree.length === 0 || !tree.data}>
+              Chọn các bài cần cải thiện{weakInTree.length > 0 ? ` (${weakInTree.length})` : ''}
+            </Button>
+          </Tooltip>
         </div>
+        {weakInTree.length > 0 ? (
+          <Alert
+            type="info"
+            showIcon
+            message={`Đã tự chọn ${weakInTree.length} bài cần cải thiện theo trang Đánh giá học sinh`}
+            description={
+              <span className="lp-live-tags">
+                {weakInTree.map((l) => (
+                  <Tag key={l.lessonNodeId} color={strategyColor[l.strategy]} title={l.reason}>
+                    {l.name} · {formatPercent(l.percent)}
+                  </Tag>
+                ))}
+              </span>
+            }
+          />
+        ) : (
+          tree.data && (
+            <Alert
+              type="warning"
+              showIcon
+              message={
+                weak.length > 0
+                  ? `${weak.length} bài cần cải thiện thuộc bộ sách khác. Đổi bộ sách để thấy các bài đó.`
+                  : 'Chưa có dữ liệu đánh giá theo bài học. Hãy tự chọn bài và bật kiểm tra đầu vào để hệ thống điều chỉnh.'
+              }
+            />
+          )
+        )}
+        {weakInTree.length > 0 && weakElsewhere > 0 && (
+          <p className="lp-live-muted">Còn {weakElsewhere} bài cần cải thiện thuộc bộ sách khác.</p>
+        )}
         {tree.isLoading ? (
           <Skeleton active paragraph={{ rows: 4 }} />
         ) : treeData.length === 0 ? (
@@ -160,7 +242,8 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
             <Tree
               checkable
               selectable={false}
-              defaultExpandAll
+              expandedKeys={expandedKeys}
+              onExpand={(keys) => setExpanded(keys.map(String))}
               treeData={treeData}
               checkedKeys={lessonIds}
               onCheck={(checked) => {

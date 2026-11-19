@@ -1,0 +1,48 @@
+/* "Nối câu" board (student game + teacher preview). Builds on .lpx tokens from learning-path-exam.css. */
+.lpm-body { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; }
+.lpm-help { color: var(--lpx-muted); text-align: center; }
+.lpm-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.lpm-col { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lpm-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; height: 100%;
+  padding: 12px 16px; text-align: left; font: inherit; color: var(--lpx-ink); cursor: pointer;
+  background: var(--lpx-surface); border: 2px solid var(--lpx-line); border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.lpm-item:hover:not(:disabled) { border-color: #fdba74; }
+.lpm-item:focus-visible { outline: 3px solid #fed7aa; outline-offset: 2px; }
+.lpm-item.is-picked { border-color: var(--lpx-accent); background: var(--lpx-accent-soft); box-shadow: 0 0 0 4px var(--lpx-accent-line); }
+.lpm-item:disabled { cursor: default; }
+.lpm-num {
+  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--lpx-soft); border: 1px solid var(--lpx-line); font-weight: 700; font-size: 14px;
+}
+.lpm-text { flex: 1; min-width: 0; }
+.lpm-item.is-wrong { border-color: var(--lpx-bad); background: var(--lpx-bad-soft); animation: lpm-shake 0.45s; }
+.lpm-item.is-matched { --c: #16a34a; --cs: #f0fdf4; border-color: var(--c); background: var(--cs); }
+.lpm-item.is-matched .lpm-num { background: var(--c); border-color: var(--c); color: #fff; }
+.lpm-c0 { --c: #16a34a !important; --cs: #f0fdf4 !important; }
+.lpm-c1 { --c: #2563eb !important; --cs: #eff6ff !important; }
+.lpm-c2 { --c: #9333ea !important; --cs: #faf5ff !important; }
+.lpm-c3 { --c: #0891b2 !important; --cs: #ecfeff !important; }
+.lpm-c4 { --c: #db2777 !important; --cs: #fdf2f8 !important; }
+.lpm-c5 { --c: #ca8a04 !important; --cs: #fefce8 !important; }
+.lpm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+@keyframes lpm-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@media (max-width: 640px) {
+  .lpm-board { gap: 10px; }
+  .lpm-item { padding: 10px; gap: 8px; min-height: 56px; font-size: 14px; }
+  .lpm-num { width: 24px; height: 24px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpm-item { transition: none; }
+  .lpm-item.is-wrong { animation: none; }
+}

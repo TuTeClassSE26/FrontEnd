@@ -41,7 +41,7 @@ describe('TeacherLearningPathPlan', () => {
     const onPreview = vi.fn()
     render(
       <App>
-        <TeacherLearningPathPlan detail={plan} editable replacing={false} onPreview={onPreview} onEdit={vi.fn()} onReplace={vi.fn()} />
+        <TeacherLearningPathPlan detail={plan} mode="track" onPreview={onPreview} onEdit={vi.fn()} onQuestions={vi.fn()} />
       </App>,
     )
 
@@ -55,9 +55,26 @@ describe('TeacherLearningPathPlan', () => {
     expect(within(rail).getByText('Đang học')).toBeInTheDocument()
     fireEvent.click(within(rail).getByText('Tuần 2'))
     expect(screen.getByRole('heading', { name: 'Bài B' })).toBeInTheDocument()
-    expect(screen.getByText('Thiếu 2 câu')).toBeInTheDocument()
+    // Tracking is read only: no edit tools, no "missing" nags.
+    expect(screen.queryByRole('button', { name: 'Quản lý câu hỏi' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xem nội dung' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xem trước' })[0])
     expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'gap' }))
+  })
+
+  it('edit mode locks what the student did and opens the question manager on what is missing', () => {
+    const onQuestions = vi.fn()
+    render(
+      <App>
+        <TeacherLearningPathPlan detail={plan} mode="edit" onPreview={vi.fn()} onEdit={vi.fn()} onQuestions={onQuestions} />
+      </App>,
+    )
+    expect(screen.getByText('Đã làm · khoá')).toBeInTheDocument()
+    expect(screen.queryByText('Đang mở')).not.toBeInTheDocument()
+
+    const rail = screen.getByRole('navigation', { name: 'Các tuần của lộ trình' })
+    fireEvent.click(within(rail).getByText('Tuần 2'))
+    fireEvent.click(screen.getByText('Thiếu 2 câu · bổ sung'))
+    expect(onQuestions).toHaveBeenCalledWith(expect.objectContaining({ activityId: 'gap' }))
   })
 })
