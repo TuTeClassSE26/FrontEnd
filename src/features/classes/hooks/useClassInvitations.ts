@@ -38,7 +38,7 @@ async function refreshInvitationQueries(queryClient: QueryClient, classId: strin
       queryKey: teacherClassKeys.invitations(classId),
     }),
     queryClient.invalidateQueries({
-      queryKey: teacherClassKeys.invitations(classId),
+      queryKey: teacherClassKeys.activeInvitation(classId),
     }),
   ]);
 }
