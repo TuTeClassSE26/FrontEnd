@@ -99,6 +99,7 @@ function EssayQuestionAiGradingCardView({
   const needsReview=['NEEDS_REVIEW', 'HIGH_RISK_MANDATORY_REVIEW', 'MEDIUM_RISK_REVIEW_RECOMMENDED'].includes(effectiveAiResult?.reviewStatus?.toUpperCase()??'')
   const reviewTitle=effectiveAiResult?.reviewStatus?.toUpperCase()==='HIGH_RISK_MANDATORY_REVIEW'
     ? 'Bắt buộc giáo viên duyệt':'Khuyến nghị giáo viên duyệt'
+  const missingRubric=question.hasRubric===false
   const hasAnswerContent=Boolean(answer.text?.trim()||answer.attachments?.length)
   const passedStepsCount=effectiveAiResult?.stepResults?.filter(
     (s) => s.status==='passed',
@@ -133,11 +134,11 @@ function EssayQuestionAiGradingCardView({
           </div>
 
           <div className="essay-head-actions" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Tooltip title={hasAnswerContent? 'Tự động chấm bài theo Barem':'Tự động trích xuất & chấm bài làm cho câu này'}>
+            <Tooltip title={missingRubric? 'Câu này chưa có barem, vui lòng chấm thủ công':hasAnswerContent? 'Tự động chấm bài theo Barem':'Tự động trích xuất & chấm bài làm cho câu này'}>
               <Button
                 size="small"
                 loading={isLoading}
-                disabled={gradingBusy}
+                disabled={gradingBusy||missingRubric}
                 onClick={handleSingleGrade}
                 className="btn-ai-single-grade"
                 icon={<ThunderboltOutlined />}
@@ -154,6 +155,13 @@ function EssayQuestionAiGradingCardView({
           </div>
         </div>
 
+        {missingRubric&&(
+          <div className="essay-no-rubric-notice" role="alert">
+            <ExclamationCircleFilled />
+            <span><strong>Câu này chưa có barem</strong>, AI không thể chấm. Vui lòng chấm thủ công và nhập điểm bên dưới.</span>
+          </div>
+        )}
+
         <AssignmentRichContent content={question.content} />
 
         {/* Student Answer Dropdown */}
@@ -168,7 +176,7 @@ function EssayQuestionAiGradingCardView({
               {isStudentAnswerExpanded? <UpOutlined style={{ fontSize: 12, color: '#64748b' }} />:<DownOutlined style={{ fontSize: 12, color: '#64748b' }} />}
               <strong style={{ color: '#0f172a' }}>Bài làm của học sinh</strong>
               {answer.attachments?.length? (
-                <Tag color="blue" style={{ marginLeft: 8, fontSize: 11, border: 'none', background: '#e0f2fe', color: '#0369a1' }}>
+                <Tag style={{ marginLeft: 8, fontSize: 11, border: 'none', background: '#f1f5f9', color: '#475569' }}>
                   📎 {answer.attachments.length} tệp
                 </Tag>
               ):null}
@@ -257,11 +265,11 @@ function EssayQuestionAiGradingCardView({
               <div className="checklist-title-left">
                 {isDetailsExpanded? <UpOutlined style={{ fontSize: 12 }} />:<DownOutlined style={{ fontSize: 12 }} />}
                 <strong>{effectiveAiResult.detectedMethodName||'Chi tiết'}</strong>
-                <Tag color="cyan" style={{ marginLeft: 6, fontSize: 11, lineHeight: '18px' }}>
+                <Tag style={{ marginLeft: 6, fontSize: 11, lineHeight: '18px', border: 'none', background: '#dcfce7', color: '#15803d', fontWeight: 600 }}>
                   {passedStepsCount}/{effectiveAiResult.stepResults.length} bước đạt
                 </Tag>
                 {effectiveAiResult.detectedAlternativeMethod&&(
-                  <Tag color="purple" className="tag-alt-method" style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px' }}>
+                  <Tag className="tag-alt-method" style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px', border: 'none', background: '#eef2ff', color: '#4338ca', fontWeight: 600 }}>
                     Cách giải sáng tạo
                   </Tag>
                 )}

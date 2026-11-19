@@ -16,8 +16,8 @@ export function TeacherAssignmentFilters(props: TeacherAssignmentFiltersProps) {
       { value: 'published', label: 'Đã giao' },
       { value: 'needs-grading', label: 'Cần chấm' },
       { value: 'missing', label: 'Có học sinh chưa nộp' },
-      { value: 'closed', label: 'Đã đóng' },
-      { value: 'deleted', label: 'Đã xóa' },
+      // { value: 'closed', label: 'Đã đóng' },
+      // { value: 'deleted', label: 'Đã xóa' },
     ]} />
     {props.status !== 'deleted' && <Select prefix={<SortAscendingOutlined />} aria-label="Sắp xếp bài tập" value={props.sort} onChange={props.onSortChange} options={[
       { value: 'newest', label: 'Buổi mới nhất' },

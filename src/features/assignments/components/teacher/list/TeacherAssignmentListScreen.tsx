@@ -17,6 +17,7 @@ import { DeletedAssignmentRow, TeacherAssignmentTable } from './TeacherAssignmen
 import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
 import './teacher-assignment-list.css'
+import './teacher-assignment-theme.css'
 
 export interface TeacherAssignmentListScreenProps {
   classes: TeacherOwnedClass[]
