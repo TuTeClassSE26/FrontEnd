@@ -136,8 +136,11 @@ function RequirementLines(props: { text: string | null; lines?: Array<{ text: st
     <ul className="teacher-exam-import__requirement-list">
       {lines.map((line) => (
         <li key={`${line.level ?? 'null'}-${line.text}`}>
-          <span className={line.level ? 'teacher-exam-import__level-tag' : 'teacher-exam-import__level-tag is-empty'}>
-            {line.level ? LEVEL_LABEL[line.level] ?? line.level : 'null'}
+          <span
+            className={line.level ? 'teacher-exam-import__level-tag' : 'teacher-exam-import__level-tag is-empty'}
+            title={line.level ? undefined : 'Yêu cầu tổng hợp, không gắn mức độ cố định — câu hỏi theo mức độ bạn phân bổ'}
+          >
+            {line.level ? LEVEL_LABEL[line.level] ?? line.level : 'Tổng hợp'}
           </span>
           <span>{line.text}</span>
         </li>
