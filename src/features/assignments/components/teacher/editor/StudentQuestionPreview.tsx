@@ -180,6 +180,7 @@ export function StudentQuestionPreview({
               }
               onStartEdit={onStartEdit}
               isReadOnly={true}
+              autosave
               finalAnswerLabel="Đáp án mẫu"
             />
           </aside>

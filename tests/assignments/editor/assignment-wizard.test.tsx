@@ -357,6 +357,7 @@ describe('assignment wizard', () => {
       sessionLoading={false}
       sessionError={null}
       issueCount={2}
+      unconfirmedQuestionNumbers={[]}
       submitError={false}
       dialogOpen={false}
       isSubmitting={false}

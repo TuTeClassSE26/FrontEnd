@@ -38,6 +38,7 @@ describe('teacher assignment APIs', () => {
     await assignmentsApi.getTeacherAssignments('class/1')
     await assignmentsApi.updateQuestion('job-1', 'q-1', { questionType: 'MCQ', selectionMode: 'SINGLE', orderIndex: 1, content: 'Câu hỏi', score: 2, options: [{ optionId: 'a', label: 'A', content: '$x = 1$', isCorrect: true, orderIndex: 1 }], explanation: null })
     await assignmentPublicationApi.verify('job-1')
+    get.mockResolvedValueOnce({ data: { reviewVersion: null, questions: [] } })
     const publishInput = { sessionId: 'session-1', deadline: '2099-09-01T10:00:00Z', durationMinutes: null }
     const published = await assignmentPublicationApi.publish('job-1', publishInput)
     expect(get).toHaveBeenCalledWith('/api/assignments', { params: { classId: 'class/1' } })
@@ -133,6 +134,7 @@ describe('teacher assignment APIs', () => {
       durationMinutes: 60,
     }
 
+    get.mockResolvedValueOnce({ data: { reviewVersion: null, questions: [] } })
     await assignmentPublicationApi.publish('job-1', input)
 
     expect(post).toHaveBeenCalledWith('/api/exam-imports/job-1/publish', input, { timeout: 60_000 })

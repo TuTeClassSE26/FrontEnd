@@ -35,6 +35,7 @@ const post = vi.mocked(apiClient.post)
 const put = vi.mocked(apiClient.put)
 const get = vi.mocked(apiClient.get)
 
+
 function Harness({ rubric = initial }: { rubric?: Rubric }) {
   const [value, setValue] = useState(rubric)
   return <RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={value} onRubricChange={setValue} />
@@ -54,6 +55,20 @@ beforeEach(() => {
 })
 
 describe('rubric HTTP and editor contract', () => {
+  it('in autosave mode has no lock button and clears the rubric but keeps the final answer', async () => {
+    const onRubricChange = vi.fn()
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={initial} onRubricChange={onRubricChange} autosave />)
+    expect(screen.queryByRole('button', { name: /Chốt/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^(?:delete )?Xóa barem$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^OK$/ }))
+    await waitFor(() => expect(onRubricChange).toHaveBeenCalled())
+    const next = onRubricChange.mock.calls.at(-1)?.[0]
+    expect(next.steps).toHaveLength(0)
+    expect(next.methods ?? []).toHaveLength(0)
+    expect(next.finalAnswer).toBe('Original answer')
+    expect(await screen.findByRole('button', { name: /Tạo barem bằng AI$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tạo lại bằng AI/ })).not.toBeInTheDocument()
+  })
   it('uses the mapped assignment/question for single regeneration and retains its existing rubric save target', async () => {
     const context = { assignmentId, questionId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee' }
     const jobId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
@@ -217,6 +232,17 @@ describe('rubric HTTP and editor contract', () => {
     expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Keep after failed reload')
     expect(screen.getByRole('button', { name: 'Giữ bản chỉnh sửa' })).toBeInTheDocument()
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it('in autosave mode removes the method card entirely and can add it back', async () => {
+    const rubric = { ...initial, methods: [{ methodName: 'Method text', isPrimary: true, steps: initial.steps }] }
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={rubric} autosave />)
+    expect(screen.getByText('Phương pháp giải:')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa phương pháp giải' }))
+    await waitFor(() => expect(screen.queryByText('Phương pháp giải:')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Original step')
+    fireEvent.click(screen.getByRole('button', { name: /Thêm phương pháp giải/ }))
+    expect(await screen.findByText('Phương pháp giải:')).toBeInTheDocument()
   })
 
   it('distinguishes rubric GET absence from authorization and transient errors', async () => {

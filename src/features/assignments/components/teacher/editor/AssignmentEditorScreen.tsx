@@ -301,15 +301,32 @@ export function AssignmentEditorScreen({
                   : `Tạo tự động Barem AI cho tất cả ${essayCount} câu tự luận trong đề`
               }
             >
-              {isBatchSynchronizing
-                ? 'Đang đồng bộ Barem...'
-                : isBatchGenerating
-                  ? `Đang tạo (${batchProgress}/${batchTargetCount || essayCount})`
-                  : isAllRubricsCompleted
-                    ? `Đã tạo Barem (${essayCount}/${essayCount})`
-                    : completedRubricCount > 0
-                      ? `Đã tạo ${completedRubricCount}/${essayCount} Barem`
-                      : `Tạo Barem AI (${essayCount})`}
+              <span className="teacher-exam-import__batch-rubric-label">
+                {isBatchSynchronizing ? (
+                  <span className="teacher-exam-import__batch-rubric-text">Đang đồng bộ Barem...</span>
+                ) : isBatchGenerating ? (
+                  <>
+                    <span className="teacher-exam-import__batch-rubric-text">Đang tạo</span>{' '}
+                    <span className="teacher-exam-import__batch-rubric-count">{`(${batchProgress}/${batchTargetCount || essayCount})`}</span>
+                  </>
+                ) : isAllRubricsCompleted ? (
+                  <>
+                    <span className="teacher-exam-import__batch-rubric-text">Đã tạo Barem</span>{' '}
+                    <span className="teacher-exam-import__batch-rubric-count">{`(${essayCount}/${essayCount})`}</span>
+                  </>
+                ) : completedRubricCount > 0 ? (
+                  <>
+                    <span className="teacher-exam-import__batch-rubric-text">Đã tạo</span>{' '}
+                    <span className="teacher-exam-import__batch-rubric-count">{`${completedRubricCount}/${essayCount}`}</span>{' '}
+                    <span className="teacher-exam-import__batch-rubric-text">Barem</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="teacher-exam-import__batch-rubric-text">Tạo Barem AI</span>{' '}
+                    <span className="teacher-exam-import__batch-rubric-count">{`(${essayCount})`}</span>
+                  </>
+                )}
+              </span>
             </Button>
           ) : null}
         </div>

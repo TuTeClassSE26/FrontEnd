@@ -20,7 +20,8 @@ interface AssignmentSettingsScreenProps {
   sessionLoading: boolean
   sessionError: string | null
   issueCount: number
-  submitError: boolean
+  submitError: { message: string; code?: string } | null
+  unconfirmedQuestionNumbers: number[]
   dialogOpen: boolean
   isSubmitting: boolean
   examName: string
@@ -135,7 +136,16 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
         <AssignmentValidationSummary review={props.review} />
       </div>
     </div>
-    {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={props.status === 'VERIFIED' ? 'Đề đã được xác nhận. Bạn có thể điều chỉnh thiết lập và thử xuất bản lại.' : 'Vui lòng kiểm tra kết nối và thử lại.'} />}
+    {props.unconfirmedQuestionNumbers.length > 0 && <Alert
+      showIcon
+      type="warning"
+      message="Có câu đã sửa nhưng chưa được xác nhận lại"
+      description={`Câu ${props.unconfirmedQuestionNumbers.join(', ')} đã chỉnh sửa sau khi AI kiểm tra và cần giáo viên xác nhận lại, nếu không hệ thống sẽ không cho xuất bản. Hãy quay lại chỉnh sửa và xác nhận các câu này.`}
+    />}
+    {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={<>
+      <div>{props.submitError.message}{props.submitError.code ? ` (mã lỗi: ${props.submitError.code})` : ''}</div>
+      {props.status === 'VERIFIED' && <div>Đề đã được xác nhận. Bạn có thể điều chỉnh thiết lập và thử xuất bản lại.</div>}
+    </>} />}
     <ConfirmAssignmentPublishDialog open={props.dialogOpen} loading={props.isSubmitting} examName={props.examName.trim() || props.review.job.examName} issueCount={props.issueCount} requiresVerification={props.status === 'REVIEW_REQUIRED'} onCancel={props.onCancelDialog} onConfirm={props.onConfirm} />
   </section>
 }

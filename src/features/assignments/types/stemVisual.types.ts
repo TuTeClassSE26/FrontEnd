@@ -24,6 +24,7 @@ export interface VisualReview {
     canRemove: boolean
     canConfirmQuestion: boolean
     cannotRegenerateReason?: string | null
+    approvedCandidate?: VisualCandidate | null
   }
   questionId: string
   questionVersion: number

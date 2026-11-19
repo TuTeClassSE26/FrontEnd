@@ -426,6 +426,12 @@ export function useRubricEditor({
     setActiveMethodIndex(Math.max(0, idxToDelete-1))
   }
 
+  const handleClearRubric=() => {
+    onStartEdit?.()
+    updateMethodsAndTriggerChange([])
+    setActiveMethodIndex(0)
+  }
+
   const handleAddStep=() => {
     onStartEdit?.()
     if(methods.length===0) {
@@ -855,5 +861,5 @@ export function useRubricEditor({
     setIsRegradeModalOpen(false)
     setHasBackendConflict(false)
     setConflictSnapshot(null)
-  }, referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
+  }, referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleClearRubric, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
 }

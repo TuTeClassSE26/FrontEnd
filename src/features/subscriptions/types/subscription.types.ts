@@ -54,7 +54,12 @@ export interface AiCreditBalance {
 }
 
 /** Backend feature keys that accept an AI credit estimate. */
-export type AiCreditFeature = 'AssignmentGenerate' | 'ExamImport' | 'QuestionEdit'
+export type AiCreditFeature =
+  | 'AssignmentGenerate'
+  | 'ExamImport'
+  | 'QuestionEdit'
+  | 'RubricBatchGenerate'
+  | 'EssayGrading'
 
 export interface AiCreditEstimate {
   feature: AiCreditFeature
