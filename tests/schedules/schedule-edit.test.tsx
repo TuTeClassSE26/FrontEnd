@@ -168,13 +168,14 @@ describe('schedule session edit recurrence rules', () => {
     renderEditor(singleSession)
 
     fireEvent.click(screen.getByLabelText('Chuyển thành lịch lặp'))
+    fireEvent.click(screen.getByRole('button', { name: 'T4' }))
     fireEvent.click(screen.getByRole('button', { name: 'T6' }))
 
     expect(screen.getByText(/Dự kiến tạo 5 buổi/i)).toBeInTheDocument()
     expect(screen.getByText(/vẫn giữ ngày\s+hiện tại/i)).toBeInTheDocument()
   })
 
-  it('defaults a pattern session to single edit and sends one weekday with original rule metadata', async () => {
+  it('defaults a pattern session to single edit and replaces the opened weekday instead of adding one', async () => {
     confirmImmediately()
     renderEditor(recurringSession)
 
@@ -183,17 +184,19 @@ describe('schedule session edit recurrence rules', () => {
 
     fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
     expect(screen.getByText(/Áp dụng từ 19\/08\/2026/i)).toBeInTheDocument()
-    expect(screen.getByText(/Dự kiến ảnh hưởng 4 buổi/i)).toBeInTheDocument()
+    expect(screen.getByText(/Dự kiến ảnh hưởng 7 buổi/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'T2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'T4' })).toHaveAttribute('aria-pressed', 'true')
 
     fireEvent.click(screen.getByRole('button', { name: 'T3' }))
     expect(screen.getByRole('button', { name: 'T3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'T2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'T4' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/i }))
 
     await waitFor(() => expect(mocks.updatePattern).toHaveBeenCalledOnce())
     expect(mocks.updatePattern).toHaveBeenCalledWith({
-      daysOfWeek: [2],
+      daysOfWeek: [1, 2],
       startTime: '09:00',
       endTime: '10:30',
       repeatType: 'AfterOccurrences',

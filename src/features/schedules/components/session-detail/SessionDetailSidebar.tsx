@@ -1,7 +1,6 @@
 import { MaterialBrowser } from '@/features/materials/MaterialBrowser';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useMockAssignmentLifecycles } from '@/mocks/assignments/assignmentSoftDelete.mock-store';
 import { SessionDetailUnavailable } from './SessionDetailUnavailable';
 import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
@@ -26,24 +25,24 @@ function UnavailableAddButton({ label, tooltip = UNAVAILABLE_LABEL }: { label: s
 
 interface SidebarPanelProps {
   addLabel: string;
-  addPath?: string;
+  onAdd?: () => void;
   addTooltip?: string;
   children?: ReactNode;
 }
 
-function SidebarPanel({ addLabel, addPath, addTooltip, children }: SidebarPanelProps) {
+function SidebarPanel({ addLabel, onAdd, addTooltip, children }: SidebarPanelProps) {
   return (
     <div className="sd-tab-panel active">
       <div className="sd-list-wrap">
-        {addPath ? (
-          <Link className="sd-list-add" to={addPath} aria-label={addLabel}>
+        {onAdd ? (
+          <button type="button" className="sd-list-add" aria-label={addLabel} onClick={onAdd}>
             <span className="sd-list-add-label">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
               {addLabel}
             </span>
-          </Link>
+          </button>
         ) : <UnavailableAddButton label={addLabel} tooltip={addTooltip} />}
         {children ?? <SessionDetailUnavailable />}
       </div>
@@ -61,11 +60,11 @@ function formatDeadline(deadline: string | null) {
 
 interface HomeworkPanelProps {
   assignments: SessionAssignmentSummaryDto[];
-  createAssignmentPath?: string;
+  onCreateAssignment?: () => void;
   createAssignmentTooltip?: string;
 }
 
-function HomeworkPanel({ assignments, createAssignmentPath, createAssignmentTooltip }: HomeworkPanelProps) {
+function HomeworkPanel({ assignments, onCreateAssignment, createAssignmentTooltip }: HomeworkPanelProps) {
   // Temporary frontend-only visibility while assignment soft-delete endpoints are pending.
   const assignmentLifecycles = useMockAssignmentLifecycles();
   const visibleAssignments = assignments.filter((assignment) => !assignmentLifecycles.has(assignment.assignmentId));
@@ -73,7 +72,7 @@ function HomeworkPanel({ assignments, createAssignmentPath, createAssignmentTool
   return (
     <SidebarPanel
       addLabel="Thêm bài tập"
-      addPath={createAssignmentPath}
+      onAdd={onCreateAssignment}
       addTooltip={createAssignmentTooltip}
     >
       {visibleAssignments.length ? (
@@ -107,14 +106,14 @@ interface SessionDetailSidebarProps {
   sessionId: string;
   isTeacher: boolean;
   assignments: SessionAssignmentSummaryDto[];
-  createAssignmentPath?: string;
+  onCreateAssignment?: () => void;
   createAssignmentTooltip?: string;
 }
 
 export function SessionDetailSidebar({
   sessionId, isTeacher,
   assignments,
-  createAssignmentPath,
+  onCreateAssignment,
   createAssignmentTooltip,
 }: SessionDetailSidebarProps) {
   const [activeTab, setActiveTab] = useState<SidebarTab>('homework');
@@ -141,7 +140,7 @@ export function SessionDetailSidebar({
         {activeTab === 'homework' && (
           <HomeworkPanel
             assignments={assignments}
-            createAssignmentPath={createAssignmentPath}
+            onCreateAssignment={onCreateAssignment}
             createAssignmentTooltip={createAssignmentTooltip}
           />
         )}

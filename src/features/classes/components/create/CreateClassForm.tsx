@@ -379,13 +379,6 @@ export function CreateClassForm({
                   onFieldChange("preventStudentLeave", checked)
                 }
               />
-              <SettingRow
-                label="Tắt hoạt động bảng tin"
-                description="Không cho đăng hoạt động mới lên bảng tin lớp."
-                checked={values.disableFeed}
-                disabled={isSubmitting}
-                onChange={(checked) => onFieldChange("disableFeed", checked)}
-              />
             </div>
 
             <div className="create-class-form-card__actions">

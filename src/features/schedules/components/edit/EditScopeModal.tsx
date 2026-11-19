@@ -54,7 +54,7 @@ export function EditScopeModal({
             type="info"
             showIcon
             className="edit-scope-modal__alert"
-            message="Buổi này thuộc lịch lặp. Bạn chỉ sửa buổi đang chọn trên lịch; các buổi khác không đổi."
+            message="Sửa một buổi chỉ đổi buổi đang chọn. Sửa lịch lặp áp dụng từ buổi đó trở đi."
           />
           <Radio.Group
             value={value}

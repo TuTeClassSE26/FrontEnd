@@ -71,11 +71,12 @@ export function RecurringSessionEditFields({
         </div>
         <p className="teacher-create-panel__note">
           Xem trước trên lịch:{' '}
-          {
-            scheduleWeekdayFullLabels[
-              editor.selectedDays[0] ?? editor.startDayjs.day()
-            ]
-          }
+          {SCHEDULE_WEEKDAYS.filter((day) =>
+            editor.selectedDays.includes(day),
+          )
+            .map((day) => scheduleWeekdayFullLabels[day])
+            .join(', ') ||
+            scheduleWeekdayFullLabels[editor.startDayjs.day()]}
           , {editor.seriesStartTime.format('HH:mm')}–
           {editor.seriesEndTime.format('HH:mm')}.
         </p>
