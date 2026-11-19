@@ -156,7 +156,8 @@ describe('teacher learning path tab', () => {
     expect(screen.getByText('Chưa sinh bù hết bằng AI: dịch vụ AI đang lỗi')).toBeInTheDocument()
     expect(screen.getByText('"Luyện Nhận biết: Bài A" còn thiếu 1/6 câu')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Công bố cho học sinh/ })).not.toBeInTheDocument()
-  })
+    // The whole create → checklist → publish → result flow runs ~20 s when the full suite loads the machine.
+  }, 40_000)
 
   it('warns when the schedule cannot hold the chosen lessons', async () => {
     renderTab()
