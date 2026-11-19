@@ -2,6 +2,7 @@ import type {
   ActivityKind,
   ActivityStatus,
   CognitiveLevelName,
+  ContentSource,
   LearnerTier,
   LearningActivity,
   LearningPathDetail,
@@ -188,26 +189,37 @@ export function buildQuizSubmission(questions: QuizQuestionView[], answers: Quiz
   }
 }
 
-export interface PublishBlocker {
+export interface PublishGap {
   activity: LearningActivity
   reason: string
+  /** No question at all: the API drops it on publish if nothing can be found for it. */
+  empty: boolean
 }
 
 const QUESTION_ACTIVITY_KINDS = new Set(['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST'])
 
 /**
- * Same rule as the API: a test (pre-test, checkpoint, final test) must be complete and every question activity needs
- * at least one question, otherwise the student "passes" an empty test and the report has nothing to compare.
+ * Question activities that still lack questions. They never block publishing: the API first fills them from the bank
+ * and with AI, drops the ones still empty and warns about the ones still short (LearningPathService.Publish.cs).
  */
-export function publishBlockers(detail: LearningPathDetail): PublishBlocker[] {
+export function publishGaps(detail: LearningPathDetail): PublishGap[] {
   return allActivities(detail)
     .filter((a) => QUESTION_ACTIVITY_KINDS.has(a.kind))
-    .flatMap((a) => {
+    .flatMap((a): PublishGap[] => {
       const count = a.content.questions?.length ?? 0
-      if (count === 0) return [{ activity: a, reason: 'chưa có câu hỏi' }]
-      if (a.kind !== 'QUIZ' && a.missingItemCount > 0) return [{ activity: a, reason: `còn thiếu ${a.missingItemCount} câu` }]
+      if (count === 0) return [{ activity: a, reason: 'chưa có câu hỏi', empty: true }]
+      if (a.missingItemCount > 0) return [{ activity: a, reason: `còn thiếu ${a.missingItemCount} câu`, empty: false }]
       return []
     })
+}
+
+export const contentSourceLabel: Record<ContentSource, string> = {
+  CURRICULUM: 'Chương trình',
+  BANK: 'Kho đề',
+  AI: 'AI',
+  BANK_AI: 'Kho đề + AI',
+  TEACHER: 'Giáo viên',
+  KNOWLEDGE_CARD: 'Kho thẻ',
 }
 
 /** Flashcard / matching tasks with nothing in them; the API drops them when publishing. */

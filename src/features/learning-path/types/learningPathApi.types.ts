@@ -9,7 +9,7 @@ export type LearnerTier = 'WEAK' | 'AVERAGE' | 'STRONG' | 'INSUFFICIENT_DATA'
 export type StageStrategy = 'REMEDIATE' | 'CONSOLIDATE' | 'EXTEND' | 'FINAL_TEST' | 'PRE_TEST'
 export type ActivityKind = 'FLASHCARD' | 'MATCHING' | 'QUIZ' | 'CHECKPOINT' | 'FINAL_TEST' | 'PRE_TEST'
 export type ActivityStatus = 'LOCKED' | 'AVAILABLE' | 'COMPLETED' | 'SKIPPED'
-export type ContentSource = 'CURRICULUM' | 'BANK' | 'AI' | 'BANK_AI' | 'TEACHER'
+export type ContentSource = 'CURRICULUM' | 'BANK' | 'AI' | 'BANK_AI' | 'TEACHER' | 'KNOWLEDGE_CARD'
 export type CognitiveLevelName = 'Recognize' | 'Understand' | 'Apply'
 
 export interface LessonSuggestion {
@@ -100,6 +100,10 @@ export interface FlashcardCard {
   example?: string | null
   commonMistake?: string | null
   hint?: string | null
+  /** Part of `back` hidden in the fill-in-the-blank game; absent = the whole back. */
+  keyword?: string | null
+  /** Knowledge card the item was copied from. */
+  sourceCardId?: string | null
 }
 
 export interface QuizOptionView {
@@ -118,6 +122,8 @@ export interface QuizQuestionView {
   hints: string[]
   source?: string | null
   explanation?: string | null
+  /** Teacher only: short answer used by the matching game instead of the correct option. */
+  matchText?: string | null
 }
 
 export interface MatchingPairView {
@@ -262,6 +268,74 @@ export interface BankFillResult {
   itemsAdded: number
   stillMissing: number
   path: LearningPathDetail
+}
+
+/** POST /publish: what publishing filled in, and what still went out short. */
+export interface PublishResult {
+  path: LearningPathDetail
+  cardActivitiesRefreshed: number
+  questionsFromBank: number
+  questionsFromAi: number
+  /** Why AI could not (fully) fill the gaps. */
+  aiNote: string | null
+  /** One line per activity that went out with fewer questions than planned. */
+  warnings: string[]
+  /** Titles of activities removed because they had no content at all. */
+  droppedActivities: string[]
+}
+
+export interface CardRefreshResult {
+  activitiesUpdated: number
+  path: LearningPathDetail
+}
+
+// ── Knowledge cards (teacher) ──
+
+export interface KnowledgeCard {
+  cardId: string
+  knowledgeNodeId: string
+  term: string
+  definition: string
+  matchText: string | null
+  blankKeyword: string | null
+  example: string | null
+  commonMistake: string | null
+  hint: string | null
+  source: 'TEACHER' | 'AI'
+  isApproved: boolean
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface KnowledgeCardNode {
+  knowledgeNodeId: string
+  name: string
+  requirement: string | null
+  cards: KnowledgeCard[]
+}
+
+export interface KnowledgeCardLesson {
+  lessonNodeId: string
+  lessonName: string
+  chapterName: string | null
+  knowledge: KnowledgeCardNode[]
+}
+
+export interface KnowledgeCardPayload {
+  knowledgeNodeId: string
+  term: string
+  definition: string
+  matchText?: string | null
+  blankKeyword?: string | null
+  example?: string | null
+  commonMistake?: string | null
+  hint?: string | null
+  isApproved?: boolean
+}
+
+export interface KnowledgeCardDraftResult {
+  created: number
+  lesson: KnowledgeCardLesson
 }
 
 export interface SubmitActivityPayload {

@@ -8,7 +8,7 @@ import { groupStudentPaths } from '@/features/learning-path/components/student/l
 import { ExamPlayer } from '@/features/learning-path/components/shared/ExamPlayer'
 import { MatchingBoard } from '@/features/learning-path/components/shared/MatchingBoard'
 import type { BankQuestionPick, LessonSuggestion, QuizQuestionView } from '@/features/learning-path/types/learningPathApi.types'
-import { emptyPractice, publishBlockers } from '@/features/learning-path/utils/learningPathPresentation'
+import { emptyPractice, publishGaps } from '@/features/learning-path/utils/learningPathPresentation'
 import { matchingFromActivity, matchingPayload } from '@/features/learning-path/utils/matchingGame'
 import { activity, detail, stage, summary } from './fixtures'
 
@@ -54,21 +54,23 @@ describe('create form: lessons to improve', () => {
   })
 })
 
-describe('publish blockers', () => {
-  it('blocks empty question tasks and incomplete tests, not a partly filled practice quiz', () => {
+describe('publish gaps', () => {
+  it('lists every question task still short, the empty ones flagged, practice quizzes included', () => {
     const path = detail([
       stage({
         activities: [
           activity({ activityId: 'pre', kind: 'PRE_TEST', missingItemCount: 16 }),
           activity({ activityId: 'cp', kind: 'CHECKPOINT', missingItemCount: 1, content: { questions: [mcq(1)] } }),
           activity({ activityId: 'quiz', kind: 'QUIZ', missingItemCount: 2, content: { questions: [mcq(2)] } }),
+          activity({ activityId: 'full', kind: 'QUIZ', missingItemCount: 0, content: { questions: [mcq(3)] } }),
           activity({ activityId: 'cards', kind: 'FLASHCARD', content: { cards: [] } }),
         ],
       }),
     ])
-    expect(publishBlockers(path).map((b) => [b.activity.activityId, b.reason])).toEqual([
-      ['pre', 'chưa có câu hỏi'],
-      ['cp', 'còn thiếu 1 câu'],
+    expect(publishGaps(path).map((b) => [b.activity.activityId, b.reason, b.empty])).toEqual([
+      ['pre', 'chưa có câu hỏi', true],
+      ['cp', 'còn thiếu 1 câu', false],
+      ['quiz', 'còn thiếu 2 câu', false],
     ])
     expect(emptyPractice(path).map((a) => a.activityId)).toEqual(['cards'])
   })
