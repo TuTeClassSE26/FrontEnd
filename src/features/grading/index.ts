@@ -42,4 +42,6 @@ export { prepareRubricTeacherReference } from './services/rubricTeacherReference
 export type { TeacherReferenceContext } from './types/teacherReference.types'
 
 export { BatchAiGradingModal } from './components/teacher/BatchAiGradingModal'
+export { PendingRubricReviewButton } from './components/teacher/PendingRubricReviewButton'
+export { useRubricGenerating } from './services/rubricGeneratingStore'
 export { useAssignmentBatchAi } from './hooks/useAssignmentBatchAi'

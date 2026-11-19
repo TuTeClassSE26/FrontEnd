@@ -7,6 +7,7 @@ import {
   LeftOutlined,
   RightOutlined,
   SettingOutlined,
+  SyncOutlined,
   ThunderboltOutlined,
   UndoOutlined,
   WarningOutlined,
@@ -23,10 +24,12 @@ import {
 } from '../ai-grading/EssayQuestionAiGradingCard'
 import { SubmissionAnnotationWorkspace } from '../annotation/SubmissionAnnotationWorkspace'
 import { GradingScorePanel } from './GradingScorePanel'
+import { PendingRubricReviewButton } from './PendingRubricReviewButton'
 import { GradingStudentList } from './GradingStudentList'
 import { ResizableGradingLayout } from './ResizableGradingLayout'
 
 import { BatchAiGradingModal } from './BatchAiGradingModal'
+import { useRubricGenerating } from '../../services/rubricGeneratingStore'
 import './assignment-grading.css'
 
 const DocxSubmissionPreview = lazy(async () => {
@@ -59,6 +62,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     startBatchJob,
   } = useBatchAiGrading(props)
 
+  const isGeneratingRubric = useRubricGenerating(props.data.assignmentId)
   const selectedStudent = props.selectedStudent
   const gradingLocked = !selectedStudent || props.gradingBusy
 
@@ -78,12 +82,6 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     (question) => question.type === 'essay',
   )
   const essayCount = essayQuestions.length
-  const missingRubricCount = essayQuestions.filter(
-    (question) => question.hasRubric === false,
-  ).length
-  const missingRubricLabels = props.data.questions.flatMap((question, questionIndex) =>
-    question.type === 'essay' && question.hasRubric === false ? [`Câu ${questionIndex + 1}`] : [],
-  )
 
   const settingsItems: MenuProps['items'] = [
     {
@@ -123,6 +121,12 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
           </div>
         </div>
         <div className="assignment-grading__top-actions">
+          <PendingRubricReviewButton
+            assignmentId={props.data.assignmentId}
+            onStartGrading={() => {
+              void startBatchJob()
+            }}
+          />
           {essayCount > 0 &&
             (() => {
               const completedBatchCount = batchProgress
@@ -131,7 +135,9 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                 <Button
                   type="primary"
                   icon={
-                    isBatchRunning ? (
+                    isGeneratingRubric && !isBatchRunning ? (
+                      <SyncOutlined spin />
+                    ) : isBatchRunning ? (
                       <ThunderboltOutlined />
                     ) : showBatchCompleted ? (
                       <CheckCircleOutlined />
@@ -144,7 +150,9 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                   loading={isBatchRunning}
                   disabled={props.gradingBusy}
                 >
-                  {isBatchRunning
+                  {isGeneratingRubric && !isBatchRunning
+                    ? 'Đang tạo barem...'
+                    : isBatchRunning
                     ? `Đang chấm AI... ${completedBatchCount}/${totalBatchCount} học sinh`
                     : showBatchCompleted
                       ? 'Đã chấm xong'
@@ -456,10 +464,8 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
 
       <BatchAiGradingModal
         open={isBatchModalOpen}
+        assignmentId={props.data.assignmentId}
         submissionCount={props.data.students.length}
-        essayQuestionCount={essayCount}
-        missingRubricCount={missingRubricCount}
-        missingRubricLabels={missingRubricLabels}
         loading={isBatchRunning}
         onCancel={() => setIsBatchModalOpen(false)}
         onStart={() => {

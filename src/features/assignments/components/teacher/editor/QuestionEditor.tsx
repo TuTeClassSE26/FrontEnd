@@ -556,6 +556,7 @@ export function QuestionEditor({
               })
             }
             isReadOnly={false}
+            autosave
             finalAnswerLabel="Đáp án mẫu / gợi ý chấm"
           />
         </div>

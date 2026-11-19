@@ -10,7 +10,8 @@ ExclamationCircleOutlined,
 PlusOutlined,
 StarOutlined
 } from '@ant-design/icons'
-import { Alert,Button,Collapse,Empty,InputNumber,Segmented,Space,Spin,Switch,Tag } from 'antd'
+import { useState } from 'react'
+import { Alert,Button,Collapse,InputNumber,Popconfirm,Segmented,Space,Spin,Switch,Tag } from 'antd'
 import { useRubricEditor } from '../../hooks/useRubricEditor'
 import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
 import { attachRubricReference } from '../../services/rubricTeacherReference'
@@ -61,14 +62,19 @@ function RubricEditorView(props: RubricEditorProps) {
     handleSetPrimaryMethod,
     handleAddMethod,
     handleDeleteMethod,
+    handleClearRubric,
+    handleSaveRubric,
     handleAddStep,
     handleUpdateStep,
     handleDeleteStep,
     handleTriggerAiGeneration,
-    handleSaveRubric,
     executeSave,
     hasExistingSteps,
   }=useRubricEditor(props)
+  const [methodCardOpen, setMethodCardOpen]=useState(false)
+  const showMethodCard=methods.length>0&&(props.autosave
+    ? methods.length>1||Boolean(methods[0]?.methodName)||methodCardOpen
+    : isEditing||methods.some((m) => m.steps.length>0||Boolean(m.methodName)))
   const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
   return (
     <Spin spinning={isGenerating} description="Đang xử lý lời giải và tạo Barem..." size="large">
@@ -92,7 +98,7 @@ function RubricEditorView(props: RubricEditorProps) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h4 style={{ margin: 0 }}>
                       <BulbOutlined style={{ color: '#6366f1' }} />
-                      Đáp án &amp; Barem
+                      {hasExistingSteps? 'Đáp án & Barem':'Đáp án'}
                     </h4>
                     {sessionInfo?.lessonTitle&&(
                       <Tag color="blue" className="rubric-session-tag">
@@ -106,7 +112,7 @@ function RubricEditorView(props: RubricEditorProps) {
                         <Tag color="green" icon={<CheckCircleOutlined />}>
                           Chính thức
                         </Tag>
-                      ):(
+                      ):!props.autosave&&(
                         <Tag color="orange">
                           Bản nháp
                         </Tag>
@@ -117,8 +123,8 @@ function RubricEditorView(props: RubricEditorProps) {
                   <Space wrap onClick={(e) => e.stopPropagation()}>
                     {!isEditing? (
                       <Button
-                        type="primary"
-                        ghost
+                        type={hasExistingSteps? 'primary':'default'}
+                        ghost={hasExistingSteps}
                         icon={<EditOutlined />}
                       >
                         {hasExistingSteps? 'Sửa Barem':'Tạo Barem'}
@@ -136,16 +142,36 @@ function RubricEditorView(props: RubricEditorProps) {
                           >
                             Tạo lại bằng AI
                           </Button>
-                          <Button
-                            type="primary"
-                            icon={<CheckCircleOutlined />}
-                            loading={isSaving}
-                            disabled={isGenerating}
-                            onClick={() => handleSaveRubric(true)}
-                            className="btn-lock-rubric"
+                          {!props.autosave&&!props.hideLockAction&&(
+                            <Button
+                              type="primary"
+                              icon={<CheckCircleOutlined />}
+                              loading={isSaving}
+                              disabled={isGenerating}
+                              onClick={() => handleSaveRubric(true)}
+                              className="btn-lock-rubric"
+                            >
+                              Chốt
+                            </Button>
+                          )}
+                          {props.autosave&&(
+                          <Popconfirm
+                            title="Xóa barem câu này?"
+                            description="Đáp án vẫn được giữ lại. Bạn có thể tạo barem lại bằng AI bất cứ lúc nào."
+                            cancelText="Hủy"
+                            okButtonProps={{ danger: true }}
+                            disabled={isGenerating||isSaving}
+                            onConfirm={handleClearRubric}
                           >
-                            Chốt
-                          </Button>
+                            <Button
+                              danger
+                              icon={<DeleteOutlined />}
+                              title="Xóa barem"
+                              aria-label="Xóa barem"
+                              disabled={isGenerating||isSaving}
+                            />
+                          </Popconfirm>
+                          )}
                         </>
                       )
                     )}
@@ -235,7 +261,17 @@ function RubricEditorView(props: RubricEditorProps) {
                   </div>
 
                   {/* Unified Method Selector & Description Header */}
-                  {methods.length>0&&(
+                  {!showMethodCard&&props.autosave&&methods.length>0&&(
+                    <Button
+                      type="link"
+                      size="small"
+                      icon={<PlusOutlined />}
+                      onClick={() => setMethodCardOpen(true)}
+                    >
+                      Thêm phương pháp giải
+                    </Button>
+                  )}
+                  {showMethodCard&&(
                     <div className="rubric-method-header-card">
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, paddingBottom: 10, borderBottom: '1px solid #e2e8f0' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -269,14 +305,22 @@ function RubricEditorView(props: RubricEditorProps) {
                                 onClick={handleAddMethod}
                                 title="Thêm cách giải mới"
                               />
-                              {methods.length>1&&(
+                              {(methods.length>1||props.autosave)&&(
                                 <Button
                                   size="small"
                                   type="text"
                                   danger
                                   icon={<DeleteOutlined />}
-                                  onClick={() => handleDeleteMethod(activeMethodIndex)}
-                                  title="Xóa cách giải này"
+                                  onClick={() => {
+                                    if(methods.length>1) {
+                                      handleDeleteMethod(activeMethodIndex)
+                                      return
+                                    }
+                                    handleUpdateMethodName(activeMethodIndex, '')
+                                    setMethodCardOpen(false)
+                                  }}
+                                  title={methods.length>1? 'Xóa cách giải này':'Xóa phương pháp giải'}
+                                  aria-label={methods.length>1? 'Xóa cách giải này':'Xóa phương pháp giải'}
                                 />
                               )}
                             </Space>
@@ -327,45 +371,33 @@ function RubricEditorView(props: RubricEditorProps) {
                   {/* Bảng Barem chi tiết */}
                   <div className="rubric-steps-list">
                     {!hasExistingSteps? (
-                      <div style={{ padding: '20px 16px', background: '#fafafa', borderRadius: 12, border: '1px dashed #cbd5e1', textAlign: 'center', margin: '12px 0' }}>
-                        <Empty
-                          image={Empty.PRESENTED_IMAGE_SIMPLE}
-                          description={
-                            <div>
-                              {/* <strong style={{ color: '#334155', fontSize: 14, display: 'block', marginBottom: 4 }}>
-                                Chưa tạo Barem chi tiết cho câu hỏi này
-                              </strong> */}
-                              <span style={{ color: '#64748b', fontSize: 12.5 }}>
-                                Bạn có thể tự động tạo Barem bằng AI hoặc tự định nghĩa từng bước chấm thủ công.
-                              </span>
-                            </div>
-                          }
+                      <div className="rubric-empty-inline" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '8px 0', fontSize: 12.5, color: '#64748b' }}>
+                        <span>Chưa có barem chi tiết (không bắt buộc).</span>
+                        <Button
+                          type="link"
+                          size="small"
+                          icon={<StarOutlined />}
+                          loading={isGenerating}
+                          disabled={isSaving}
+                          onClick={() => {
+                            if(!isEditing) setIsEditing(true)
+                            void handleTriggerAiGeneration()
+                          }}
                         >
-                          <Space size="middle" style={{ marginTop: 12 }}>
-                            <Button
-                              type="primary"
-                              icon={<StarOutlined />}
-                              loading={isGenerating}
-                              disabled={isSaving}
-                              onClick={() => {
-                                if(!isEditing) setIsEditing(true)
-                                void handleTriggerAiGeneration()
-                              }}
-                              className="btn-ai-suggest-primary"
-                            >
-                              Gợi ý bằng AI
-                            </Button>
-                            <Button
-                              icon={<PlusOutlined />}
-                              onClick={() => {
-                                if(!isEditing) setIsEditing(true)
-                                handleAddStep()
-                              }}
-                            >
-                              Thêm bước thủ công
-                            </Button>
-                          </Space>
-                        </Empty>
+                          Tạo barem bằng AI
+                        </Button>
+                        <span aria-hidden="true">·</span>
+                        <Button
+                          type="link"
+                          size="small"
+                          icon={<PlusOutlined />}
+                          onClick={() => {
+                            if(!isEditing) setIsEditing(true)
+                            handleAddStep()
+                          }}
+                        >
+                          Thêm bước thủ công
+                        </Button>
                       </div>
                     ):(
                       currentSteps.map((step, idx) => {

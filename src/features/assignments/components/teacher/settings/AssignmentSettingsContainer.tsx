@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { message } from 'antd'
+import axios from 'axios'
 import { useMemo, useState, type ReactNode } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentPublicationSettings } from '../../../hooks/teacher/useAssignmentPublicationSettings'
 import { usePublishAssignment } from '../../../hooks/teacher/usePublishAssignment'
+import { useUnconfirmedQuestions } from '../../../hooks/teacher/useUnconfirmedQuestions'
 import { useVerifyAssignment } from '../../../hooks/teacher/useVerifyAssignment'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import type { AssignmentImportStatus } from '../../../types/assignmentImport.types'
@@ -28,7 +30,7 @@ interface AssignmentSettingsContainerProps {
 
 export function AssignmentSettingsContainer(props: AssignmentSettingsContainerProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [submitError, setSubmitError] = useState(false)
+  const [submitError, setSubmitError] = useState<{ message: string; code?: string } | null>(null)
   const queryClient = useQueryClient()
   const settings = useAssignmentPublicationSettings({
     jobId: props.jobId,
@@ -53,6 +55,11 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     score: question.score ?? 0,
   }))), [props.review.questions])
   const isSubmitting = verify.isPending || publish.isPending
+  const { unconfirmedQuestionNumbers } = useUnconfirmedQuestions(
+    props.jobId,
+    props.review.questions,
+    props.status === 'REVIEW_REQUIRED' || props.status === 'VERIFIED',
+  )
 
   const reopenForEditing = async () => {
     try {
@@ -79,10 +86,12 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     } catch (error) {
       await settings.applyPublishError(error)
       setDialogOpen(false)
-      setSubmitError(true)
-      void message.error(getApiErrorMessage(error, props.status === 'REVIEW_REQUIRED' && !verify.isSuccess
+      const errorMessage = getApiErrorMessage(error, props.status === 'REVIEW_REQUIRED' && !verify.isSuccess
         ? 'Không thể xác nhận đề.'
-        : 'Không thể xuất bản bài kiểm tra. Bạn có thể thử lại mà không cần xác nhận đề lần nữa.'))
+        : 'Không thể xuất bản bài kiểm tra. Bạn có thể thử lại mà không cần xác nhận đề lần nữa.')
+      const errorCode = axios.isAxiosError<{ code?: string }>(error) ? error.response?.data?.code : undefined
+      setSubmitError({ message: errorMessage, code: errorCode })
+      void message.error(errorMessage)
     }
   }
 
@@ -100,6 +109,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     sessionError={settings.error ? getApiErrorMessage(settings.error, 'Không thể tải danh sách buổi học.') : null}
     issueCount={issueCount}
     submitError={submitError}
+    unconfirmedQuestionNumbers={unconfirmedQuestionNumbers}
     dialogOpen={dialogOpen}
     isSubmitting={isSubmitting}
     onSessionChange={settings.selectSession}
@@ -115,7 +125,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
       status={props.status}
       settingsValid={settings.isValid && scoreContractValid}
       isSubmitting={isSubmitting}
-      onPublishRequest={() => { setSubmitError(false); setDialogOpen(true) }}
+      onPublishRequest={() => { setSubmitError(null); setDialogOpen(true) }}
     />,
   })
 }

@@ -1,4 +1,4 @@
-import { BatchAiGradingModal, useAssignmentBatchAi } from '@/features/grading'
+import { BatchAiGradingModal, PendingRubricReviewButton, useAssignmentBatchAi, useRubricGenerating } from '@/features/grading'
 import {
   teacherAssignmentGradingPath,
   teacherAssignmentWorkflowPath,
@@ -55,13 +55,13 @@ function AssignmentRow({
     setIsAiModalOpen,
     isAiPending,
     progress,
-    essayQuestionCount,
     canBatchGradeAi,
     showCompleted,
     batchState,
     startBatchAiGrade,
     openBatchAiModal,
   } = useAssignmentBatchAi(assignment)
+  const isGeneratingRubric = useRubricGenerating(assignment.assignmentId)
 
   const draftHref =
     assignment.status === 'DRAFT'
@@ -103,12 +103,20 @@ function AssignmentRow({
       </div>
       {assignment.status !== 'DRAFT' && <span className="teacher-assignments__row-progress">{assignment.submittedCount}/{assignment.totalStudentCount} đã nộp</span>}
       {canBatchGradeAi ? (
+        <div className="teacher-assignments__ai-actions">
+        <PendingRubricReviewButton
+          assignmentId={assignment.assignmentId}
+          size="small"
+          onStartGrading={() => {
+            void startBatchAiGrade()
+          }}
+        />
         <Button
           htmlType="button"
           size="small"
           className={`teacher-assignments__ai-grade-btn${showCompleted ? ' is-completed' : ''}`}
           icon={
-            isAiPending ? (
+            isAiPending || isGeneratingRubric ? (
               <SyncOutlined spin />
             ) : showCompleted ? (
               <CheckCircleOutlined />
@@ -123,7 +131,9 @@ function AssignmentRow({
             void openBatchAiModal()
           }}
         >
-          {isAiPending
+          {isGeneratingRubric && !isAiPending
+            ? 'Đang tạo barem...'
+            : isAiPending
             ? progress
               ? `Đang chấm... ${progress.completed}/${progress.total}`
               : 'Đang chấm...'
@@ -135,11 +145,12 @@ function AssignmentRow({
                   ? 'Chưa rõ kết quả · Thử lại'
                   : 'Chấm tự động'}
         </Button>
+        </div>
       ) : null}
       <BatchAiGradingModal
         open={isAiModalOpen}
+        assignmentId={assignment.assignmentId}
         submissionCount={assignment.submittedCount}
-        essayQuestionCount={essayQuestionCount}
         loading={isAiPending}
         onCancel={() => setIsAiModalOpen(false)}
         onStart={() => {
