@@ -5,7 +5,7 @@ import { teacherClassInvitationApi } from '../api/classOverviewInvitation.api';
 
 export function useTeacherClassInvitation(classId: string | null) {
   return useQuery({
-    queryKey: classId ? teacherClassKeys.invitations(classId) : ['teacher-classes', 'none', 'active-invitation'],
+    queryKey: classId ? teacherClassKeys.activeInvitation(classId) : ['teacher-classes', 'none', 'active-invitation'],
     queryFn: () => teacherClassInvitationApi.getActive(classId!),
     enabled: classId !== null,
     retry: (attempt, error) => {

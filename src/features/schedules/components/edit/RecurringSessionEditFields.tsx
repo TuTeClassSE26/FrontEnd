@@ -80,11 +80,11 @@ export function RecurringSessionEditFields({
           , {editor.seriesStartTime.format('HH:mm')}–
           {editor.seriesEndTime.format('HH:mm')}.
         </p>
-        {editor.keepsSourceDateOnConvert && (
+        {editor.sourceMoveTargetOnConvert && (
           <p className="teacher-create-panel__note">
-            Buổi ngày {editor.startDayjs.format('DD/MM/YYYY')} vẫn giữ ngày
-            hiện tại và chỉ đổi khung giờ. Các buổi lặp sẽ rơi vào{' '}
-            {scheduleWeekdayFullLabels[editor.selectedDays[0]]}.
+            Buổi ngày {editor.startDayjs.format('DD/MM/YYYY')} sẽ được dời sang{' '}
+            {scheduleWeekdayFullLabels[editor.sourceMoveTargetOnConvert.day()]},{' '}
+            {editor.sourceMoveTargetOnConvert.format('DD/MM/YYYY')}.
           </p>
         )}
       </div>

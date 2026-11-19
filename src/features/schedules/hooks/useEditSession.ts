@@ -175,19 +175,20 @@ export function useEditSession(options: UseEditSessionOptions) {
   const affectedDates = useMemo(() => {
     if (!isRecurring) return date ? [date.startOf('day')] : [];
     const dates = getAffectedOccurrenceDates(occurrenceDates, startDayjs);
-    if (
-      patternId ||
-      !startDayjs.isValid() ||
-      dates.some((item) => item.isSame(startDayjs, 'day'))
-    ) {
-      return dates;
-    }
-    return [startDayjs.startOf('day'), ...dates];
-  }, [date, isRecurring, occurrenceDates, patternId, startDayjs]);
-  const keepsSourceDateOnConvert =
+    // Khi chuyển thành lịch lặp, backend sinh tổng cộng `occurrences` buổi
+    // (buổi gốc là một trong số đó), không phải `occurrences` buổi cho mỗi thứ.
+    return !patternId && repeatUntilType !== 'UntilDate'
+      ? dates.slice(0, Math.max(occurrences, 1))
+      : dates;
+  }, [date, isRecurring, occurrenceDates, occurrences, patternId, repeatUntilType, startDayjs]);
+  // Buổi gốc không rơi vào thứ đã chọn thì sẽ được dời sang buổi lặp đầu tiên.
+  const sourceMoveTargetOnConvert =
     isConvertingToRecurring &&
-    selectedDays.length === 1 &&
-    selectedDays[0] !== startDayjs.day();
+    startDayjs.isValid() &&
+    affectedDates.length > 0 &&
+    !affectedDates.some((item) => item.isSame(startDayjs, 'day'))
+      ? affectedDates[0]
+      : null;
   const previewFallbackDate = startDayjs.isValid()
     ? startDayjs.startOf('day')
     : dayjs().startOf('day');
@@ -799,7 +800,7 @@ export function useEditSession(options: UseEditSessionOptions) {
     previewQuery,
     previewConflicts,
     isConvertingToRecurring,
-    keepsSourceDateOnConvert,
+    sourceMoveTargetOnConvert,
     isPending:
       updateSessionMutation.isPending ||
       updatePatternMutation.isPending ||

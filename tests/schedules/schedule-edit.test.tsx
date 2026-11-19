@@ -86,8 +86,10 @@ function renderEditor(
   onSuccess = vi.fn(),
   onDirtyChange?: (isDirty: boolean) => void
 ) {
+  const onCalendarDraftChange = vi.fn()
   return {
     onSuccess,
+    onCalendarDraftChange,
     ...render(
       <EditSessionModal
         open
@@ -95,6 +97,7 @@ function renderEditor(
         onClose={vi.fn()}
         onSuccess={onSuccess}
         onDirtyChange={onDirtyChange}
+        onCalendarDraftChange={onCalendarDraftChange}
       />
     ),
   }
@@ -164,15 +167,32 @@ describe('schedule session edit recurrence rules', () => {
     expect(onSuccess.mock.calls[0][1]).toBe(result)
   })
 
-  it('previews the source day when converting onto a different weekday', () => {
-    renderEditor(singleSession)
+  it('moves the source session onto the first occurrence when converting onto a different weekday', () => {
+    const { onCalendarDraftChange } = renderEditor(singleSession)
 
     fireEvent.click(screen.getByLabelText('Chuyển thành lịch lặp'))
     fireEvent.click(screen.getByRole('button', { name: 'T4' }))
     fireEvent.click(screen.getByRole('button', { name: 'T6' }))
 
-    expect(screen.getByText(/Dự kiến tạo 5 buổi/i)).toBeInTheDocument()
-    expect(screen.getByText(/vẫn giữ ngày\s+hiện tại/i)).toBeInTheDocument()
+    expect(screen.getByText(/Dự kiến tạo 4 buổi/i)).toBeInTheDocument()
+    expect(screen.getByText(/sẽ được dời sang\s+Thứ 6,\s+21\/08\/2026/i)).toBeInTheDocument()
+    const lastDraft = onCalendarDraftChange.mock.calls.at(-1)?.[0]
+    expect(lastDraft?.slots.map((slot: { dateIso: string }) => slot.dateIso)).toEqual([
+      '2026-08-21',
+      '2026-08-28',
+      '2026-09-04',
+      '2026-09-11',
+    ])
+  })
+
+  it('counts occurrences in total, not per weekday, when converting with several weekdays', () => {
+    renderEditor(singleSession)
+
+    fireEvent.click(screen.getByLabelText('Chuyển thành lịch lặp'))
+    fireEvent.click(screen.getByRole('button', { name: 'T6' }))
+
+    expect(screen.getByText(/Dự kiến tạo 4 buổi/i)).toBeInTheDocument()
+    expect(screen.queryByText(/sẽ được dời sang/i)).not.toBeInTheDocument()
   })
 
   it('defaults a pattern session to single edit and replaces the opened weekday instead of adding one', async () => {
