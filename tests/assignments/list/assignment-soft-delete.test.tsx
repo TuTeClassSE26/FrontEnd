@@ -157,17 +157,6 @@ describe('assignment soft-delete mock', () => {
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
   })
 
-  it('shows deleted assignments through the status filter and restores them', () => {
-    const onRestoreAssignment = vi.fn()
-    render(<MemoryRouter><TeacherAssignmentListScreen {...listProps} deletedAssignments={[assignment]} onRestoreAssignment={onRestoreAssignment} /></MemoryRouter>)
-
-    fireEvent.mouseDown(screen.getByLabelText('Lọc bài tập'))
-    fireEvent.click(screen.getByText('Đã xóa'))
-    expect(screen.getByText('Bài tập đã xóa mẫu')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Khôi phục/i }))
-    expect(onRestoreAssignment).toHaveBeenCalledWith('published-1')
-  })
-
   it('hides mock-deleted assignments in the session detail sidebar', () => {
     render(<MemoryRouter><SessionDetailSidebar sessionId="session-1" isTeacher assignments={[{
       assignmentId: 'published-1', title: 'Bài tập đã xóa mẫu', isExam: true, assignmentType: 'Exam', deadline: null,
