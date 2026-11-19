@@ -3,13 +3,14 @@ import { apiClient } from '@/services/api/apiClient'
 import { learningPathApi } from '@/features/learning-path/api/learningPath.api'
 
 vi.mock('@/services/api/apiClient', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(apiClient.get).mockResolvedValue({ data: {} })
   vi.mocked(apiClient.post).mockResolvedValue({ data: {} })
+  vi.mocked(apiClient.put).mockResolvedValue({ data: {} })
   vi.mocked(apiClient.patch).mockResolvedValue({ data: {} })
   vi.mocked(apiClient.delete).mockResolvedValue({})
 })
@@ -27,7 +28,17 @@ describe('learning path API client', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/api/classes/c1/students/s1/learning-paths', payload)
 
     await learningPathApi.publish('p1')
-    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/publish')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/publish', null, { timeout: 600_000 })
+    await learningPathApi.refreshCards('p1')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/refresh-cards')
+    await learningPathApi.setMatchText('a 1', 'q1', 'Ngắn')
+    expect(apiClient.put).toHaveBeenLastCalledWith('/api/learning-paths/activities/a%201/questions/q1/match-text', { matchText: 'Ngắn' })
+    await learningPathApi.getKnowledgeCards('lesson-1')
+    expect(apiClient.get).toHaveBeenLastCalledWith('/api/learning-paths/knowledge-cards', { params: { lessonNodeId: 'lesson-1' } })
+    await learningPathApi.approveKnowledgeCards(['c1'])
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/knowledge-cards/approve', { cardIds: ['c1'] })
+    await learningPathApi.draftKnowledgeCards('lesson-1')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/knowledge-cards/ai-draft', { lessonNodeId: 'lesson-1' }, { timeout: 300_000 })
     await learningPathApi.remove('p1')
     expect(apiClient.delete).toHaveBeenCalledWith('/api/learning-paths/p1')
     await learningPathApi.updateActivity('a1', { maxAttempts: 3 })
