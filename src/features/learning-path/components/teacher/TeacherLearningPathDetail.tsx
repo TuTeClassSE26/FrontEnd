@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftOutlined, DatabaseOutlined, EditOutlined, LineChartOutlined, RobotOutlined, WarningFilled } from '@ant-design/icons'
+import { ArrowLeftOutlined, BookOutlined, DatabaseOutlined, EditOutlined, LineChartOutlined, RobotOutlined, WarningFilled } from '@ant-design/icons'
 import { Alert, App, Button, Empty, InputNumber, Input, Modal, Popconfirm, Progress, Segmented, Skeleton, Tabs, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
@@ -9,7 +9,7 @@ import {
   useTeacherPathAction,
   type TeacherPathAction,
 } from '../../hooks/useLearningPathQueries'
-import type { LearningActivity, UpdateActivityPayload } from '../../types/learningPathApi.types'
+import type { LearningActivity, LearningPathDetail, PublishResult, UpdateActivityPayload } from '../../types/learningPathApi.types'
 import {
   allActivities,
   emptyPractice,
@@ -17,7 +17,7 @@ import {
   kindLabel,
   pathStatusColor,
   pathStatusLabel,
-  publishBlockers,
+  publishGaps,
   tierColor,
   totalMissing,
   weekdaysText,
@@ -26,7 +26,30 @@ import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
 import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherActivityQuestions } from './TeacherActivityQuestions'
+import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
+
+/** Lesson stages of the path (pre-test / final test stages have no lesson of their own). */
+export function cardLessons(detail: LearningPathDetail): CardLessonOption[] {
+  const seen = new Set<string>()
+  return detail.stages.flatMap((s) => {
+    if (!s.curriculumNodeId || s.strategy === 'PRE_TEST' || s.strategy === 'FINAL_TEST' || seen.has(s.curriculumNodeId)) return []
+    seen.add(s.curriculumNodeId)
+    return [{ lessonNodeId: s.curriculumNodeId, name: s.title }]
+  })
+}
+
+/** Teacher-facing summary of what publishing filled in. */
+export function publishSummary(r: PublishResult): string {
+  const parts: string[] = []
+  if (r.cardActivitiesRefreshed > 0) parts.push(`dựng lại ${r.cardActivitiesRefreshed} nhiệm vụ từ kho thẻ`)
+  if (r.questionsFromBank > 0) parts.push(`bổ sung ${r.questionsFromBank} câu từ kho đề`)
+  if (r.questionsFromAi > 0) parts.push(`AI sinh thêm ${r.questionsFromAi} câu`)
+  if (parts.length > 0) return `Trước khi giao, hệ thống đã ${parts.join(', ')}.`
+  return r.warnings.length > 0 || r.droppedActivities.length > 0
+    ? 'Kho đề và kho thẻ chưa có thêm nội dung phù hợp để bổ sung.'
+    : 'Lộ trình đã đủ nội dung, không cần bổ sung.'
+}
 
 interface Props {
   pathId: string
@@ -40,6 +63,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   hints: { done: 'Đã thêm gợi ý cho câu luyện tập.', fail: 'AI chưa tạo được gợi ý.' },
   fill: { done: 'Đã sinh bù câu hỏi.', fail: 'AI chưa sinh được câu hỏi.' },
   bank: { done: 'Đã bổ sung từ kho đề.', fail: 'Không bổ sung được từ kho đề.' },
+  cards: { done: 'Đã cập nhật thẻ từ kho thẻ kiến thức.', fail: 'Không cập nhật được thẻ.' },
   publish: { done: 'Đã công bố. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
   archive: { done: 'Đã lưu trữ lộ trình.', fail: 'Không lưu trữ được.' },
 }
@@ -57,16 +81,25 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const [draft, setDraft] = useState<UpdateActivityPayload>({})
   const [chosenMode, setChosenMode] = useState<PlanMode | null>(null)
   const [checklistOpen, setChecklistOpen] = useState(false)
+  const [cardsOpen, setCardsOpen] = useState(false)
+  const [published, setPublished] = useState<PublishResult | null>(null)
 
   async function run(kind: TeacherPathAction) {
     try {
       const result = await action.mutateAsync(kind)
+      if (kind === 'publish' && result.publish) {
+        // The teacher reads what was filled in and what still went out short before moving on.
+        setPublished(result.publish)
+        return true
+      }
       const extra =
         kind === 'bank'
           ? ` Thêm ${result.added ?? 0} câu${result.stillMissing ? `, còn thiếu ${result.stillMissing} câu vì kho không đủ câu phù hợp` : ''}.`
-          : result.added !== null
-            ? ` Thêm ${result.added}, loại ${result.rejected ?? 0} do không đạt kiểm tra.`
-            : ''
+          : kind === 'cards'
+            ? ` ${result.added ?? 0} nhiệm vụ được dựng lại.`
+            : result.added !== null
+              ? ` Thêm ${result.added}, loại ${result.rejected ?? 0} do không đạt kiểm tra.`
+              : ''
       message.success(actionText[kind].done + extra)
       return true
     } catch (error) {
@@ -106,13 +139,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const mode: PlanMode = summary.status === 'DRAFT' ? 'edit' : summary.status === 'PUBLISHED' ? (chosenMode ?? 'track') : 'track'
   const inEdit = mode === 'edit' && editable
   const missing = totalMissing(detail.data)
-  const blockers = publishBlockers(detail.data)
+  const gaps = publishGaps(detail.data)
   const dropped = emptyPractice(detail.data)
+  const lessons = cardLessons(detail.data)
   const busy = action.isPending
   const questionsActivity = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
 
   function publish() {
-    if (blockers.length > 0 || dropped.length > 0) setChecklistOpen(true)
+    if (gaps.length > 0 || dropped.length > 0) setChecklistOpen(true)
     else void run('publish')
   }
 
@@ -186,16 +220,25 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             )}
           </>
         )}
+        {lessons.length > 0 && (
+          <Tooltip title="Thẻ của bạn cho từng kiến thức: dùng cho thẻ ghi nhớ, nối câu và điền ô trống ở mọi lộ trình.">
+            <Button icon={<BookOutlined />} disabled={busy} onClick={() => setCardsOpen(true)}>
+              Kho thẻ kiến thức
+            </Button>
+          </Tooltip>
+        )}
         {summary.status === 'DRAFT' && (
-          <Button
-            type="primary"
-            icon={blockers.length > 0 ? <WarningFilled /> : undefined}
-            loading={busy && action.variables === 'publish'}
-            disabled={busy}
-            onClick={publish}
-          >
-            Công bố cho học sinh
-          </Button>
+          <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+            <Button
+              type="primary"
+              icon={gaps.length > 0 ? <WarningFilled /> : undefined}
+              loading={busy && action.variables === 'publish'}
+              disabled={busy}
+              onClick={publish}
+            >
+              Công bố cho học sinh
+            </Button>
+          </Tooltip>
         )}
         {(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED') && (
           <Popconfirm title="Lưu trữ lộ trình?" description="Học sinh sẽ không còn thấy lộ trình này." okText="Lưu trữ" cancelText="Huỷ" onConfirm={() => void run('archive')}>
@@ -209,12 +252,12 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         )}
       </div>
 
-      {summary.status === 'DRAFT' && blockers.length > 0 && (
+      {summary.status === 'DRAFT' && gaps.length > 0 && (
         <Alert
           type="warning"
           showIcon
-          message={`Chưa công bố được: ${blockers.length} nhiệm vụ còn thiếu câu hỏi`}
-          description="Bấm Bổ sung câu thiếu từ kho, chọn tay ở nút Quản lý câu hỏi của từng nhiệm vụ, nhờ AI sinh bù, hoặc giữ nhiệm vụ ở số câu hiện có."
+          message={`${gaps.length} nhiệm vụ còn thiếu câu hỏi`}
+          description="Khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu. Bạn cũng có thể tự xử lý trước ở nút Quản lý câu hỏi của từng nhiệm vụ."
           action={
             <Button size="small" onClick={() => setChecklistOpen(true)}>
               Xem danh sách
@@ -283,7 +326,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={checklistOpen}
-        title={blockers.length > 0 ? 'Cần xử lý trước khi công bố' : 'Kiểm tra trước khi công bố'}
+        title="Kiểm tra trước khi công bố"
         width={680}
         onCancel={() => setChecklistOpen(false)}
         footer={
@@ -296,24 +339,25 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             )}
             <Button
               type="primary"
-              disabled={blockers.length > 0 || busy}
+              disabled={busy}
               loading={busy && action.variables === 'publish'}
               onClick={async () => {
                 if (await run('publish')) setChecklistOpen(false)
               }}
             >
-              Công bố
+              {gaps.length > 0 ? 'Tự bổ sung và công bố' : 'Công bố'}
             </Button>
           </div>
         }
       >
-        {blockers.length > 0 ? (
+        {gaps.length > 0 ? (
           <>
             <p className="lp-live-muted">
-              Bài kiểm tra thiếu câu sẽ để học sinh qua mà không có dữ liệu, nên trang Kết quả sẽ trống. Xử lý các nhiệm vụ dưới đây:
+              Khi công bố, hệ thống tự bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu (có thể mất vài phút). Nhiệm vụ vẫn chưa có câu
+              nào sẽ bị bỏ; nhiệm vụ còn thiếu sẽ được giao với số câu hiện có và bạn nhận cảnh báo. Bạn có thể tự xử lý trước:
             </p>
             <ul className="lp-live-checklist">
-              {blockers.map(({ activity, reason }) => (
+              {gaps.map(({ activity, reason }) => (
                 <li key={activity.activityId}>
                   <WarningFilled className="lp-plan-warn" aria-hidden="true" />
                   <span className="lp-live-grow">
@@ -337,7 +381,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             </ul>
           </>
         ) : (
-          <p>Mọi bài kiểm tra đã đủ câu.</p>
+          <p>Mọi nhiệm vụ đã đủ câu.</p>
         )}
         {dropped.length > 0 && (
           <Alert
@@ -348,6 +392,55 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           />
         )}
       </Modal>
+
+      <Modal
+        open={Boolean(published)}
+        title="Đã công bố lộ trình"
+        width={640}
+        onCancel={() => setPublished(null)}
+        footer={
+          <Button type="primary" onClick={() => setPublished(null)}>
+            Đã hiểu
+          </Button>
+        }
+      >
+        {published && (
+          <div className="lp-live-form-section lp-publish-result">
+            <Alert type="success" showIcon message="Học sinh đã nhận thông báo." description={publishSummary(published)} />
+            {published.aiNote && <Alert type="info" showIcon message={published.aiNote} />}
+            {published.warnings.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                message={`${published.warnings.length} nhiệm vụ được giao với ít câu hơn dự kiến`}
+                description={
+                  <ul>
+                    {published.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                }
+              />
+            )}
+            {published.droppedActivities.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                message={`Đã bỏ ${published.droppedActivities.length} nhiệm vụ không có nội dung`}
+                description={published.droppedActivities.join(' · ')}
+              />
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <TeacherKnowledgeCards
+        open={cardsOpen}
+        lessons={lessons}
+        applying={busy && action.variables === 'cards'}
+        onApply={editable ? () => run('cards') : undefined}
+        onClose={() => setCardsOpen(false)}
+      />
 
       <Modal
         open={Boolean(editing)}

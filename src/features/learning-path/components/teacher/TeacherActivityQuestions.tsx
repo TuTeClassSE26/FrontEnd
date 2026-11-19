@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { CheckCircleFilled, DeleteOutlined, PlusOutlined, SwapOutlined, ThunderboltOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Checkbox, Empty, Modal, Popconfirm, Segmented, Select, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import { Alert, App, Button, Checkbox, Empty, Input, Modal, Popconfirm, Segmented, Select, Skeleton, Tabs, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useActivityBank, useActivityQuestions } from '../../hooks/useLearningPathQueries'
-import type { BankQuestionPick, CognitiveLevelName, LearningActivity } from '../../types/learningPathApi.types'
+import type { BankQuestionPick, CognitiveLevelName, LearningActivity, QuizQuestionView } from '../../types/learningPathApi.types'
 import { levelLabel } from '../../utils/learningPathPresentation'
 import { LearningPathRichText } from '../shared/LearningPathRichText'
 
@@ -31,6 +31,48 @@ export function filterBank(
   )
 }
 
+/** Only single-answer MCQs appear in the quiz matching game ("Nối câu"), so only they get a short answer. */
+export function canMatch(q: QuizQuestionView): boolean {
+  return q.type.toUpperCase() === 'MCQ' && q.options.filter((o) => o.isCorrect).length === 1
+}
+
+const MAX_MATCH_TEXT = 200
+
+/** "Đáp án ngắn để nối": what the right column of the matching game shows instead of the full correct option. */
+function MatchTextField({
+  question,
+  disabled,
+  onSave,
+}: {
+  question: QuizQuestionView
+  disabled: boolean
+  onSave: (text: string | null) => Promise<unknown>
+}) {
+  const saved = question.matchText ?? ''
+  const [value, setValue] = useState(saved)
+  const changed = value.trim() !== saved
+  const id = `lp-match-${question.id}`
+  return (
+    <div className="lp-qm-match">
+      <label htmlFor={id} className="lp-live-muted">
+        Đáp án ngắn để nối
+      </label>
+      <Input
+        id={id}
+        size="small"
+        maxLength={MAX_MATCH_TEXT}
+        value={value}
+        placeholder="Để trống = dùng đáp án đúng đầy đủ"
+        onChange={(e) => setValue(e.target.value)}
+        onPressEnter={() => changed && void onSave(value.trim() || null)}
+      />
+      <Button size="small" disabled={disabled || !changed} onClick={() => void onSave(value.trim() || null)}>
+        Lưu
+      </Button>
+    </div>
+  )
+}
+
 /**
  * Questions of one test / quiz. How the bank works, in the teacher's words:
  * the system fills only the missing slots, level by level as the blueprint asks, never reusing a question already in
@@ -41,7 +83,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
   const { message } = App.useApp()
   const activityId = activity?.activityId ?? null
   const bank = useActivityBank(activityId)
-  const { add, fill, swap, resize } = useActivityQuestions(pathId, activityId)
+  const { add, fill, swap, resize, matchText } = useActivityQuestions(pathId, activityId)
   const [tab, setTab] = useState<'current' | 'bank'>('current')
   const [level, setLevel] = useState<CognitiveLevelName | 'ALL'>('ALL')
   const [knowledgeId, setKnowledgeId] = useState<string | null>(null)
@@ -61,7 +103,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
     () => filterBank(bank.data?.questions ?? [], { level, knowledgeId, hideUsed, hideSeen }),
     [bank.data, level, knowledgeId, hideUsed, hideSeen],
   )
-  const busy = add.isPending || fill.isPending || swap.isPending || resize.isPending
+  const busy = add.isPending || fill.isPending || swap.isPending || resize.isPending || matchText.isPending
 
   async function run<T>(action: () => Promise<T>, done: string | ((result: T) => string), fail: string) {
     try {
@@ -205,6 +247,20 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
                               </li>
                             ))}
                           </ul>
+                          {activity.kind === 'QUIZ' && canMatch(q) && (
+                            <MatchTextField
+                              key={`${q.id}:${q.matchText ?? ''}`}
+                              question={q}
+                              disabled={busy}
+                              onSave={(text) =>
+                                run(
+                                  () => matchText.mutateAsync({ questionId: q.id, text }),
+                                  text ? 'Đã lưu đáp án ngắn cho trò nối.' : 'Trò nối dùng lại đáp án đầy đủ.',
+                                  'Không lưu được đáp án ngắn.',
+                                )
+                              }
+                            />
+                          )}
                         </li>
                       ))}
                     </ol>

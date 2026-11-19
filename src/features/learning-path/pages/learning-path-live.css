@@ -309,3 +309,21 @@
 @media (max-width: 640px) {
   .lp-qm-knowledge { min-width: 0; width: 100%; }
 }
+
+/* ── Short answer for the quiz matching game ── */
+.lp-qm-match { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lp-qm-match .ant-input { flex: 1 1 220px; min-width: 0; }
+
+/* ── Knowledge cards ("Kho thẻ kiến thức") ── */
+.lp-kc { display: flex; flex-direction: column; gap: 12px; }
+.lp-kc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-kc-node { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); background: var(--lp-surface); }
+.lp-kc-node-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--lp-ink); }
+.lp-kc-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lp-kc-card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--lp-soft); }
+.lp-kc-card.is-draft { box-shadow: inset 3px 0 0 var(--lp-warn); }
+.lp-kc-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
+.lp-kc-card-body b { color: var(--lp-ink); }
+.lp-kc-form { display: flex; flex-direction: column; gap: 10px; }
+.lp-kc-form .lp-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.lp-publish-result ul { margin: 4px 0 0; padding-left: 18px; }

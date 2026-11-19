@@ -4,9 +4,14 @@
  * - Điền ô trống plays a FLASHCARD activity (concept ↔ definition; the cards filled right are sent as known cards).
  */
 import type { StudentGameKey } from '../components/student/StudentGameSwitcher'
-import type { CheckedItem, LearningActivity, QuizQuestionView, SubmitActivityPayload } from '../types/learningPathApi.types'
+import type { CheckedItem, FlashcardCard, LearningActivity, QuizQuestionView, SubmitActivityPayload } from '../types/learningPathApi.types'
 import type { BingoOptionKey, BingoQuestion, StudentBingoExercise } from '../types/studentBingo.types'
-import type { FillBlankRowTheme, StudentFillBlankExercise, StudentTrueFalseQuestion } from '../types/studentLearningPath.types'
+import type {
+  FillBlankRowTheme,
+  FillBlankSegment,
+  StudentFillBlankExercise,
+  StudentTrueFalseQuestion,
+} from '../types/studentLearningPath.types'
 
 const OPTION_KEYS: BingoOptionKey[] = ['A', 'B', 'C', 'D']
 const ROW_THEMES: FillBlankRowTheme[] = ['orange', 'blue', 'green', 'purple', 'red']
@@ -262,10 +267,14 @@ export function trueFalseKey(tf: LiveTrueFalse, checked: CheckedItem[]): Record<
 
 // ── Điền ô trống ─────────────────────────────────────────────────────────
 
-/** Concept on the left, its definition / formula in the blank; the word bank holds every definition, shuffled. */
+/**
+ * Concept on the left, then its definition with the card keyword blanked out (the whole definition when the card has
+ * no keyword, or the keyword is not in it); the word bank holds every blank answer, shuffled.
+ */
 export function toFillBlankExercise(activity: LearningActivity, stageTitle: string, base: StudentFillBlankExercise): StudentFillBlankExercise {
   const cards = activity.content.cards ?? []
-  const bank = cards.map((c) => c.back)
+  const parts = cards.map(splitAtKeyword)
+  const bank = parts.map((p) => p.answer)
   // Deterministic shuffle (the order of a stable id), so a reload keeps the same bank.
   const shuffled = [...bank].sort((a, b) => hash(a + activity.activityId) - hash(b + activity.activityId))
   return {
@@ -280,14 +289,35 @@ export function toFillBlankExercise(activity: LearningActivity, stageTitle: stri
     teacherCriteriaLabel: 'Điền đúng để ghi nhớ thẻ',
     passingPercent: 0,
     wordBank: shuffled,
-    rows: cards.map((card, index) => ({
-      id: card.id,
-      order: index + 1,
-      theme: ROW_THEMES[index % ROW_THEMES.length],
-      promptPrefix: card.front,
-      segments: [{ type: 'blank', id: card.id, expected: card.back, accepted: [], width: card.back.length > 24 ? 'lg' : 'md' }],
-    })),
+    rows: cards.map((card, index) => {
+      const { before, answer, after } = parts[index]
+      const segments: FillBlankSegment[] = []
+      if (before) segments.push({ type: 'text', value: before })
+      // A medium blank is at most 128px (about 10 bold characters); longer answers get the full-width blank.
+      segments.push({ type: 'blank', id: card.id, expected: answer, accepted: [], width: answer.length > 10 ? 'lg' : 'md' })
+      if (after) segments.push({ type: 'text', value: after })
+      return {
+        id: card.id,
+        order: index + 1,
+        theme: ROW_THEMES[index % ROW_THEMES.length],
+        // With text before the blank a colon keeps the term apart from the definition ("Biệt thức: Δ = …").
+        promptPrefix: before ? `${card.front}:` : card.front,
+        segments,
+      }
+    }),
     trueFalseQuestions: [],
+  }
+}
+
+/** Text around the keyword (case-insensitive, first occurrence); no usable keyword = the whole back is the blank. */
+export function splitAtKeyword(card: FlashcardCard): { before: string; answer: string; after: string } {
+  const keyword = card.keyword?.trim()
+  const index = keyword ? card.back.toLowerCase().indexOf(keyword.toLowerCase()) : -1
+  if (!keyword || index < 0 || keyword.length >= card.back.length) return { before: '', answer: card.back, after: '' }
+  return {
+    before: card.back.slice(0, index),
+    answer: card.back.slice(index, index + keyword.length),
+    after: card.back.slice(index + keyword.length),
   }
 }
 
