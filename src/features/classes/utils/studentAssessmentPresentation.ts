@@ -51,6 +51,10 @@ export function formatAssessmentDate(iso: string): string {
   return dayjs(iso).format('DD/MM/YYYY');
 }
 
+export function formatAssessmentDateShort(iso: string): string {
+  return dayjs(iso).format('DD/MM');
+}
+
 export function labelAcademicLevel(level: AcademicLevel | null | undefined): string {
   if (!level) return '—';
   return ACADEMIC_LEVEL_LABEL[level] ?? level;

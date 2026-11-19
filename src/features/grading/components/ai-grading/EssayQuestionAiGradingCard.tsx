@@ -9,9 +9,12 @@ import {
   ThunderboltOutlined,
   UpOutlined,
 } from '@ant-design/icons'
-import { Button, Input, InputNumber, Popover, Spin, Tag, Timeline, Tooltip } from 'antd'
+import { Button, Checkbox, Input, InputNumber, Popover, Select, Spin, Tag, Timeline, Tooltip } from 'antd'
+import { useMemo } from 'react'
 import { useEssayAiGrading } from '../../hooks/useEssayAiGrading'
-import type { StepEvaluationResult } from '../../types/essayGrading.types'
+import type { StepErrorResult, StepEvaluationResult } from '../../types/essayGrading.types'
+import { categoryForCode, codesForCategory, MATH_ERROR_CATEGORIES, type TeacherErrorAction } from '../../constants/mathErrorTaxonomy'
+import { buildConfirmAiFeedbackJson, type LocalErrorEdit } from '../../utils/essayErrorFeedbackJson'
 
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 
@@ -24,6 +27,15 @@ import { formatAiPoint, normalizeAiResult } from '../../services/normalizeAiResu
 import type { EssayQuestionAiGradingCardProps } from '../../types/essayAiCard.types'
 
 export { extractOverallSummary, normalizeAiResult } from '../../services/normalizeAiResult'
+
+function previewStatus(error: StepErrorResult, edit?: LocalErrorEdit): string {
+  if (edit?.teacherAction === 'reject') return 'REJECTED'
+  if (edit?.teacherAction === 'correct') return 'TEACHER_CORRECTED'
+  if (error.verificationStatus === 'TEACHER_VERIFIED' || error.verificationStatus === 'TEACHER_CORRECTED') {
+    return error.verificationStatus
+  }
+  return 'AI_DETECTED'
+}
 
 function EssayQuestionAiGradingCardView({
   question,
@@ -50,6 +62,38 @@ function EssayQuestionAiGradingCardView({
     normalizeAiResult(aiResult, question.score)??
     normalizeAiResult(answer.aiResult, question.score)??
     normalizeAiResult(answer.aiFeedbackJson, question.score)
+
+  const errorEdits=answer.errorClassificationEdits??{}
+  const sourceFeedbackJson=useMemo(() => {
+    if(typeof localAiResult==='string') return localAiResult
+    if(localAiResult&&typeof localAiResult==='object') return JSON.stringify(localAiResult)
+    return answer.aiFeedbackJson??(aiResult? JSON.stringify(aiResult):null)
+  }, [localAiResult, answer.aiFeedbackJson, aiResult])
+
+  const syncErrorEdits=(nextEdits: Record<string, LocalErrorEdit>) => {
+    if(!onAnswerChange) return
+    const draft=buildConfirmAiFeedbackJson(sourceFeedbackJson, question.score, nextEdits)
+    onAnswerChange({ errorClassificationEdits: nextEdits, draftAiFeedbackJson: draft })
+  }
+
+  const updateErrorEdit=(error: StepErrorResult, patch: Partial<LocalErrorEdit>) => {
+    const current=errorEdits[error.errorId]??{
+      teacherAction: 'keep' as TeacherErrorAction,
+      errorCode: error.errorCode,
+      category: error.category,
+      teacherNote: error.teacherNote??'',
+    }
+    let next: LocalErrorEdit={ ...current, ...patch }
+    if(patch.errorCode) {
+      next={
+        ...next,
+        errorCode: patch.errorCode,
+        category: categoryForCode(patch.errorCode)??next.category,
+        teacherAction: patch.teacherAction??(patch.errorCode!==error.errorCode? 'correct':next.teacherAction),
+      }
+    }
+    syncErrorEdits({ ...errorEdits, [error.errorId]: next })
+  }
 
   const isLoading=isAiGradingSingle||loadingLocal
   const needsReview=['NEEDS_REVIEW', 'HIGH_RISK_MANDATORY_REVIEW', 'MEDIUM_RISK_REVIEW_RECOMMENDED'].includes(effectiveAiResult?.reviewStatus?.toUpperCase()??'')
@@ -258,6 +302,95 @@ function EssayQuestionAiGradingCardView({
                                   ⚠️ Lỗi dây chuyền
                                 </Tag>
                               )}
+                              {!isPassed&&(step.errors?.length??0)>0&&(
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
+                                  {step.errors!.map((error) => {
+                                    const edit=errorEdits[error.errorId]
+                                    const statusPreview=previewStatus(error, edit)
+                                    const code=edit?.errorCode??error.errorCode
+                                    const category=edit?.category??categoryForCode(code)??error.category
+                                    const rejected=statusPreview==='REJECTED'
+                                    return (
+                                      <div
+                                        key={error.errorId}
+                                        style={{
+                                          border: '1px solid #e2e8f0',
+                                          borderRadius: 8,
+                                          padding: 8,
+                                          background: rejected? '#f8fafc':'#fff',
+                                          opacity: rejected? 0.75:1,
+                                        }}
+                                      >
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 6 }}>
+                                          <Tag color={statusPreview==='AI_DETECTED'? 'processing':statusPreview==='REJECTED'? 'default':'success'} style={{ margin: 0 }}>
+                                            {statusPreview}
+                                          </Tag>
+                                          <span style={{ fontSize: 11, color: '#64748b' }}>{error.errorId}</span>
+                                        </div>
+                                        {error.evidence? (
+                                          <div style={{ fontSize: 12, marginBottom: 6, color: '#334155' }}>
+                                            {error.evidence.length>160? `${error.evidence.slice(0, 160)}…`:error.evidence}
+                                          </div>
+                                        ):null}
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+                                          <Select
+                                            size="small"
+                                            style={{ minWidth: 160 }}
+                                            disabled={gradingBusy||rejected||!onAnswerChange}
+                                            value={category}
+                                            options={MATH_ERROR_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+                                            onChange={(nextCategory) => {
+                                              const codes=codesForCategory(nextCategory)
+                                              updateErrorEdit(error, {
+                                                category: nextCategory,
+                                                errorCode: codes.includes(code)? code:codes[0]??code,
+                                                teacherAction: 'correct',
+                                              })
+                                            }}
+                                          />
+                                          <Select
+                                            size="small"
+                                            style={{ minWidth: 200 }}
+                                            disabled={gradingBusy||rejected||!onAnswerChange}
+                                            value={code}
+                                            options={codesForCategory(category).map((item) => ({ value: item, label: item }))}
+                                            onChange={(nextCode) => updateErrorEdit(error, {
+                                              errorCode: nextCode,
+                                              category: categoryForCode(nextCode)??category,
+                                              teacherAction: 'correct',
+                                            })}
+                                          />
+                                          <Button
+                                            size="small"
+                                            danger={rejected}
+                                            disabled={gradingBusy||!onAnswerChange}
+                                            onClick={() => updateErrorEdit(error, {
+                                              teacherAction: rejected? 'keep':'reject',
+                                            })}
+                                          >
+                                            {rejected? 'Hoàn tác reject':'Reject'}
+                                          </Button>
+                                        </div>
+                                        <Input.TextArea
+                                          size="small"
+                                          autoSize={{ minRows: 1, maxRows: 3 }}
+                                          disabled={gradingBusy||!onAnswerChange}
+                                          placeholder="Ghi chú giáo viên (teacherNote)"
+                                          value={edit?.teacherNote??error.teacherNote??''}
+                                          onChange={(event) => updateErrorEdit(error, {
+                                            teacherNote: event.target.value,
+                                            teacherAction: edit?.teacherAction==='reject'
+                                              ? 'reject'
+                                              :edit?.teacherAction==='correct'||event.target.value
+                                                ? (edit?.teacherAction==='correct'? 'correct':'keep')
+                                                : 'keep',
+                                          })}
+                                        />
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              )}
                             </div>
                             {step.awardedScore!=null&&step.maxScore!=null? (
                               <span className="step-score">
@@ -317,6 +450,17 @@ function EssayQuestionAiGradingCardView({
           placeholder="Nhận xét hoặc chỉnh sửa góp ý cho học sinh..."
           className="essay-grading-comment-input"
         />
+
+        {effectiveAiResult?.stepResults?.some((step) => (step.errors?.length??0)>0)&&(
+          <Checkbox
+            style={{ marginTop: 12 }}
+            checked={Boolean(answer.confirmErrorClassifications)}
+            disabled={gradingBusy||!onAnswerChange}
+            onChange={(event) => onAnswerChange?.({ confirmErrorClassifications: event.target.checked })}
+          >
+            Xác nhận phân loại lỗi AI
+          </Checkbox>
+        )}
       </article>
     </Spin>
   )

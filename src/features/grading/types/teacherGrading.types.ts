@@ -25,6 +25,15 @@ export interface TeacherGradingAnswer {
   gradingStatus?: string | null
   gradedBy?: string | null
   aiResult?: SingleQuestionAiEvaluationResult | SingleQuestionEvaluationResult | null
+  /** Opt-in: confirm stamps AI_DETECTED taxonomy errors as TEACHER_VERIFIED. */
+  confirmErrorClassifications?: boolean
+  draftAiFeedbackJson?: string | null
+  errorClassificationEdits?: Record<string, {
+    teacherAction: 'keep' | 'correct' | 'reject'
+    errorCode: string
+    category: string
+    teacherNote: string
+  }>
 }
 
 export interface TeacherGradingStudent {
@@ -215,6 +224,8 @@ export interface ConfirmGradeAnswerInput {
   finalScore: number
   feedbackComment?: string | null
   gradedBy?: string | null
+  confirmErrorClassifications?: boolean
+  aiFeedbackJson?: string | null
 }
 
 export interface StudentSavedAnswerResponse {

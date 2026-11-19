@@ -64,6 +64,32 @@ describe('explicit essay step allocations', () => {
   it('does not label a method alternative merely because it has a detected name', () => {
     expect(normalizeAiResult({ suggestedScore: 5, detectedMethodName: 'C?ch gi?i ch?nh', stepEvaluations: [] }, 5)?.detectedAlternativeMethod).toBe(false)
   })
+
+  it('keeps taxonomy errors[] through normalize for HTTP and batch shapes', () => {
+    const error = {
+      errorId: 'err-s2-01',
+      errorCode: 'FACTORISATION_ERROR',
+      category: 'ALGEBRAIC_ERROR',
+      evidence: '(x-2)(x-2)',
+      verificationStatus: 'AI_DETECTED',
+      confidence: 0.91,
+    }
+    for (const payload of [
+      { stepEvaluations: [{ stepIndex: 2, status: 'LOGIC_ERROR', errors: [error] }] },
+      { step_evaluations: [{ step_index: 2, status: 'LOGIC_ERROR', errors: [error] }] },
+    ]) {
+      const step = normalizeAiResult(payload, 5)?.stepResults[0]
+      expect(step?.errors).toHaveLength(1)
+      expect(step?.errors?.[0]).toMatchObject({
+        errorId: 'err-s2-01',
+        errorCode: 'FACTORISATION_ERROR',
+        category: 'ALGEBRAIC_ERROR',
+        evidence: '(x-2)(x-2)',
+        verificationStatus: 'AI_DETECTED',
+        confidence: 0.91,
+      })
+    }
+  })
 })
 
 
