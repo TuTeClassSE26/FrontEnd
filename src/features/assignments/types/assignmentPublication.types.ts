@@ -3,6 +3,17 @@ export interface PublishAssignmentInput {
   deadline: string
   durationMinutes: number | null
   examName?: string
+  expectedReviewVersion?: string
+  expectedQuestions?: PublishVisualBinding[]
+}
+
+export interface PublishVisualBinding {
+  questionId: string
+  questionVersion: number
+  questionSnapshotHash: string
+  visualId?: string
+  visualVersion?: number
+  outputHash?: string
 }
 
 export interface AssignmentPublicationDraft {
