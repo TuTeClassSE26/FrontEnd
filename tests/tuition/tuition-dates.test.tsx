@@ -1,9 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { message } from 'antd'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { tuitionApi } from '@/features/tuition/api/tuition.api'
 import { useTuitionDates } from '@/features/tuition/hooks/useTuitionDates'
 
+// antd's static message renders into its own React root on a later tick and closes on a
+// 3s timer; left real, it can fire after jsdom is torn down and fail CI as an unhandled error.
+vi.mock('antd', () => ({ message: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/features/tuition/api/tuition.api', () => ({
   tuitionApi: { dates: vi.fn(), previewDates: vi.fn(), saveDates: vi.fn() },
 }))
@@ -36,6 +40,7 @@ it('requires preview before saving and refreshes the billing and date caches', a
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tuition', 'class-1'] })
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tuition-dates', 'class-1', 'student-1'] })
   expect(close).toHaveBeenCalledOnce()
+  expect(message.success).toHaveBeenCalledWith('Đã cập nhật ngày tính học phí.')
 })
 it('exposes a load error rather than presenting fake enrollment dates', async () => {
   vi.mocked(tuitionApi.dates).mockRejectedValue(new Error('Database unavailable'))
