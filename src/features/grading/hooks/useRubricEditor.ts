@@ -414,8 +414,9 @@ export function useRubricEditor({
   }
 
   const handleDeleteMethod=(idxToDelete: number) => {
+    // Deleting the only method deletes all its steps, i.e. clears the whole barem.
     if(methods.length<=1) {
-      message.warning('Phải giữ lại ít nhất 1 phương pháp giải!')
+      handleClearRubric()
       return
     }
     const updated=methods.filter((_, i) => i!==idxToDelete)
@@ -507,6 +508,12 @@ export function useRubricEditor({
   const handleDeleteStep=(index: number) => {
     const currentMethod=methods[activeMethodIndex]
     const filtered=currentMethod.steps.filter((_, idx) => idx!==index)
+    // Removing a method's last step removes the method itself (and the whole barem if it was the only one).
+    if(filtered.length===0) {
+      if(methods.length<=1) handleClearRubric()
+      else handleDeleteMethod(activeMethodIndex)
+      return
+    }
     const reindexed=filtered.map((step, idx) => ({ ...step, stepNumber: idx+1 }))
 
     let updatedSteps=reindexed
@@ -536,6 +543,10 @@ export function useRubricEditor({
     generatingRef.current=true
     setIsGenerating(true)
     onGenerationStateChange?.(true)
+    // Generated drafts are persisted right away so a paid AI result is not lost on close/reload.
+    // An official rubric is never silently downgraded: that still goes through the explicit save + regrade flow.
+    const canAutosaveDraft=isPersisted&&!isOfficial
+    let draftToAutosave: Rubric|null=null
     try {
       const generationContext=prepareTeacherReferenceContext ? await prepareTeacherReferenceContext() : teacherReferenceContext ??
         (isValidPersistedUuid(assignmentId) && isValidPersistedUuid(questionId) ? { assignmentId, questionId } : undefined)
@@ -671,13 +682,12 @@ export function useRubricEditor({
         }
 
         publishRubric(withRubricSource(generatedRubricObj, persistedTargetRef.current? 'persisted':'generated'))
+        if(canAutosaveDraft) draftToAutosave=generatedRubricObj
 
         setTeacherFeedback('')
 
-        if(feedbackText?.trim()) {
-          message.success('Đã cập nhật Barem theo phản hồi!')
-        } else {
-          message.success('Tạo gợi ý Barem thành công!')
+        if(!canAutosaveDraft) {
+          message.success(feedbackText?.trim()? 'Đã cập nhật Barem theo phản hồi!':'Tạo gợi ý Barem thành công!')
         }
       } else {
         message.warning('Không tìm thấy gợi ý Barem phù hợp.')
@@ -688,6 +698,9 @@ export function useRubricEditor({
       message.error(getApiErrorMessage(err, 'Lỗi khi lấy Barem từ AI.'))
     } finally {
       if(isCurrent(requestEpoch)) { generatingRef.current=false; setIsGenerating(false); onGenerationStateChange?.(false) }
+    }
+    if(draftToAutosave&&isCurrent(requestEpoch)) {
+      await executeSave(draftToAutosave, false, feedbackText?.trim()? 'Đã cập nhật và lưu Barem nháp theo phản hồi!':'Đã tạo và lưu Barem nháp.')
     }
   }
 
@@ -728,7 +741,7 @@ export function useRubricEditor({
     executeSave(rubricObj, false)
   }
 
-  const executeSave=async (rubricObj: Rubric, applyRegrade: boolean) => {
+  const executeSave=async (rubricObj: Rubric, applyRegrade: boolean, draftSavedMessage?: string) => {
     if(savingRef.current||generatingRef.current) return
     if(!isPersisted) {
       dirtyRef.current=false
@@ -816,7 +829,7 @@ export function useRubricEditor({
           if(isCurrent(epoch)) message.warning('Đã chốt nhưng chưa đồng bộ được Barem. Vui lòng tải lại dữ liệu.')
         }
       } else {
-        message.success('Đã lưu Barem nháp.')
+        message.success(draftSavedMessage??'Đã lưu Barem nháp.')
       }
       if(isCurrent(epoch)) {
         setPendingRubricToSave(null)

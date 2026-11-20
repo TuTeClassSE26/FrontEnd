@@ -5,7 +5,7 @@
   border-top-right-radius: 0;
 }
 .assignment-grading .assignment-grading__resizable .ant-splitter-bar-collapse-bar {
-  top: 8px;
+  top: 13px; /* centre line = search input (12px padding + 30px field / 2) */
   transform: none;
   width: 28px;
   height: 28px;
@@ -192,4 +192,41 @@
 }
 @media (min-width: 721px) {
   .teacher-workspace__main > .assignment-grading { padding: 10px 12px 8px; }
+}
+/* Question map stays pinned while the score panel scrolls; the collapse button never overlaps it. */
+.assignment-grading .assignment-grading__resizable .assignment-grading__score-panel { padding-top: 0; }
+.assignment-grading .assignment-grading__score-panel > .assignment-grading__question-map {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -12px 14px;
+  padding: 44px 12px 10px;
+  background: #fff;
+  border-bottom: 1px solid #eef2f6;
+}
+.assignment-grading:not(:has(.assignment-grading__resizable)) .assignment-grading__score-panel > .assignment-grading__question-map { padding-top: 10px; }
+.assignment-grading__question-map > div.is-expanded { max-height: 168px; overflow-y: auto; padding: 4px 4px 4px 0; }
+.assignment-grading__question-map > button.assignment-grading__question-map-toggle {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin-top: 8px;
+  padding: 4px;
+  border: 0;
+  color: #2f7cff;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+}
+.assignment-grading__question-map > button.assignment-grading__question-map-toggle:hover { background: transparent; text-decoration: underline; }
+/* Save state shares the collapse button's centre line instead of floating above it. */
+.assignment-grading__resizable .assignment-grading__score-panel { position: relative; }
+.assignment-grading__resizable .assignment-grading__score-panel > .assignment-grading__save-state {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  z-index: 3;
+  height: 28px;
+  margin: 0;
+  line-height: 28px;
 }

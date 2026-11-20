@@ -358,3 +358,30 @@
 }
 .essay-ai-question .essay-no-rubric-notice .anticon { margin-top: 3px; color: #d97706; }
 .essay-ai-question .essay-no-rubric-notice span { padding: 0; background: transparent; color: inherit; font-size: inherit; font-weight: 400; }
+
+/* Student answer: typed text and attachments as separate, compact sections */
+.essay-ai-question .student-answer-section + .student-answer-section { margin-top: 16px; }
+.essay-ai-question .student-answer-section__title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.essay-ai-question .student-answer-section__title span { padding: 0 7px; border-radius: 99px; color: #475569; background: #f1f5f9; font-size: 11px; line-height: 18px; }
+.essay-ai-question .student-answer-section__text { padding: 10px 12px; border-radius: 10px; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+.essay-ai-question .student-answer-section__empty { color: #94a3b8; font-size: 13px; }
+.essay-ai-question .assignment-grading__attachment-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 18px; }
+.essay-ai-question .assignment-grading__attachment-group { display: flex; flex-direction: column; gap: 6px; max-width: 100%; padding: 0; border: 0; background: transparent; }
+.essay-ai-question .assignment-grading__attachment-group > b { display: block; max-width: 100%; overflow: hidden; color: #64748b; font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.essay-ai-question .assignment-grading__attachment-pages { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Files render as compact chips under the full-width typed answer. */
+.essay-ai-question .student-answer-section.is-files { margin-top: 14px; }
+.essay-ai-question .assignment-grading__attachment-row { gap: 6px 8px; }
+.essay-ai-question .assignment-grading__attachment-group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.essay-ai-question .assignment-grading__attachment-group > b { display: none; }
+.essay-ai-question .assignment-grading__attachment-pages { gap: 6px; }
+.essay-ai-question .assignment-grading__attachment-group .assignment-grading__attachment,
+.essay-ai-question .assignment-grading__attachment.is-docx { display: inline-flex; width: auto; max-width: 220px; flex-direction: row; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; border: 1px solid #e2e8f0; border-radius: 8px; color: #334155; background: #fff; }
+.essay-ai-question .assignment-grading__attachment-group .assignment-grading__attachment:hover,
+.essay-ai-question .assignment-grading__attachment.is-docx:hover { border-color: #ff8b52; background: #fff; }
+.essay-ai-question .assignment-grading__attachment-group .assignment-grading__attachment-thumb,
+.essay-ai-question .assignment-grading__attachment.is-docx .assignment-grading__attachment-thumb { width: 34px; height: 34px; flex: none; border: 0; border-radius: 6px; }
+.essay-ai-question .assignment-grading__attachment-group .assignment-grading__attachment-thumb .anticon { font-size: 18px; }
+.essay-ai-question .assignment-grading__attachment-group .assignment-grading__attachment small,
+.essay-ai-question .assignment-grading__attachment.is-docx small { width: auto; color: #475569; font-size: 12px; font-weight: 600; }
+.essay-ai-question .assignment-grading__attachment.is-docx b { display: block; width: auto; max-width: 140px; font-size: 12px; }

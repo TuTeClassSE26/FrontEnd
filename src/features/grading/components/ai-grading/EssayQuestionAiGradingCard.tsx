@@ -51,6 +51,11 @@ function EssayQuestionAiGradingCardView({
     normalizeAiResult(answer.aiResult, question.score)??
     normalizeAiResult(answer.aiFeedbackJson, question.score)
 
+  const hasTypedText=Boolean(answer.text?.trim())
+  const hasFiles=Boolean(answer.attachments?.length)
+  const showTextPane=hasTypedText||!hasFiles
+  const showFilesPane=hasFiles
+
   const isLoading=isAiGradingSingle||loadingLocal
   const needsReview=['NEEDS_REVIEW', 'HIGH_RISK_MANDATORY_REVIEW', 'MEDIUM_RISK_REVIEW_RECOMMENDED'].includes(effectiveAiResult?.reviewStatus?.toUpperCase()??'')
   const reviewTitle=effectiveAiResult?.reviewStatus?.toUpperCase()==='HIGH_RISK_MANDATORY_REVIEW'
@@ -145,18 +150,24 @@ function EssayQuestionAiGradingCardView({
           {isStudentAnswerExpanded&&(
             <div className="checklist-items" style={{ padding: '16px 14px', borderTop: '1px solid #e2e8f0', background: '#ffffff' }}>
               <div className="assignment-grading__essay-answer" style={{ margin: 0, padding: 0, border: 'none', background: 'transparent' }}>
-                {answer.text?.trim()? (
-                  <AssignmentRichContent content={answer.text} />
-                ):(
-                  <em style={{ color: '#94a3b8', fontSize: 13 }}>(Học sinh chưa nhập văn bản bài làm)</em>
-                )}
+                {showTextPane? (
+                  <section className="student-answer-section">
+                    {hasTypedText? (
+                      <div className="student-answer-section__text"><AssignmentRichContent content={answer.text??''} /></div>
+                    ):(
+                      <em className="student-answer-section__empty">(Học sinh chưa nhập văn bản bài làm)</em>
+                    )}
+                  </section>
+                ):null}
 
-                {answer.attachments?.length? (
-                  <div className="assignment-grading__attachments" style={{ marginTop: 20 }}>
-                    <strong style={{ color: '#334155', fontSize: 13 }}>Tệp đính kèm:</strong>
-                    <div className="assignment-grading__attachment-row" style={{ marginTop: 8 }}>
-                      {answer.attachments.map((attachment) =>
-                        attachment.kind==='docx_preview'? (
+                {showFilesPane&&answer.attachments? (
+                  <section className="student-answer-section is-files">
+                    <div className="assignment-grading__attachment-row">
+                      {answer.attachments.map((attachment, attachmentIndex) => {
+                        // Running image number across all attachments so labels keep counting up.
+                        const imageOffset=answer.attachments!.slice(0, attachmentIndex).reduce(
+                          (sum, item) => sum+(item.kind==='images'? (item.pageCount||1):0), 0)
+                        return attachment.kind==='docx_preview'? (
                           <button
                             type="button"
                             key={attachment.attachmentId}
@@ -184,20 +195,21 @@ function EssayQuestionAiGradingCardView({
                                       ? pageIndex===0? `Xem ${attachment.title}`:`Xem ${attachment.title} Trang ${pageIndex+1}`
                                       :`Xem ${attachment.title} Ảnh ${pageIndex+1}`
                                   }
+                                  title={`${attachment.title} · ${attachment.kind==='pdf'? `Trang ${pageIndex+1}`:`Ảnh ${imageOffset+pageIndex+1}`}`}
                                   onClick={() => onOpenAttachment?.(attachment, pageIndex)}
                                 >
                                   <span className="assignment-grading__attachment-thumb" aria-hidden>
                                     {attachment.kind==='pdf'? <FilePdfOutlined />:<img src={attachment.imageUrls?.[pageIndex]} alt="" />}
                                   </span>
-                                  <small>{attachment.kind==='pdf'? `Trang ${pageIndex+1}`:`Ảnh ${pageIndex+1}`}</small>
+                                  <small>{attachment.kind==='pdf'? `Trang ${pageIndex+1}`:`Ảnh ${imageOffset+pageIndex+1}`}</small>
                                 </button>
                               ))}
                             </div>
                           </div>
-                        ),
-                      )}
+                        )
+                      })}
                     </div>
-                  </div>
+                  </section>
                 ):null}
               </div>
             </div>

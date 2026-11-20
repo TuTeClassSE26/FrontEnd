@@ -9,7 +9,7 @@ const listeners = new Set<() => void>()
 const notifyListeners = () => listeners.forEach(listener => listener())
 
 interface GradingSnapshot {
-  questions: Array<{ questionId: string; type?: string; questionType?: string }>
+  questions: Array<{ questionId: string; type?: string; questionType?: string; hasRubric?: boolean }>
   students: Array<{ studentId: string; answers: Array<{ questionId: string; aiSuggestedScore?: number | null; aiFeedbackJson?: string | null }> }>
 }
 interface Operation {
@@ -93,7 +93,8 @@ export function subscribeBatchAiGradingStore(listener: () => void) {
 const fingerprint = (answer?: { aiSuggestedScore?: number | null; aiFeedbackJson?: string | null }) =>
   JSON.stringify([answer?.aiSuggestedScore ?? null, answer?.aiFeedbackJson ?? null])
 function evaluationEntries(data: GradingSnapshot) {
-  const questions = data.questions.filter(q => /essay/i.test(q.type ?? q.questionType ?? ''))
+  // The server skips essay questions without a usable rubric, so they can never produce a result in this run.
+  const questions = data.questions.filter(q => /essay/i.test(q.type ?? q.questionType ?? '') && q.hasRubric !== false)
   return data.students.flatMap(student => questions.map(question => {
     const answer = student.answers.find(a => normalizeId(a.questionId) === normalizeId(question.questionId))
     return {

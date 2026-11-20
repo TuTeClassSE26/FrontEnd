@@ -59,8 +59,11 @@ describe('rubric HTTP and editor contract', () => {
     const onRubricChange = vi.fn()
     render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={initial} onRubricChange={onRubricChange} autosave />)
     expect(screen.queryByRole('button', { name: /Chốt/ })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^(?:delete )?Xóa barem$/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /^OK$/ }))
+    expect(screen.queryByRole('button', { name: /^(?:delete )?Xóa barem$/ })).not.toBeInTheDocument()
+    // Deleting the last remaining step removes the method, i.e. clears the whole barem.
+    for (let guard = 0; guard < 10 && screen.queryAllByTitle('Xóa bước').length > 0; guard++) {
+      fireEvent.click(screen.getAllByTitle('Xóa bước')[0])
+    }
     await waitFor(() => expect(onRubricChange).toHaveBeenCalled())
     const next = onRubricChange.mock.calls.at(-1)?.[0]
     expect(next.steps).toHaveLength(0)
@@ -234,15 +237,13 @@ describe('rubric HTTP and editor contract', () => {
     expect(put).not.toHaveBeenCalled()
   })
 
-  it('in autosave mode removes the method card entirely and can add it back', async () => {
+  it('deleting the only method removes all of its steps; deleting its last step removes the method', async () => {
     const rubric = { ...initial, methods: [{ methodName: 'Method text', isPrimary: true, steps: initial.steps }] }
-    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={rubric} autosave />)
-    expect(screen.getByText('Phương pháp giải:')).toBeInTheDocument()
+    const onRubricChange = vi.fn()
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={rubric} onRubricChange={onRubricChange} autosave />)
     fireEvent.click(screen.getByRole('button', { name: 'Xóa phương pháp giải' }))
-    await waitFor(() => expect(screen.queryByText('Phương pháp giải:')).not.toBeInTheDocument())
-    expect(screen.getByLabelText('Bước giải 1')).toHaveValue('Original step')
-    fireEvent.click(screen.getByRole('button', { name: /Thêm phương pháp giải/ }))
-    expect(await screen.findByText('Phương pháp giải:')).toBeInTheDocument()
+    await waitFor(() => expect(onRubricChange.mock.calls.at(-1)?.[0].methods ?? []).toHaveLength(0))
+    expect(onRubricChange.mock.calls.at(-1)?.[0].steps).toHaveLength(0)
   })
 
   it('distinguishes rubric GET absence from authorization and transient errors', async () => {
@@ -269,6 +270,7 @@ describe('rubric HTTP and editor contract', () => {
 
   it('keeps reference files separate and displays the backend final answer after generation', async () => {
     const onRubricChange = vi.fn()
+    put.mockImplementation(async (_url, payload) => ({ data: payload }))
     render(<RubricEditor assignmentId={assignmentId} questionId="separate-reference-question" questionContent="Question" maxScore={2} initialRubric={{ ...initial, finalAnswerSource: 'TEACHER' }} onRubricChange={onRubricChange} />)
     expect(screen.queryByLabelText('Lời giải tham chiếu')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Đáp án chuẩn'), { target: { value: 'Teacher notes\n\n![Reference](teacher-reference-local-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.png)' } })
@@ -276,6 +278,15 @@ describe('rubric HTTP and editor contract', () => {
     fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
     await waitFor(() => expect(onRubricChange.mock.calls.at(-1)?.[0].finalAnswer).toBe('Generated answer'))
     expect(onRubricChange.mock.calls.at(-1)?.[0].finalAnswer).toBe('Generated answer')
+  })
+
+  it('autosaves a generated draft rubric for a persisted assignment without confirming it', async () => {
+    put.mockImplementation(async (_url, payload) => ({ data: payload }))
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    await waitFor(() => expect(put).toHaveBeenCalledWith(expect.stringContaining('/api/v1/rubrics/'), expect.objectContaining({ finalAnswer: 'Generated answer', isOfficial: false })))
+    expect(post).not.toHaveBeenCalledWith(expect.stringContaining('confirm'), expect.anything())
   })
 
   it('keeps one spinner and locks the editor throughout reference preparation and generation', async () => {
