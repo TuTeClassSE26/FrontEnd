@@ -249,7 +249,7 @@ function EssayQuestionAiGradingCardView({
         </div>
 
         {/* {effectiveAiResult?.generalFeedback && <div className="step-feedback"><AssignmentRichContent content={prepareAiFeedbackMarkdown(effectiveAiResult.generalFeedback)} /></div>} */}
-        {effectiveAiResult?.warning&&<Tag color="orange">{effectiveAiResult.warning}</Tag>}
+        {effectiveAiResult?.warning&&!effectiveAiResult.warning.startsWith('Chưa có barem chính thức')&&<Tag color="orange">{effectiveAiResult.warning}</Tag>}
         {effectiveAiResult?.detectedMethodName&&!effectiveAiResult.stepResults.length&&<Tag>{effectiveAiResult.detectedMethodName}</Tag>}
         {effectiveAiResult?.detectedAlternativeMethod&&!effectiveAiResult.stepResults.length&&<Tag color="purple">Cách giải khác — cần giáo viên kiểm tra</Tag>}
 
