@@ -1,4 +1,4 @@
-import type { SingleQuestionEvaluationResult, StepEvaluationResult } from '../types/essayGrading.types'
+import type { SingleQuestionEvaluationResult, StepErrorResult, StepEvaluationResult } from '../types/essayGrading.types'
 
 type FeedbackObject=Record<string, unknown>
 function object(value: unknown): FeedbackObject {
@@ -34,6 +34,25 @@ export function formatAiPoint(value: number): string {
   return Number.isFinite(value)? Number(value.toFixed(2)).toString():'0'
 }
 
+function normalizeError(value: unknown, index: number): StepErrorResult|null {
+  const row=object(value)
+  const errorCode=text(read(row, 'errorCode', 'ErrorCode', 'error_code')).trim()
+  const category=text(read(row, 'category', 'Category')).trim()
+  const evidence=text(read(row, 'evidence', 'Evidence')).trim()
+  if(!errorCode||!category||!evidence) return null
+  return {
+    errorId: text(read(row, 'errorId', 'ErrorId', 'error_id')).trim()||`err-${index+1}`,
+    errorCode,
+    category,
+    evidence,
+    expectedCorrection: optionalText(read(row, 'expectedCorrection', 'ExpectedCorrection', 'expected_correction')),
+    rootErrorId: optionalText(read(row, 'rootErrorId', 'RootErrorId', 'root_error_id')),
+    confidence: number(read(row, 'confidence', 'Confidence')),
+    verificationStatus: text(read(row, 'verificationStatus', 'VerificationStatus', 'verification_status')).trim()||'AI_DETECTED',
+    teacherNote: optionalText(read(row, 'teacherNote', 'TeacherNote', 'teacher_note')),
+  }
+}
+
 function normalizeStep(value: unknown, index: number): StepEvaluationResult {
   const row=object(value)
   const cap=number(read(row, 'maxScore', 'MaxScore', 'max_score'))
@@ -49,6 +68,10 @@ function normalizeStep(value: unknown, index: number): StepEvaluationResult {
   const stepName=text(read(row, 'stepName', 'StepName', 'step_name')).trim()||null
   const feedback=text(read(row, 'feedback', 'Feedback', 'comment', 'Comment', 'explanation', 'Explanation')).trim()
   const reasoning=text(read(row, 'reasoning', 'Reasoning', 'reason', 'Reason', 'note', 'Note')).trim()
+  const rawErrors=read(row, 'errors', 'Errors')
+  const errors=Array.isArray(rawErrors)
+    ? rawErrors.map(normalizeError).filter((error): error is StepErrorResult => error!==null)
+    : []
   return {
     stepNumber: number(read(row, 'stepNumber', 'StepNumber', 'step_number', 'stepIndex', 'StepIndex', 'step_index'))??index+1,
     stepName,
@@ -64,6 +87,8 @@ function normalizeStep(value: unknown, index: number): StepEvaluationResult {
     evidence: optionalText(read(row, 'evidence', 'Evidence')),
     confidence: number(read(row, 'confidence', 'Confidence')),
     verifierType: optionalText(read(row, 'verifierType', 'VerifierType', 'verifier_type')),
+    errors,
+    teacherVerified: Boolean(read(row, 'teacherVerified', 'TeacherVerified', 'teacher_verified')),
   }
 }
 

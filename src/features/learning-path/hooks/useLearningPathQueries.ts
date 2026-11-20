@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { learningPathApi } from '../api/learningPath.api'
 import type {
   CreateLearningPathPayload,
+  KnowledgeCardPayload,
   LearningPathDetail,
+  PublishResult,
   SubmitActivityPayload,
   TeacherLearningPathFilters,
   UpdateActivityPayload,
@@ -18,6 +20,7 @@ export const learningPathKeys = {
   teacherDetail: (id: string) => ['learning-paths', 'teacher-detail', id] as const,
   report: (id: string) => ['learning-paths', 'report', id] as const,
   bank: (activityId: string) => ['learning-paths', 'bank', activityId] as const,
+  cards: (lessonNodeId: string) => ['learning-paths', 'knowledge-cards', lessonNodeId] as const,
   mine: ['learning-paths', 'mine'] as const,
   mineDetail: (id: string) => ['learning-paths', 'mine', id] as const,
   due: (id: string) => ['learning-paths', 'mine', id, 'due'] as const,
@@ -87,13 +90,15 @@ export function useCreateLearningPath(classId: string, studentId: string) {
   })
 }
 
-export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'publish' | 'archive'
+export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'cards' | 'publish' | 'archive'
 
 export interface TeacherPathActionResult {
   detail: LearningPathDetail
   added: number | null
   rejected: number | null
   stillMissing?: number
+  /** Publish only: what publishing filled in and what went out short. */
+  publish?: PublishResult
 }
 
 /** Runs one path-level action and writes the returned detail into the cache. */
@@ -116,8 +121,19 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
           const result = await learningPathApi.fillPathFromBank(id)
           return { detail: result.path, added: result.itemsAdded, rejected: null, stillMissing: result.stillMissing }
         }
-        case 'publish':
-          return { detail: await learningPathApi.publish(id), added: null, rejected: null }
+        case 'cards': {
+          const result = await learningPathApi.refreshCards(id)
+          return { detail: result.path, added: result.activitiesUpdated, rejected: null }
+        }
+        case 'publish': {
+          const result = await learningPathApi.publish(id)
+          return {
+            detail: result.path,
+            added: result.questionsFromBank + result.questionsFromAi,
+            rejected: null,
+            publish: result,
+          }
+        }
         case 'archive':
           return { detail: await learningPathApi.archive(id), added: null, rejected: null }
       }
@@ -191,7 +207,43 @@ export function useActivityQuestions(pathId: string, activityId: string | null) 
     mutationFn: (requestedItemCount: number) => learningPathApi.updateActivity(activityId!, { requestedItemCount }),
     onSuccess: write,
   })
-  return { add, fill, swap, resize }
+  const matchText = useMutation({
+    mutationFn: ({ questionId, text }: { questionId: string; text: string | null }) =>
+      learningPathApi.setMatchText(activityId!, questionId, text),
+    onSuccess: write,
+  })
+  return { add, fill, swap, resize, matchText }
+}
+
+// ── Knowledge cards ────────────────────────────────────────────────────────
+
+export function useKnowledgeCards(lessonNodeId: string | null) {
+  return useQuery({
+    queryKey: learningPathKeys.cards(lessonNodeId ?? 'none'),
+    queryFn: () => learningPathApi.getKnowledgeCards(lessonNodeId!),
+    enabled: Boolean(lessonNodeId),
+    retry: noRetryOnClientError,
+  })
+}
+
+/** Create / edit / delete / approve / AI-draft cards of one lesson; every change reloads the lesson's cards. */
+export function useKnowledgeCardEdit(lessonNodeId: string | null) {
+  const queryClient = useQueryClient()
+  const reload = () => {
+    if (lessonNodeId) void queryClient.invalidateQueries({ queryKey: learningPathKeys.cards(lessonNodeId) })
+  }
+  const save = useMutation({
+    mutationFn: ({ cardId, payload }: { cardId?: string; payload: KnowledgeCardPayload }) =>
+      cardId ? learningPathApi.updateKnowledgeCard(cardId, payload) : learningPathApi.createKnowledgeCard(payload),
+    onSuccess: reload,
+  })
+  const remove = useMutation({ mutationFn: (cardId: string) => learningPathApi.deleteKnowledgeCard(cardId), onSuccess: reload })
+  const approve = useMutation({ mutationFn: (cardIds: string[]) => learningPathApi.approveKnowledgeCards(cardIds), onSuccess: reload })
+  const draft = useMutation({
+    mutationFn: () => learningPathApi.draftKnowledgeCards(lessonNodeId!),
+    onSuccess: (result) => queryClient.setQueryData(learningPathKeys.cards(result.lesson.lessonNodeId), result.lesson),
+  })
+  return { save, remove, approve, draft }
 }
 
 // ── Student ────────────────────────────────────────────────────────────────

@@ -272,6 +272,13 @@ describe('teacher student detail popup', () => {
   });
 });
 
+/** Strength/weakness topics start collapsed behind "Xem danh sách (n)". */
+function openTopicLists() {
+  for (const toggle of screen.getAllByRole('button', { name: /Xem danh sách/ })) {
+    fireEvent.click(toggle);
+  }
+}
+
 describe('overview insight evaluation', () => {
   it('keeps the old topics and asks for a new evaluation when the current one is stale', () => {
     render(
@@ -286,7 +293,8 @@ describe('overview insight evaluation', () => {
     );
 
     expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tạo lại đánh giá' })).toHaveClass('is-stale');
+    expect(screen.getByRole('button', { name: 'Tạo lại đánh giá tổng quan' })).toHaveClass('is-stale');
+    openTopicLists();
     expect(screen.getByText('Giải phương trình bậc nhất')).toBeInTheDocument();
     expect(screen.queryByText('90%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
@@ -327,6 +335,7 @@ describe('overview insight evaluation', () => {
 
     renderPopup();
 
+    openTopicLists();
     expect(screen.getByText('Phương trình bậc nhất')).toBeInTheDocument();
     expect(screen.queryByText('88%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
@@ -376,7 +385,7 @@ describe('overview insight evaluation', () => {
 
     expect(screen.getByText('Em tiến bộ rõ ở phần căn thức.')).toBeInTheDocument();
     expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
-    const regen = screen.getByRole('button', { name: 'Tạo lại đánh giá' });
+    const regen = screen.getByRole('button', { name: 'Tạo lại đánh giá tổng quan' });
     expect(regen).toHaveClass('is-stale');
     fireEvent.click(regen);
     expect(mutate).toHaveBeenCalledTimes(1);

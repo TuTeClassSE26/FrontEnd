@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Empty, Modal, Pagination, Skeleton, message } from 'antd'
+import { Alert, Button, Empty, Pagination, Skeleton } from 'antd'
 import {
   BarChartOutlined,
-  CloudUploadOutlined,
-  DatabaseOutlined,
   FileAddOutlined,
-  RobotOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
-import { useNavigate } from 'react-router-dom'
+import { AssignmentSourceChooserModal } from './AssignmentSourceChooserModal'
 import {
   TeacherClassSelector,
   type TeacherClassFilterController,
@@ -42,7 +39,6 @@ export interface TeacherAssignmentListScreenProps {
 }
 
 export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenProps) {
-  const navigate = useNavigate()
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
   const [isSourceChooserOpen, setIsSourceChooserOpen] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -109,53 +105,12 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
           </div>
         </header>
 
-        <Modal
+        <AssignmentSourceChooserModal
           open={isSourceChooserOpen}
-          onCancel={() => setIsSourceChooserOpen(false)}
-          footer={null}
-          title="Chọn cách tạo bài tập"
-          destroyOnClose
-          className="teacher-assignments__source-modal"
-        >
-          <div className="teacher-assignments__source-options">
-            <button
-              type="button"
-              className="teacher-assignments__source-card"
-              onClick={() => {
-                setIsSourceChooserOpen(false)
-                void message.info('Ngân hàng đề đang được phát triển. Vui lòng dùng tải file hoặc tạo bằng AI.')
-              }}
-            >
-              <DatabaseOutlined />
-              <strong>Từ ngân hàng đề</strong>
-              <span>Chọn đề có sẵn trong kho câu hỏi (sắp ra mắt).</span>
-            </button>
-            <button
-              type="button"
-              className="teacher-assignments__source-card"
-              onClick={() => {
-                setIsSourceChooserOpen(false)
-                navigate(props.importPath)
-              }}
-            >
-              <CloudUploadOutlined />
-              <strong>Upload file đề có sẵn</strong>
-              <span>Tải PDF/DOCX để AI trích xuất câu hỏi và xem trước đề gốc.</span>
-            </button>
-            <button
-              type="button"
-              className="teacher-assignments__source-card"
-              onClick={() => {
-                setIsSourceChooserOpen(false)
-                navigate(props.aiGeneratePath)
-              }}
-            >
-              <RobotOutlined />
-              <strong>Tạo bằng AI</strong>
-              <span>Cấu hình chủ đề, số câu MCQ/tự luận để AI soạn đề mới.</span>
-            </button>
-          </div>
-        </Modal>
+          importPath={props.importPath}
+          aiGeneratePath={props.aiGeneratePath}
+          onClose={() => setIsSourceChooserOpen(false)}
+        />
 
         {props.error && <Alert type="error" showIcon message="Không thể tải danh sách bài tập" description={props.error.message} action={<Button size="small" onClick={props.onRetry}>Thử lại</Button>} />}
         {props.draftOpenError && <Alert type="error" showIcon message="Không thể mở đề để chỉnh sửa" description={props.draftOpenError} />}

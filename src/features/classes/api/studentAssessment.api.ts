@@ -156,11 +156,19 @@ function toStringList(value: unknown): string[] {
     .filter((item) => item.length > 0);
 }
 
+const insightScopeByWireIndex: Record<number, InsightScope> = {
+  0: 'OVERVIEW',
+  1: 'KNOWLEDGE',
+  5: 'HIGHLIGHTS',
+};
+
 function mapInsightScope(value: unknown): InsightScope {
   if (typeof value === 'string' && (insightScopes as readonly string[]).includes(value)) {
     return value as InsightScope;
   }
-  if (typeof value === 'number' && insightScopes[value]) return insightScopes[value];
+  if (typeof value === 'number' && insightScopeByWireIndex[value]) {
+    return insightScopeByWireIndex[value];
+  }
   throw new TeacherStudentListApiError('Phản hồi máy chủ có phạm vi nhận định không hợp lệ.');
 }
 
@@ -214,6 +222,8 @@ export function normalizeStructuredInsights(
           limitations: Array.isArray(row.limitations)
             ? row.limitations.filter((x): x is string => typeof x === 'string')
             : [],
+          strengthNarrative: optionalText(row.strengthNarrative),
+          weaknessNarrative: optionalText(row.weaknessNarrative),
         };
       })
     : [];
@@ -256,6 +266,11 @@ export function normalizeStudentOverview(dto: StudentOverviewResponseDto): Stude
     aiInputHash: typeof dto.aiInputHash === 'string' ? dto.aiInputHash : '',
     savedComment: normalizeSavedComment(dto.savedComment),
     savedInsights: dto.savedInsights ? normalizeStructuredInsights(dto.savedInsights) : null,
+    savedHighlightInsights: dto.savedHighlightInsights
+      ? normalizeStructuredInsights(dto.savedHighlightInsights)
+      : null,
+    highlightInputHash:
+      typeof dto.highlightInputHash === 'string' ? dto.highlightInputHash : null,
   };
 }
 

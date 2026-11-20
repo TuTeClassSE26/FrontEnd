@@ -10,7 +10,8 @@ import { SessionDetailMainPanel } from './SessionDetailMainPanel';
 import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
-import { teacherAssignmentImportPath } from '@/shared/constants/routes';
+import { AssignmentSourceChooserModal } from '@/features/assignments/components/teacher/list/AssignmentSourceChooserModal';
+import { teacherAssignmentAiGeneratePath, teacherAssignmentImportPath } from '@/shared/constants/routes';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -35,9 +36,11 @@ export function ScheduleDetailModal({
   } = useScheduleSessionDetail(sessionId);
   const [statusDialogMode, setStatusDialogMode] =
     useState<SessionStatusDialogMode | null>(null);
+  const [isAssignmentChooserOpen, setIsAssignmentChooserOpen] = useState(false);
 
   useEffect(() => {
     setStatusDialogMode(null);
+    setIsAssignmentChooserOpen(false);
   }, [sessionId]);
 
   function handleClose() {
@@ -58,9 +61,6 @@ export function ScheduleDetailModal({
     && sessionStartTime > Date.now()
     && sessionStartTime <= dayjs().add(180, 'day').endOf('day').valueOf()
   );
-  const createAssignmentPath = canCreateAssignment && session
-    ? teacherAssignmentImportPath(session.classId, session.sessionId)
-    : undefined;
   const createAssignmentTooltip = isTeacher && !canCreateAssignment
     ? 'Chỉ có thể tạo đề cho buổi học tương lai.'
     : undefined;
@@ -147,13 +147,21 @@ export function ScheduleDetailModal({
                 sessionId={session.sessionId}
                 isTeacher={isTeacher}
                 assignments={session.assignments ?? []}
-                createAssignmentPath={createAssignmentPath}
+                onCreateAssignment={canCreateAssignment ? () => setIsAssignmentChooserOpen(true) : undefined}
                 createAssignmentTooltip={createAssignmentTooltip}
               />
             </div>
           </div>
         )}
       </Modal>
+      {session && (
+        <AssignmentSourceChooserModal
+          open={isAssignmentChooserOpen}
+          importPath={teacherAssignmentImportPath(session.classId, session.sessionId)}
+          aiGeneratePath={teacherAssignmentAiGeneratePath(session.classId, session.sessionId)}
+          onClose={() => setIsAssignmentChooserOpen(false)}
+        />
+      )}
       {statusDialogMode && (
         <SessionStatusDialog
           sessionId={sessionId}

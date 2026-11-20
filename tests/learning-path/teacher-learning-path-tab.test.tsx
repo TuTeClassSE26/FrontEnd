@@ -100,7 +100,15 @@ beforeEach(() => {
   })
   vi.mocked(learningPathApi.create).mockResolvedValue(draft)
   vi.mocked(learningPathApi.getForTeacher).mockResolvedValue(draft)
-  vi.mocked(learningPathApi.publish).mockResolvedValue({ ...draft, summary: { ...draft.summary, status: 'PUBLISHED' } })
+  vi.mocked(learningPathApi.publish).mockResolvedValue({
+    path: { ...draft, summary: { ...draft.summary, status: 'PUBLISHED' } },
+    cardActivitiesRefreshed: 0,
+    questionsFromBank: 1,
+    questionsFromAi: 0,
+    aiNote: 'Chưa sinh bù hết bằng AI: dịch vụ AI đang lỗi',
+    warnings: ['"Luyện Nhận biết: Bài A" còn thiếu 1/6 câu'],
+    droppedActivities: [],
+  })
 })
 
 describe('teacher learning path tab', () => {
@@ -138,11 +146,18 @@ describe('teacher learning path tab', () => {
     expect(screen.getByRole('button', { name: /AI sinh bù 2 câu thiếu/ })).toBeInTheDocument()
     expect(screen.getByText('4/6 câu')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Công bố cho học sinh' }))
+    // A short quiz no longer blocks: the checklist explains that publishing fills it, then shows what it did.
+    fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
+    expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tự bổ sung và công bố' }))
     await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledWith('path-1'))
-    expect(await screen.findByText('Đã công bố. Học sinh đã nhận thông báo.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Công bố cho học sinh' })).not.toBeInTheDocument()
-  })
+    expect(await screen.findByText('Đã công bố lộ trình')).toBeInTheDocument()
+    expect(screen.getByText('Trước khi giao, hệ thống đã bổ sung 1 câu từ kho đề.')).toBeInTheDocument()
+    expect(screen.getByText('Chưa sinh bù hết bằng AI: dịch vụ AI đang lỗi')).toBeInTheDocument()
+    expect(screen.getByText('"Luyện Nhận biết: Bài A" còn thiếu 1/6 câu')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Công bố cho học sinh/ })).not.toBeInTheDocument()
+    // The whole create → checklist → publish → result flow runs ~20 s when the full suite loads the machine.
+  }, 40_000)
 
   it('warns when the schedule cannot hold the chosen lessons', async () => {
     renderTab()
@@ -159,22 +174,32 @@ describe('teacher learning path tab', () => {
     expect(screen.getByRole('button', { name: 'Tạo lộ trình nháp' })).toBeDisabled()
   })
 
-  it('refuses to publish while a test has no questions and lists what to fix', async () => {
+  it('lists empty tests before publishing but lets the teacher publish, then shows what was dropped', async () => {
     const incomplete = detail(
       [stage({ activities: [activity({ activityId: 'final', kind: 'FINAL_TEST', title: 'Bài kiểm tra tổng kết', requestedItemCount: 16, missingItemCount: 16 })] })],
       { status: 'DRAFT', publishedAt: null },
     )
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình thiếu câu' })])
     vi.mocked(learningPathApi.getForTeacher).mockResolvedValue(incomplete)
+    vi.mocked(learningPathApi.publish).mockResolvedValue({
+      path: { ...incomplete, summary: { ...incomplete.summary, status: 'PUBLISHED' } },
+      cardActivitiesRefreshed: 0,
+      questionsFromBank: 0,
+      questionsFromAi: 0,
+      aiNote: null,
+      warnings: [],
+      droppedActivities: ['Bài kiểm tra tổng kết'],
+    })
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình thiếu câu/ }))
-    expect(await screen.findByText(/Chưa công bố được: 1 nhiệm vụ còn thiếu câu hỏi/)).toBeInTheDocument()
+    expect(await screen.findByText('1 nhiệm vụ còn thiếu câu hỏi')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
-    expect(await screen.findByText('Cần xử lý trước khi công bố')).toBeInTheDocument()
+    expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
     expect(screen.getByText(/chưa có câu hỏi/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Công bố' })).toBeDisabled()
-    expect(learningPathApi.publish).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Tự bổ sung và công bố' }))
+    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalled())
+    expect(await screen.findByText('Đã bỏ 1 nhiệm vụ không có nội dung')).toBeInTheDocument()
   })
 
   it('opens an existing path from the list and shows API errors from AI', async () => {

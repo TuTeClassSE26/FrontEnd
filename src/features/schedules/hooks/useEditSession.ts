@@ -11,6 +11,7 @@ import type {
   ConvertToRecurringPayload,
   ConvertToRecurringResultDto,
   PatternRepeatType,
+  ScheduleDayOfWeekValue,
   ScheduleSessionDetailDto,
   UpdatePatternPayload,
   UpdatePatternResultDto,
@@ -21,6 +22,7 @@ import {
   buildPreviewSlots,
   getAffectedOccurrenceDates,
   getOccurrenceDates,
+  getOccurrenceDatesForDays,
   getPreviewConflicts,
   parseScheduleDateOnly,
 } from '../utils/scheduleEditPreview.utils';
@@ -38,6 +40,32 @@ import {
   getScheduleEditApiErrorMessage,
   PAST_SCHEDULE_ERROR,
 } from '../utils/scheduleError.utils';
+
+const weekdayNumberByName: Record<string, number> = {
+  Sunday: 0,
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+};
+
+function replaceWeekdaySlot(current: number[], slot: number, weekday: number): number[] {
+  const next = current.filter((day) => day !== slot);
+  if (!next.includes(weekday)) next.push(weekday);
+  return next.length > 0 ? next : [weekday];
+}
+
+function toWeekdayNumbers(days: ScheduleDayOfWeekValue[]): number[] {
+  return days.flatMap((day) => {
+    if (typeof day === 'number' && day >= 0 && day <= 6) return [day];
+    if (typeof day === 'string' && weekdayNumberByName[day] !== undefined) {
+      return [weekdayNumberByName[day]];
+    }
+    return [];
+  });
+}
 
 export interface UseEditSessionOptions {
   open: boolean;
@@ -88,6 +116,7 @@ export function useEditSession(options: UseEditSessionOptions) {
   );
   const [hasCalendarDraft, setHasCalendarDraft] = useState(false);
   const originalFingerprintRef = useRef<string | null>(null);
+  const seriesSlotDayRef = useRef<number | null>(null);
   const sessionId = session?.sessionId ?? '';
   const patternId = session?.patternId ?? null;
   const updateSessionMutation = useUpdateSessionMutation(sessionId);
@@ -125,10 +154,10 @@ export function useEditSession(options: UseEditSessionOptions) {
   const nowSchedule = parseUtcToScheduleDayjs(new Date().toISOString());
   const occurrenceDates = useMemo(
     () =>
-      isRecurring && selectedDays.length === 1
-        ? getOccurrenceDates(
+      isRecurring && selectedDays.length > 0
+        ? getOccurrenceDatesForDays(
             seriesStartDate,
-            selectedDays[0],
+            selectedDays,
             repeatUntilType,
             occurrences,
             seriesEndDate,
@@ -146,19 +175,20 @@ export function useEditSession(options: UseEditSessionOptions) {
   const affectedDates = useMemo(() => {
     if (!isRecurring) return date ? [date.startOf('day')] : [];
     const dates = getAffectedOccurrenceDates(occurrenceDates, startDayjs);
-    if (
-      patternId ||
-      !startDayjs.isValid() ||
-      dates.some((item) => item.isSame(startDayjs, 'day'))
-    ) {
-      return dates;
-    }
-    return [startDayjs.startOf('day'), ...dates];
-  }, [date, isRecurring, occurrenceDates, patternId, startDayjs]);
-  const keepsSourceDateOnConvert =
+    // Khi chuyển thành lịch lặp, backend sinh tổng cộng `occurrences` buổi
+    // (buổi gốc là một trong số đó), không phải `occurrences` buổi cho mỗi thứ.
+    return !patternId && repeatUntilType !== 'UntilDate'
+      ? dates.slice(0, Math.max(occurrences, 1))
+      : dates;
+  }, [date, isRecurring, occurrenceDates, occurrences, patternId, repeatUntilType, startDayjs]);
+  // Buổi gốc không rơi vào thứ đã chọn thì sẽ được dời sang buổi lặp đầu tiên.
+  const sourceMoveTargetOnConvert =
     isConvertingToRecurring &&
-    selectedDays.length === 1 &&
-    selectedDays[0] !== startDayjs.day();
+    startDayjs.isValid() &&
+    affectedDates.length > 0 &&
+    !affectedDates.some((item) => item.isSame(startDayjs, 'day'))
+      ? affectedDates[0]
+      : null;
   const previewFallbackDate = startDayjs.isValid()
     ? startDayjs.startOf('day')
     : dayjs().startOf('day');
@@ -206,6 +236,7 @@ export function useEditSession(options: UseEditSessionOptions) {
   useEffect(() => {
     if (!open || !session) return;
     originalFingerprintRef.current = null;
+    seriesSlotDayRef.current = startDayjs.day();
     onDirtyChange?.(false);
     setErrorMsg(null);
     setIsRecurring(false);
@@ -238,7 +269,25 @@ export function useEditSession(options: UseEditSessionOptions) {
         15,
         seriesEndTime.diff(seriesStartTime, 'minute'),
       );
-      setSelectedDays([nextDate.day()]);
+      const sourceDay = seriesSlotDayRef.current ?? startDayjs.day();
+      const targetDay = nextDate.day();
+      if (patternId) {
+        setSelectedDays((current) => {
+          const patternDays = toWeekdayNumbers(
+            patternQuery.data?.daysOfWeek ?? [],
+          );
+          const base =
+            current.length > 0
+              ? current
+              : patternDays.length > 0
+                ? patternDays
+                : [sourceDay];
+          return replaceWeekdaySlot(base, sourceDay, targetDay);
+        });
+        seriesSlotDayRef.current = targetDay;
+      } else {
+        setSelectedDays([targetDay]);
+      }
       setSeriesStartTime(nextStart);
       setSeriesEndTime(nextStart.add(seriesDuration, 'minute'));
       setErrorMsg(null);
@@ -254,6 +303,8 @@ export function useEditSession(options: UseEditSessionOptions) {
     currentSingleDuration,
     isRecurring,
     open,
+    patternId,
+    startDayjs,
   ]);
   useEffect(() => {
     onCalendarSlotSelectionEnabledChange?.(open && Boolean(session));
@@ -261,6 +312,10 @@ export function useEditSession(options: UseEditSessionOptions) {
   useEffect(() => {
     if (!open || !patternId || !patternQuery.data) return;
     const pattern = patternQuery.data;
+    const patternDays = toWeekdayNumbers(pattern.daysOfWeek);
+    if (patternDays.length > 0) {
+      setSelectedDays(patternDays);
+    }
     setSeriesStartDate(parseScheduleDateOnly(pattern.startDate, startDayjs));
     if (pattern.repeatType === 'UntilDate') {
       setRepeatUntilType('UntilDate');
@@ -473,35 +528,79 @@ export function useEditSession(options: UseEditSessionOptions) {
   const disabledSeriesEndTime = () =>
     disabledTimeOfDayBefore(seriesStartTime.add(1, 'minute'));
   const selectSeriesWeekday = (weekday: number) => {
-    const nextDates = getOccurrenceDates(
-      seriesStartDate,
-      weekday,
-      repeatUntilType,
-      occurrences,
-      seriesEndDate,
-    );
-    const firstDate =
-      getAffectedOccurrenceDates(nextDates, startDayjs)[0] ?? null;
-    const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
-    if (
-      firstDate?.isSame(freshNow, 'day') &&
-      !isFutureScheduleStart(firstDate, seriesStartTime, freshNow)
-    ) {
-      const nextSlot = getNextFutureScheduleSlot(freshNow);
-      if (!nextSlot.add(durationMinutes, 'minute').isSame(freshNow, 'day')) {
-        setErrorMsg(PAST_SCHEDULE_ERROR);
-        return;
+    if (patternId) {
+      const slot = seriesSlotDayRef.current ?? startDayjs.day();
+      if (weekday === slot) return;
+      const isNewDay = !selectedDays.includes(weekday);
+      if (isNewDay) {
+        const nextDates = getOccurrenceDates(
+          seriesStartDate,
+          weekday,
+          repeatUntilType,
+          occurrences,
+          seriesEndDate,
+        );
+        const firstDate =
+          getAffectedOccurrenceDates(nextDates, startDayjs)[0] ?? null;
+        const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
+        if (
+          firstDate?.isSame(freshNow, 'day') &&
+          !isFutureScheduleStart(firstDate, seriesStartTime, freshNow)
+        ) {
+          const nextSlot = getNextFutureScheduleSlot(freshNow);
+          if (!nextSlot.add(durationMinutes, 'minute').isSame(freshNow, 'day')) {
+            setErrorMsg(PAST_SCHEDULE_ERROR);
+            return;
+          }
+          setSeriesStartTime(nextSlot);
+          setSeriesEndTime(nextSlot.add(durationMinutes, 'minute'));
+        }
       }
-      setSeriesStartTime(nextSlot);
-      setSeriesEndTime(nextSlot.add(durationMinutes, 'minute'));
+      setErrorMsg(null);
+      setSelectedDays((current) => replaceWeekdaySlot(current, slot, weekday));
+      seriesSlotDayRef.current = weekday;
+      return;
+    }
+    const isRemoving = selectedDays.includes(weekday);
+    if (!isRemoving) {
+      const nextDates = getOccurrenceDates(
+        seriesStartDate,
+        weekday,
+        repeatUntilType,
+        occurrences,
+        seriesEndDate,
+      );
+      const firstDate =
+        getAffectedOccurrenceDates(nextDates, startDayjs)[0] ?? null;
+      const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
+      if (
+        firstDate?.isSame(freshNow, 'day') &&
+        !isFutureScheduleStart(firstDate, seriesStartTime, freshNow)
+      ) {
+        const nextSlot = getNextFutureScheduleSlot(freshNow);
+        if (!nextSlot.add(durationMinutes, 'minute').isSame(freshNow, 'day')) {
+          setErrorMsg(PAST_SCHEDULE_ERROR);
+          return;
+        }
+        setSeriesStartTime(nextSlot);
+        setSeriesEndTime(nextSlot.add(durationMinutes, 'minute'));
+      }
     }
     setErrorMsg(null);
-    setSelectedDays([weekday]);
+    setSelectedDays((current) =>
+      current.includes(weekday)
+        ? current.filter((day) => day !== weekday)
+        : [...current, weekday],
+    );
   };
   const enableRecurringEdit = () => {
     if (date && startTime && endTime) {
+      const patternDays = toWeekdayNumbers(patternQuery.data?.daysOfWeek ?? []);
+      seriesSlotDayRef.current = startDayjs.day();
       setErrorMsg(null);
-      setSelectedDays([date.day()]);
+      setSelectedDays(
+        patternId && patternDays.length > 0 ? patternDays : [date.day()],
+      );
       setSeriesStartTime(startTime);
       setSeriesEndTime(endTime);
       setHasCalendarDraft(false);
@@ -533,7 +632,7 @@ export function useEditSession(options: UseEditSessionOptions) {
       return false;
     }
     if (
-      selectedDays.length !== 1 ||
+      selectedDays.length < 1 ||
       seriesEndTime.diff(seriesStartTime, 'minute') <= 0 ||
       (repeatUntilType !== 'UntilDate' &&
         (!occurrences || occurrences < 1 || occurrences > 50)) ||
@@ -701,7 +800,7 @@ export function useEditSession(options: UseEditSessionOptions) {
     previewQuery,
     previewConflicts,
     isConvertingToRecurring,
-    keepsSourceDateOnConvert,
+    sourceMoveTargetOnConvert,
     isPending:
       updateSessionMutation.isPending ||
       updatePatternMutation.isPending ||

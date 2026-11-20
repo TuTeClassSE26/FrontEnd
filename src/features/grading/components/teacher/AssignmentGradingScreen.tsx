@@ -360,6 +360,9 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                     aiFeedbackJson: essayAnswer.aiFeedbackJson,
                     aiSuggestedScore: essayAnswer.aiSuggestedScore,
                     gradingStatus: essayAnswer.gradingStatus,
+                    confirmErrorClassifications: essayAnswer.confirmErrorClassifications,
+                    draftAiFeedbackJson: essayAnswer.draftAiFeedbackJson,
+                    errorClassificationEdits: essayAnswer.errorClassificationEdits,
                   }}
                   questionIndex={index}
                   attemptId={selectedStudent?.attemptId}

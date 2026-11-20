@@ -25,6 +25,16 @@ export interface AssignmentGradingAnswer {
   gradedBy?: string | null
   aiFeedbackJson?: string | null
   aiResult?: SingleQuestionEvaluationResult | null
+  /** When true, confirm stamps AI_DETECTED taxonomy errors as TEACHER_VERIFIED. */
+  confirmErrorClassifications?: boolean
+  /** Teacher error intents / draft JSON for confirm merge (BE derives verificationStatus). */
+  draftAiFeedbackJson?: string | null
+  errorClassificationEdits?: Record<string, {
+    teacherAction: 'keep' | 'correct' | 'reject'
+    errorCode: string
+    category: string
+    teacherNote: string
+  }>
 }
 
 export interface AssignmentGradingStudent {

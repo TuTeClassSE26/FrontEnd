@@ -52,6 +52,36 @@ it('renders six named allocations, backend total, review reasons and contradicto
   expect(screen.getByText('Kiểm tra mode')).toBeInTheDocument()
 })
 
+it('renders editable taxonomy error panel and confirm-classification checkbox', () => {
+  const withErrors = {
+    ...feedback,
+    stepEvaluations: feedback.stepEvaluations.map((step, index) => index === 4 ? {
+      ...step,
+      status: 'LOGIC_ERROR',
+      errors: [{
+        errorId: 'err-s5-01',
+        errorCode: 'FACTORISATION_ERROR',
+        category: 'ALGEBRAIC_ERROR',
+        evidence: 'Hai thừa số giống nhau',
+        verificationStatus: 'AI_DETECTED',
+      }],
+    } : step),
+  }
+  const onAnswerChange = vi.fn()
+  render(<EssayQuestionAiGradingCard
+    question={{ questionId: 'q', type: 'essay', content: 'Câu hỏi', score: 10 }}
+    answer={{ questionId: 'q', text: 'Bài làm', score: 8.33, comment: '', aiSuggestedScore: 8.33,
+      aiFeedbackJson: JSON.stringify(withErrors), attachments: [] }}
+    questionIndex={0} onScoreChange={vi.fn()} onCommentChange={vi.fn()} onAnswerChange={onAnswerChange}
+  />)
+  expect(screen.getByText('err-s5-01')).toBeInTheDocument()
+  expect(screen.getByText('Hai thừa số giống nhau')).toBeInTheDocument()
+  expect(screen.getByText('AI_DETECTED')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Xác nhận phân loại lỗi AI' }))
+  expect(onAnswerChange).toHaveBeenCalledWith({ confirmErrorClassifications: true })
+})
+
 it('renders feedback and evidence formulas together as math rather than raw LaTeX', () => {
   const { container } = render(<EssayQuestionAiGradingCard
     question={{ questionId: 'q', type: 'essay', content: 'Câu hỏi', score: 10 }}

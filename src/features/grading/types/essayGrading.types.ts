@@ -40,6 +40,18 @@ export interface Rubric {
   updatedAt: string
 }
 
+export interface StepErrorResult {
+  errorId: string
+  errorCode: string
+  category: string
+  evidence: string
+  expectedCorrection?: string | null
+  rootErrorId?: string | null
+  confidence?: number | null
+  verificationStatus: string
+  teacherNote?: string | null
+}
+
 export interface StepEvaluationResult {
   stepNumber: number
   stepName?: string | null
@@ -56,6 +68,8 @@ export interface StepEvaluationResult {
   verifierType?: string | null
   consequentialError: boolean
   isFirstMeaningfulError: boolean
+  errors?: StepErrorResult[]
+  teacherVerified?: boolean
 }
 
 export interface SingleQuestionEvaluationResult {

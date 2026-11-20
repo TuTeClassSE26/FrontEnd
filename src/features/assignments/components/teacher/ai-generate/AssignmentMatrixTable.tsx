@@ -28,13 +28,6 @@ export interface AssignmentMatrixRowView {
   counts: AssignmentMatrixCounts
 }
 
-const LEVEL_LABEL: Record<string, string> = {
-  Recognize: 'Nhận biết',
-  Understand: 'Thông hiểu',
-  Apply: 'Vận dụng',
-  ApplyHigh: 'Vận dụng cao',
-}
-
 const COUNT_KEYS = ['recognize', 'understand', 'apply', 'mcq', 'trueFalse', 'essay'] as const
 type CountKey = (typeof COUNT_KEYS)[number]
 
@@ -121,27 +114,15 @@ function CountCell(props: {
 }
 
 function RequirementLines(props: { text: string | null; lines?: Array<{ text: string; level: string | null }> }) {
-  const lines = (props.lines ?? []).filter((line) => line.text.trim())
-  if (lines.length === 0) {
-    const plain = (props.text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
-    if (plain.length === 0) return <span>—</span>
-    if (plain.length === 1) return <span>{plain[0]}</span>
-    return (
-      <ul className="teacher-exam-import__requirement-list">
-        {plain.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
-      </ul>
-    )
-  }
+  const fromLines = (props.lines ?? []).map((line) => line.text.trim()).filter(Boolean)
+  const plain = fromLines.length > 0
+    ? fromLines
+    : (props.text ?? '').split('\n').map((line) => line.trim()).filter(Boolean)
+  if (plain.length === 0) return <span>—</span>
+  if (plain.length === 1) return <span>{plain[0]}</span>
   return (
     <ul className="teacher-exam-import__requirement-list">
-      {lines.map((line) => (
-        <li key={`${line.level ?? 'null'}-${line.text}`}>
-          <span className={line.level ? 'teacher-exam-import__level-tag' : 'teacher-exam-import__level-tag is-empty'}>
-            {line.level ? LEVEL_LABEL[line.level] ?? line.level : 'null'}
-          </span>
-          <span>{line.text}</span>
-        </li>
-      ))}
+      {plain.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
     </ul>
   )
 }

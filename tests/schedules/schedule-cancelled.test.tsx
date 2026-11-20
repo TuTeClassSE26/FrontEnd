@@ -5,7 +5,7 @@ import dayjs from 'dayjs'
 vi.mock('@/features/attendance', () => ({
   SessionAttendanceMetaCard: () => null,
 }))
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import { ScheduleGrid } from '@/features/schedules/components/calendar/ScheduleGrid'
 import { ScheduleDetailModal } from '@/features/schedules/components/session-detail/ScheduleDetailModal'
 import { buildSessionDetailViewModel } from '@/features/schedules/services/sessionDetailMapper'
@@ -117,12 +117,32 @@ describe('cancelled schedule session', () => {
     expect(document.querySelector('.sd-edit-meta-btn')).not.toBeInTheDocument()
   })
 
-  it('links a future teacher session to assignment creation with its class and session', () => {
+  it('opens the assignment source chooser for a future teacher session', () => {
     mocks.detail = { ...scheduledDetail, startDateTime: new Date(Date.now() + 86_400_000).toISOString() }
-    renderDetail()
+    const router = createMemoryRouter(
+      [{
+        path: '*',
+        element: (
+          <ScheduleDetailModal
+            sessionId="session-1"
+            onClose={vi.fn()}
+            isTeacher
+            onEditSession={vi.fn()}
+            onDeleteSession={vi.fn()}
+          />
+        ),
+      }],
+      { initialEntries: ['/'] },
+    )
+    render(<RouterProvider router={router} />)
 
-    expect(screen.getByRole('link', { name: 'Thêm bài tập' })).toHaveAttribute(
-      'href',
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm bài tập' }))
+
+    expect(screen.getByRole('dialog', { name: 'Chọn cách tạo bài tập' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tạo bằng AI/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Upload file đề có sẵn/ }))
+
+    expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(
       '/teacher/assignments/import?classId=class-1&sessionId=session-1',
     )
     expect(document.querySelectorAll('.sd-edit-meta-btn').length).toBeGreaterThan(0)
