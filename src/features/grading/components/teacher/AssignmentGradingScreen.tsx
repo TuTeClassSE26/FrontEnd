@@ -12,7 +12,8 @@ import {
   UndoOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Dropdown, type MenuProps } from 'antd'
+import { Button, Dropdown, type MenuProps } from 'antd'
+import { BatchAiStatusNotice } from './BatchAiStatusNotice'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useBatchAiGrading } from '../../hooks/useBatchAiGrading'
 import type { AssignmentGradingScreenProps } from '../../types/assignmentGradingScreen.types'
@@ -82,6 +83,23 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     (question) => question.type === 'essay',
   )
   const essayCount = essayQuestions.length
+  const emptyAnswerSummary = props.data.students.flatMap((student) =>
+      essayQuestions
+        .filter((question) => {
+          const answer = student.answers.find(
+            (item) => item.questionId === question.questionId,
+          )
+          const text = answer?.text?.trim() ?? ''
+          return (
+            (text === '' || text === '(Học sinh chưa nhập bài làm)') &&
+            !(answer?.attachments?.length || answer?.imageUrls?.length)
+          )
+        })
+        .map((question) => ({
+          student: student.name,
+          question: props.data.questions.indexOf(question) + 1,
+        })),
+    )
 
   const settingsItems: MenuProps['items'] = [
     {
@@ -118,6 +136,14 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
               {props.data.className} · Hạn nộp:{' '}
               {formatDeadline(props.data.deadline)}
             </p>
+            {(batchError || batchState === 'failed' || batchState === 'unknown') && (
+              <BatchAiStatusNotice
+                severity={batchState === 'failed' ? 'error' : 'warning'}
+                state={batchState === 'unknown' ? 'unknown' : 'failed'}
+                reason={batchError}
+                emptyAnswers={emptyAnswerSummary}
+              />
+            )}
           </div>
         </div>
         <div className="assignment-grading__top-actions">
@@ -172,27 +198,6 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         </div>
       </header>
 
-      {(batchError || batchState === 'failed' || batchState === 'unknown') && (
-        <Alert
-          showIcon
-          type={batchState === 'failed' ? 'error' : 'warning'}
-          title={
-            batchError ||
-            (batchState === 'unknown'
-              ? 'Chưa xác định được kết quả chấm AI. Kết quả hiện có được giữ lại.'
-              : 'Chấm AI thất bại. Vui lòng thử lại.')
-          }
-          action={
-            <Button
-              onClick={() => {
-                void props.onRefreshData?.(true)
-              }}
-            >
-              Tải lại kết quả
-            </Button>
-          }
-        />
-      )}
       <ResizableGradingLayout>
         <GradingStudentList props={props} />
 

@@ -71,7 +71,7 @@ describe('BatchAiGradingModal', () => {
     expect(await screen.findByText(/700 điểm/)).toBeTruthy()
     expect(await screen.findByText(/7\.500 điểm/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /Tạo barem cho 2 câu/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Chấm 2 câu đã có barem/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Chấm 2 câu có barem/ })).toBeTruthy()
   })
 
   it('offers only the plain start button when every essay has a rubric', async () => {

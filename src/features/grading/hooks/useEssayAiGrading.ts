@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { evaluateSingleQuestionApi } from '../api/essayGrading.api'
 import { teacherGradingApi } from '../api/teacherGrading.api'
 import { normalizeAiResult } from '../services/normalizeAiResult'
+import { clearAnswerUnreadable, isUnreadableAiError, markAnswerUnreadable } from '../services/unreadableAnswerStore'
 import type { EssayQuestionAiGradingCardProps } from '../types/essayAiCard.types'
 import type { SingleQuestionEvaluationResult } from '../types/essayGrading.types'
 import { teacherGradingQueryKeys } from './teacherGradingQueryKeys'
@@ -104,9 +105,11 @@ export function useEssayAiGrading({ question, answer, questionIndex, attemptId, 
       }
 
       setLoadingLocal(false)
+      if(attemptId) clearAnswerUnreadable(attemptId, question.questionId)
       message.success(`Đã chấm xong Câu ${questionIndex+1} bằng AI!`)
     } catch(err) {
       setLoadingLocal(false)
+      if(attemptId&&isUnreadableAiError(err)) markAnswerUnreadable(attemptId, question.questionId)
       message.error(getApiErrorMessage(err, `Lỗi khi chấm tự động bằng AI cho Câu ${questionIndex+1}`))
     }
   }

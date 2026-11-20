@@ -220,6 +220,10 @@ export interface BatchClassAiGradingResult {
   assignmentId: string
   totalSubmissionsQueued: number
   totalEssayQuestionsQueued: number
+  skippedQuestionCount?: number
+  /** Empty or OCR-unreadable answers left out of the batch; they need manual grading. */
+  skippedUnreadableAnswers?: { attemptId: string; questionId: string }[]
+  warningMessage?: string | null
 }
 
 export interface ConfirmGradeAnswerInput {

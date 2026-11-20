@@ -141,7 +141,7 @@ export function BatchAiGradingModal({
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <WarningFilled style={{ color: '#d97706', marginTop: 3 }} />
                   <span>
-                    <strong>{missing.length} câu chưa có barem</strong> ({missing.map((question) => question.label).join(', ')}) — AI không chấm câu này nếu chưa có barem.
+                    <strong>{missing.length} câu chưa có barem</strong> ({missing.map((question) => question.label).join(', ')}) — sẽ được chừa lại khi chấm, hãy tạo barem hoặc chấm thủ công.
                   </span>
                 </div>
               ) : null}
@@ -186,6 +186,13 @@ export function BatchAiGradingModal({
                 Điểm được tạm giữ khi bắt đầu và chỉ trừ theo lượng AI dùng thực tế; phần dư được trả lại khi xong.
                 {available !== null ? ` Số dư hiện tại: ${credits(available)} điểm.` : ''}
               </div>
+            </div>
+          ) : null}
+
+          {!grading.isLoading && !nothingToGrade ? (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: '#fffaf1', border: '1px solid #efd8b6', borderRadius: 8, padding: '8px 10px', fontSize: 13, color: '#92400e', marginBottom: 12 }}>
+              <WarningFilled style={{ color: '#d97706', marginTop: 3 }} />
+              <span>Bài làm trống hoặc không nhận diện được của từng học sinh sẽ được bỏ qua và báo lại sau khi gửi chấm; các bài khác vẫn được chấm.</span>
             </div>
           ) : null}
 
@@ -238,13 +245,13 @@ export function BatchAiGradingModal({
                 }}
                 style={{ background: '#ea580c', borderColor: '#ea580c', borderRadius: 10, fontWeight: 600, padding: '0 24px' }}
               >
-                {missing.length > 0 ? `Chấm ${withRubric.length} câu đã có barem` : 'Bắt đầu'}
+                {missing.length > 0 ? `Chấm ${withRubric.length} câu có barem` : 'Bắt đầu'}
               </Button>
             ) : null}
           </div>
           {generating ? (
             <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 12, marginTop: 8 }}>
-              Bạn có thể đóng cửa sổ.\nBấm “Duyệt barem” khi tạo xong để xem lại.            </div>
+              Bạn có thể đóng cửa sổ. Bấm “Duyệt barem” khi tạo xong để xem lại.            </div>
           ) : null}
           {missing.length > 0 && withRubric.length > 0 && !canAffordBoth && canAffordGenerate ? (
             <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 12, marginTop: 8 }}>

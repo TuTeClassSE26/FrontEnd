@@ -1,5 +1,6 @@
 import { ExclamationCircleFilled, FileTextOutlined } from '@ant-design/icons'
-import { Alert, Button, ConfigProvider, Modal, Radio } from 'antd'
+import { useEffect } from 'react'
+import { Alert, Button, ConfigProvider, message, Modal, Radio } from 'antd'
 import type { useAssignmentEditorFlow } from '../../../hooks/teacher/useAssignmentEditorFlow'
 
 export function AssignmentEditorBatchControls({
@@ -18,13 +19,17 @@ export function AssignmentEditorBatchControls({
     batchSyncError,
     retryBatchRefreshRef,
     draftFlow,
-    activeQuestion,
-    activeRecord,
     essayCount,
     missingRubricDrafts,
     selectedBatchDrafts,
     handleBatchGenerateRubrics,
   } = flow
+  const hasBackendConflict = Object.keys(draftFlow.backendConflicts).length > 0
+  useEffect(() => {
+    if (hasBackendConflict) {
+      message.info({ key: 'batch-rubric-backend-conflict', content: 'Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại.' })
+    }
+  }, [hasBackendConflict])
   return (
     <>
       <ConfigProvider
@@ -149,24 +154,6 @@ export function AssignmentEditorBatchControls({
               onClick={() => retryBatchRefreshRef.current?.()}
             >
               Thử tải lại
-            </Button>
-          }
-        />
-      )}
-      {Object.keys(draftFlow.backendConflicts).length > 0 && (
-        <Alert
-          type="warning"
-          showIcon
-          title="Có Barem mới từ máy chủ. Các chỉnh sửa sau khi gửi yêu cầu AI được giữ lại."
-          action={
-            <Button
-              disabled={Boolean(activeRecord?.saving)}
-              onClick={() => {
-                if (activeQuestion)
-                  draftFlow.acceptBackendRubric(activeQuestion.questionId)
-              }}
-            >
-              Dùng Barem máy chủ cho câu hiện tại
             </Button>
           }
         />

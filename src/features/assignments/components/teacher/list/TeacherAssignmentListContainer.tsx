@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { teacherAssignmentAiGeneratePath, teacherAssignmentImportPath } from '@/shared/constants/routes'
-import { createMockPrePublishDraft } from '@/mocks/assignments/prePublishAssignmentDraft.mock-data'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -40,9 +39,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     () => excludeMirroredAssignmentDrafts(assignmentsQuery.data ?? [], apiDrafts),
     [assignmentsQuery.data, apiDrafts],
   )
-  const drafts = useMemo(() => selectedClassId
-    ? [createMockPrePublishDraft(selectedClassId, allAssignments.find((assignment) => assignment.session)?.session ?? apiDrafts.find((draft) => draft.session)?.session ?? null), ...apiDrafts]
-    : apiDrafts, [allAssignments, apiDrafts, selectedClassId])
+  const drafts = apiDrafts
   const assignments = useMemo(
     () => allAssignments.flatMap((assignment) => {
       const lifecycle = assignmentLifecycles.get(assignment.assignmentId)

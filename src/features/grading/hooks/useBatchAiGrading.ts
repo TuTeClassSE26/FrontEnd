@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { message } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { teacherGradingApi } from '../api/teacherGrading.api'
+import { markAnswerUnreadable } from '../services/unreadableAnswerStore'
 import {
   acknowledgeBatchAiQueue,
   captureBatchAiBaseline,
@@ -95,6 +96,9 @@ export function useBatchAiGrading(props: { data: TeacherGradingViewData; onRefre
     try {
       const result=await mutation.mutateAsync(props.data.assignmentId)
       if(!isBatchAiOperationCurrent(props.data.assignmentId, operation)) return
+      // Unreadable answers are per-student: flag them on the question map and tell the teacher, but keep grading the rest.
+      result.skippedUnreadableAnswers?.forEach((item) => markAnswerUnreadable(item.attemptId, item.questionId))
+      if(result.warningMessage) message.warning({ content: result.warningMessage, duration: 8 })
       acknowledgeBatchAiQueue(props.data.assignmentId, result.totalEssayQuestionsQueued, operation, undefined, result.totalSubmissionsQueued)
       if(result.totalSubmissionsQueued===0) {
         failBatchAiGradingPending(props.data.assignmentId, operation)

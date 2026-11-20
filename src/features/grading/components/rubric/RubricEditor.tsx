@@ -10,8 +10,8 @@ ExclamationCircleOutlined,
 PlusOutlined,
 StarOutlined
 } from '@ant-design/icons'
-import { useState } from 'react'
-import { Alert,Button,Collapse,InputNumber,Popconfirm,Segmented,Space,Spin,Switch,Tag } from 'antd'
+import { useEffect,useState } from 'react'
+import { Alert,Button,Collapse,InputNumber,message,Segmented,Space,Spin,Switch,Tag } from 'antd'
 import { useRubricEditor } from '../../hooks/useRubricEditor'
 import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
 import { attachRubricReference } from '../../services/rubricTeacherReference'
@@ -62,7 +62,6 @@ function RubricEditorView(props: RubricEditorProps) {
     handleSetPrimaryMethod,
     handleAddMethod,
     handleDeleteMethod,
-    handleClearRubric,
     handleSaveRubric,
     handleAddStep,
     handleUpdateStep,
@@ -76,10 +75,15 @@ function RubricEditorView(props: RubricEditorProps) {
     ? methods.length>1||Boolean(methods[0]?.methodName)||methodCardOpen
     : isEditing||methods.some((m) => m.steps.length>0||Boolean(m.methodName)))
   const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
+  // Authoring (autosave) keeps local edits automatically: a compact toast replaces the inline banner.
+  const conflictToast=Boolean(props.autosave)&&hasBackendConflict
+  useEffect(() => {
+    if(conflictToast) message.info({ key: 'rubric-backend-conflict', content: 'Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại.' })
+  }, [conflictToast])
   return (
     <Spin spinning={isGenerating} description="Đang xử lý lời giải và tạo Barem..." size="large">
       <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
-        {hasBackendConflict&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại."
+        {hasBackendConflict&&!props.autosave&&<Alert type="warning" showIcon title="Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại."
           description={conflictSnapshot?.steps.map(step => `${step.description} (${step.maxScore})`).join('; ')}
           action={<Space><Button disabled={isSaving} onClick={() => { confirmRetryRef.current=null; setIsRegradeModalOpen(false); setSyncVersion(value => value+1) }}>Tải bản máy chủ</Button>{conflictSnapshot&&<Button disabled={isSaving} onClick={keepLocalConflict}>Giữ bản chỉnh sửa</Button>}</Space>} />}
         {regradeState&&<Alert showIcon type={regradeState==='failed'||regradeState==='unauthorized'? 'error':regradeState==='completed'? 'success':'info'}
@@ -121,27 +125,20 @@ function RubricEditorView(props: RubricEditorProps) {
                   </div>
 
                   <Space wrap onClick={(e) => e.stopPropagation()}>
-                    {!isEditing? (
-                      <Button
-                        type={hasExistingSteps? 'primary':'default'}
-                        ghost={hasExistingSteps}
-                        icon={<EditOutlined />}
-                      >
-                        {hasExistingSteps? 'Sửa Barem':'Tạo Barem'}
-                      </Button>
-                    ):(
-                      hasExistingSteps&&(
-                        <>
-                          <Button
-                            type="primary"
-                            icon={<StarOutlined />}
-                            loading={isGenerating}
-                            disabled={isSaving}
-                            onClick={() => setIsFeedbackModalOpen(true)}
-                            className="btn-ai-suggest-primary"
-                          >
-                            Tạo lại bằng AI
-                          </Button>
+                    {hasExistingSteps&&(
+                      <>
+                        <Button
+                          type="primary"
+                          icon={<StarOutlined />}
+                          loading={isGenerating}
+                          disabled={isSaving}
+                          onClick={() => setIsFeedbackModalOpen(true)}
+                          className="btn-ai-suggest-primary"
+                        >
+                          Tạo lại bằng AI
+                        </Button>
+                        {isEditing&&(
+                          <>
                           {!props.autosave&&!props.hideLockAction&&(
                             <Button
                               type="primary"
@@ -154,26 +151,9 @@ function RubricEditorView(props: RubricEditorProps) {
                               Chốt
                             </Button>
                           )}
-                          {props.autosave&&(
-                          <Popconfirm
-                            title="Xóa barem câu này?"
-                            description="Đáp án vẫn được giữ lại. Bạn có thể tạo barem lại bằng AI bất cứ lúc nào."
-                            cancelText="Hủy"
-                            okButtonProps={{ danger: true }}
-                            disabled={isGenerating||isSaving}
-                            onConfirm={handleClearRubric}
-                          >
-                            <Button
-                              danger
-                              icon={<DeleteOutlined />}
-                              title="Xóa barem"
-                              aria-label="Xóa barem"
-                              disabled={isGenerating||isSaving}
-                            />
-                          </Popconfirm>
-                          )}
-                        </>
-                      )
+                          </>
+                        )}
+                      </>
                     )}
                   </Space>
                 </div>
@@ -305,24 +285,15 @@ function RubricEditorView(props: RubricEditorProps) {
                                 onClick={handleAddMethod}
                                 title="Thêm cách giải mới"
                               />
-                              {(methods.length>1||props.autosave)&&(
-                                <Button
-                                  size="small"
-                                  type="text"
-                                  danger
-                                  icon={<DeleteOutlined />}
-                                  onClick={() => {
-                                    if(methods.length>1) {
-                                      handleDeleteMethod(activeMethodIndex)
-                                      return
-                                    }
-                                    handleUpdateMethodName(activeMethodIndex, '')
-                                    setMethodCardOpen(false)
-                                  }}
-                                  title={methods.length>1? 'Xóa cách giải này':'Xóa phương pháp giải'}
-                                  aria-label={methods.length>1? 'Xóa cách giải này':'Xóa phương pháp giải'}
-                                />
-                              )}
+                              <Button
+                                size="small"
+                                type="text"
+                                danger
+                                icon={<DeleteOutlined />}
+                                onClick={() => handleDeleteMethod(activeMethodIndex)}
+                                title="Xóa phương pháp giải và các bước của nó"
+                                aria-label="Xóa phương pháp giải"
+                              />
                             </Space>
                           )}
                         </div>

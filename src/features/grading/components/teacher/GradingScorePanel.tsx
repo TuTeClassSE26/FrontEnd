@@ -1,9 +1,18 @@
 import { WarningOutlined } from '@ant-design/icons'
 import { Button, Input } from 'antd'
-import type { RefObject } from 'react'
+import { useState, useSyncExternalStore, type RefObject } from 'react'
 import { normalizeAiResult } from '../../services/normalizeAiResult'
+import {
+  UNREADABLE_ANSWER_TITLE,
+  getUnreadableAnswersVersion,
+  isAnswerUnreadable,
+  subscribeUnreadableAnswers,
+} from '../../services/unreadableAnswerStore'
 import type { AssignmentGradingScreenProps } from '../../types/assignmentGradingScreen.types'
 import { formatPoints, saveStateLabel } from '../../utils/teacherGradingDisplay'
+
+const QUESTION_MAP_LIMIT_THRESHOLD = 30
+const QUESTION_MAP_PREVIEW_COUNT = 10
 
 export function GradingScorePanel({
   props,
@@ -12,6 +21,9 @@ export function GradingScorePanel({
   props: AssignmentGradingScreenProps
   questionsRef: RefObject<HTMLDivElement | null>
 }) {
+  // Re-render when an answer is flagged unreadable after a failed AI grading call.
+  useSyncExternalStore(subscribeUnreadableAnswers, getUnreadableAnswersVersion)
+  const [isMapExpanded, setIsMapExpanded] = useState(false)
   const selectedStudent = props.selectedStudent
   const gradingLocked = !selectedStudent || props.gradingBusy
   const answerByQuestionId = new Map(
@@ -49,6 +61,15 @@ export function GradingScorePanel({
     (question) => answerByQuestionId.get(question.questionId)?.score != null,
   )
   const displayedTotal = mcScore + essayScore
+  const isLargeMap = props.data.questions.length >= QUESTION_MAP_LIMIT_THRESHOLD
+  const indexedQuestions = props.data.questions.map((question, index) => ({
+    question,
+    index,
+  }))
+  const visibleQuestions =
+    isLargeMap && !isMapExpanded
+      ? indexedQuestions.slice(0, QUESTION_MAP_PREVIEW_COUNT)
+      : indexedQuestions
 
   return (
     <aside className="assignment-grading__score-panel">
@@ -64,8 +85,8 @@ export function GradingScorePanel({
         aria-label="Đi đến câu hỏi"
       >
         <strong>Câu hỏi</strong>
-        <div>
-          {props.data.questions.map((question, index) => {
+        <div className={isMapExpanded ? 'is-expanded' : undefined}>
+          {visibleQuestions.map(({ question, index }) => {
             const answer = answerByQuestionId.get(question.questionId)
             const hasScore = answer?.score != null
             const result =
@@ -78,12 +99,25 @@ export function GradingScorePanel({
                 'HIGH_RISK_MANDATORY_REVIEW',
                 'MEDIUM_RISK_REVIEW_RECOMMENDED',
               ].includes(result?.reviewStatus?.toUpperCase() ?? '')
-            const reviewTitle =
-              result?.reviewStatus?.toUpperCase() ===
-              'HIGH_RISK_MANDATORY_REVIEW'
+            const answerText = answer?.text?.trim() ?? ''
+            const isEmptyAnswer =
+              question.type === 'essay' &&
+              !!selectedStudent &&
+              (answerText === '' ||
+                answerText === '(Học sinh chưa nhập bài làm)') &&
+              !(answer?.attachments?.length || answer?.imageUrls?.length)
+            const unreadable =
+              question.type === 'essay' &&
+              (isEmptyAnswer ||
+                isAnswerUnreadable(selectedStudent?.attemptId, question.questionId))
+            const reviewTitle = unreadable
+              ? UNREADABLE_ANSWER_TITLE
+              : result?.reviewStatus?.toUpperCase() ===
+                  'HIGH_RISK_MANDATORY_REVIEW'
                 ? 'Bắt buộc giáo viên duyệt'
                 : 'Khuyến nghị giáo viên duyệt'
-            const label = `Đi đến câu ${index + 1} · ${hasScore ? 'Đã có điểm' : 'Chưa có điểm'}${needsReview ? ` · ${reviewTitle}` : ''}`
+            const showWarning = needsReview || unreadable
+            const label = `Đi đến câu ${index + 1} · ${hasScore ? 'Đã có điểm' : 'Chưa có điểm'}${showWarning ? ` · ${reviewTitle}` : ''}`
             return (
               <button
                 type="button"
@@ -99,7 +133,7 @@ export function GradingScorePanel({
                 }
               >
                 {index + 1}
-                {needsReview && (
+                {showWarning && (
                   <WarningOutlined
                     className="assignment-grading__question-warning"
                     aria-hidden
@@ -109,6 +143,15 @@ export function GradingScorePanel({
             )
           })}
         </div>
+        {isLargeMap && (
+          <button
+            type="button"
+            className="assignment-grading__question-map-toggle"
+            onClick={() => setIsMapExpanded((prev) => !prev)}
+          >
+            {isMapExpanded ? 'Thu gọn' : `Xem tất cả (${props.data.questions.length})`}
+          </button>
+        )}
       </nav>
 
       {selectedStudent && selectedStudent.finalScore == null ? (
