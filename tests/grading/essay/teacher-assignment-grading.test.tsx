@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { message } from 'antd'
 import type { PropsWithChildren } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AssignmentGradingContainer } from '@/features/grading'
 import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
 import type { TeacherAssignmentGradingResponse } from '@/features/grading'
@@ -139,11 +139,28 @@ function toApi(data: ReturnType<typeof createMockTeacherAssignmentGrading>): Tea
   }
 }
 
+// React's scheduler fires via setImmediate/MessageChannel. If a callback is still
+// queued when vitest tears down jsdom, it throws "window is not defined" as an
+// unhandled error. Drain several macrotasks so every queued task runs first.
+async function drainScheduler(rounds = 3) {
+  for (let i = 0; i < rounds; i += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    await new Promise<void>((resolve) => setImmediate(resolve))
+  }
+}
+
 describe('AssignmentGradingContainer', () => {
   afterEach(async () => {
     cleanup()
     message.destroy()
-    await new Promise<void>((resolve) => setImmediate(resolve))
+    await drainScheduler()
+  })
+
+  afterAll(async () => {
+    cleanup()
+    message.destroy()
+    await new Promise<void>((resolve) => setTimeout(resolve, 100))
+    await drainScheduler(5)
   })
 
   beforeEach(() => {
