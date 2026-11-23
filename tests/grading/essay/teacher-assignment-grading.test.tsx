@@ -318,31 +318,29 @@ describe('AssignmentGradingContainer', () => {
     expect(saveAttemptGrades.mock.calls[0][2].questionGrades.find((answer: { questionId: string }) => answer.questionId === 'q-3')).toMatchObject({ score: 2, comment: 'Giáo viên chỉnh lại', gradingStatus: 'UNGRADED', gradedBy: 'TEACHER_MANUAL' })
   })
 
-  it('confirms and finalizes default AI scores before publication', async () => {
+  it('publishes default AI scores with a single backend call', async () => {
     const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
     payload.students[0].answers.slice(2).forEach(answer => { answer.aiSuggestedScore = 1 })
     payload.students = [payload.students[0]]
     getGrading.mockResolvedValue(payload)
     renderGrading()
     fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
-    await waitFor(() => expect(finalizeAttempt).toHaveBeenCalledWith('student-1'))
-    expect(confirmQuestion).toHaveBeenCalledTimes(3)
-    expect(publishGrades).toHaveBeenCalledWith('published-1')
+    await waitFor(() => expect(publishGrades).toHaveBeenCalledWith('published-1'))
+    expect(confirmQuestion).not.toHaveBeenCalled()
+    expect(finalizeAttempt).not.toHaveBeenCalled()
   })
 
-  it('retains the selected student and exposes a finalize failure', async () => {
+  it('retains the selected student and exposes a publish failure', async () => {
     const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
     payload.students[0].answers.slice(2).forEach(answer => { answer.score = 1 })
     payload.students = [payload.students[0]]
     getGrading.mockResolvedValue(payload)
-    finalizeAttempt.mockRejectedValue(new Error('finalize failed'))
+    publishGrades.mockRejectedValue(new Error('publish failed'))
     renderGrading()
     fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
-    await waitFor(() => expect(finalizeAttempt).toHaveBeenCalledWith('student-1'))
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('finalize failed'))
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('publish failed'))
     expect(document.querySelector('.assignment-grading__work h2')?.textContent).toBe('Nguyễn Minh Anh')
-    expect(confirmQuestion).toHaveBeenCalledTimes(3)
-    expect(publishGrades).not.toHaveBeenCalled()
+    expect(confirmQuestion).not.toHaveBeenCalled()
   })
 
   it('does not force overwrite after an autosave version conflict', async () => {
@@ -355,7 +353,30 @@ describe('AssignmentGradingContainer', () => {
     expect(saveAttemptGrades.mock.calls[0][2].expectedVersion).toBe('v-1')
   })
 
+  it('blocks publishing while a submitted attempt is not fully graded', async () => {
+    renderGrading()
+    fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith(expect.stringContaining('chưa chấm xong')))
+    expect(publishGrades).not.toHaveBeenCalled()
+  })
+
+  it('disables the publish button once every submitted attempt is published', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students.forEach(student => { student.gradesPublishedAt = '2026-11-23T10:00:00Z' })
+    getGrading.mockResolvedValue(payload)
+    renderGrading()
+    const button = await screen.findByRole('button', { name: /Đã công bố điểm/ })
+    expect(button).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Công bố điểm' })).not.toBeInTheDocument()
+  })
+
   it('publishes through a separate explicit teacher action', async () => {
+    const payload = toApi(createMockTeacherAssignmentGrading('published-1'))
+    payload.students.forEach(student => {
+      student.status = 'Graded'
+      student.answers.forEach(answer => { answer.score = answer.score ?? 1; answer.gradingStatus = 'TEACHER_CONFIRMED' })
+    })
+    getGrading.mockResolvedValue(payload)
     renderGrading()
     fireEvent.click(await screen.findByRole('button', { name: 'Công bố điểm' }))
     await waitFor(() => expect(publishGrades).toHaveBeenCalledWith('published-1'))

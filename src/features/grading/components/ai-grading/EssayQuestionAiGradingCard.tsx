@@ -17,6 +17,7 @@ import { categoryForCode, codesForCategory, MATH_ERROR_CATEGORIES, type TeacherE
 import { buildConfirmAiFeedbackJson, type LocalErrorEdit } from '../../utils/essayErrorFeedbackJson'
 
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { StemVisualFigure } from '@/shared/components/question-content/StemVisualFigure'
 
 
 
@@ -168,6 +169,7 @@ function EssayQuestionAiGradingCardView({
         )}
 
         <AssignmentRichContent content={question.content} />
+        <StemVisualFigure visual={question.visual} />
 
         {/* Student Answer Dropdown */}
         <div className="ai-step-checklist" style={{ marginTop: 24, border: '1px solid #e2e8f0', background: '#ffffff' }}>

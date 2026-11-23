@@ -1,5 +1,6 @@
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { confirmDialog } from '@/shared/components/ConfirmDialog'
+import { CheckCircleFilled } from '@ant-design/icons'
 import { Alert,Button,Spin,message } from 'antd'
 import { useCallback,useEffect,useRef,useState } from 'react'
 import { useAttemptGradeAutosave } from '../../hooks/useAttemptGradeAutosave'
@@ -113,9 +114,26 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
 
   const handlePublishGrades=async () => {
     if(actionRef.current) return
+    const initial=dataRef.current
+    if(!initial) return
+    const essayQuestions=initial.questions.filter(question => question.type==='essay')
+    // Only submitted attempts exist in this list, so unsubmitted students never block publishing.
+    const unpublished=initial.students.filter(student => student.attemptId&&!student.gradesPublishedAt)
+    const pending=unpublished.filter(student =>
+      essayQuestions.some(question => student.answers.find(answer => answer.questionId===question.questionId)?.score==null)).length
+    if(pending>0) {
+      void message.error(`Còn ${pending} bài đã nộp chưa chấm xong, chưa thể công bố điểm.`)
+      return
+    }
     await confirmDialog({
       type: 'primary', title: 'Công bố điểm',
-      content: 'Lưu, xác nhận và hoàn tất các bài đã có đủ điểm, sau đó công bố cho học sinh. Bài còn thiếu điểm sẽ chưa được công bố.',
+      width: 480,
+      content: (
+        <ul className="confirm-dialog-list">
+          <li><CheckCircleFilled /><span><b>{unpublished.length} học sinh</b> sẽ xem được điểm và bài làm ngay.</span></li>
+          <li><CheckCircleFilled /><span>Điểm AI gợi ý chưa chỉnh sửa được tính là điểm chính thức.</span></li>
+        </ul>
+      ),
       confirmText: 'Công bố điểm',
       onConfirm: async () => {
         if(actionRef.current) return
@@ -124,29 +142,25 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
         try {
           const current=dataRef.current
           if(!current) return
-          const essays=current.questions.filter(question => question.type==='essay')
           for(const student of current.students) {
-            if(!student.attemptId) continue
-            const complete=essays.every(question => student.answers.find(answer => answer.questionId===question.questionId)?.score!=null)
-            if(!complete) continue
-            // "Graded" can come from AI scores that were saved automatically and never confirmed, so a student
-            // is only skipped when every essay is already teacher-confirmed.
-            const statusOf=(questionId: string) => student.answers.find(item => item.questionId===questionId)?.gradingStatus
-            const hasUnreviewedAi=essays.some(question => ['AI_SUGGESTED', 'UNGRADED'].includes(statusOf(question.questionId)??''))
-            if(student.status==='graded'&&!hasUnreviewedAi&&student.saveState!=='saving'&&student.saveState!=='error') continue
-            const saved=await flushAttempt(student)
-            if(!saved) throw new Error('Không lưu được bài chấm trước khi công bố.')
-            for(const question of essays.filter(item => statusOf(item.questionId)!=='TEACHER_CONFIRMED')) {
-              const answer=student.answers.find(item => item.questionId===question.questionId)!
+            if(!student.attemptId||student.gradesPublishedAt) continue
+            if(student.saveState==='saving'||student.saveState==='error') {
+              const saved=await flushAttempt(student)
+              if(!saved) throw new Error('Không lưu được bài chấm trước khi công bố.')
+            }
+            // The teacher opted in to stamp error classifications for this question: keep that explicit confirmation.
+            for(const question of essayQuestions) {
+              const answer=student.answers.find(item => item.questionId===question.questionId)
+              if(!answer?.confirmErrorClassifications||answer.gradingStatus==='TEACHER_CONFIRMED'||answer.score==null) continue
               await actions.confirmQuestion(student.attemptId, question.questionId, {
-                finalScore: answer.score!,
+                finalScore: answer.score,
                 feedbackComment: answer.comment,
-                confirmErrorClassifications: Boolean(answer.confirmErrorClassifications),
+                confirmErrorClassifications: true,
                 aiFeedbackJson: answer.draftAiFeedbackJson ?? answer.aiFeedbackJson ?? null,
               })
             }
-            await actions.finalizeAttempt(student.attemptId)
           }
+          // One backend call confirms the remaining AI suggestions, finalizes each attempt and publishes.
           const result=await actions.publishGrades(assignmentId)
           void message.success(`Đã công bố điểm ${result.publishedCount} bài.`)
           await gradingQuery.refetch()

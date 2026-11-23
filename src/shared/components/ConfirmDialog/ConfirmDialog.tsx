@@ -21,6 +21,8 @@ export interface ConfirmDialogOptions {
   confirmIcon?: React.ReactNode;
   cancelIcon?: React.ReactNode;
   loading?: boolean;
+  /** Modal width in px (default 450). */
+  width?: number;
   onConfirm?: () => void | Promise<void>;
   onCancel?: () => void;
 }
@@ -111,6 +113,7 @@ export function ConfirmDialog({
   confirmIcon,
   cancelIcon = <CloseOutlined />,
   loading = false,
+  width = 450,
   onConfirm,
   onCancel,
   afterClose,
@@ -138,7 +141,7 @@ export function ConfirmDialog({
       closable={false}
       centered
       destroyOnHidden
-      width={450}
+      width={width}
       onCancel={onCancel}
       afterClose={afterClose}
       className="confirm-dialog-modal"

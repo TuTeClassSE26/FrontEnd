@@ -1,3 +1,4 @@
+import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 import type { SingleQuestionEvaluationResult } from '@/features/grading'
 
 export type AssignmentGradingStudentStatus = 'needs_grading' | 'late' | 'graded'
@@ -10,6 +11,7 @@ export interface AssignmentGradingQuestion {
   options?: Array<{ label: string; content: string }>
   correctOptionLabel?: string
   hasRubric?: boolean
+  visual?: PublishedStemVisual | null
 }
 
 export interface AssignmentGradingAnswer {
@@ -55,6 +57,7 @@ export interface AssignmentGradingStudent {
   essayMax?: number | null
   pendingEssayCount?: number | null
   version?: string | null
+  gradesPublishedAt?: string | null
   violationCount?: number
 }
 
@@ -122,6 +125,7 @@ export interface TeacherGradingQuestionResponse {
   options: TeacherGradingOptionResponse[]
   correctOptionLabel?: string | null
   hasRubric?: boolean
+  visual?: PublishedStemVisual | null
 }
 
 export interface TeacherAssignmentGradingResponse {
