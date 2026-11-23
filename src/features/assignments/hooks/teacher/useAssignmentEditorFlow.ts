@@ -47,6 +47,7 @@ export function useAssignmentEditorFlow({
   onSave,
   onSaveScores = async () => undefined,
   onSaveReferenceDraft,
+  sourceEditing = false,
 }: AssignmentEditorScreenProps) {
   const generateBatch = useGenerateRubricsBatch()
   const fullscreen = useAssignmentFullscreen()
@@ -95,6 +96,9 @@ export function useAssignmentEditorFlow({
     onSave,
     onSaveScores,
     onRefresh: onRefreshReview,
+    // Edit mode keeps changes local until "Xong" (or switching question). The source-editing layout has no
+    // "Xong" step, so it keeps saving each edit.
+    autosave: sourceEditing || workspaceMode === 'preview',
   })
   const referenceScopeRef = useRef({ key: effectiveJobId })
   if (referenceScopeRef.current.key !== effectiveJobId)
@@ -210,6 +214,24 @@ export function useAssignmentEditorFlow({
       singleGeneratingRef.current.delete(questionId)
     }
     setSingleGenerating(new Set(singleGeneratingRef.current))
+  }
+
+  /** "Xong": save this question and its barem together, and only leave edit mode once that worked. */
+  const [finishingEdit, setFinishingEdit] = useState(false)
+  const finishEditing = async () => {
+    const questionId = activeQuestion?.questionId
+    if (!questionId) {
+      setWorkspaceMode('preview')
+      return
+    }
+    setFinishingEdit(true)
+    try {
+      if (await draftFlow.flushQuestion(questionId)) setWorkspaceMode('preview')
+      // The reason (invalid question, conflict, network) is shown on the question itself.
+      else void message.error('Chưa lưu được câu hỏi. Vui lòng kiểm tra lại rồi bấm Xong.')
+    } finally {
+      setFinishingEdit(false)
+    }
   }
   const isEssayLocked = (question: { type: string; questionId: string }) =>
     question.type === 'ESSAY' &&
@@ -529,6 +551,8 @@ export function useAssignmentEditorFlow({
     setSourceCollapsed,
     workspaceMode,
     setWorkspaceMode,
+    finishEditing,
+    finishingEdit,
     effectiveJobId,
     effectiveAssignmentId,
     isBatchGenerating,

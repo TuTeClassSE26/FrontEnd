@@ -73,6 +73,8 @@ export function AssignmentEditorScreen({
     setSourceCollapsed,
     workspaceMode,
     setWorkspaceMode,
+    finishEditing,
+    finishingEdit,
     effectiveJobId,
     effectiveAssignmentId,
     isBatchGenerating,
@@ -200,6 +202,7 @@ export function AssignmentEditorScreen({
                       onRubricGeneratingChange={(generating) =>
                         updateSingleGenerating(question.questionId, generating)
                       }
+                      onAiRubricApplied={() => draftFlow.requestSave(question.questionId)}
                       showSaveIndicator
                       jobId={review.job.jobId}
                       visualDirty={record?.dirty || record?.saving}
@@ -361,6 +364,7 @@ export function AssignmentEditorScreen({
             dirty={saveState.dirty}
             saving={saveState.saving}
             error={saveState.error}
+            manual={workspaceMode === 'edit'}
           />
           {workspaceMode === 'preview' ? (
             <Button
@@ -372,8 +376,11 @@ export function AssignmentEditorScreen({
             </Button>
           ) : (
             <Button
+              type="primary"
               icon={<CheckOutlined aria-hidden />}
-              onClick={() => setWorkspaceMode('preview')}
+              loading={finishingEdit}
+              title="Lưu câu hỏi và barem"
+              onClick={() => void finishEditing()}
             >
               Xong
             </Button>
@@ -462,6 +469,7 @@ export function AssignmentEditorScreen({
                             generating,
                           )
                         }
+                        onAiRubricApplied={() => draftFlow.requestSave(question.questionId)}
                         showAiAssist
                         jobId={effectiveJobId}
                         visualDirty={draftFlow.records[question.questionId]?.dirty || draftFlow.records[question.questionId]?.saving}
