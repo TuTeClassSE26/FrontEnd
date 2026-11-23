@@ -60,11 +60,14 @@ export interface AssignmentQuestion {
   tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
   tagConfidence?: number | null
   tagConfirmed?: boolean
+  /** Server hash of the editable content; sent back on save so a stale copy cannot overwrite a newer one. */
+  contentRevision?: string
 }
 
 export interface UpdateAssignmentQuestionInput {
   expectedQuestionVersion?: number
   expectedSnapshotHash?: string
+  expectedContentRevision?: string
   questionType: 'MCQ' | 'TRUE_FALSE' | 'ESSAY'
   selectionMode?: AssignmentQuestionSelectionMode
   orderIndex: number

@@ -1,3 +1,4 @@
+import { joinEditorSegments,splitEditorSegments } from '@/shared/utils/mathliveContent'
 import type { RubricStep } from '../types/essayGrading.types'
 import { normalizeSingleRubricStep } from '../utils/normalizeRubricPayload'
 export function isValidPersistedUuid(id?: string): boolean {
@@ -32,3 +33,8 @@ export function normalizeSteps(rawSteps: RubricStep[]|undefined, maxScore: numbe
     }
   })
 }
+/** Text (and tables) of an answer, without attached files. */
+export const answerText = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'text' || segment.block.kind === 'table'))
+
+/** Attached files of an answer, without its text. */
+export const answerFiles = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'media' && segment.block.kind !== 'table'))

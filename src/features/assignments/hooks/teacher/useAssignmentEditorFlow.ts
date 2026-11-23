@@ -16,7 +16,9 @@ import {
 import type { TeacherReferenceContext } from '@/features/grading/rubric.contract'
 import {
   getRubricReferenceDraft,
+  hasLocalRubricReference,
   normalizeRubricPayload,
+  persistRubricTeacherReference,
   prepareRubricTeacherReference,
   setRubricReferenceDraft,
   useGenerateRubricsBatch,
@@ -92,6 +94,7 @@ export function useAssignmentEditorFlow({
     onDirtyChange,
     onSave,
     onSaveScores,
+    onRefresh: onRefreshReview,
   })
   const referenceScopeRef = useRef({ key: effectiveJobId })
   if (referenceScopeRef.current.key !== effectiveJobId)
@@ -119,6 +122,67 @@ export function useAssignmentEditorFlow({
     )
     if (!mapping) throw new Error('Phản hồi lưu draft thiếu mapping câu hỏi.')
     return { assignmentId: next.assignmentId, questionId: mapping.questionId }
+  }
+
+  // Attached solution files live outside the question draft, so saving drafts alone never uploads them.
+  // Persist them (no OCR/AI) whenever the teacher saves or leaves, otherwise they vanish on reload.
+  const persistReferenceDrafts = async (): Promise<boolean> => {
+    const pending = review.questions.filter(
+      (question) =>
+        question.type === 'ESSAY' &&
+        hasLocalRubricReference(getRubricReferenceDraft(question.questionId)),
+    )
+    if (!pending.length) return true
+    const scope = referenceScopeRef.current
+    try {
+      const referenceDraft = onSaveReferenceDraft
+        ? await onSaveReferenceDraft()
+        : undefined
+      for (const question of pending) {
+        if (referenceScopeRef.current !== scope) return true
+        const mapping = referenceDraft?.questions.find(
+          (item) =>
+            item.sourceQuestionId.toLowerCase() ===
+            question.questionId.toLowerCase(),
+        )
+        const context = referenceDraft
+          ? mapping && {
+              assignmentId: referenceDraft.assignmentId,
+              questionId: mapping.questionId,
+            }
+          : review.job.assignmentId
+            ? {
+                assignmentId: review.job.assignmentId,
+                questionId: question.questionId,
+              }
+            : undefined
+        if (!context) continue
+        const referenceInput = getRubricReferenceDraft(question.questionId) ?? ''
+        const prepared = await persistRubricTeacherReference({
+          context,
+          answer: referenceInput,
+          isActive: () => referenceScopeRef.current === scope,
+        })
+        if (prepared.attachmentContent !== undefined) {
+          const text = joinEditorSegments(
+            splitEditorSegments(referenceInput).filter(
+              (segment) =>
+                segment.kind === 'text' || segment.block.kind === 'table',
+            ),
+          )
+          setRubricReferenceDraft(
+            question.questionId,
+            [text, prepared.attachmentContent].filter(Boolean).join('\n\n'),
+          )
+        }
+      }
+      return true
+    } catch (error) {
+      message.error(
+        getApiErrorMessage(error, 'Chưa lưu được tệp đính kèm lời giải. Vui lòng thử lại.'),
+      )
+      return false
+    }
   }
 
   const scoreBounds = assignmentScoreBounds(review.questions.length)
@@ -457,6 +521,7 @@ export function useAssignmentEditorFlow({
   }
 
   return {
+    persistReferenceDrafts,
     fullscreen,
     activeId,
     setActiveId,

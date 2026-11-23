@@ -10,6 +10,8 @@ import type { Rubric } from '@/features/grading/types/essayGrading.types'
 vi.mock('@/features/grading/services/rubricTeacherReference', () => ({
   attachRubricReference: vi.fn(),
   getRubricReferencePreview: vi.fn(),
+  hasLocalRubricReference: vi.fn(() => false),
+  persistRubricTeacherReference: vi.fn(async ({ answer }: { answer: string }) => ({ answer, attachmentContent: '' })),
   prepareRubricTeacherReference: vi.fn(async ({ answer, feedback }: { answer: string; feedback?: string }) => ({ answer, feedback, rawSolution: answer || undefined })),
 }))
 vi.mock('@/services/api/apiClient', () => ({ apiClient: { post: vi.fn(), put: vi.fn(), get: vi.fn() } }))
@@ -123,6 +125,24 @@ describe('rubric HTTP and editor contract', () => {
     expect(createCalls()).toHaveLength(1)
   })
 
+  it('uploads locally attached solution files before saving, without running OCR or AI', async () => {
+    const reference = await import('@/features/grading/services/rubricTeacherReference')
+    vi.mocked(reference.persistRubricTeacherReference).mockClear()
+    // The file is local until the upload ran; afterwards the marker has been swapped for a server link.
+    vi.mocked(reference.hasLocalRubricReference).mockImplementation(
+      () => vi.mocked(reference.persistRubricTeacherReference).mock.calls.length === 0)
+    try {
+      render(<Harness />)
+      fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
+      await waitFor(() => expect(put).toHaveBeenCalled())
+      await waitFor(() => expect(reference.persistRubricTeacherReference).toHaveBeenCalled())
+      expect(reference.prepareRubricTeacherReference).not.toHaveBeenCalled()
+    } finally {
+      vi.mocked(reference.hasLocalRubricReference).mockReset()
+      vi.mocked(reference.hasLocalRubricReference).mockReturnValue(false)
+    }
+  })
+
   it('regenerates a saved rubric without replacing its persisted target ID', async () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Tạo lại bằng AI$/ }))
@@ -167,11 +187,11 @@ describe('rubric HTTP and editor contract', () => {
     let resolve!: (value: any) => void
     put.mockImplementation(() => new Promise(done => { resolve = done }))
     const onRubricChange = vi.fn()
-    const view = render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="First" maxScore={2} initialRubric={initial} onRubricChange={onRubricChange} />)
+    const view = render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="First" maxScore={1.2345} initialRubric={initial} onRubricChange={onRubricChange} />)
     fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^(?:check-circle |star |loading )?Chốt$/ }))
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
-    view.rerender(<RubricEditor assignmentId={assignmentId} questionId="q2" questionContent="Second" maxScore={2} initialRubric={{ ...initial, questionId: 'q2', finalAnswer: 'Second answer' }} onRubricChange={onRubricChange} />)
+    view.rerender(<RubricEditor assignmentId={assignmentId} questionId="q2" questionContent="Second" maxScore={1.2345} initialRubric={{ ...initial, questionId: 'q2', finalAnswer: 'Second answer' }} onRubricChange={onRubricChange} />)
     await act(async () => { resolve({ data: initial }) })
     expect(onRubricChange).not.toHaveBeenCalled()
     expect(confirmCalls()).toHaveLength(0)
@@ -282,11 +302,21 @@ describe('rubric HTTP and editor contract', () => {
 
   it('autosaves a generated draft rubric for a persisted assignment without confirming it', async () => {
     put.mockImplementation(async (_url, payload) => ({ data: payload }))
-    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} />)
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={1.2345} initialRubric={initial} />)
     fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
     await waitFor(() => expect(put).toHaveBeenCalledWith(expect.stringContaining('/api/v1/rubrics/'), expect.objectContaining({ finalAnswer: 'Generated answer', isOfficial: false })))
     expect(post).not.toHaveBeenCalledWith(expect.stringContaining('confirm'), expect.anything())
+  })
+
+  it('does not autosave a generated draft whose steps do not add up to the question score', async () => {
+    put.mockImplementation(async (_url, payload) => ({ data: payload }))
+    render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    await waitFor(() => expect(screen.getByLabelText('Đáp án chuẩn')).toHaveValue('Generated answer'))
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(put).not.toHaveBeenCalled()
   })
 
   it('keeps one spinner and locks the editor throughout reference preparation and generation', async () => {

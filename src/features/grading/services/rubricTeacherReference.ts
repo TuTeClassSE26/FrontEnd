@@ -21,13 +21,28 @@ const parse = (markdown: string) => {
     sources: segments.flatMap(segment => segment.kind === 'media' && segment.block.kind !== 'table' ? [segment.block.src] : []),
   }
 }
-export async function prepareRubricTeacherReference({ context, answer, feedback = '', retainExistingAttachments = false, isActive = () => true }: {
-  context?: TeacherReferenceContext; answer: string; feedback?: string; retainExistingAttachments?: boolean; isActive?: () => boolean
+/** True when the content still references files that only exist in this browser (not yet uploaded). */
+export const hasLocalRubricReference = (content?: string | null) =>
+  Boolean(content) && parse(content!).sources.some(src => src.startsWith('teacher-reference-local-'))
+
+/**
+ * Uploads local reference files and stores text + attachment ids, without OCR/approval (no AI credits).
+ * Used by plain "save" so attached images survive reload even when no AI generation is requested.
+ */
+export const persistRubricTeacherReference = (args: Parameters<typeof prepareRubricTeacherReference>[0]) =>
+  prepareRubricTeacherReference({ ...args, persistOnly: true })
+
+export async function prepareRubricTeacherReference({ context, answer, feedback = '', retainExistingAttachments = false, isActive = () => true, persistOnly = false, extraContent = [] }: {
+  context?: TeacherReferenceContext; answer: string; feedback?: string; retainExistingAttachments?: boolean; isActive?: () => boolean; persistOnly?: boolean
+  /** Barem fields (method/step text) whose attached files must be uploaded too; their text is not part of the reference text. */
+  extraContent?: string[]
 }) {
   const checkActive = () => { if (!isActive()) throw new Error('Đã chuyển sang câu hỏi khác.') }
   checkActive()
   const parsedAnswer = parse(answer), parsedFeedback = parse(feedback)
-  const sources = [...new Set([...parsedAnswer.sources, ...parsedFeedback.sources])]
+  const contentSources = [...new Set([...parsedAnswer.sources, ...parsedFeedback.sources])]
+  const extraSources = extraContent.flatMap(content => parse(content).sources).filter(src => !contentSources.includes(src))
+  const sources = [...new Set([...contentSources, ...extraSources])]
   if (!context) {
     if (sources.length) throw new Error('Không xác định được câu hỏi để xử lý tệp lời giải. Vui lòng thử lại.')
     return { answer, feedback: parsedFeedback.text, rawSolution: parsedAnswer.text || undefined }
@@ -70,7 +85,7 @@ export async function prepareRubricTeacherReference({ context, answer, feedback 
   const changed = state.text !== text || state.attachments.map(file => file.attachmentId).join(':') !== ids.join(':')
   if (changed) state = await teacherReferenceApi.update(context, state.referenceVersion, text, ids)
   checkActive()
-  if (text || ids.length) {
+  if (!persistOnly && (text || ids.length)) {
     if (state.status !== 'approved' || !state.approvedSolution?.trim()) {
       if (!['ready', 'reviewRequired'].includes(state.status)) state = await teacherReferenceApi.extract(context, state.referenceVersion)
       checkActive()
@@ -82,12 +97,12 @@ export async function prepareRubricTeacherReference({ context, answer, feedback 
   }
   let resolvedAnswer = answer
   for (const [src, replacement] of replacements) resolvedAnswer = resolvedAnswer.replaceAll(src, replacement)
-  const attachmentContent = sources.map(src => {
+  const attachmentContent = sources.filter(src => !extraSources.includes(src)).map(src => {
     const marker = replacements.get(src) ?? src
     const attachmentId = /^teacher-reference-([0-9a-f-]{36})\./i.exec(marker)?.[1]
     const filename = localFiles.get(src)?.file.name ?? state.attachments.find(file => file.attachmentId.toLowerCase() === attachmentId?.toLowerCase())?.fileName ?? marker
     const title = filename.replace(/[\u005b\u005d]/g, '')
     return /\.(pdf|docx)$/i.test(marker) ? `[${title}](${marker})` : `![${title}](${marker})`
   }).join('\n\n')
-  return { answer: resolvedAnswer, feedback: parsedFeedback.text, rawSolution: state.approvedSolution || undefined, attachmentContent, hasSources: sources.length > 0 }
+  return { answer: resolvedAnswer, feedback: parsedFeedback.text, rawSolution: state.approvedSolution || undefined, attachmentContent, hasSources: sources.length > 0, replacements }
 }

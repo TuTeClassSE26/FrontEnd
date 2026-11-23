@@ -55,7 +55,7 @@ export function useAssignmentEditorNavigation(
 
   const saveAllForTransition = useCallback(async () => {
     const result = await draftFlow.saveAll()
-    if (result.success) return true
+    if (result.success) return await flow.persistReferenceDrafts()
     const firstFailed = result.failedIds[0]
     if (firstFailed) {
       if (sourceEditing) activateQuestion(firstFailed, true)
@@ -68,7 +68,7 @@ export function useAssignmentEditorNavigation(
       `Không thể lưu ${result.failedIds.length} câu hỏi. Vui lòng kiểm tra lại.`,
     )
     return false
-  }, [activateQuestion, draftFlow, sourceEditing])
+  }, [activateQuestion, draftFlow, flow, sourceEditing])
 
   useEffect(() => {
     onRegisterSaveAll(saveAllForTransition)

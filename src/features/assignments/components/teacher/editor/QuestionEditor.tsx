@@ -27,6 +27,10 @@ interface QuestionEditorProps {
   dirty?: boolean
   isSaving?: boolean
   errorMessage: string | null
+  /** The server holds a newer version; saving is paused until one of the two versions is chosen. */
+  hasConflict?: boolean
+  onKeepMine?: () => void
+  onTakeServer?: () => void
   onChange: (question: AssignmentQuestionDraft) => void
   onScoreChange?: (score: number) => void
   scoreMin?: number
@@ -282,6 +286,9 @@ export function QuestionEditor({
   dirty = false,
   isSaving = false,
   errorMessage,
+  hasConflict = false,
+  onKeepMine,
+  onTakeServer,
   onChange,
   onScoreChange,
   scoreMin = 0.1,
@@ -334,7 +341,9 @@ export function QuestionEditor({
     }
     setProposalDraft(applyProposedQuestion(questionRef.current, aiEdit.proposedQuestion))
   }, [aiEdit.proposedQuestion])
-  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...question, ...patch })
+  // Always spread the latest question: async results (AI rubric) would otherwise write back the version/hash
+  // they saw when they started.
+  const change = (patch: Partial<AssignmentQuestionDraft>) => onChange({ ...questionRef.current, ...patch })
 
   const changeType = (type: AssignmentQuestionType) => {
     if (type === question.type) return
@@ -533,13 +542,19 @@ export function QuestionEditor({
             questionContent={question.content}
             maxScore={question.score}
             initialRubric={effectiveRubric}
-            onRubricChange={(rubric) =>
-              change({
-                rubric,
-                explanation: rubric.finalAnswer || question.explanation,
-                preservedEssayExplanation: rubric.finalAnswer || question.explanation,
-              })
-            }
+            onRubricChange={(rubric) => {
+              // Editing steps/points only changes the rubric. The sample answer is rewritten solely when the
+              // rubric's final answer itself changed, so a plain barem edit never touches the question text.
+              const previousFinalAnswer = effectiveRubric?.finalAnswer ?? ''
+              const finalAnswerChanged = (rubric.finalAnswer ?? '') !== previousFinalAnswer
+              change(finalAnswerChanged
+                ? {
+                  rubric,
+                  explanation: rubric.finalAnswer ?? '',
+                  preservedEssayExplanation: rubric.finalAnswer ?? '',
+                }
+                : { rubric })
+            }}
             onFinalAnswerChange={(finalAnswer) =>
               change({
                 explanation: finalAnswer,
@@ -637,7 +652,20 @@ export function QuestionEditor({
         </section>
       ) : null}
 
-      {errorMessage && <Alert type="error" showIcon title={errorMessage} />}
+      {hasConflict ? (
+        <Alert
+          type="warning"
+          showIcon
+          title={errorMessage ?? 'Câu hỏi này vừa được cập nhật ở nơi khác.'}
+          description="Chọn bản muốn giữ: bản của bạn sẽ ghi đè bản trên máy chủ, hoặc tải bản mới nhất và bỏ chỉnh sửa chưa lưu."
+          action={(
+            <>
+              <Button size="small" type="primary" onClick={onKeepMine}>Giữ bản của tôi</Button>
+              <Button size="small" onClick={onTakeServer} style={{ marginLeft: 8 }}>Tải bản mới nhất</Button>
+            </>
+          )}
+        />
+      ) : errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
     </div>
     </QuestionMediaBridge>
   )

@@ -4,6 +4,10 @@ export {
   getRubricReferenceDraft,
   setRubricReferenceDraft,
 } from './services/rubricReferenceDrafts'
-export { prepareRubricTeacherReference } from './services/rubricTeacherReference'
+export {
+  hasLocalRubricReference,
+  persistRubricTeacherReference,
+  prepareRubricTeacherReference,
+} from './services/rubricTeacherReference'
 export type { TeacherReferenceContext } from './types/teacherReference.types'
 export { normalizeRubricPayload } from './utils/normalizeRubricPayload'

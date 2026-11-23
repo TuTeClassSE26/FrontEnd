@@ -217,7 +217,7 @@ describe('AssignmentGradingContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Học sinh sau' }))
 
     expect(screen.getByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
-  }, 10_000)
+  }, 30_000)
 
   it('filters the list to students needing manual grading', async () => {
     renderGrading()

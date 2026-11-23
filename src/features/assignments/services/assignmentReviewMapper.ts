@@ -149,6 +149,7 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
       : null,
     tagConfidence: typeof raw.tagConfidence === 'number' ? raw.tagConfidence : null,
     tagConfirmed: raw.tagConfirmed === true,
+    contentRevision: typeof raw.contentRevision === 'string' && raw.contentRevision ? raw.contentRevision : undefined,
   }
 }
 

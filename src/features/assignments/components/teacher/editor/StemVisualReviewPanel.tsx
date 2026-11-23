@@ -54,7 +54,7 @@ function previewVisual(review: VisualReview, dirty: boolean, archived?: VisualCa
   if (dirty) return <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>
   if (candidate?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview"><img src={candidate.outputUrl} alt="Hình minh họa câu hỏi" /></figure>
   if (archived?.outputUrl) return <figure className="stem-visual-inline stem-visual-inline--preview">
-    <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
+    <img src={archived.outputUrl} alt="Hình minh họa câu hỏi" />
   </figure>
   if (current.some(item => ['PENDING', 'QUEUED', 'PROCESSING'].includes(item.status))) {
     return (
@@ -75,8 +75,16 @@ function previewVisual(review: VisualReview, dirty: boolean, archived?: VisualCa
 export function StemVisualReviewPanel({ review, loading, loadError, refreshing, dirty,
   mode, hasExistingImage, action, actionPending, pendingAction, actionError, refresh, children }: Props) {
   const [confirmation, setConfirmation] = useState<{ action: 'confirm-question' | 'regenerate'; replacing: boolean } | null>(null)
-  const archived = [...(review?.candidates ?? [])].reverse().find(item =>
-    item.status === 'STALE' && Boolean(item.outputUrl))
+  // An approved visual stays approved after the question text is edited, so it may belong to an older
+  // question version: it is shown as the current image, never as "old".
+  const olderVersion = (item: VisualCandidate) =>
+    !(item.questionVersion === review?.questionVersion && item.snapshotHash === review?.snapshotHash)
+  // The approved image of an older question version (the approval survives edits) is what students will get.
+  const approvedOlder = review?.visual.approvedCandidate && olderVersion(review.visual.approvedCandidate)
+    && review.visual.approvedCandidate.outputUrl ? review.visual.approvedCandidate : undefined
+  const archived = approvedOlder
+    ?? (mode === 'preview' ? undefined
+      : [...(review?.candidates ?? [])].reverse().find(item => item.status === 'STALE' && Boolean(item.outputUrl)))
 
   if (mode === 'preview') {
     if (!review) return null
@@ -152,7 +160,7 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
         ) : archived?.outputUrl && !dirty && !isGenerating ? (
           <div className="stem-visual-inline__row">
             <figure className="stem-visual-inline stem-visual-inline--preview">
-              <img src={archived.outputUrl} alt="Hình minh họa từ phiên bản câu hỏi trước" />
+              <img src={archived.outputUrl} alt="Hình minh họa câu hỏi" />
             </figure>
             <div className="stem-visual-inline__actions">
               <Tooltip title="Tạo lại hình"><Button type="text" icon={<ReloadOutlined />}
@@ -167,13 +175,13 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
         ) : null}
 
         {review?.visual.cannotRegenerateReason && current.at(-1)?.status !== 'DISABLED'
-          && !candidate && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&
+          && !candidate && !archived && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&
           <Alert type="warning" showIcon message={review.visual.cannotRegenerateReason} />}
-        {failure && !dirty && !isGenerating && <Alert type="warning" showIcon message={failure} />}
-        {!candidate && !pending && !failure && !dirty && review?.visual.activeOperationId === null && !isGenerating &&
+        {failure && !dirty && !isGenerating && !archived && <Alert type="warning" showIcon message={failure} />}
+        {!candidate && !archived && !pending && !failure && !dirty && review?.visual.activeOperationId === null && !isGenerating &&
           <span className="stem-visual-inline__note">Chưa có yêu cầu tạo hình cho phiên bản câu hỏi này.</span>}
         {loading && !isGenerating && <span className="stem-visual-inline__note">Đang tải hình...</span>}
-        {dirty && candidate && !isGenerating && <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>}
+        {dirty && (candidate || archived) && !isGenerating && <span className="stem-visual-inline__note">Lưu câu hỏi để xem hình hiện tại.</span>}
         {loadError && !isGenerating && <Alert type="error" showIcon message="Không tải được hình" action={<Button size="small" onClick={refresh}>Thử lại</Button>} />}
         {actionError && !isGenerating &&
           <Alert type="error" showIcon message={errorText || 'Không thể thao tác với hình.'} />}

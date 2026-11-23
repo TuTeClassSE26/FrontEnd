@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { attachRubricReference, getRubricReferencePreview, prepareRubricTeacherReference } from '@/features/grading/services/rubricTeacherReference'
+import { attachRubricReference, getRubricReferencePreview, persistRubricTeacherReference, prepareRubricTeacherReference } from '@/features/grading/services/rubricTeacherReference'
 import { teacherReferenceApi } from '@/features/grading/api/teacherReference.api'
 import type { TeacherReferenceState } from '@/features/grading/types/teacherReference.types'
 
@@ -87,5 +87,34 @@ describe('rubric generation prepares text and attached reference in the existing
   it('rejects unavailable old file links instead of treating links as OCR text', async () => {
     await expect(prepareRubricTeacherReference({ context, answer: '[old](local-lost.pdf)' })).rejects.toThrow(/đính kèm lại/)
     expect(api.extract).not.toHaveBeenCalled()
+  })
+})
+
+describe('files attached inside the barem (method / step text) are persisted too', () => {
+  it('uploads a step file, keeps the step text out of the reference text, and returns the marker rewrite without OCR', async () => {
+    const local = attachRubricReference(new File(['image'], 'step.png', { type: 'image/png' }))
+    const result = await persistRubricTeacherReference({ context, answer: 'Reference answer', extraContent: [`Step text
+
+![](${local.filename})`] })
+    expect(api.upload).toHaveBeenCalledTimes(1)
+    expect(api.update).toHaveBeenCalledWith(context, 1, 'Reference answer', [id])
+    expect(api.extract).not.toHaveBeenCalled()
+    expect(api.approve).not.toHaveBeenCalled()
+    expect(result.replacements?.get(local.filename)).toBe(`teacher-reference-${id}.png`)
+    // The step file must not leak into the final-answer attachment list.
+    expect(result.attachmentContent).toBe('')
+  })
+  it('reuses an already uploaded step file instead of uploading it a second time', async () => {
+    const local = attachRubricReference(new File(['image'], 'again.png', { type: 'image/png' }))
+    await persistRubricTeacherReference({ context, answer: '', extraContent: [`![](${local.filename})`] })
+    api.get.mockResolvedValue(draft)
+    await persistRubricTeacherReference({ context, answer: '', extraContent: [`![](${local.filename})`] })
+    expect(api.upload).toHaveBeenCalledTimes(1)
+  })
+  it('keeps files already stored on the server when only step text references them', async () => {
+    api.get.mockResolvedValue({ ...draft, attachments: [{ ...attachment, kind: 'image' as const, fileName: 'kept.png' }] })
+    await persistRubricTeacherReference({ context, answer: '', extraContent: [`![](teacher-reference-${id}.png)`] })
+    expect(api.upload).not.toHaveBeenCalled()
+    expect(api.update).not.toHaveBeenCalled()
   })
 })
