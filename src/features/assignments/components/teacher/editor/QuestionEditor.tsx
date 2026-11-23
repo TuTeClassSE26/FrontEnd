@@ -41,6 +41,8 @@ interface QuestionEditorProps {
   jobId?: string
   visualDirty?: boolean
   onRubricGeneratingChange?: (generating: boolean) => void
+  /** An AI-generated barem reached this question: save it now instead of waiting for "Xong". */
+  onAiRubricApplied?: () => void
   teacherReferenceContext?: TeacherReferenceContext
   prepareTeacherReferenceContext?: () => Promise<TeacherReferenceContext>
   subjectId?: string
@@ -299,6 +301,7 @@ export function QuestionEditor({
   jobId,
   visualDirty = false,
   onRubricGeneratingChange,
+  onAiRubricApplied,
   teacherReferenceContext,
   prepareTeacherReferenceContext,
   subjectId,
@@ -537,6 +540,7 @@ export function QuestionEditor({
             teacherReferenceContext={teacherReferenceContext}
             prepareTeacherReferenceContext={prepareTeacherReferenceContext}
             onGenerationStateChange={onRubricGeneratingChange}
+            onAiRubricApplied={onAiRubricApplied}
             assignmentId=""
             questionId={question.questionId}
             questionContent={question.content}

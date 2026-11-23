@@ -15,6 +15,8 @@ export interface RubricEditorProps {
   /** Hides the editor's own Chốt button when a parent dialog locks rubrics from a single footer action. */
   hideLockAction?: boolean
   onGenerationStateChange?: (generating: boolean) => void
+  /** Called right after an AI-generated barem was handed to onRubricChange, so the parent can save it now. */
+  onAiRubricApplied?: () => void
   isReadOnly?: boolean
   finalAnswerLabel?: string
   teacherReferenceContext?: TeacherReferenceContext

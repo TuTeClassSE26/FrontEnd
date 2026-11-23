@@ -554,13 +554,14 @@ describe('assignment wizard', () => {
     expect(container.querySelectorAll('.teacher-exam-import__question-card')).toHaveLength(0)
   })
 
-  it('opens one question editor from the student preview and live-updates after save view', () => {
+  it('opens one question editor from the student preview and live-updates after save view', async () => {
     const second = { ...review.questions[0], questionId: 'q-2', orderIndex: 2, sequence: 2, content: 'Câu hỏi thứ hai' }
     const multiReview = { ...review, questions: [review.questions[0], second], previewPdfUrl: 'https://cdn.example/preview.pdf' }
+    const onSave = vi.fn(async (_questionId: string, input: UpdateAssignmentQuestionInput) => ({ ...review.questions[0], content: input.content }))
     const { container } = render(<AssignmentEditorScreen
       review={multiReview}
       onDirtyChange={vi.fn()}
-      onSave={vi.fn()}
+      onSave={onSave}
       onRegisterSaveAll={vi.fn()}
     />)
 
@@ -574,9 +575,33 @@ describe('assignment wizard', () => {
     fireEvent.change(editor, { target: { value: 'Nội dung xem trước trực tiếp $x^2$' } })
     expect(screen.queryByLabelText('Xem trước nội dung câu hỏi')).not.toBeInTheDocument()
 
+    // Edit mode keeps the change local: nothing is sent until "Xong".
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.getByText('Chưa lưu · bấm Xong để lưu')).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
-    expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp')
+    await waitFor(() => expect(container.querySelector('.assignment-question-player__content')).toHaveTextContent('Nội dung xem trước trực tiếp'))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave.mock.calls[0][1].content).toBe('Nội dung xem trước trực tiếp $x^2$')
     expect(container.querySelector('.assignment-question-player__meta strong')).toHaveTextContent('Câu 1')
+  })
+
+  it('stays in edit mode when saving on "Xong" fails', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('offline'))
+    render(<AssignmentEditorScreen
+      review={review}
+      onDirtyChange={vi.fn()}
+      onSave={onSave}
+      onRegisterSaveAll={vi.fn()}
+    />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    fireEvent.change(screen.getByLabelText('Nội dung câu hỏi'), { target: { value: 'Nội dung mới' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Xong' })).toBeEnabled())
+    expect(screen.getByLabelText('Nội dung câu hỏi')).toBeInTheDocument()
   })
 
   it('opens a compact question picker with completeness instead of a native dropdown', async () => {
@@ -636,6 +661,7 @@ describe('assignment wizard', () => {
     fireEvent.click(screen.getByText('Nhập đáp án tại đây'))
     const answerEditor = await screen.findByRole('textbox', { name: /^Đáp án mẫu/ })
     fireEvent.change(answerEditor, { target: { value: 'Cách giải mẫu' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Xong' }))
     await waitFor(() => expect(screen.getByText('Đã lưu')).toBeInTheDocument(), { timeout: 2000 })
     expect(screen.getByText('Đã có đáp án')).toBeInTheDocument()
   })

@@ -27,6 +27,7 @@ export function useRubricEditor({
   onFinalAnswerChange,
   onStartEdit,
   onGenerationStateChange,
+  onAiRubricApplied,
   isReadOnly=false,
   finalAnswerLabel='Đáp án chuẩn',
   teacherReferenceContext,
@@ -697,6 +698,8 @@ export function useRubricEditor({
         }
 
         publishRubric(withRubricSource(generatedRubricObj, persistedTargetRef.current? 'persisted':'generated'))
+        // A paid AI result is saved right away, even while the parent otherwise waits for "Xong".
+        onAiRubricApplied?.()
         if(canAutosaveDraft) draftToAutosave=generatedRubricObj
 
         setTeacherFeedback('')

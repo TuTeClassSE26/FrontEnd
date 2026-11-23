@@ -34,6 +34,11 @@ interface UseAssignmentQuestionDraftsOptions {
   onSaveScores: (questions: Array<{ questionId: string; score: number }>) => Promise<unknown>
   /** Reloads the review from the server (used to take the newest version after a conflict). */
   onRefresh?: () => Promise<unknown>
+  /**
+   * false while the teacher is in edit mode: edits stay local (and in the browser backup) until
+   * "Xong", switching question or saving the whole draft. Defaults to true (save each edit shortly after).
+   */
+  autosave?: boolean
 }
 
 let clientOptionSequence = 0
@@ -137,8 +142,10 @@ function revisionConflictOf(error: unknown): { contentRevision?: string } | null
   return data?.code === REVISION_CONFLICT ? { contentRevision: data.currentBindings?.contentRevision } : null
 }
 
-export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores, onRefresh }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
+export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores, onRefresh, autosave = true }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
   const localStorageKey = jobId ? `tuteclass_assignment_draft_${jobId}` : null
+  const autosaveRef = useRef(autosave)
+  autosaveRef.current = autosave
 
   const [records, setRecords] = useState<Record<string, DraftRecord>>(() => {
     const initialRecords = recordsFromQuestions(questions)
@@ -303,8 +310,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     Object.keys(timersRef.current).forEach(clearTimer)
   }, [clearTimer])
 
-  // Last edit always wins: a pending debounce is flushed (never dropped) when the editor unmounts,
-  // the tab is hidden or the page is closing; if something is still unsaved the browser warns before closing.
+  // Last edit always wins: a pending debounce is flushed (never dropped) when the editor unmounts or the
+  // page is closing (and, while autosaving, when the tab is hidden); if something is still unsaved the
+  // browser warns before closing, and unsaved edits stay in the localStorage backup above.
   const flushPendingRef = useRef<() => void>(() => undefined)
   flushPendingRef.current = () => {
     const pendingIds = Object.keys(timersRef.current)
@@ -320,7 +328,8 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
   }
   useEffect(() => {
     const flush = () => flushPendingRef.current()
-    const onVisibility = () => { if (document.visibilityState === 'hidden') flush() }
+    // Switching tabs is not "done editing": in edit mode the draft stays local until the teacher finishes.
+    const onVisibility = () => { if (document.visibilityState === 'hidden' && autosaveRef.current) flush() }
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       flush()
       if (Object.values(recordsRef.current).some((record) => record.dirty || record.saving)) {
@@ -340,6 +349,8 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
   }, [])
 
   const queueAutosave = useCallback((questionId: string, draft: AssignmentQuestionDraft, baseline: string) => {
+    // Edit mode: keep the edit local. A save already scheduled on purpose (requestSave) is left running.
+    if (!autosaveRef.current) return
     const dirty = serializeDraft(draft) !== baseline
     if (!dirty || !isAssignmentQuestionValid(draft) || recordsRef.current[questionId]?.conflict) {
       clearTimer(questionId)
@@ -487,6 +498,18 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     return saveOne(questionId)
   }, [clearTimer, saveOne])
 
+  /**
+   * Saves a question shortly, even in edit mode. Used for a paid AI result (generated barem) so it is not
+   * lost; the delay lets the result that was just published reach the draft first.
+   */
+  const requestSave = useCallback((questionId: string) => {
+    clearTimer(questionId)
+    timersRef.current[questionId] = setTimeout(() => {
+      delete timersRef.current[questionId]
+      void saveOneRef.current(questionId)
+    }, ASSIGNMENT_QUESTION_AUTOSAVE_MS)
+  }, [clearTimer])
+
   const saveAll = useCallback(async () => {
     clearAllTimers()
     const scoreDirtyIds = Object.entries(recordsRef.current).flatMap(([id, record]) => {
@@ -566,5 +589,5 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     }
   }, [onRefresh])
 
-  return { backendConflicts, markRubricGenerationQueued, acceptBackendRubric, keepMineAfterConflict, takeServerAfterConflict, drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty, isQuestionDirty }
+  return { backendConflicts, markRubricGenerationQueued, acceptBackendRubric, keepMineAfterConflict, takeServerAfterConflict, drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, requestSave, hasDirty, isQuestionDirty }
 }
