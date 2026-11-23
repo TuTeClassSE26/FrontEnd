@@ -1,4 +1,4 @@
-import { WarningOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons'
 import { Button, Input } from 'antd'
 import { useState, useSyncExternalStore, type RefObject } from 'react'
 import { normalizeAiResult } from '../../services/normalizeAiResult'
@@ -26,6 +26,10 @@ export function GradingScorePanel({
   const [isMapExpanded, setIsMapExpanded] = useState(false)
   const selectedStudent = props.selectedStudent
   const gradingLocked = !selectedStudent || props.gradingBusy
+  // Every submitted attempt already published: keep the page as is, only block the publish button.
+  const submittedStudents = props.data.students.filter((student) => student.attemptId)
+  const allPublished =
+    submittedStudents.length > 0 && submittedStudents.every((student) => Boolean(student.gradesPublishedAt))
   const answerByQuestionId = new Map(
     (selectedStudent?.answers ?? []).map((answer) => [
       answer.questionId,
@@ -194,8 +198,10 @@ export function GradingScorePanel({
       {props.onPublishGrades && (
         <Button
           loading={props.gradingBusy}
+          icon={allPublished ? <CheckCircleOutlined /> : undefined}
           disabled={
             props.gradingBusy ||
+            allPublished ||
             !props.data.students.some(
               (student) =>
                 student.status === 'graded' ||
@@ -210,7 +216,7 @@ export function GradingScorePanel({
           }
           onClick={props.onPublishGrades}
         >
-          Công bố điểm
+          {allPublished ? 'Đã công bố điểm' : 'Công bố điểm'}
         </Button>
       )}
     </aside>

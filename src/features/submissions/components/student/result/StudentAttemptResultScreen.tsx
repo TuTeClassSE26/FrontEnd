@@ -3,6 +3,7 @@ import { ArrowLeftOutlined, CheckCircleFilled, CheckOutlined, CloseOutlined, Fil
 import { GradedSubmissionViewer } from '@/features/grading'
 import { getStudentReviewDocx, getStudentReviewFile } from '../../../api/studentAttempts.api'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { StemVisualFigure } from '@/shared/components/question-content/StemVisualFigure'
 import { parseTrueFalseAnswer } from '@/shared/components/question-content/trueFalseAnswer'
 import type { StudentAttemptResultResponse, StudentEssayStepResult } from '../../../types/studentAttemptApi.types'
 
@@ -147,6 +148,8 @@ export function StudentAttemptResultScreen({ result, onBack }: Props) {
                 </div>
 
                 <AssignmentRichContent className="question-content" content={q.content} />
+
+                <StemVisualFigure visual={q.visual} />
 
                 {isEssay ? (
                   <>

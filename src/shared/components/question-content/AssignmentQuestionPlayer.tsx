@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 import { useContext, useRef } from 'react'
 import { AssignmentRichContent } from './AssignmentRichContent'
+import { StemVisualFigure } from './StemVisualFigure'
 import { parseTrueFalseAnswer } from './trueFalseAnswer'
 import {
   AssignmentDocumentPreviewContext,
@@ -194,11 +195,7 @@ export function AssignmentQuestionPlayer(props: AssignmentQuestionPlayerProps) {
           figurePreviewUrls={props.figurePreviewUrls}
         />
 
-        {props.visual?.mimeType === 'image/svg+xml' && props.visual.placement === 'afterStemBeforeChoices' && (
-          <figure className="stem-visual-figure" aria-label="Hình minh họa câu hỏi">
-            <img src={props.visual.url} alt="Hình minh họa câu hỏi" />
-          </figure>
-        )}
+        <StemVisualFigure visual={props.visual} />
         {props.afterStem}
 
         {props.questionType === 'ESSAY' ? (

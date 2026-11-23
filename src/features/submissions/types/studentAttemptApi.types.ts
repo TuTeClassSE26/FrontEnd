@@ -115,6 +115,7 @@ export interface StudentQuestionResultItem {
   feedback?: string | null
   steps?: StudentEssayStepResult[] | null
   files?: StudentReviewFile[] | null
+  visual?: PublishedStemVisual | null
 }
 
 export interface StudentAttemptResultResponse {

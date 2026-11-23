@@ -1,5 +1,6 @@
 import { AttemptViolationDetailModal } from '@/features/submissions'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
+import { StemVisualFigure } from '@/shared/components/question-content/StemVisualFigure'
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
@@ -289,6 +290,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                       figureUrls={props.data.figureUrls}
                       figurePreviewUrls={props.data.figurePreviewUrls}
                     />
+                    <StemVisualFigure visual={question.visual} />
                     <div className="assignment-grading__options">
                       {question.options?.map((option) => (
                         <div
@@ -338,6 +340,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                     score: question.score,
                     type: 'essay',
                     hasRubric: question.hasRubric,
+                    visual: question.visual,
                   }}
                   answer={{
                     questionId: essayAnswer.questionId,

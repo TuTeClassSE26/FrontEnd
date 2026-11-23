@@ -144,6 +144,7 @@ function mapStudent(student: TeacherGradingStudentResponse, index: number): Teac
     essayMax: student.essayMax ?? 0,
     pendingEssayCount: student.pendingEssayCount ?? 0,
     version: student.version,
+    gradesPublishedAt: student.gradesPublishedAt ?? null,
     saveState: 'idle',
   }
 }
@@ -166,6 +167,7 @@ export function mapTeacherGradingResponse(data: TeacherAssignmentGradingResponse
       options: question.options.map((option) => ({ label: option.label, content: option.content })),
       correctOptionLabel: question.correctOptionLabel ?? undefined,
       hasRubric: question.hasRubric ?? true,
+      visual: question.visual ?? null,
     })),
     students: data.students.map(mapStudent),
   }

@@ -1,3 +1,4 @@
+import type { PublishedStemVisual } from '@/shared/types/publishedStemVisual.types'
 import type { SingleQuestionEvaluationResult } from './essayGrading.types'
 import type { SubmissionAttachment } from './submissionAnnotation.types'
 
@@ -11,6 +12,7 @@ export interface TeacherGradingQuestion {
   options?: Array<{ label: string; content: string }>
   correctOptionLabel?: string
   hasRubric?: boolean
+  visual?: PublishedStemVisual | null
 }
 
 export interface TeacherGradingAnswer {
@@ -56,6 +58,7 @@ export interface TeacherGradingStudent {
   essayMax: number
   pendingEssayCount: number
   version?: string
+  gradesPublishedAt?: string | null
   saveState?: 'idle' | 'saving' | 'saved' | 'error'
 }
 
@@ -122,6 +125,7 @@ export interface TeacherGradingStudentResponse {
   essayMax?: number
   pendingEssayCount?: number
   version?: string
+  gradesPublishedAt?: string | null
 }
 
 export interface TeacherGradingOptionResponse {
@@ -140,6 +144,7 @@ export interface TeacherGradingQuestionResponse {
   options: TeacherGradingOptionResponse[]
   correctOptionLabel?: string | null
   hasRubric?: boolean
+  visual?: PublishedStemVisual | null
 }
 
 export interface TeacherAssignmentGradingResponse {

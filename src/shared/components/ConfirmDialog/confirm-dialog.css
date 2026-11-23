@@ -255,3 +255,69 @@
   box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
   transform: translateY(-1px);
 }
+
+/* Equal-width, single-line action buttons */
+.confirm-dialog-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+/* Structured content: headline + check list */
+.confirm-dialog-summary {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tc-text);
+}
+
+.confirm-dialog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  list-style: none;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.confirm-dialog-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.confirm-dialog-list li > .anticon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--tc-accent);
+}
+
+/* Responsive: stack the actions on narrow screens so labels stay on one line */
+@media (max-width: 480px) {
+  .confirm-dialog-card {
+    padding: 28px 20px 24px 20px;
+  }
+
+  .confirm-dialog-content {
+    padding: 0;
+  }
+
+  .confirm-dialog-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .confirm-dialog-btn {
+    flex: none;
+    width: 100%;
+  }
+}
