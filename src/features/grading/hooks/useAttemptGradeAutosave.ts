@@ -9,6 +9,7 @@ interface Slot {
   inFlight: boolean
   queued: TeacherGradingStudent|null
   savedVersions: Map<string, string>
+  lastResult: TeacherAttemptGradeResultResponse|null
 }
 
 interface UseAttemptGradeAutosaveOptions {
@@ -24,7 +25,7 @@ export function useAttemptGradeAutosave({ assignmentId, onSnapshot, onState }: U
   const getSlot=(attemptId: string) => {
     const existing=slotsRef.current.get(attemptId)
     if(existing) return existing
-    const created: Slot={ timer: null, inFlight: false, queued: null, savedVersions: new Map() }
+    const created: Slot={ timer: null, inFlight: false, queued: null, savedVersions: new Map(), lastResult: null }
     slotsRef.current.set(attemptId, created)
     return created
   }
@@ -71,6 +72,7 @@ export function useAttemptGradeAutosave({ assignmentId, onSnapshot, onState }: U
         const result=await persist({ ...payload, version })
         const queuedAfter=slot.queued as TeacherGradingStudent|null
         if(result) {
+          slot.lastResult=result
           if(result.version&&payload.version) {
             for(const [oldVersion, savedVersion] of slot.savedVersions) {
               if(savedVersion===version) slot.savedVersions.set(oldVersion, result.version)
@@ -97,7 +99,8 @@ export function useAttemptGradeAutosave({ assignmentId, onSnapshot, onState }: U
       }
     }
 
-    return null
+    // Another caller flushed the payload we queued while we waited: its result is ours too.
+    return slot.lastResult
   }, [onSnapshot, onState, persist])
 
   const queuePersist=useCallback((student: TeacherGradingStudent) => {

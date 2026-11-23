@@ -13,8 +13,10 @@ export function useStemVisualReview(jobId: string, questionId: string, revision?
     queryFn: () => stemVisualApi.review(jobId, questionId),
     enabled: /^[0-9a-f-]{36}$/i.test(jobId) && /^[0-9a-f-]{36}$/i.test(questionId),
     retry: false,
+    // Only work for the current question version matters; leftovers of older versions must not keep polling.
     refetchInterval: query => query.state.data?.candidates.some(candidate =>
-      ['PENDING', 'QUEUED', 'PROCESSING'].includes(candidate.status)) ? 3000 : false,
+      candidate.questionVersion === query.state.data?.questionVersion
+      && ['PENDING', 'QUEUED', 'PROCESSING'].includes(candidate.status)) ? 3000 : false,
   })
   const mutation = useMutation({
     mutationFn: async ({ action, candidate }: { action: VisualAction; candidate?: VisualCandidate }) => {

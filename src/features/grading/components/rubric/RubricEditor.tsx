@@ -74,7 +74,12 @@ function RubricEditorView(props: RubricEditorProps) {
   const showMethodCard=methods.length>0&&(props.autosave
     ? methods.length>1||Boolean(methods[0]?.methodName)||methodCardOpen
     : isEditing||methods.some((m) => m.steps.length>0||Boolean(m.methodName)))
-  const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}`)
+  const baremTexts = methods.flatMap(method => [method.methodName, ...method.steps.flatMap(step => [step.description, step.solutionKey ?? '', step.criteria ?? ''])]).join('\n')
+  const resolveReferencePreview = useTeacherReferencePreviews(`${finalAnswer}\n${referenceContent ?? ''}\n${teacherFeedback}\n${baremTexts}`)
+  // Read-only rendering resolves server-managed files through figureUrls (marker -> signed URL).
+  const figuresFor = (text?: string) => Object.fromEntries(
+    (text?.match(/teacher-reference-(?:[0-9a-f-]{36}|local-[0-9a-f-]{36})\.[a-z0-9]+/gi) ?? [])
+      .flatMap(src => { const url = resolveReferencePreview(src); return url ? [[src, url]] : [] }))
   // Authoring (autosave) keeps local edits automatically: a compact toast replaces the inline banner.
   const conflictToast=Boolean(props.autosave)&&hasBackendConflict
   useEffect(() => {
@@ -324,14 +329,15 @@ function RubricEditorView(props: RubricEditorProps) {
                               value={methods[activeMethodIndex]?.methodName??''}
                               onChange={(val) => handleUpdateMethodName(activeMethodIndex, val)}
                               enableAttachments={true}
-                        onUploadAttachment={attachRubricReference}
+                              onUploadAttachment={attachRubricReference}
+                              resolveAttachment={resolveReferencePreview}
                               compact
                             />
                           </div>
                         ):(
                           methods[activeMethodIndex]?.methodName? (
                             <div className="rubric-view-content" aria-label="Nội dung phương pháp giải">
-                              <AssignmentRichContent content={methods[activeMethodIndex].methodName} />
+                              <AssignmentRichContent content={methods[activeMethodIndex].methodName} figureUrls={figuresFor(methods[activeMethodIndex].methodName)} />
                             </div>
                           ):null
                         )}
@@ -386,12 +392,13 @@ function RubricEditorView(props: RubricEditorProps) {
                                       value={step.description}
                                       onChange={(val) => handleUpdateStep(idx, { description: val })}
                                       enableAttachments={true}
-                        onUploadAttachment={attachRubricReference}
+                                      onUploadAttachment={attachRubricReference}
+                                      resolveAttachment={resolveReferencePreview}
                                       compact
                                     />
                                   ):(
                                     <div className="rubric-view-content" aria-label="Nội dung bước giải">
-                                      <AssignmentRichContent content={step.description||'Chưa có mô tả bước giải'} />
+                                      <AssignmentRichContent content={step.description||'Chưa có mô tả bước giải'} figureUrls={figuresFor(step.description)} />
                                     </div>
                                   )}
                                 </div>
@@ -432,12 +439,13 @@ function RubricEditorView(props: RubricEditorProps) {
                                     value={step.solutionKey||''}
                                     onChange={(val) => handleUpdateStep(idx, { solutionKey: val })}
                                     enableAttachments={true}
-                        onUploadAttachment={attachRubricReference}
+                                    onUploadAttachment={attachRubricReference}
+                                    resolveAttachment={resolveReferencePreview}
                                     compact
                                   />
                                 ):step.solutionKey?.trim()? (
                                   <div className="rubric-view-content" aria-label="Đáp án mẫu / công thức chuẩn">
-                                    <AssignmentRichContent content={step.solutionKey} />
+                                    <AssignmentRichContent content={step.solutionKey} figureUrls={figuresFor(step.solutionKey)} />
                                   </div>
                                 ):null}
                               </div>

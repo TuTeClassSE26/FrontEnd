@@ -210,6 +210,13 @@ export function AssignmentEditorScreen({
                       dirty={record?.dirty ?? false}
                       isSaving={record?.saving ?? false}
                       errorMessage={record?.error ?? null}
+                      hasConflict={Boolean(record?.conflict)}
+                      onKeepMine={() =>
+                        draftFlow.keepMineAfterConflict(question.questionId)
+                      }
+                      onTakeServer={() => {
+                        void draftFlow.takeServerAfterConflict(question.questionId)
+                      }}
                       onChange={(draft) =>
                         draftFlow.updateDraft(question.questionId, draft)
                       }
@@ -397,6 +404,20 @@ export function AssignmentEditorScreen({
               className="assignment-question-workspace"
               hidden={!active}
             >
+              {mode === 'preview' && draftFlow.records[question.questionId]?.conflict ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  title={draftFlow.records[question.questionId]?.error ?? 'Câu hỏi này vừa được cập nhật ở nơi khác.'}
+                  description="Chọn bản muốn giữ: bản của bạn sẽ ghi đè bản trên máy chủ, hoặc tải bản mới nhất và bỏ chỉnh sửa chưa lưu."
+                  action={(
+                    <>
+                      <Button size="small" type="primary" onClick={() => draftFlow.keepMineAfterConflict(question.questionId)}>Giữ bản của tôi</Button>
+                      <Button size="small" style={{ marginLeft: 8 }} onClick={() => { void draftFlow.takeServerAfterConflict(question.questionId) }}>Tải bản mới nhất</Button>
+                    </>
+                  )}
+                />
+              ) : null}
               {mode === 'preview' ? (
                 <EssayBatchGuard locked={isEssayLocked(question)}>
                   <StudentQuestionPreview
@@ -451,6 +472,17 @@ export function AssignmentEditorScreen({
                         errorMessage={
                           draftFlow.records[question.questionId]?.error ?? null
                         }
+                        hasConflict={Boolean(
+                          draftFlow.records[question.questionId]?.conflict,
+                        )}
+                        onKeepMine={() =>
+                          draftFlow.keepMineAfterConflict(question.questionId)
+                        }
+                        onTakeServer={() => {
+                          void draftFlow.takeServerAfterConflict(
+                            question.questionId,
+                          )
+                        }}
                         onChange={(draft) => {
                           if (!isEssayLocked(question))
                             draftFlow.updateDraft(question.questionId, draft)

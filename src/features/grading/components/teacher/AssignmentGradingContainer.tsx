@@ -6,6 +6,7 @@ import { useAttemptGradeAutosave } from '../../hooks/useAttemptGradeAutosave'
 import { useTeacherGrading } from '../../hooks/useTeacherGrading'
 import { useTeacherGradingActions } from '../../hooks/useTeacherGradingActions'
 import { mapTeacherGradingResponse } from '../../services/teacherGradingMapper'
+import { mergeServerGradingStudent } from '../../utils/mergeGradingStudent'
 import type { TeacherGradingStudent,TeacherGradingViewData } from '../../types/teacherGrading.types'
 import { AssignmentGradingScreen } from './AssignmentGradingScreen'
 
@@ -29,20 +30,6 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
   const dataRef=useRef(data)
   dataRef.current=data
 
-  useEffect(() => {
-    if(!gradingQuery.data) return
-    const mapped=mapTeacherGradingResponse(gradingQuery.data)
-    setData(current => ({
-      ...mapped, students: mapped.students.map(student => {
-        const previous=current?.assignmentId===mapped.assignmentId? current.students.find(item => item.studentId===student.studentId):undefined
-        return previous&&['saving', 'error'].includes(previous.saveState??'')&&previous.version===student.version? previous:student
-      })
-    }))
-    setSelectedStudentId((current) => current&&mapped.students.some((student) => student.studentId===current)
-      ? current
-      :mapped.students[0]?.studentId??'')
-  }, [gradingQuery.data])
-
   const patchStudent=useCallback((studentId: string, updater: (student: TeacherGradingStudent) => TeacherGradingStudent) => {
     setData((current) => {
       if(!current) return current
@@ -60,6 +47,32 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
     onSnapshot,
     onState: onSaveState,
   })
+  const queuePersistRef=useRef(queuePersist)
+  queuePersistRef.current=queuePersist
+
+  useEffect(() => {
+    if(!gradingQuery.data) return
+    const mapped=mapTeacherGradingResponse(gradingQuery.data)
+    const toSave: TeacherGradingStudent[]=[]
+    const current=dataRef.current
+    const students=mapped.students.map(student => {
+      const previous=current?.assignmentId===mapped.assignmentId? current.students.find(item => item.studentId===student.studentId):undefined
+      const pending=Boolean(previous)&&['saving', 'error'].includes(previous?.saveState??'')
+      if(!previous||!pending) return student
+      // Same version: nothing changed on the server, keep the copy being edited.
+      if(previous.version===student.version) return previous
+      // The server moved on (AI result, refresh) while this edit was saving or failed: lay only the teacher's
+      // edits over the new server copy and save them again on the new version.
+      const merged=mergeServerGradingStudent(previous, student)
+      if(merged.hasLocalEdits) toSave.push(merged.student)
+      return merged.student
+    })
+    setData({ ...mapped, students })
+    toSave.forEach(student => queuePersistRef.current(student))
+    setSelectedStudentId((current) => current&&mapped.students.some((student) => student.studentId===current)
+      ? current
+      :mapped.students[0]?.studentId??'')
+  }, [gradingQuery.data])
 
   useEffect(() => {
     if(!gradingQuery.data) return
@@ -69,6 +82,10 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
       if(!aiAnswers.length) continue
       const signature=JSON.stringify([assignmentId, student.attemptId, student.version, aiAnswers.map(answer => [answer.questionId, answer.aiSuggestedScore, answer.aiFeedbackJson])])
       if(appliedAiSnapshots.current.has(signature)) continue
+      // The server copy must never replace a teacher edit that is still waiting to be saved:
+      // queuePersist overwrites the slot's pending payload, which would silently drop that edit.
+      const local=dataRef.current?.students.find(item => item.studentId===student.studentId)
+      if(local&&['saving', 'error'].includes(local.saveState??'')) continue
       appliedAiSnapshots.current.add(signature)
       queuePersist(student)
     }
@@ -112,10 +129,14 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
             if(!student.attemptId) continue
             const complete=essays.every(question => student.answers.find(answer => answer.questionId===question.questionId)?.score!=null)
             if(!complete) continue
-            if(student.status==='graded'&&student.saveState!=='saving'&&student.saveState!=='error') continue
+            // "Graded" can come from AI scores that were saved automatically and never confirmed, so a student
+            // is only skipped when every essay is already teacher-confirmed.
+            const statusOf=(questionId: string) => student.answers.find(item => item.questionId===questionId)?.gradingStatus
+            const hasUnreviewedAi=essays.some(question => ['AI_SUGGESTED', 'UNGRADED'].includes(statusOf(question.questionId)??''))
+            if(student.status==='graded'&&!hasUnreviewedAi&&student.saveState!=='saving'&&student.saveState!=='error') continue
             const saved=await flushAttempt(student)
             if(!saved) throw new Error('Không lưu được bài chấm trước khi công bố.')
-            for(const question of essays) {
+            for(const question of essays.filter(item => statusOf(item.questionId)!=='TEACHER_CONFIRMED')) {
               const answer=student.answers.find(item => item.questionId===question.questionId)!
               await actions.confirmQuestion(student.attemptId, question.questionId, {
                 finalScore: answer.score!,
@@ -186,7 +207,9 @@ export function AssignmentGradingContainer({ assignmentId, onBack, onUnpublishTo
         ...student,
         answers: student.answers.map((answer) => answer.questionId===questionId? {
           ...answer, ...changes,
-          ...(('score' in changes||'comment' in changes)&&!('aiSuggestedScore' in changes)
+          // Only a score typed by the teacher makes an answer manually graded; a comment alone keeps the
+          // AI suggestion (and a confirmed grade) as it is.
+          ...('score' in changes&&!('aiSuggestedScore' in changes)
             ? { gradingStatus: 'UNGRADED', gradedBy: 'TEACHER_MANUAL' }:{}),
         }:answer),
       }))

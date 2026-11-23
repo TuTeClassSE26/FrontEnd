@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   prepareTeacher: vi.fn(),
 }))
 vi.mock('@/features/grading/rubric.contract', async (importOriginal) => ({ ...await importOriginal<typeof import('@/features/grading/rubric.contract')>(), useGenerateRubricsBatch: () => ({ mutateAsync: mocks.generate }) }))
-vi.mock('@/features/grading/services/rubricTeacherReference', () => ({ prepareRubricTeacherReference: mocks.prepareTeacher }))
+vi.mock('@/features/grading/services/rubricTeacherReference', () => ({ prepareRubricTeacherReference: mocks.prepareTeacher, hasLocalRubricReference: () => false, persistRubricTeacherReference: mocks.prepareTeacher }))
 vi.mock('@/services/realtime/appHubConnection', () => ({
   subscribeAppHubStarted: (listener: () => void) => { mocks.hubStarted = listener; return () => { mocks.hubStarted = null } },
   subscribeRubricBatchCompleted: (listener: (payload: any) => void) => { mocks.listener = listener; return () => { mocks.listener = null } },

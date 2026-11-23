@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { markRubricReconciled } from '@/features/grading'
@@ -22,6 +23,8 @@ interface DraftRecord {
   dirty: boolean
   saving: boolean
   error: string | null
+  /** The server holds a newer version of this question; autosave is paused until the teacher chooses. */
+  conflict?: { contentRevision?: string } | null
 }
 
 interface UseAssignmentQuestionDraftsOptions {
@@ -29,6 +32,8 @@ interface UseAssignmentQuestionDraftsOptions {
   onDirtyChange: (dirty: boolean) => void
   onSave: (questionId: string, input: UpdateAssignmentQuestionInput) => Promise<AssignmentQuestion>
   onSaveScores: (questions: Array<{ questionId: string; score: number }>) => Promise<unknown>
+  /** Reloads the review from the server (used to take the newest version after a conflict). */
+  onRefresh?: () => Promise<unknown>
 }
 
 let clientOptionSequence = 0
@@ -62,6 +67,7 @@ export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): Up
     questionType,
     expectedQuestionVersion: draft.questionVersion,
     expectedSnapshotHash: draft.snapshotHash,
+    expectedContentRevision: draft.contentRevision,
     selectionMode: draft.type === 'MULTIPLE_CHOICE' ? draft.selectionMode : undefined,
     orderIndex: draft.orderIndex,
     content: draft.content.trim(),
@@ -121,7 +127,17 @@ const mergeSavedDraft = (saved: AssignmentQuestion, current: AssignmentQuestionD
   }
 }
 
-export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
+const REVISION_CONFLICT = 'QUESTION_REVISION_CONFLICT'
+const REVISION_CONFLICT_MESSAGE = 'Câu hỏi này vừa được cập nhật ở nơi khác (tab hoặc thiết bị khác). Chỉnh sửa của bạn chưa được lưu để tránh ghi đè.'
+
+/** The revision the server holds now, when a save was rejected because the copy being edited is outdated. */
+function revisionConflictOf(error: unknown): { contentRevision?: string } | null {
+  if (!axios.isAxiosError(error) || error.response?.status !== 409) return null
+  const data = error.response.data as { code?: string; currentBindings?: { contentRevision?: string } } | undefined
+  return data?.code === REVISION_CONFLICT ? { contentRevision: data.currentBindings?.contentRevision } : null
+}
+
+export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores, onRefresh }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
   const localStorageKey = jobId ? `tuteclass_assignment_draft_${jobId}` : null
 
   const [records, setRecords] = useState<Record<string, DraftRecord>>(() => {
@@ -146,6 +162,10 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         const mergedDraft = {
           ...defaultRecord.draft,
           ...savedRecord.draft,
+          // The version/hash the server holds now: a cached copy carries the ones seen before the reload,
+          // and sending those back would be rejected as a visual conflict on every autosave.
+          questionVersion: defaultRecord.draft.questionVersion,
+          snapshotHash: defaultRecord.draft.snapshotHash,
           score: savedRecord.draft.score ?? defaultRecord.draft.score,
           rubric: cachedBaseline && JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
             ? defaultRecord.draft.rubric : savedRecord.draft.rubric ?? defaultRecord.draft.rubric,
@@ -160,6 +180,8 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
             draft: mergedDraft,
             baseline: cachedBaseline ? JSON.stringify({
               ...cachedBaseline,
+              expectedQuestionVersion: defaultRecord.draft.questionVersion,
+              expectedSnapshotHash: defaultRecord.draft.snapshotHash,
               rubric: JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
                 ? defaultRecord.draft.rubric : cachedBaseline.rubric,
               explanation: cachedInput.explanation === cachedBaseline.explanation
@@ -180,7 +202,10 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
   const recordsRef = useRef(records)
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
   const inflightRef = useRef<Map<string, Promise<boolean>>>(new Map())
-  const saveOneRef = useRef<(questionId: string, skipScoreSave?: boolean) => Promise<boolean>>(async () => true)
+  const discardLocalRef = useRef(new Set<string>())
+  const questionsRef = useRef(questions)
+  questionsRef.current = questions
+  const saveOneRef = useRef<(questionId: string, skipScoreSave?: boolean, resaveDepth?: number) => Promise<boolean>>(async () => true)
   useEffect(() => { recordsRef.current = records }, [records])
 
   // Sync to localStorage whenever records change
@@ -195,8 +220,11 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
 
   useEffect(() => {
     const incomingRecords = recordsFromQuestions(questions)
+    const discards = new Set(discardLocalRef.current)
+    discardLocalRef.current.clear()
     const conflicts: Record<string, AssignmentQuestion> = {}
     for (const question of questions) {
+      if (discards.has(question.questionId)) continue
       const existing = recordsRef.current[question.questionId]
       if (!existing || !(existing.dirty || existing.saving || editedAfterQueueRef.current.has(question.questionId))) continue
       const baseline = JSON.parse(existing.baseline) as UpdateAssignmentQuestionInput
@@ -208,10 +236,17 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
       console.info('[Rubric sync] Backend rubric retained as conflict to protect local edits', { questionIds: Object.keys(conflicts) })
       setBackendConflicts(current => ({ ...current, ...conflicts }))
     }
+    if (discards.size) setBackendConflicts(current => Object.fromEntries(Object.entries(current).filter(([id]) => !discards.has(id))))
     setRecords((current) => Object.fromEntries(questions.map((question) => {
       const existing = current[question.questionId]
       const incoming = incomingRecords[question.questionId]
       if (!existing) return [question.questionId, incoming]
+      // The teacher chose the server version after a conflict: drop the local copy.
+      if (discards.has(question.questionId)) {
+        // Tell the barem editor this rubric is the server's, so it drops its own unsaved copy.
+        markRubricReconciled(incoming.draft.rubric)
+        return [question.questionId, incoming]
+      }
       if (existing.saving || editedAfterQueueRef.current.has(question.questionId)) return [question.questionId, existing]
       if (existing.dirty) {
         const baseline = JSON.parse(existing.baseline) as UpdateAssignmentQuestionInput
@@ -220,11 +255,15 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         const explanationUnedited = local.explanation === baseline.explanation
         const draft = {
           ...existing.draft,
+          questionVersion: incoming.draft.questionVersion,
+          snapshotHash: incoming.draft.snapshotHash,
           rubric: rubricUnedited ? incoming.draft.rubric : existing.draft.rubric,
           explanation: explanationUnedited ? incoming.draft.explanation : existing.draft.explanation,
           preservedEssayExplanation: explanationUnedited ? incoming.draft.preservedEssayExplanation : existing.draft.preservedEssayExplanation,
         }
         const nextBaseline = JSON.stringify({ ...baseline,
+          expectedQuestionVersion: incoming.draft.questionVersion,
+          expectedSnapshotHash: incoming.draft.snapshotHash,
           rubric: rubricUnedited ? question.rubric ?? null : baseline.rubric,
           explanation: explanationUnedited ? question.explanation?.trim() || null : baseline.explanation,
         })
@@ -264,14 +303,45 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     Object.keys(timersRef.current).forEach(clearTimer)
   }, [clearTimer])
 
-  useEffect(() => () => {
-    Object.values(timersRef.current).forEach(clearTimeout)
+  // Last edit always wins: a pending debounce is flushed (never dropped) when the editor unmounts,
+  // the tab is hidden or the page is closing; if something is still unsaved the browser warns before closing.
+  const flushPendingRef = useRef<() => void>(() => undefined)
+  flushPendingRef.current = () => {
+    const pendingIds = Object.keys(timersRef.current)
+    pendingIds.forEach((id) => clearTimeout(timersRef.current[id]))
     timersRef.current = {}
+    const dirtyIds = new Set([
+      ...pendingIds,
+      ...Object.entries(recordsRef.current).filter(([, record]) => record.dirty && !record.saving).map(([id]) => id),
+    ])
+    dirtyIds.forEach((id) => {
+      if (isAssignmentQuestionValid(recordsRef.current[id]?.draft)) void saveOneRef.current(id)
+    })
+  }
+  useEffect(() => {
+    const flush = () => flushPendingRef.current()
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush() }
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      flush()
+      if (Object.values(recordsRef.current).some((record) => record.dirty || record.saving)) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      flush()
+    }
   }, [])
 
   const queueAutosave = useCallback((questionId: string, draft: AssignmentQuestionDraft, baseline: string) => {
     const dirty = serializeDraft(draft) !== baseline
-    if (!dirty || !isAssignmentQuestionValid(draft)) {
+    if (!dirty || !isAssignmentQuestionValid(draft) || recordsRef.current[questionId]?.conflict) {
       clearTimer(questionId)
       return
     }
@@ -342,7 +412,7 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     }
   }, [onSaveScores])
 
-  const saveOne = useCallback(async (questionId: string, skipScoreSave = false): Promise<boolean> => {
+  const saveOne = useCallback(async (questionId: string, skipScoreSave = false, resaveDepth = 0): Promise<boolean> => {
     const pending = inflightRef.current.get(questionId)
     if (pending) {
       const ok = await pending
@@ -353,6 +423,8 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     const run = (async () => {
       let record = recordsRef.current[questionId]
       if (!record || !record.dirty) return true
+      // A newer server version exists: nothing is sent until the teacher chooses which version to keep.
+      if (record.conflict) return false
       const input = assignmentDraftToUpdateInput(record.draft)
       if (!isAssignmentQuestionValid(input)) {
         setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], error: 'Câu hỏi chưa hợp lệ nên chưa thể lưu.' } }))
@@ -373,9 +445,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         const nextRecord: DraftRecord = changedDuringSave
           ? {
             ...currentRecord,
-            draft: { ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash },
+            draft: { ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash, contentRevision: saved.contentRevision },
             baseline: serializeDraft(merged),
-            dirty: serializeDraft({ ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash }) !== serializeDraft(merged),
+            dirty: serializeDraft({ ...currentRecord.draft, questionVersion: saved.questionVersion, snapshotHash: saved.snapshotHash, contentRevision: saved.contentRevision }) !== serializeDraft(merged),
             saving: false,
             error: null,
           }
@@ -384,7 +456,9 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
         setRecords(recordsRef.current)
         return true
       } catch (error) {
-        setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: false, error: getApiErrorMessage(error, 'Không thể lưu thay đổi câu hỏi.') } }))
+        const conflict = revisionConflictOf(error)
+        setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], saving: false,
+          error: conflict ? REVISION_CONFLICT_MESSAGE : getApiErrorMessage(error, 'Không thể lưu thay đổi câu hỏi.'), conflict } }))
         return false
       }
     })()
@@ -395,11 +469,14 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     try {
       ok = await run
       const latest = recordsRef.current[questionId]
-      resave = Boolean(latest?.dirty && isAssignmentQuestionValid(latest.draft))
+      // Edits made while saving are saved again (last edit wins); the cap stops a response that never
+      // reconciles with the draft from looping forever. A failed save is never retried in a tight loop:
+      // the error stays visible and the next edit schedules a new attempt.
+      resave = ok && Boolean(latest?.dirty && isAssignmentQuestionValid(latest.draft)) && resaveDepth < 3
     } finally {
       if (inflightRef.current.get(questionId) === run) inflightRef.current.delete(questionId)
     }
-    if (resave) return saveOneRef.current(questionId, skipScoreSave)
+    if (resave) return saveOneRef.current(questionId, skipScoreSave, resaveDepth + 1)
     return ok
   }, [onSave, saveScores])
 
@@ -445,13 +522,49 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     editedAfterQueueRef.current.delete(questionId)
     const fresh = assignmentQuestionToDraft(backend)
     markRubricReconciled(fresh.rubric)
-    const draft = { ...existing.draft, rubric: fresh.rubric, explanation: fresh.explanation, preservedEssayExplanation: fresh.preservedEssayExplanation }
-    const baseline = JSON.stringify({ ...JSON.parse(existing.baseline), rubric: fresh.rubric, explanation: fresh.explanation.trim() || null })
+    const draft = { ...existing.draft, rubric: fresh.rubric, explanation: fresh.explanation, preservedEssayExplanation: fresh.preservedEssayExplanation, contentRevision: fresh.contentRevision ?? existing.draft.contentRevision }
+    const baseline = JSON.stringify({ ...JSON.parse(existing.baseline), rubric: fresh.rubric, explanation: fresh.explanation.trim() || null, expectedContentRevision: fresh.contentRevision ?? existing.draft.contentRevision })
     const record = { ...existing, draft, baseline, dirty: serializeDraft(draft) !== baseline, error: null }
     recordsRef.current = { ...recordsRef.current, [questionId]: record }
     setRecords(recordsRef.current)
     setBackendConflicts(current => { const next = { ...current }; delete next[questionId]; return next })
   }, [backendConflicts, clearTimer])
 
-  return { backendConflicts, markRubricGenerationQueued, acceptBackendRubric, drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty, isQuestionDirty }
+  /** After a conflict: keep the teacher's version. It is saved on top of the newer server version on purpose. */
+  const keepMineAfterConflict = useCallback((questionId: string) => {
+    const existing = recordsRef.current[questionId]
+    if (!existing?.conflict) return
+    const revision = existing.conflict.contentRevision ?? existing.draft.contentRevision
+    const draft = { ...existing.draft, contentRevision: revision }
+    const baseline = JSON.stringify({ ...JSON.parse(existing.baseline), expectedContentRevision: revision })
+    recordsRef.current = { ...recordsRef.current, [questionId]: { ...existing, draft, baseline, conflict: null, error: null, dirty: serializeDraft(draft) !== baseline } }
+    setRecords(recordsRef.current)
+    void saveOneRef.current(questionId)
+  }, [])
+
+  /** After a conflict: drop the local edits and take the newest server version. */
+  const takeServerAfterConflict = useCallback(async (questionId: string) => {
+    if (!onRefresh) return
+    discardLocalRef.current.add(questionId)
+    try {
+      await onRefresh()
+      // Normally the refreshed questions reach the sync effect above. If they did not change (same references),
+      // the effect never runs, so apply the newest known copy here.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      if (discardLocalRef.current.delete(questionId)) {
+        const incoming = questionsRef.current.find((question) => question.questionId === questionId)
+        if (incoming) {
+          const record = recordFromQuestion(incoming)
+          markRubricReconciled(record.draft.rubric)
+          recordsRef.current = { ...recordsRef.current, [questionId]: record }
+          setRecords(recordsRef.current)
+        }
+      }
+    } catch (error) {
+      discardLocalRef.current.delete(questionId)
+      setRecords((current) => ({ ...current, [questionId]: { ...current[questionId], error: getApiErrorMessage(error, 'Không tải được bản mới nhất. Vui lòng thử lại.') } }))
+    }
+  }, [onRefresh])
+
+  return { backendConflicts, markRubricGenerationQueued, acceptBackendRubric, keepMineAfterConflict, takeServerAfterConflict, drafts, records, updateDraft, updateScore, saveOne, saveAll, flushQuestion, hasDirty, isQuestionDirty }
 }

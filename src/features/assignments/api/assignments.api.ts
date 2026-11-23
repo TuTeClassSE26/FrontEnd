@@ -23,6 +23,7 @@ export const assignmentsApi = {
       content: input.content,
       expectedQuestionVersion: input.expectedQuestionVersion,
       expectedSnapshotHash: input.expectedSnapshotHash,
+      expectedContentRevision: input.expectedContentRevision,
       questionType: input.questionType,
       score: input.score,
       orderIndex: input.orderIndex,

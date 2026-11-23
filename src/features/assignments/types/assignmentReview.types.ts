@@ -106,6 +106,7 @@ export interface ExamImportReviewQuestionResponseDto {
   tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
   tagConfidence?: number | null
   tagConfirmed?: boolean
+  contentRevision?: string | null
 }
 
 export type QuestionAiEditStatus = 'queued' | 'processing' | 'completed' | 'failed'

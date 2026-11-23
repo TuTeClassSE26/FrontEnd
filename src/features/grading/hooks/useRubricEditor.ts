@@ -1,5 +1,4 @@
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { joinEditorSegments,splitEditorSegments } from '@/shared/utils/mathliveContent'
 import { QueryClientContext,useQuery } from '@tanstack/react-query'
 import { message } from 'antd'
 import { useContext,useEffect,useRef,useState } from 'react'
@@ -12,12 +11,10 @@ import { prepareRubricTeacherReference } from '../services/rubricTeacherReferenc
 import type { Rubric,RubricMethod,RubricStep } from '../types/essayGrading.types'
 import type { RubricEditorProps } from '../types/rubricEditor.types'
 import { normalizeRubricPayload } from '../utils/normalizeRubricPayload'
-import { cleanMethodName,getRubricCacheKey,isValidPersistedUuid,normalizeSteps } from '../utils/rubricEditor'
+import { answerFiles,answerText,cleanMethodName,getRubricCacheKey,isValidPersistedUuid,normalizeSteps } from '../utils/rubricEditor'
 import { teacherGradingQueryKeys } from './teacherGradingQueryKeys'
+import { useRubricReferenceFiles } from './useRubricReferenceFiles'
 import { useRubricRequests } from './useRubricRequests'
-
-const answerText = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'text' || segment.block.kind === 'table'))
-const answerFiles = (value: string) => joinEditorSegments(splitEditorSegments(value).filter(segment => segment.kind === 'media' && segment.block.kind !== 'table'))
 
 export function useRubricEditor({
   assignmentId='',
@@ -135,6 +132,7 @@ export function useRubricEditor({
     setConflictSnapshot(null)
     dirtyRef.current=false
     confirmRetryRef.current=null
+    resetKnownFiles()
     persistedTargetRef.current=isPersisted? persistedRubricId(initialRubric):null
     return () => {
       onGenerationStateChange?.(false)
@@ -189,6 +187,12 @@ export function useRubricEditor({
 
   const currentSteps=methods[activeMethodIndex]?.steps??[]
 
+  const { persistReferenceFiles, applyMethodsRef, resetKnownFiles, withUploadedLinks, hasLocalLinks }=useRubricReferenceFiles({
+    referenceContent, methods, finalAnswer, isReadOnly, assignmentId, questionId,
+    teacherReferenceContext, prepareTeacherReferenceContext,
+    getEpoch: () => scopeRef.current.epoch, isCurrent, setReferenceContent,
+  })
+
   const updateMethodsAndTriggerChange=(newMethods: RubricMethod[]) => {
     dirtyRef.current=true
     editVersionRef.current+=1
@@ -214,6 +218,8 @@ export function useRubricEditor({
       updatedAt: new Date().toISOString(),
     }, persistedTargetRef.current? 'persisted':'local'))
   }
+
+  applyMethodsRef.current=updateMethodsAndTriggerChange
 
   const prevQuestionIdRef=useRef(scopeKey)
   const prevInitialRubricRef=useRef(initialRubric)
@@ -248,9 +254,12 @@ export function useRubricEditor({
       const hasStepsOrMethods=(r: Rubric|null) => Boolean(r?.steps?.length||r?.methods?.length)
 
       let loadedFromDb=false
+      let remoteRubricId: string|null=null
       if((forceReload||!hasStepsOrMethods(loadedRubric))&&isPersisted&&questionId) {
         try {
           const remoteRubric=await requests.getRubric(assignmentId, questionId)
+          // A stored rubric without steps still has an identity: saving must update it, not create a second one.
+          remoteRubricId=persistedRubricId(remoteRubric)
           if(active&&hasStepsOrMethods(remoteRubric)) {
             loadedRubric=remoteRubric
             loadedFromDb=true
@@ -295,6 +304,7 @@ export function useRubricEditor({
       else if(initialRubric&&!ownRubricsRef.current.has(initialRubric)) {
         persistedTargetRef.current=isPersisted? persistedRubricId(initialRubric):null
       }
+      if(!persistedTargetRef.current&&remoteRubricId) persistedTargetRef.current=remoteRubricId
       setIsOfficial(persistedTargetRef.current? (rawObj?.isOfficial??false):false)
       setRubricId(persistedTargetRef.current||rawObj?.rubricId||'')
       setCoreConcept(rawObj?.coreConcept??'')
@@ -420,10 +430,10 @@ export function useRubricEditor({
       return
     }
     const updated=methods.filter((_, i) => i!==idxToDelete)
-    if(methods[idxToDelete].isPrimary&&updated.length>0) {
-      updated[0].isPrimary=true
-    }
-    updateMethodsAndTriggerChange(updated)
+    const nextMethods=methods[idxToDelete].isPrimary&&updated.length>0
+      ? updated.map((method, i) => i===0? { ...method, isPrimary: true }:method)
+      :updated
+    updateMethodsAndTriggerChange(nextMethods)
     setActiveMethodIndex(Math.max(0, idxToDelete-1))
   }
 
@@ -462,6 +472,8 @@ export function useRubricEditor({
       criteria: '',
     }
     const rawSteps=[...currentMethod.steps, newStep]
+    // First step of an empty method (e.g. a freshly added alternative method) carries the full score.
+    if(rawSteps.length===1) newStep.maxScore=maxScore
     if(maxScore>0&&rawSteps.length>1) {
       let allocated=0
       for(let i=0;i<rawSteps.length-1;i++) {
@@ -648,6 +660,9 @@ export function useRubricEditor({
         setMethods(newMethods)
         setActiveMethodIndex(0)
 
+        // The parent ignores edits while a generation is flagged as running, so release that lock before
+        // publishing: otherwise the freshly generated rubric/answer never reaches the question draft.
+        onGenerationStateChange?.(false)
         if(nextFinalAnswer) {
           onFinalAnswerChange?.(nextFinalAnswer)
         }
@@ -700,8 +715,29 @@ export function useRubricEditor({
       if(isCurrent(requestEpoch)) { generatingRef.current=false; setIsGenerating(false); onGenerationStateChange?.(false) }
     }
     if(draftToAutosave&&isCurrent(requestEpoch)) {
+      const problem=findRubricProblem(draftToAutosave.methods??[])
+      if(problem) {
+        message.warning(`Barem AI chưa được tự lưu. ${problem.message}`)
+        return
+      }
       await executeSave(draftToAutosave, false, feedbackText?.trim()? 'Đã cập nhật và lưu Barem nháp theo phản hồi!':'Đã tạo và lưu Barem nháp.')
     }
+  }
+
+  /** Same rules the server enforces on save, shared by manual save and the AI draft autosave. */
+  const findRubricProblem=(list: RubricMethod[]): { index: number; message: string }|null => {
+    for(let i=0;i<list.length;i++) {
+      const label=list[i].methodName?.trim()||`Phương pháp ${i+1}`
+      const steps=list[i].steps
+      if(steps.length===0) return { index: i, message: `${label}: cần ít nhất 1 bước chấm hoặc hãy xóa phương pháp này.` }
+      if(steps.some(step => !step.description?.trim())) return { index: i, message: `${label}: mỗi bước chấm cần có mô tả.` }
+      const total=steps.reduce((sum, s) => sum+(Number(s.maxScore)||0), 0)
+      // Scores are kept to 2 decimals, so compare in hundredths instead of with a float epsilon.
+      if(maxScore>0&&Math.round(total*100)!==Math.round(maxScore*100)) {
+        return { index: i, message: `${label}: tổng điểm các bước (${Math.round(total*100)/100}) phải bằng điểm câu hỏi (${maxScore}).` }
+      }
+    }
+    return null
   }
 
   const handleSaveRubric=(lockOfficial=false) => {
@@ -712,7 +748,16 @@ export function useRubricEditor({
       return
     }
 
-    const primaryMethod=methods.find((m) => m.isPrimary)||methods[0]
+    // Every method is persisted, so every method must be valid, not only the one being viewed.
+    const problem=findRubricProblem(methods)
+    if(problem) {
+      message.warning(problem.message)
+      setActiveMethodIndex(problem.index)
+      return
+    }
+
+    const numberedMethods=methods.map(method => ({ ...method, steps: method.steps.map((step, i) => ({ ...step, stepNumber: i+1 })) }))
+    const primaryMethod=numberedMethods.find((m) => m.isPrimary)||numberedMethods[0]
     const effectiveRubricId=rubricId&&!rubricId.startsWith('rubric-')? rubricId:''
     const rubricObj: Rubric={
       rubricId: effectiveRubricId||(initialRubric?.rubricId&&!initialRubric.rubricId.startsWith('rubric-')? initialRubric.rubricId:''),
@@ -721,7 +766,7 @@ export function useRubricEditor({
       isOfficial: lockOfficial,
       sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
       steps: primaryMethod.steps,
-      methods,
+      methods: numberedMethods,
       finalAnswer,
       finalAnswerSource,
       coreConcept,
@@ -781,14 +826,21 @@ export function useRubricEditor({
           retry.reconcileFirst=false
         }
       } else {
+        const filesSaved=await persistReferenceFiles(epoch)
+        if(!isCurrent(epoch)) return
+        // Never store browser-only file markers: abort so the teacher can retry once the upload works.
+        if(!filesSaved) throw new Error('Chưa tải được tệp đính kèm lên máy chủ nên chưa lưu Barem. Hãy kiểm tra kết nối rồi lưu lại.')
+        const uploadedMethods=withUploadedLinks(rubricObj.methods??[])
+        if(hasLocalLinks(uploadedMethods)) throw new Error('Tệp đính kèm vừa thêm chưa được tải lên máy chủ nên chưa lưu Barem. Hãy lưu lại sau vài giây.')
+        const uploadedPrimary=uploadedMethods.find((m) => m.isPrimary)||uploadedMethods[0]
         savedRubric=await requests.saveRubric({
           rubricId: persistedTargetRef.current,
           assignmentId,
           questionId,
           isOfficial: false,
           sessionInfo: rubricObj.sessionInfo? { ...rubricObj.sessionInfo }:null,
-          steps: rubricObj.steps,
-          methods: rubricObj.methods,
+          steps: uploadedPrimary?.steps??rubricObj.steps,
+          methods: uploadedMethods,
           finalAnswer: rubricObj.finalAnswer,
           finalAnswerSource: rubricObj.finalAnswerSource,
           solutionMethodName: rubricObj.solutionMethodName,
@@ -803,6 +855,8 @@ export function useRubricEditor({
         setRubricId(canonicalId)
         savedRubric=withRubricSource({ ...rubricObj, ...savedRubric, rubricId: canonicalId, isOfficial: false }, 'persisted')
         dirtyRef.current=editVersionRef.current!==editVersion
+        setHasBackendConflict(false)
+        setConflictSnapshot(null)
         setIsOfficial(false)
         if(!dirtyRef.current) publishRubric(savedRubric)
       }
@@ -849,8 +903,14 @@ export function useRubricEditor({
           try {
             const remote=await requests.getRubric(assignmentId, questionId)
             if(!isCurrent(epoch)) return
-            setConflictSnapshot(remote)
-            setHasBackendConflict(true)
+            // The server no longer has the rubric this editor points at: forget that id so the next save creates it
+            // again instead of failing with 404 forever.
+            if(status===404&&!persistedRubricId(remote)) persistedTargetRef.current=null
+            // No rubric on the server means there is nothing to conflict with: just allow the next save to recreate it.
+            if(remote) {
+              setConflictSnapshot(remote)
+              setHasBackendConflict(true)
+            }
           } catch {
             if(isCurrent(epoch)) message.warning('Chưa tải được Barem hiện tại. Giữ bản chỉnh sửa và thử tải lại.')
           }

@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { message } from 'antd'
 import { AssignmentGradingContainer } from '@/features/grading'
 import { RestoredAssignmentEditorContainer } from '@/features/assignments/components/teacher/restored-editor/RestoredAssignmentEditorContainer'
-import { TeacherAssignmentListScreen } from '@/features/assignments/components/teacher/list/TeacherAssignmentListScreen'
 import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
 import { SessionDetailSidebar } from '@/features/schedules/components/session-detail/SessionDetailSidebar'
 import { resetMockDeletedAssignments, restoreMockAssignment, softDeleteMockAssignment } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
@@ -71,21 +70,6 @@ const assignment: TeacherAssignmentSummary = {
   importJobId: null,
 }
 
-const listProps = {
-  classes: [{ classId: 'class-1', className: 'Toán 9A', studentCount: 20, imageUrl: null, status: 'Active' as const, tone: 'blue' as const }],
-  selectedClassId: 'class-1',
-  assignments: [],
-  drafts: [],
-  classFilter: { status: 'All' as const, classes: [], isLoading: false, error: null, cycleStatus: vi.fn(), retry: vi.fn() },
-  isAssignmentsLoading: false,
-  error: null,
-  importPath: '/teacher/assignments/import?classId=class-1',
-  onClassChange: vi.fn(),
-  onOpenDraft: vi.fn(),
-  openingDraftId: null,
-  draftOpenError: null,
-  onRetry: vi.fn(),
-}
 
 function render(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
