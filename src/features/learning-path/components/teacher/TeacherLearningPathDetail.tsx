@@ -65,6 +65,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   bank: { done: 'Đã bổ sung từ kho đề.', fail: 'Không bổ sung được từ kho đề.' },
   cards: { done: 'Đã cập nhật thẻ từ kho thẻ kiến thức.', fail: 'Không cập nhật được thẻ.' },
   publish: { done: 'Đã công bố. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
+  publishAsIs: { done: 'Đã công bố với câu hiện có. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
   archive: { done: 'Đã lưu trữ lộ trình.', fail: 'Không lưu trữ được.' },
 }
 
@@ -87,7 +88,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   async function run(kind: TeacherPathAction) {
     try {
       const result = await action.mutateAsync(kind)
-      if (kind === 'publish' && result.publish) {
+      if ((kind === 'publish' || kind === 'publishAsIs') && result.publish) {
         // The teacher reads what was filled in and what still went out short before moving on.
         setPublished(result.publish)
         return true
@@ -332,6 +333,17 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         footer={
           <div className="lp-live-actions">
             <Button onClick={() => setChecklistOpen(false)}>Đóng</Button>
+            {gaps.length > 0 && (
+              <Button
+                disabled={busy}
+                loading={busy && action.variables === 'publishAsIs'}
+                onClick={async () => {
+                  if (await run('publishAsIs')) setChecklistOpen(false)
+                }}
+              >
+                Công bố với câu hiện có
+              </Button>
+            )}
             {missing > 0 && (
               <Button icon={<DatabaseOutlined />} loading={busy && action.variables === 'bank'} disabled={busy} onClick={() => void run('bank')}>
                 Bổ sung từ kho
@@ -354,7 +366,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           <>
             <p className="lp-live-muted">
               Khi công bố, hệ thống tự bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu (có thể mất vài phút). Nhiệm vụ vẫn chưa có câu
-              nào sẽ bị bỏ; nhiệm vụ còn thiếu sẽ được giao với số câu hiện có và bạn nhận cảnh báo. Bạn có thể tự xử lý trước:
+              nào sẽ bị bỏ; nhiệm vụ còn thiếu sẽ được giao với số câu hiện có và bạn nhận cảnh báo. Chọn <b>Công bố với câu hiện có</b> để
+              giao ngay, không bổ sung từ kho hay AI. Bạn cũng có thể tự xử lý trước:
             </p>
             <ul className="lp-live-checklist">
               {gaps.map(({ activity, reason }) => (

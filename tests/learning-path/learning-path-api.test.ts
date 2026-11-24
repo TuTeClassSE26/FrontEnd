@@ -29,6 +29,8 @@ describe('learning path API client', () => {
 
     await learningPathApi.publish('p1')
     expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/publish', null, { timeout: 600_000 })
+    await learningPathApi.publish('p1', false)
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/publish', null, { timeout: 600_000, params: { topUp: false } })
     await learningPathApi.refreshCards('p1')
     expect(apiClient.post).toHaveBeenLastCalledWith('/api/learning-paths/p1/refresh-cards')
     await learningPathApi.setMatchText('a 1', 'q1', 'Ngắn')

@@ -82,9 +82,17 @@ export const learningPathApi = {
     return (await apiClient.post<AiFillResult>(`${path(id)}/ai-fill-questions`, null, { timeout: AI_TIMEOUT_MS })).data
   },
 
-  /** Fills gaps first (knowledge cards → bank → AI), so it can take minutes. */
-  async publish(id: string): Promise<PublishResult> {
-    return (await apiClient.post<PublishResult>(`${path(id)}/publish`, null, { timeout: PUBLISH_TIMEOUT_MS })).data
+  /**
+   * Fills gaps first (knowledge cards → bank → AI), so it can take minutes. `topUp: false` publishes with the
+   * current questions: no bank / AI top-up, short tasks go out short (empty ones are still dropped).
+   */
+  async publish(id: string, topUp = true): Promise<PublishResult> {
+    return (
+      await apiClient.post<PublishResult>(`${path(id)}/publish`, null, {
+        timeout: PUBLISH_TIMEOUT_MS,
+        params: topUp ? undefined : { topUp: false },
+      })
+    ).data
   },
 
   async refreshCards(id: string): Promise<CardRefreshResult> {

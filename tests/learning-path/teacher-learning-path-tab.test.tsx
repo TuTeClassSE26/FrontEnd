@@ -149,8 +149,10 @@ describe('teacher learning path tab', () => {
     // A short quiz no longer blocks: the checklist explains that publishing fills it, then shows what it did.
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
     expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
+    // The teacher may also publish right away with the questions the path has (no bank / AI top-up).
+    expect(screen.getByRole('button', { name: 'Công bố với câu hiện có' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tự bổ sung và công bố' }))
-    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledWith('path-1'))
+    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledWith('path-1', true))
     expect(await screen.findByText('Đã công bố lộ trình')).toBeInTheDocument()
     expect(screen.getByText('Trước khi giao, hệ thống đã bổ sung 1 câu từ kho đề.')).toBeInTheDocument()
     expect(screen.getByText('Chưa sinh bù hết bằng AI: dịch vụ AI đang lỗi')).toBeInTheDocument()
@@ -197,8 +199,9 @@ describe('teacher learning path tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
     expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
     expect(screen.getByText(/chưa có câu hỏi/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Tự bổ sung và công bố' }))
-    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalled())
+    // Publish as is: no bank / AI top-up, short tasks go out short.
+    fireEvent.click(screen.getByRole('button', { name: 'Công bố với câu hiện có' }))
+    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledWith(expect.any(String), false))
     expect(await screen.findByText('Đã bỏ 1 nhiệm vụ không có nội dung')).toBeInTheDocument()
   })
 
