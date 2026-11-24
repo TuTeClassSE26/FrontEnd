@@ -12,6 +12,8 @@ import {
   prettyFormatTypedMath,
   ROW_THEME_STYLES,
 } from '../../utils/studentFillBlank.utils'
+import { trueFalsePages } from '../../utils/liveExtraGames'
+import { BingoRichText } from './bingo/BingoMath'
 
 interface StudentFillBlankViewProps {
   flow: StudentLearningPathFlow
@@ -32,6 +34,10 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   const [tfKey, setTfKey] = useState<Record<string, { correct: boolean; explanation: string }> | null>(null)
   const [busy, setBusy] = useState(false)
   const tfRight = (q: { id: string; correctAnswer: boolean }) => (tfKey ? tfKey[q.id]?.correct ?? false : q.correctAnswer)
+  /** Đúng / Sai is shown a few questions at a time (≤ 8 rows, a question is never split). */
+  const tfPages = useMemo(() => trueFalsePages(exercise.trueFalseQuestions), [exercise.trueFalseQuestions])
+  const [tfPage, setTfPage] = useState(0)
+  const tfPageIndex = Math.min(tfPage, Math.max(0, tfPages.length - 1))
 
   // Collect all blank segments in order
   const allBlanks = useMemo(() => {
@@ -186,6 +192,9 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
         setTfWarning(
           `Học sinh phải trả lời tất cả câu hỏi, không được bỏ qua câu! (Còn ${unansweredTf.length} nhận định chưa chọn Đúng/Sai)`,
         )
+        // Open the first page that still has an unanswered row.
+        const firstMissing = tfPages.findIndex((page) => page.some((q) => tfAnswers[q.id] === undefined))
+        if (firstMissing >= 0) setTfPage(firstMissing)
         return
       }
       setTfWarning(null)
@@ -598,15 +607,22 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
                 </span>
               </div>
 
-              {exercise.trueFalseQuestions.map((q) => {
+              <div className="slp-fb-tf-list">
+              {(tfPages[tfPageIndex] ?? []).map((q, rowIndex, pageRows) => {
                 const selected = tfAnswers[q.id]
+                const startsGroup = Boolean(q.groupTitle) && pageRows[rowIndex - 1]?.group !== q.group
                 const isCorrect = isTfChecked && selected === tfRight(q)
                 const isWrong =
                   isTfChecked && selected !== undefined && selected !== tfRight(q)
 
                 return (
+                  <div key={q.id} className="slp-fb-tf-item">
+                  {startsGroup && (
+                    <div className="slp-fb-tf-group">
+                      <BingoRichText text={q.groupTitle!} />
+                    </div>
+                  )}
                   <div
-                    key={q.id}
                     className={[
                       'slp-fb-tf-row',
                       isCorrect ? 'slp-fb-tf-row--correct' : '',
@@ -620,7 +636,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
                         {q.order}
                       </span>
                       <div className="slp-fb-tf-row__text">
-                        <strong>{q.statement}</strong>
+                        <strong><BingoRichText text={q.statement} /></strong>
                         <small>{q.formulaHint}</small>
                       </div>
 
@@ -670,13 +686,38 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
                             : 'slp-fb-tf-row__feedback--err'
                         }`}
                       >
-                        {(tfKey?.[q.id]?.explanation || q.explanation) ||
-                          (tfRight(q) ? 'Nhận định này đúng.' : 'Nhận định này sai.')}
+                        <BingoRichText
+                          text={
+                            (tfKey?.[q.id]?.explanation || q.explanation) ||
+                            (tfRight(q) ? 'Nhận định này đúng.' : 'Nhận định này sai.')
+                          }
+                        />
                       </div>
                     )}
                   </div>
+                  </div>
                 )
               })}
+              </div>
+              {tfPages.length > 1 && (
+                <div className="slp-fb-tf-pager">
+                  <button type="button" disabled={tfPageIndex === 0} onClick={() => setTfPage(tfPageIndex - 1)}>
+                    ← Trang trước
+                  </button>
+                  <span>
+                    Trang {tfPageIndex + 1}/{tfPages.length} · đã chọn{' '}
+                    {exercise.trueFalseQuestions.filter((q) => tfAnswers[q.id] !== undefined).length}/
+                    {exercise.trueFalseQuestions.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={tfPageIndex >= tfPages.length - 1}
+                    onClick={() => setTfPage(tfPageIndex + 1)}
+                  >
+                    Trang sau →
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

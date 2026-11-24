@@ -136,6 +136,8 @@ export interface MatchingPairView {
 export interface MatchingSideItem {
   id: string
   text: string
+  /** Matching round (1-based, at most 6 pairs each); the API shuffles the right column inside a round. */
+  round?: number
 }
 
 /** Union of every content shape the API returns; read the field that matches the kind. */

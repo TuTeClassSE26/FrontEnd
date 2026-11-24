@@ -3,6 +3,7 @@ import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import { studentQuizExercise } from '../../data/studentQuizData'
 import { StudentGameSwitcher } from './StudentGameSwitcher'
+import { BingoRichText } from './bingo/BingoMath'
 import { quizBanner, quizCheer, type QuizBanner } from '../../utils/quizCheer'
 import { QuizFlame, QuizToast } from './StudentQuizBanner'
 import { formatTimer } from '../../utils/studentFillBlank.utils'
@@ -292,7 +293,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
                   {marked[question.id] ? 'Đã đánh dấu' : 'Đánh dấu'}
                 </button>
               </div>
-              <p className="slp-qz-question__prompt" tabIndex={0}>{question.prompt}</p>
+              <p className="slp-qz-question__prompt" tabIndex={0} style={{ whiteSpace: 'pre-line' }}><BingoRichText text={question.prompt} /></p>
               <div className="slp-qz-options" role="radiogroup" aria-label="Các đáp án">
                 {question.options.map((option, index) => {
                   const isCorrect = answered && index === correctIndexOf(question)
@@ -308,7 +309,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
                       onClick={() => void choose(index)}
                     >
                       <span className="slp-qz-option__letter">{LETTERS[index]}</span>
-                      <span className="slp-qz-option__text">{option}</span>
+                      <BingoRichText text={option} className="slp-qz-option__text" />
                     </button>
                   )
                 })}
@@ -325,7 +326,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
                     </span>
                     <div className="slp-qz-explain__text">
                       <strong>{chosen === correctIndexOf(question) ? 'Chính xác!' : 'Chưa đúng'}</strong>
-                      <p>{explanationOf(question)}</p>
+                      <p><BingoRichText text={explanationOf(question)} /></p>
                     </div>
                   </div>
                 )}

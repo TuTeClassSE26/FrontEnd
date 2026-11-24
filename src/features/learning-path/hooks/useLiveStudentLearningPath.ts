@@ -64,6 +64,7 @@ export interface LiveGameBridge {
   checkQuizAnswer: (activityId: string, questionId: string, optionIndex: number) => Promise<{ correctIndex: number; explanation: string }>
   /** Instant feedback for matching pairs: leftId → right id of the correct pair. */
   checkMatches: (activityId: string, matches: Record<string, string>) => Promise<Record<string, string>>
+  submitMatches: (activityId: string, pairs: Record<string, string>) => Promise<unknown>
   /** Is one pair of the matching board right? Works for MATCHING and for a QUIZ played as matching. Records nothing. */
   checkPair: (activityId: string, leftId: string, rightId: string) => Promise<boolean>
   /** Games that can play a task (default first); empty for tests, which open in the exam player. */
@@ -269,11 +270,27 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     return found ? liveGamesFor(found.activity) : []
   }
 
+  /**
+   * Right answer of each left item of a page. MATCHING returns `correctRightId`; a QUIZ played as matching pairs a
+   * question with an option, so its answer is the question's correct option.
+   */
   async function checkMatches(activityId: string, matches: Record<string, string>) {
-    const items = await learningPathApi.checkActivity(activityId, {
-      matches: Object.entries(matches).map(([leftId, rightId]) => ({ leftId, rightId })),
-    })
-    return Object.fromEntries(items.filter((i) => i.correctRightId).map((i) => [i.itemId, i.correctRightId!]))
+    const found = findActivity(detail, activityId)
+    const payload = found
+      ? matchingPayload(found.activity, matches)
+      : { matches: Object.entries(matches).map(([leftId, rightId]) => ({ leftId, rightId })) }
+    const items = await learningPathApi.checkActivity(activityId, payload)
+    return Object.fromEntries(
+      items
+        .map((i) => [i.itemId, i.correctRightId ?? i.correctOptionIds[0]] as const)
+        .filter(([, right]) => Boolean(right)),
+    ) as Record<string, string>
+  }
+
+  /** Records a matching board (MATCHING pairs, or QUIZ answers when a quiz is played as matching). */
+  function submitMatches(activityId: string, pairs: Record<string, string>) {
+    const found = findActivity(detail, activityId)
+    return submit(activityId, found ? matchingPayload(found.activity, pairs) : { matches: Object.entries(pairs).map(([leftId, rightId]) => ({ leftId, rightId })) })
   }
 
   /** Leaving the flashcards records them: a card flipped at least once counts as studied. */
@@ -320,6 +337,7 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     submit,
     checkQuizAnswer,
     checkMatches,
+    submitMatches,
     checkPair,
     gamesFor,
     bingo,

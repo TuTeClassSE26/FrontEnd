@@ -50,6 +50,7 @@ export function ActivityGamePreview({ activity, onClose }: { activity: LearningA
             instructions={activity.kind === 'MATCHING' ? activity.instructions : 'Nối mỗi câu hỏi với đáp án đúng.'}
             left={matching.left}
             right={matching.right}
+            rounds={matching.rounds}
             check={async (l, r) => matching.key?.[l] === r}
             onExit={onClose}
           />

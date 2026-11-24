@@ -21,9 +21,9 @@ import type {
   StudentStageTask,
 } from '../types/studentLearningPath.types'
 import { formatShortDate, stageState } from './learningPathPresentation'
+import { matchingRounds } from './matchingGame'
 
 const COLOR_KEYS: MatchingColorThemeKey[] = ['coral', 'blue', 'amber', 'emerald', 'violet', 'indigo']
-const MATCHING_PAGE_SIZE = 6
 const LEVEL_LABEL: Record<string, StudentQuizQuestion['level']> = {
   Recognize: 'Nhận biết',
   Understand: 'Thông hiểu',
@@ -203,13 +203,18 @@ export function toFlashcardDeck(activity: LearningActivity, stageTitle: string):
 export function toMatchingExercise(activity: LearningActivity, stageTitle: string): StudentMatchingExercise {
   const left = activity.content.left ?? []
   const right = activity.content.right ?? []
+  // One page per round (at most 6 pairs, balanced: 7 → 3 + 4). The API tags each right item with its round, so a
+  // page only offers its own answers; older data without rounds shows the whole right column on every page.
+  const leftRounds = left.every((l) => l.round) ? left.map((l) => l.round!) : matchingRounds(left.length)
   const pages: StudentMatchingExercise['pages'] = []
-  for (let start = 0; start < left.length; start += MATCHING_PAGE_SIZE) {
-    const leftItems = left.slice(start, start + MATCHING_PAGE_SIZE)
-    const pageNumber = pages.length + 1
+  let order = 0
+  for (let round = 1; round <= Math.max(0, ...leftRounds); round++) {
+    const leftItems = left.filter((_, i) => leftRounds[i] === round)
+    const start = order
+    order += leftItems.length
     pages.push({
-      pageNumber,
-      label: `Trang ${pageNumber}`,
+      pageNumber: round,
+      label: `Lượt ${round}`,
       leftItems: leftItems.map((item, i) => ({
         id: item.id,
         order: start + i + 1,
@@ -217,8 +222,9 @@ export function toMatchingExercise(activity: LearningActivity, stageTitle: strin
         correctRightId: '',
         defaultColorKey: COLOR_KEYS[(start + i) % COLOR_KEYS.length],
       })),
-      // Every page offers the whole right column: the API shuffles it and does not say which page owns which item.
-      rightItems: right.map((item) => ({ id: item.id, description: item.text })),
+      rightItems: right
+        .filter((item) => !item.round || item.round === round)
+        .map((item) => ({ id: item.id, description: item.text })),
     })
   }
   return {
