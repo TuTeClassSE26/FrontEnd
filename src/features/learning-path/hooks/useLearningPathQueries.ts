@@ -90,7 +90,7 @@ export function useCreateLearningPath(classId: string, studentId: string) {
   })
 }
 
-export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'cards' | 'publish' | 'archive'
+export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'cards' | 'publish' | 'publishAsIs' | 'archive'
 
 export interface TeacherPathActionResult {
   detail: LearningPathDetail
@@ -125,8 +125,9 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
           const result = await learningPathApi.refreshCards(id)
           return { detail: result.path, added: result.activitiesUpdated, rejected: null }
         }
-        case 'publish': {
-          const result = await learningPathApi.publish(id)
+        case 'publish':
+        case 'publishAsIs': {
+          const result = await learningPathApi.publish(id, action === 'publish')
           return {
             detail: result.path,
             added: result.questionsFromBank + result.questionsFromAi,
