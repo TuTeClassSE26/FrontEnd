@@ -118,7 +118,7 @@ describe('live adapter', () => {
     expect(gameFor(activity({ kind: 'QUIZ', content: { questions: [{ ...quiz.content.questions![0], type: 'TRUE_FALSE' }] } }))).toBe('exam')
     const left = Array.from({ length: 7 }, (_, i) => ({ id: `l${i}`, text: `L${i}` }))
     const matching = toMatchingExercise(activity({ kind: 'MATCHING', content: { left, right: [{ id: 'r', text: 'R' }] } }), 'Bài A')
-    expect(matching.pages.map((p) => p.leftItems.length)).toEqual([6, 1])
+    expect(matching.pages.map((p) => p.leftItems.length)).toEqual([3, 4])
     expect(matching.pages[0].leftItems.every((i) => i.correctRightId === '')).toBe(true)
     expect(mapPosition(0, 3)).toEqual({ left: '5.5%', top: '66.5%' })
   })

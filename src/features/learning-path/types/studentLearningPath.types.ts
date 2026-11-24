@@ -143,6 +143,9 @@ export interface StudentTrueFalseQuestion {
   formulaHint: string
   correctAnswer: boolean
   explanation: string
+  /** Rows of the same source question share a group: its stem is shown once above them. */
+  group?: string
+  groupTitle?: string
 }
 
 export interface StudentFillBlankExercise {

@@ -9,7 +9,6 @@ import { StudentLearningPathMap } from './StudentLearningPathMap'
 import { StudentLearningPathModals } from './StudentLearningPathModals'
 import { StudentLearningPathSidebar } from './StudentLearningPathSidebar'
 import { StudentStageDetailView } from './StudentStageDetailView'
-import { LiveMatchingGame } from './live/LiveMatchingGame'
 
 interface StudentLearningPathScreenProps {
   flow: StudentLearningPathFlow
@@ -59,7 +58,7 @@ export function StudentLearningPathScreen({
             onNavigateAssignments={onNavigateAssignments}
           />
         ) : viewMode === 'matching' ? (
-          flow.live ? <LiveMatchingGame flow={flow} /> : <StudentFormulaMatchingView flow={flow} />
+          <StudentFormulaMatchingView flow={flow} />
         ) : viewMode === 'fill-blank' ? (
           <StudentFillBlankView flow={flow} />
         ) : viewMode === 'quiz' ? (

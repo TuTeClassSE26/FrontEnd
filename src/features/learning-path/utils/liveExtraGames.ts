@@ -227,15 +227,39 @@ export function toTrueFalse(activity: LearningActivity): LiveTrueFalse {
       rows.push({
         id,
         order: rows.length + 1,
-        // MCQ: "stem + option" reads as one claim; the hint says which option it came from.
-        statement: mcq ? `${q.content.trim().replace(/[:?]?$/, ':')} ${o.content}` : o.content,
-        formulaHint: mcq ? `Phương án ${OPTION_KEYS[i] ?? i + 1} của câu trắc nghiệm` : q.content,
+        // The stem is shown once above its rows (group title); each row is one option / statement to judge.
+        statement: o.content,
+        formulaHint: mcq ? `Phương án ${OPTION_KEYS[i] ?? i + 1}` : `Ý ${String.fromCharCode(97 + i)})`,
         correctAnswer: true,
         explanation: '',
+        group: q.id,
+        groupTitle: q.content,
       })
     })
   }
   return { activityId: activity.activityId, items, questions: rows }
+}
+
+export const TRUE_FALSE_ROWS_PER_PAGE = 8
+
+/**
+ * Pages of the Đúng / Sai board: whole question groups (never split) packed into pages of at most 8 rows; a group
+ * bigger than that gets a page of its own. Rows without a group count as a group of one.
+ */
+export function trueFalsePages<T extends { id: string; group?: string }>(rows: T[]): T[][] {
+  const groups: T[][] = []
+  for (const row of rows) {
+    const last = groups[groups.length - 1]
+    if (row.group && last?.[0]?.group === row.group) last.push(row)
+    else groups.push([row])
+  }
+  const pages: T[][] = []
+  for (const group of groups) {
+    const page = pages[pages.length - 1]
+    if (page && page.length + group.length <= TRUE_FALSE_ROWS_PER_PAGE) page.push(...group)
+    else pages.push([...group])
+  }
+  return pages
 }
 
 /** MCQ: the options marked "Đúng" are the selection; TRUE_FALSE: the statements map. */

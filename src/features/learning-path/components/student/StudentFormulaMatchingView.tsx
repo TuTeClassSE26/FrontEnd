@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import { StudentGameSwitcher } from './StudentGameSwitcher'
+import { BingoRichText } from './bingo/BingoMath'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 import type { MatchingColorThemeKey } from '../../types/studentLearningPath.types'
 
@@ -457,10 +458,8 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
     )
     // Every page checked → record the attempt with all pairs.
     if (flow.live && liveActivityId && pages.every((_, idx) => nextChecked[idx])) {
-      const all = Object.values({ ...connectionsByPage, [currentPageIdx]: currentConnections })
-        .flatMap((conn) => Object.entries(conn))
-        .map(([leftId, rightId]) => ({ leftId, rightId }))
-      void flow.live.submit(liveActivityId, { matches: all })
+      const all = Object.assign({}, ...Object.values({ ...connectionsByPage, [currentPageIdx]: currentConnections })) as Record<string, string>
+      void flow.live.submitMatches(liveActivityId, all)
     }
   }
 
@@ -810,7 +809,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                       {item.order}
                     </span>
 
-                    <strong className="slp-match-item__formula">{item.formula}</strong>
+                    <strong className="slp-match-item__formula"><BingoRichText text={item.formula} /></strong>
 
                     {isCurrentPageChecked && isConnected && (
                       <span
@@ -919,7 +918,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
                       aria-hidden="true"
                     />
 
-                    <strong className="slp-match-item__desc">{rightItem.description}</strong>
+                    <strong className="slp-match-item__desc"><BingoRichText text={rightItem.description} /></strong>
                   </button>
                 )
               })}
