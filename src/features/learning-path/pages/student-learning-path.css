@@ -5021,9 +5021,18 @@
   width: min(79vw, 1220px);
   margin: 2px 3% 2px auto;
   flex: 1;
+  /* The stage is one screen high (overflow hidden): long boards scroll here, above the fixed footer. */
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
-  align-items: center;
+  /* "safe": a board taller than the area starts at the top instead of being cut off above it. */
+  align-items: safe center;
   justify-content: center;
+}
+
+.slp-fb-board-wrap > .slp-fb-board {
+  flex-shrink: 0;
 }
 
 .slp-fb-board {
