@@ -8,7 +8,7 @@ import { useTeacherSessionStats, type TeacherClassSessionStatsDto } from '@/feat
 import { ROUTES } from '@/shared/constants/routes'
 import { barCursor, chartPalette, chartTooltipStyle } from '@/shared/utils/chartTheme'
 import {
-  defaultCustomRange,
+  customRangeFrom,
   sessionStatsRange,
   weekLabel,
   type SessionStatsMode,
@@ -18,7 +18,7 @@ const modes: { value: SessionStatsMode; label: string }[] = [
   { value: 'week', label: 'Theo tuần' },
   { value: 'month', label: 'Theo tháng' },
   { value: 'year', label: 'Theo năm' },
-  { value: 'custom', label: 'Tùy chọn' },
+  { value: 'custom', label: 'Khoảng thời gian' },
 ]
 
 const sessionSeries = [
@@ -38,11 +38,17 @@ export function TeacherSessionStatsPanel() {
   const navigate = useNavigate()
   const [mode, setMode] = useState<SessionStatsMode>('month')
   const [anchor, setAnchor] = useState<Dayjs>(() => dayjs())
-  const [custom, setCustom] = useState<[Dayjs, Dayjs]>(defaultCustomRange)
+  const [custom, setCustom] = useState<[Dayjs, Dayjs]>(() => customRangeFrom(sessionStatsRange('month', dayjs())))
   const range = useMemo(() => sessionStatsRange(mode, anchor, custom), [anchor, custom, mode])
   const stats = useTeacherSessionStats(range.start, range.end)
   const data = stats.data
   const chartRows = (data?.classes ?? []).filter(row => row.rangeTotal + row.rangeCancelled > 0)
+
+  // Switching to a custom range starts from the period being viewed, so the numbers do not jump.
+  function changeMode(next: SessionStatsMode) {
+    if (next === 'custom' && mode !== 'custom') setCustom(customRangeFrom(range))
+    setMode(next)
+  }
 
   return (
     <section className="teacher-dashboard-panel teacher-session-stats" aria-label="Thống kê lớp và buổi học">
@@ -52,17 +58,28 @@ export function TeacherSessionStatsPanel() {
           <p className="teacher-session-stats__range">{range.label}</p>
         </div>
         <div className="teacher-session-stats__filters">
-          <Select aria-label="Chế độ thống kê" value={mode} onChange={setMode} options={modes} />
+          <Select aria-label="Chế độ thống kê" value={mode} onChange={changeMode} options={modes} />
           {mode === 'custom' ? (
-            <DatePicker.RangePicker
-              aria-label="Khoảng thời gian"
-              format="DD/MM/YYYY"
-              allowClear={false}
-              value={custom}
-              onChange={value => {
-                if (value?.[0] && value[1]) setCustom([value[0], value[1]])
-              }}
-            />
+            <>
+              <DatePicker
+                aria-label="Từ ngày"
+                placeholder="Từ ngày"
+                format="DD/MM/YYYY"
+                allowClear={false}
+                value={custom[0]}
+                disabledDate={day => day.isAfter(custom[1], 'day')}
+                onChange={value => value && setCustom([value, custom[1]])}
+              />
+              <DatePicker
+                aria-label="Đến ngày"
+                placeholder="Đến ngày"
+                format="DD/MM/YYYY"
+                allowClear={false}
+                value={custom[1]}
+                disabledDate={day => day.isBefore(custom[0], 'day')}
+                onChange={value => value && setCustom([custom[0], value])}
+              />
+            </>
           ) : (
             <DatePicker
               aria-label="Chọn thời gian"

@@ -101,6 +101,24 @@ describe('teacher session stats panel', () => {
     expect(screen.getByText(`Năm ${dayjs().format('YYYY')}`)).toBeInTheDocument()
   })
 
+  it('lets the teacher pick a start and an end date, starting from the period being viewed', async () => {
+    render(<MemoryRouter><TeacherSessionStatsPanel /></MemoryRouter>)
+    const callsBefore = statsHook.mock.calls.length
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Chế độ thống kê' }))
+    fireEvent.click(await screen.findByText('Khoảng thời gian'))
+
+    const monthStart = dayjs().startOf('month')
+    const monthEnd = monthStart.add(1, 'month').subtract(1, 'day')
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue(monthStart.format('DD/MM/YYYY'))
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue(monthEnd.format('DD/MM/YYYY'))
+    const [start, end] = statsHook.mock.calls.at(-1)!
+    expect(statsHook.mock.calls.length).toBeGreaterThan(callsBefore)
+    expect(dayjs(start).isSame(monthStart)).toBe(true)
+    expect(dayjs(end).isSame(monthStart.add(1, 'month'))).toBe(true)
+    expect(screen.getByText(`${monthStart.format('DD/MM/YYYY')} – ${monthEnd.format('DD/MM/YYYY')}`)).toBeInTheDocument()
+  })
+
   it('offers a retry when the statistics cannot be loaded', () => {
     const refetch = vi.fn()
     statsHook.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch })

@@ -52,7 +52,7 @@ export function sessionStatsRange(
   return { start: start.toISOString(), end: start.add(1, 'month').toISOString(), label: `Tháng ${start.format('MM/YYYY')}` }
 }
 
-export function defaultCustomRange(): [Dayjs, Dayjs] {
-  const today = dayjs()
-  return [today.startOf('month'), today]
+/** Inclusive first and last day of a range, to seed the "Từ ngày" / "Đến ngày" pickers. */
+export function customRangeFrom(range: SessionStatsRange): [Dayjs, Dayjs] {
+  return [dayjs(range.start), dayjs(range.end).subtract(1, 'day')]
 }
