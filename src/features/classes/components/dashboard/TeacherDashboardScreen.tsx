@@ -6,6 +6,7 @@ import { ROUTES, teacherAssignmentsPath, teacherOverviewPath, teacherTuitionPath
 import { useOpenTeacherClassId } from '@/shared/layouts/TeacherLayout/useOpenTeacherClassId'
 import { money, TuitionRevenueChart } from '@/features/tuition'
 import { useTeacherDashboard, type TeacherDashboardClassRow } from '../../hooks/useTeacherDashboard'
+import { TeacherSessionStatsPanel } from './TeacherSessionStatsPanel'
 
 const PAGE_SIZE = 8
 
@@ -99,6 +100,7 @@ export function TeacherDashboardScreen() {
         gradingTo={teacherAssignmentsPath(openClassId || undefined)}
         pendingTo={approvalsPath}
       />
+      <TeacherSessionStatsPanel />
       {dashboard.tuition.isLoading ? <div className="teacher-dashboard-state"><Spin /> Đang tải học phí…</div>
         : dashboard.tuition.isError ? (
           <Alert type="error" showIcon title="Không thể tải học phí" action={<Button onClick={() => void dashboard.tuition.refetch()}>Thử lại</Button>} />

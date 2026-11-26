@@ -11,6 +11,7 @@ import type {
   ScheduleCalendarResponse,
   SchedulePatternDetailDto,
   ScheduleSessionDetailDto,
+  TeacherSessionStatsDto,
   UpdatePatternPayload,
   UpdatePatternResultDto,
   UpdateSessionPayload,
@@ -41,6 +42,14 @@ export const schedulesApi = {
     }
     const response = await apiClient.get<ScheduleCalendarResponse>(
       `${scheduleEndpoints.calendar}?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  getTeacherSessionStats: async (startDate: string, endDate: string): Promise<TeacherSessionStatsDto> => {
+    const params = new URLSearchParams({ startDate, endDate });
+    const response = await apiClient.get<TeacherSessionStatsDto>(
+      `${scheduleEndpoints.teacherStats}?${params.toString()}`
     );
     return response.data;
   },

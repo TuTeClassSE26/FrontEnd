@@ -202,3 +202,35 @@ export interface DeleteSessionResultDto {
   message: string;
 }
 
+
+export interface TeacherSessionStatsSummaryDto {
+  classCount: number;
+  activeClassCount: number;
+  completedClassCount: number;
+  draftClassCount: number;
+  archivedClassCount: number;
+  rangeTotal: number;
+  rangeTaught: number;
+  rangeUpcoming: number;
+  rangeCancelled: number;
+}
+
+/** Totals exclude cancelled sessions; course values cover the whole class, range values the selected period. */
+export interface TeacherClassSessionStatsDto {
+  classId: string;
+  className: string;
+  subjectName: string;
+  status: string;
+  courseTotal: number;
+  courseTaught: number;
+  rangeTotal: number;
+  rangeTaught: number;
+  rangeUpcoming: number;
+  rangeCancelled: number;
+}
+
+export interface TeacherSessionStatsDto {
+  dateRange: { startDate: string; endDate: string };
+  summary: TeacherSessionStatsSummaryDto;
+  classes: TeacherClassSessionStatsDto[];
+}
