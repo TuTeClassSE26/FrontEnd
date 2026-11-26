@@ -35,6 +35,7 @@ export function buildSessionDetailViewModel(
     className: session.className,
     sessionLabel: null,
     title: buildTitle(session),
+    lessonTitle: session.lesson?.title?.trim() ?? '',
     subjectLabel: session.subjectName?.trim()
       ? `Môn học: ${session.subjectName.trim()}`
       : UNAVAILABLE_LABEL,

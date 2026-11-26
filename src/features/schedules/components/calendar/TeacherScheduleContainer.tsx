@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import dayjs, { type Dayjs } from 'dayjs';
 import { message } from 'antd';
 import { confirmDialog } from '@/shared/components/ConfirmDialog';
@@ -49,6 +50,26 @@ export function TeacherScheduleScreen({
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
     null,
   );
+  // `?sessionId=` (e.g. from a notification) opens that session's detail on its week, then leaves the URL.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSessionId = searchParams.get('sessionId') || null;
+  const requestedSessionQuery = useScheduleSessionDetail(requestedSessionId);
+
+  useEffect(() => {
+    if (!requestedSessionId || requestedSessionQuery.isLoading) return;
+    if (requestedSessionQuery.data) {
+      setCurrentDate(dayjs(requestedSessionQuery.data.startDateTime));
+      setSelectedSessionId(requestedSessionQuery.data.sessionId);
+    }
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('sessionId');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [requestedSessionId, requestedSessionQuery.data, requestedSessionQuery.isLoading, setSearchParams]);
   const [isCreatePanelOpen, setIsCreatePanelOpen] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [isEditSessionOpen, setIsEditSessionOpen] = useState(false);

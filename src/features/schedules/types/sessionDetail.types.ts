@@ -10,6 +10,8 @@ export interface SessionDetailViewModel {
   className: string;
   sessionLabel: string | null;
   title: string;
+  /** Raw lesson title, used to prefill the edit form. */
+  lessonTitle: string;
   subjectLabel: string;
   scheduleDateLabel: string;
   scheduleTimeLabel: string;

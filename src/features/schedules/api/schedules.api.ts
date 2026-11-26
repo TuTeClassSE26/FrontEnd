@@ -6,6 +6,7 @@ import type {
   CreateScheduleInputDto,
   CreateScheduleResponseDto,
   DeleteSessionResultDto,
+  LessonDto,
   MyScheduleClassDto,
   ScheduleCalendarQuery,
   ScheduleCalendarResponse,
@@ -14,9 +15,16 @@ import type {
   TeacherSessionStatsDto,
   UpdatePatternPayload,
   UpdatePatternResultDto,
+  UpdateSessionLessonPayload,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
 } from '../types/schedule.types';
+import type {
+  CreateSessionCommentPayload,
+  SessionCommentDto,
+  SessionCommentListDto,
+  UpdateSessionCommentPayload,
+} from '../types/sessionComment.types';
 
 export const schedulesApi = {
   getMyClasses: async (): Promise<MyScheduleClassDto[]> => {
@@ -44,6 +52,40 @@ export const schedulesApi = {
       `${scheduleEndpoints.calendar}?${params.toString()}`
     );
     return response.data;
+  },
+
+  updateSessionLesson: async (sessionId: string, payload: UpdateSessionLessonPayload): Promise<LessonDto> => {
+    const response = await apiClient.put<LessonDto>(scheduleEndpoints.sessionLesson(sessionId), payload);
+    return response.data;
+  },
+
+  getSessionComments: async (sessionId: string): Promise<SessionCommentListDto> => {
+    const response = await apiClient.get<SessionCommentListDto>(scheduleEndpoints.sessionComments(sessionId));
+    return response.data;
+  },
+
+  createSessionComment: async (
+    sessionId: string,
+    payload: CreateSessionCommentPayload
+  ): Promise<SessionCommentDto> => {
+    const response = await apiClient.post<SessionCommentDto>(scheduleEndpoints.sessionComments(sessionId), payload);
+    return response.data;
+  },
+
+  updateSessionComment: async (
+    sessionId: string,
+    commentId: string,
+    payload: UpdateSessionCommentPayload
+  ): Promise<SessionCommentDto> => {
+    const response = await apiClient.put<SessionCommentDto>(
+      scheduleEndpoints.sessionComment(sessionId, commentId),
+      payload
+    );
+    return response.data;
+  },
+
+  deleteSessionComment: async (sessionId: string, commentId: string): Promise<void> => {
+    await apiClient.delete(scheduleEndpoints.sessionComment(sessionId, commentId));
   },
 
   getTeacherSessionStats: async (startDate: string, endDate: string): Promise<TeacherSessionStatsDto> => {

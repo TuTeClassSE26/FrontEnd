@@ -1,14 +1,27 @@
+import { useMemo, useState } from 'react';
+import { Tooltip } from 'antd';
 import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
-import { UNAVAILABLE_LABEL } from '../../types/sessionDetail.types';
-import { SessionDetailCommentSkeleton } from './SessionDetailCommentSkeleton';
-import { SessionDetailUnavailable } from './SessionDetailUnavailable';
-import { SessionDetailUnavailableAction } from './SessionDetailUnavailableAction';
+import { SessionComments } from './SessionComments';
+import { SessionLessonEditModal } from './SessionLessonEditModal';
 
 interface SessionDetailMainPanelProps {
   viewModel: SessionDetailViewModel;
+  sessionId: string;
+  isTeacher: boolean;
 }
 
-export function SessionDetailMainPanel({ viewModel }: SessionDetailMainPanelProps) {
+export function SessionDetailMainPanel({ viewModel, sessionId, isTeacher }: SessionDetailMainPanelProps) {
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const formValues = useMemo(
+    () => ({
+      title: viewModel.lessonTitle,
+      contentSummary: viewModel.description ?? '',
+      teacherNote: viewModel.teacherNote ?? '',
+    }),
+    [viewModel.description, viewModel.lessonTitle, viewModel.teacherNote]
+  );
+  const hasContent = Boolean(viewModel.description) || (viewModel.showTeacherNote && Boolean(viewModel.teacherNote));
+
   return (
     <div className="sd-main">
       <section className="sd-section">
@@ -24,26 +37,37 @@ export function SessionDetailMainPanel({ viewModel }: SessionDetailMainPanelProp
             </span>
             Mô tả buổi học
           </h3>
-          <SessionDetailUnavailableAction className="sd-edit-desc-btn" tooltip={UNAVAILABLE_LABEL}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
-          </SessionDetailUnavailableAction>
+          {isTeacher && (
+            <Tooltip title="Sửa thông tin buổi học">
+              <button
+                type="button"
+                className="sd-edit-desc-btn"
+                aria-label="Sửa thông tin buổi học"
+                onClick={() => setIsEditOpen(true)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                  <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+              </button>
+            </Tooltip>
+          )}
         </div>
         <div className="sd-desc-box">
-          {viewModel.description ? (
+          {hasContent ? (
             <>
-              <p>{viewModel.description}</p>
+              {viewModel.description && <p>{viewModel.description}</p>}
               {viewModel.showTeacherNote && viewModel.teacherNote && (
-                <div className="sd-teacher-note">
+                <div className={`sd-teacher-note${viewModel.description ? '' : ' sd-teacher-note--alone'}`}>
                   <strong>Ghi chú giáo viên:</strong>
                   <p>{viewModel.teacherNote}</p>
                 </div>
               )}
             </>
           ) : (
-            <SessionDetailUnavailable />
+            <p className="sd-desc-empty">
+              {isTeacher ? 'Chưa có nội dung — bấm nút sửa để thêm tên và nội dung buổi học.' : 'Chưa có nội dung.'}
+            </p>
           )}
         </div>
       </section>
@@ -60,9 +84,18 @@ export function SessionDetailMainPanel({ viewModel }: SessionDetailMainPanelProp
           </h3>
         </div>
         <div className="sd-comments">
-          <SessionDetailCommentSkeleton />
+          <SessionComments sessionId={sessionId} />
         </div>
       </section>
+
+      {isTeacher && (
+        <SessionLessonEditModal
+          open={isEditOpen}
+          sessionId={sessionId}
+          initialValues={formValues}
+          onClose={() => setIsEditOpen(false)}
+        />
+      )}
     </div>
   );
 }

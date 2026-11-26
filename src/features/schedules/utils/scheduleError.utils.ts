@@ -13,6 +13,7 @@ const scheduleErrorMessages: Readonly<Record<string, string>> = {
   'Schedule.Session.SequenceLocked':
     'Không thể thay đổi vì khoảng di chuyển có buổi đã bắt đầu hoặc đã hoàn thành.',
   'Schedule.Session.PastCannotBeScheduled': PAST_SCHEDULE_ERROR,
+  'Schedule.Comment.SessionCancelled': 'Buổi học đã hủy nên không thể bình luận.',
 };
 
 const scheduleEditErrorMessages: Readonly<Record<string, string>> = {

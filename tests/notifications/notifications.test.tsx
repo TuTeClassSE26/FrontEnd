@@ -192,7 +192,7 @@ describe('notification target path', () => {
     })).toBe('/student/schedules?classId=class-1')
     expect(notificationTargetPath('Teacher', {
       ...base, role: 'Teacher', group: 'schedule', relatedEntityType: 'ClassSession', relatedEntityId: 'session-1',
-    })).toBe('/classes/class-1/schedules')
+    })).toBe('/classes/class-1/schedules?sessionId=session-1')
   })
 
   it('opens the class assignment list for students instead of starting the attempt', () => {

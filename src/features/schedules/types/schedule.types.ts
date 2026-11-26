@@ -52,7 +52,14 @@ export interface LessonDto {
   lessonId: string;
   title: string;
   contentSummary?: string | null;
+  /** Only returned to the class teacher. */
   teacherNote?: string | null;
+}
+
+export interface UpdateSessionLessonPayload {
+  title: string;
+  contentSummary: string | null;
+  teacherNote: string | null;
 }
 
 export interface SessionAssignmentSummaryDto {

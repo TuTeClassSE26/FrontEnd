@@ -65,7 +65,11 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
 
   switch (item.relatedEntityType) {
     case 'ClassSession':
-      if (isTeacher) return classId ? ROUTES.teacherClassSchedules(classId) : null
+      if (isTeacher) {
+        if (!classId) return null
+        const schedulePath = ROUTES.teacherClassSchedules(classId)
+        return entityId ? withParam(schedulePath, 'sessionId', entityId) : schedulePath
+      }
       if (!entityId) return null
       return withParam(studentSchedulePath(classId), 'sessionId', entityId)
     case 'Class':

@@ -33,6 +33,24 @@ vi.mock('@/features/schedules/hooks/useSchedules', () => ({
   }),
 }))
 
+vi.mock('@/features/schedules/hooks/useSessionComments', () => ({
+  useSessionComments: () => ({
+    data: { canComment: true, cannotCommentReason: null, comments: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useSessionCommentMutations: () => ({
+    create: { isPending: false, mutateAsync: vi.fn() },
+    update: { isPending: false, mutateAsync: vi.fn() },
+    remove: { isPending: false, mutateAsync: vi.fn() },
+  }),
+}))
+
+vi.mock('@/features/schedules/hooks/useSessionLesson', () => ({
+  useUpdateSessionLessonMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}))
+
 const scheduledDetail: ScheduleSessionDetailDto = {
   sessionId: 'session-1',
   classId: 'class-1',
