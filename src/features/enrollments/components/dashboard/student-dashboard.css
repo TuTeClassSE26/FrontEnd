@@ -28,9 +28,9 @@
 .student-dashboard-cards article { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .student-dashboard-cards small { color: var(--tc-primary-600); font-size: 18px; font-weight: 700; }
 .student-dashboard-cards strong { display: block; margin: 8px 0 4px; font-size: 36px; }
-.student-dashboard-cards p, .student-dashboard-donut > p { margin: 0; color: #526d8d; }
+.student-dashboard-cards p, .student-dashboard-donut > p { margin: 0; color: var(--tc-muted); }
 .student-dashboard-cards p { display: grid; gap: 2px; }
-.student-dashboard-cards .is-up { color: #0f766e; font-weight: 700; }
+.student-dashboard-cards .is-up { color: #18a66a; font-weight: 700; }
 .student-dashboard-cards .is-down { color: var(--tc-primary-600); font-weight: 700; }
 .student-dashboard-charts { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
 .student-tuition-summary { display: grid; grid-template-columns: minmax(200px, 240px) minmax(240px, 280px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
@@ -40,33 +40,34 @@
 .student-tuition-chart .recharts-wrapper,
 .student-tuition-chart .recharts-surface { overflow: visible; }
 .student-tuition-unpaid h2 { margin-bottom: 12px; }
-.student-tuition-unpaid p { margin: 0; color: #526d8d; }
+.student-tuition-unpaid p { margin: 0; color: var(--tc-muted); }
 .student-tuition-unpaid ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .student-tuition-unpaid li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 4px; border-bottom: 1px solid #f6ead8; }
 .student-tuition-unpaid li:last-child { border-bottom: 0; }
 .student-tuition-unpaid span { color: var(--tc-text); font-weight: 700; }
-.student-tuition-unpaid b { color: #526d8d; font-weight: 600; }
+.student-tuition-unpaid b { color: var(--tc-muted); font-weight: 600; }
 .student-dashboard-attendance { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
 .student-dashboard-attendance .student-dashboard-donut { position: sticky; top: 74px; }
 .student-dashboard-attendance__list { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); margin-top: 0; overflow: auto; }
 .student-dashboard-donut__chart { position: relative; min-height: 220px; }
-.student-dashboard-donut__chart strong { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; pointer-events: none; }
+.student-dashboard-donut__chart strong { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px; line-height: 1.1; pointer-events: none; }
+.student-dashboard-donut__chart strong small { color: var(--tc-muted); font-size: 13px; font-weight: 600; }
 .student-dashboard-donut > h2 { margin-bottom: 4px; }
 .student-dashboard-donut > p { margin: 0 0 8px; }
 .student-dashboard-donut__legend { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
 .student-dashboard-donut__legend li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 44px; }
 .student-dashboard-donut__legend i { width: 14px; height: 14px; border-radius: 4px; }
 .student-dashboard-donut__legend span { display: grid; gap: 2px; color: var(--tc-text); font-weight: 700; line-height: 1.2; }
-.student-dashboard-donut__legend small { color: #526d8d; font-weight: 500; }
+.student-dashboard-donut__legend small { color: var(--tc-muted); font-weight: 500; }
 .student-dashboard-donut__legend b { min-width: 2ch; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
 .student-dashboard-class-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; padding: 0; list-style: none; }
-.student-dashboard-class-legend li { display: flex; align-items: center; gap: 6px; color: #526d8d; font-size: 13px; font-weight: 600; }
+.student-dashboard-class-legend li { display: flex; align-items: center; gap: 6px; color: var(--tc-muted); font-size: 13px; font-weight: 600; }
 .student-dashboard-class-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .student-dashboard-score-bars { margin-top: 12px; overflow: visible; }
 .student-dashboard-score-bars .recharts-responsive-container,
 .student-dashboard-score-bars .recharts-wrapper,
 .student-dashboard-score-bars .recharts-surface { overflow: visible; }
-.student-dashboard-score-bars > p, .student-dashboard-score-note { margin: 0 0 8px; color: #526d8d; }
+.student-dashboard-score-bars > p, .student-dashboard-score-note { margin: 0 0 8px; color: var(--tc-muted); }
 .student-dashboard-table { margin-top: 12px; }
 .student-dashboard-attendance__list.student-dashboard-table { margin-top: 0; }
 .student-dashboard-table h2, .student-dashboard-panel h2 { margin-bottom: 12px; color: var(--tc-primary-600); font-size: 18px; }
@@ -86,9 +87,9 @@
 .student-dashboard-table .ant-table-tbody > tr:hover > td,
 .student-library .ant-table-tbody > tr:hover > td { background: var(--tc-primary-50); }
 .student-dashboard-rate { font-variant-numeric: tabular-nums; }
-.student-dashboard-rate.is-high { color: #0f766e; }
+.student-dashboard-rate.is-high { color: #18a66a; }
 .student-dashboard-rate.is-mid { color: var(--tc-primary-600); }
-.student-dashboard-rate.is-low { color: #dc2626; }
+.student-dashboard-rate.is-low { color: #ef4c8c; }
 .student-dashboard-panel__head h2 { margin-bottom: 0; }
 @media (max-width: 980px) {
   .student-dashboard { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
@@ -109,3 +110,8 @@
   .student-dashboard-filters, .student-dashboard-cards { display: grid; grid-template-columns: 1fr; }
   .student-dashboard-filters .ant-select { width: 100%; }
 }
+.student-dashboard .recharts-cartesian-axis-tick-value { fill: var(--tc-muted); font-size: 12px; font-weight: 600; }
+.student-dashboard .recharts-cartesian-axis-line { stroke: var(--tc-border-strong); }
+.student-dashboard .recharts-cartesian-grid line { stroke: var(--tc-border); }
+.student-dashboard .recharts-default-tooltip { font-size: 13px; }
+.student-dashboard .recharts-surface:focus, .student-dashboard .recharts-wrapper:focus, .student-dashboard .recharts-sector:focus { outline: none; }

@@ -1,8 +1,10 @@
 import { Select, Table } from 'antd'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { studentTuitionClasses, studentTuitionInvoices, type StudentTuitionStatus } from '@/features/tuition/mocks/studentTuition.mock'
+import { barCursor, chartTooltipStyle, classColorResolver } from '../../utils/studentChartTheme'
+import { ChartLegend } from './ChartLegend'
 
 const statusLabels: Record<StudentTuitionStatus, string> = {
   paid: 'Đã đóng',
@@ -26,17 +28,24 @@ export function StudentTuitionPanel() {
   const unpaid = scoped
     .filter(item => item.status !== 'paid')
     .sort((a, b) => b.year - a.year || b.month - a.month || a.className.localeCompare(b.className, 'vi'))
+  const colorOf = useMemo(() => classColorResolver(studentTuitionClasses.map(item => item.className)), [])
+  const chartClasses = useMemo(
+    () => studentTuitionClasses.map(item => item.className).filter(name => scoped.some(row => row.className === name)),
+    [scoped],
+  )
   const paidByMonth = useMemo(() => {
-    const totals = new Map<string, number>()
+    const totals = new Map<string, Record<string, number>>()
     for (const item of scoped) {
       const key = `${item.year}-${String(item.month).padStart(2, '0')}`
-      totals.set(key, (totals.get(key) ?? 0) + (item.status === 'paid' ? item.amount : 0))
+      const amounts = totals.get(key) ?? {}
+      amounts[item.className] = (amounts[item.className] ?? 0) + (item.status === 'paid' ? item.amount : 0)
+      totals.set(key, amounts)
     }
     return [...totals.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, amount]) => {
+      .map(([key, amounts]) => {
         const [year, month] = key.split('-')
-        return { label: `${month}/${year}`, amount }
+        return { label: `${month}/${year}`, ...amounts }
       })
   }, [scoped])
 
@@ -61,12 +70,24 @@ export function StudentTuitionPanel() {
         </section>
         <section className="student-dashboard-panel student-tuition-chart">
           <h2>Học phí đã nộp theo tháng</h2>
+          {chartClasses.length > 1 && <ChartLegend items={chartClasses.map(name => ({ label: name, color: colorOf(name) }))} />}
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={paidByMonth} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-              <XAxis dataKey="label" tick={{ fill: '#526d8d', fontSize: 12 }} />
-              <YAxis width={72} tick={{ fill: '#526d8d', fontSize: 12 }} tickFormatter={value => Number(value).toLocaleString('vi-VN')} />
-              <Tooltip formatter={value => [Number(value).toLocaleString('vi-VN'), 'Đã nộp']} />
-              <Bar dataKey="amount" name="Đã nộp" fill="#ea580c" radius={[4, 4, 0, 0]} maxBarSize={36} />
+              <CartesianGrid vertical={false} strokeDasharray="4 4" />
+              <XAxis dataKey="label" tickLine={false} />
+              <YAxis width={72} tickLine={false} axisLine={false} tickFormatter={value => Number(value).toLocaleString('vi-VN')} />
+              <Tooltip {...chartTooltipStyle} cursor={barCursor} formatter={(value, name) => [Number(value).toLocaleString('vi-VN'), name]} />
+              {chartClasses.map((name, index) => (
+                <Bar
+                  key={name}
+                  dataKey={name}
+                  name={name}
+                  stackId="paid"
+                  fill={colorOf(name)}
+                  radius={index === chartClasses.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+                  maxBarSize={36}
+                />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </section>

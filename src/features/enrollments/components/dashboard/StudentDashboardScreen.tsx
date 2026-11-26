@@ -4,8 +4,19 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { studentAttemptResultPath } from '@/shared/constants/routes'
-import { Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { StudentDashboard, StudentDashboardRange, StudentDashboardSection } from '../../types/studentDashboard.types'
+import {
+  attendanceColors,
+  barCursor,
+  chartTooltipStyle,
+  classColorResolver,
+  lineCursor,
+  scoreBandColor,
+  scoreBands,
+  studentChartPalette,
+} from '../../utils/studentChartTheme'
+import { ChartLegend } from './ChartLegend'
 import { StudentLibrary } from './StudentLibrary'
 import { StudentTuitionPanel } from './StudentTuitionPanel'
 import './student-dashboard.css'
@@ -22,7 +33,6 @@ const ranges: { value: StudentDashboardRange; label: string }[] = [
   { value: '90d', label: '3 tháng' },
   { value: 'all', label: 'Tất cả' },
 ]
-const classColors = ['#0f172a', '#ea580c', '#0f766e', '#7c3aed', '#b45309', '#0369a1']
 const listPagination = { defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [5, 10, 15, 20] }
 
 interface StudentDashboardScreenProps {
@@ -157,6 +167,7 @@ function Scores({ data, classId, range, onClass, onRange }: {
         <ScoreChart
           months={data.scoreMonths}
           rows={classId ? undefined : data.scores}
+          classes={data.classes}
           filters={(
             <DashboardFilters
               classId={classId}
@@ -170,6 +181,7 @@ function Scores({ data, classId, range, onClass, onRange }: {
       </section>
       <AssignmentScoreChart
         rows={data.scores}
+        classes={data.classes}
         separateClasses={!classId}
         filters={(
           <DashboardFilters
@@ -235,8 +247,8 @@ function AttendanceDonut({ title = 'Điểm danh tất cả lớp', present, abs
 }) {
   const rate = attendanceRate(present, completed)
   const items = [
-    { name: 'Có mặt', value: present, color: '#0f172a', note: 'Buổi đã học' },
-    { name: 'Nghỉ', value: absent, color: '#ea580c', note: 'Trong khoảng đã chọn' },
+    { name: 'Có mặt', value: present, color: attendanceColors.present, note: 'Buổi đã học' },
+    { name: 'Nghỉ', value: absent, color: attendanceColors.absent, note: 'Trong khoảng đã chọn' },
   ]
   const slices = items.filter(item => item.value > 0)
   return (
@@ -244,17 +256,18 @@ function AttendanceDonut({ title = 'Điểm danh tất cả lớp', present, abs
       <h2>{title}</h2>
       <p>Có mặt trên số buổi đã học</p>
       <div className="student-dashboard-donut__chart">
-        {slices.length > 0 && (
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie data={slices} dataKey="value" nameKey="name" innerRadius={62} outerRadius={84} paddingAngle={2} stroke="none">
+        <ResponsiveContainer width="100%" height={220}>
+          <PieChart>
+            <Pie data={[{ value: 1 }]} dataKey="value" innerRadius={62} outerRadius={84} fill={studentChartPalette.track} stroke="none" isAnimationActive={false} />
+            {slices.length > 0 && (
+              <Pie data={slices} dataKey="value" nameKey="name" innerRadius={62} outerRadius={84} paddingAngle={slices.length > 1 ? 3 : 0} cornerRadius={6} stroke="none">
                 {slices.map(item => <Cell key={item.name} fill={item.color} />)}
               </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        )}
-        <strong>{rate == null ? '—' : `${rate}%`}</strong>
+            )}
+            {slices.length > 0 && <Tooltip {...chartTooltipStyle} formatter={(value, name) => [`${value} buổi`, name]} />}
+          </PieChart>
+        </ResponsiveContainer>
+        <strong>{rate == null ? '—' : `${rate}%`}<small>chuyên cần</small></strong>
       </div>
       {legend && (
         <ul className="student-dashboard-donut__legend">
@@ -273,12 +286,14 @@ function AttendanceDonut({ title = 'Điểm danh tất cả lớp', present, abs
 
 type MonthPoint = { label: string; averageScore?: number | null; [className: string]: string | number | null | undefined }
 
-function ScoreChart({ months, rows, filters }: {
+function ScoreChart({ months, rows, classes = [], filters }: {
   months: StudentDashboard['scoreMonths']
   rows?: StudentDashboard['scores']
+  classes?: StudentDashboard['classes']
   filters?: ReactNode
 }) {
   const classNames = rows?.some(row => row.month) ? classNamesIn(rows) : []
+  const colorOf = classColorResolver(classes.map(item => item.className))
   const data: MonthPoint[] = classNames.length > 0
     ? months.map(month => {
         const point: MonthPoint = { label: month.label }
@@ -292,30 +307,34 @@ function ScoreChart({ months, rows, filters }: {
         <h2>Điểm trung bình theo tháng</h2>
         {filters}
       </div>
-      {classNames.length > 0 && <ClassLegend names={classNames} />}
+      {classNames.length > 0 && <ChartLegend items={classNames.map(name => ({ label: name, color: colorOf(name) }))} />}
       {rows && classNames.length === 0 && <p className="student-dashboard-score-note">Đường này là điểm trung bình gộp tất cả lớp.</p>}
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={data}>
-          <XAxis dataKey="label" tick={{ fill: '#526d8d', fontSize: 12 }} />
-          <YAxis domain={[0, 10]} tick={{ fill: '#526d8d', fontSize: 12 }} />
-          <Tooltip />
+        <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} strokeDasharray="4 4" />
+          <XAxis dataKey="label" tickLine={false} />
+          <YAxis domain={[0, 10]} width={36} tickLine={false} axisLine={false} />
+          <Tooltip {...chartTooltipStyle} cursor={lineCursor} formatter={value => (value == null ? '—' : Number(value).toLocaleString('vi-VN'))} />
           {classNames.length > 0
-            ? classNames.map((name, index) => (
-                <Line key={name} type="monotone" dataKey={name} name={name} stroke={classColors[index % classColors.length]} strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />
+            ? classNames.map(name => (
+                <Line key={name} type="monotone" dataKey={name} name={name} stroke={colorOf(name)} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} />
               ))
-            : <Line type="monotone" dataKey="averageScore" name="Điểm" stroke="#0f172a" strokeWidth={2} dot={{ r: 4 }} connectNulls={false} />}
+            : <Line type="monotone" dataKey="averageScore" name="Điểm trung bình" stroke={studentChartPalette.primary} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} />}
         </LineChart>
       </ResponsiveContainer>
     </section>
   )
 }
 
-function AssignmentScoreChart({ rows, separateClasses, filters }: {
+function AssignmentScoreChart({ rows, classes, separateClasses, filters }: {
   rows: StudentDashboard['scores']
+  classes: StudentDashboard['classes']
   separateClasses: boolean
   filters?: ReactNode
 }) {
   const classNames = separateClasses ? classNamesIn(rows) : []
+  const colorOf = classColorResolver(classes.map(item => item.className))
+  const colorByClass = classNames.length > 1
   const titleCounts = new Map<string, number>()
   for (const row of rows) {
     const key = separateClasses ? `${row.className}\u0000${row.title}` : row.title
@@ -342,15 +361,20 @@ function AssignmentScoreChart({ rows, separateClasses, filters }: {
         <p>Chưa có bài có điểm</p>
       ) : (
         <>
-          {classNames.length > 0 && <ClassLegend names={classNames} />}
+          <ChartLegend
+            items={colorByClass
+              ? classNames.map(name => ({ label: name, color: colorOf(name) }))
+              : scoreBands.map(band => ({ label: band.label, color: band.color }))}
+          />
           <ResponsiveContainer width="100%" height={220 + axisHeight}>
             <BarChart data={bars} margin={{ top: 8, right: 12, left: 28, bottom: 8 }}>
-              <XAxis dataKey="axisLabel" interval={0} angle={-30} textAnchor="end" height={axisHeight} tick={{ fill: '#526d8d', fontSize: 12 }} />
-              <YAxis domain={[0, 10]} tick={{ fill: '#526d8d', fontSize: 12 }} />
-              <Tooltip formatter={(value, _name, item) => [Number(value).toLocaleString('vi-VN'), separateClasses ? item.payload.className : 'Điểm']} />
-              <Bar dataKey="score" name="Điểm" radius={[4, 4, 0, 0]} maxBarSize={48}>
+              <CartesianGrid vertical={false} strokeDasharray="4 4" />
+              <XAxis dataKey="axisLabel" interval={0} angle={-30} textAnchor="end" height={axisHeight} tickLine={false} />
+              <YAxis domain={[0, 10]} width={36} tickLine={false} axisLine={false} />
+              <Tooltip {...chartTooltipStyle} cursor={barCursor} formatter={(value, _name, item) => [Number(value).toLocaleString('vi-VN'), separateClasses ? item.payload.className : 'Điểm']} />
+              <Bar dataKey="score" name="Điểm" radius={[6, 6, 0, 0]} maxBarSize={48}>
                 {bars.map((bar, index) => (
-                  <Cell key={`${bar.axisLabel}-${index}`} fill={classColors[(separateClasses ? Math.max(classNames.indexOf(bar.className), 0) : 0) % classColors.length]} />
+                  <Cell key={`${bar.axisLabel}-${index}`} fill={colorByClass ? colorOf(bar.className) : scoreBandColor(bar.score)} />
                 ))}
               </Bar>
             </BarChart>
@@ -358,16 +382,6 @@ function AssignmentScoreChart({ rows, separateClasses, filters }: {
         </>
       )}
     </section>
-  )
-}
-
-function ClassLegend({ names }: { names: string[] }) {
-  return (
-    <ul className="student-dashboard-class-legend">
-      {names.map((name, index) => (
-        <li key={name}><i style={{ background: classColors[index % classColors.length] }} />{name}</li>
-      ))}
-    </ul>
   )
 }
 
