@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { studentAttemptResultPath } from '@/shared/constants/routes'
+import { StudentTuitionOverview } from '@/features/tuition'
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { StudentDashboard, StudentDashboardRange, StudentDashboardSection } from '../../types/studentDashboard.types'
 import {
@@ -18,7 +19,6 @@ import {
 } from '../../utils/studentChartTheme'
 import { ChartLegend } from './ChartLegend'
 import { StudentLibrary } from './StudentLibrary'
-import { StudentTuitionPanel } from './StudentTuitionPanel'
 import './student-dashboard.css'
 
 const sections: { id: StudentDashboardSection; label: string; icon: ReactNode }[] = [
@@ -71,9 +71,19 @@ export function StudentDashboardScreen({ section, classId, range, query, onSecti
               onRange={onRange}
             />
           )}
+          {section === 'tuition' && (
+            <div className="student-dashboard-filters">
+              <Select
+                value={classId ?? ''}
+                onChange={onClass}
+                options={[{ value: '', label: 'Tất cả lớp' }, ...(data?.classes ?? []).map(item => ({ value: item.classId, label: item.className }))]}
+                aria-label="Chọn lớp"
+              />
+            </div>
+          )}
         </header>
         {section === 'materials' && <StudentLibrary classes={data?.classes ?? []} />}
-        {section === 'tuition' && <StudentTuitionPanel />}
+        {section === 'tuition' && <StudentTuitionOverview classId={classId} />}
         {section !== 'materials' && section !== 'tuition' && query.isLoading && <div className="student-dashboard-state"><Spin size="large" /><span>Đang tải thống kê...</span></div>}
         {section !== 'materials' && section !== 'tuition' && query.isError && <Alert type="error" showIcon message="Không tải được thống kê" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />}
         {data && section === 'overview' && (

@@ -33,19 +33,6 @@
 .student-dashboard-cards .is-up { color: #18a66a; font-weight: 700; }
 .student-dashboard-cards .is-down { color: var(--tc-primary-600); font-weight: 700; }
 .student-dashboard-charts { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-.student-tuition-summary { display: grid; grid-template-columns: minmax(200px, 240px) minmax(240px, 280px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
-.student-tuition-summary .student-dashboard-cards { grid-template-columns: 1fr; }
-.student-tuition-chart { display: flex; min-width: 0; flex-direction: column; }
-.student-tuition-chart .recharts-responsive-container,
-.student-tuition-chart .recharts-wrapper,
-.student-tuition-chart .recharts-surface { overflow: visible; }
-.student-tuition-unpaid h2 { margin-bottom: 12px; }
-.student-tuition-unpaid p { margin: 0; color: var(--tc-muted); }
-.student-tuition-unpaid ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.student-tuition-unpaid li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 4px; border-bottom: 1px solid #f6ead8; }
-.student-tuition-unpaid li:last-child { border-bottom: 0; }
-.student-tuition-unpaid span { color: var(--tc-text); font-weight: 700; }
-.student-tuition-unpaid b { color: var(--tc-muted); font-weight: 600; }
 .student-dashboard-attendance { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
 .student-dashboard-attendance .student-dashboard-donut { position: sticky; top: 74px; }
 .student-dashboard-attendance__list { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); margin-top: 0; overflow: auto; }
@@ -98,7 +85,7 @@
   .student-dashboard aside button { flex: 1; justify-content: center; height: 46px; }
   .student-dashboard aside button.is-active::before { top: auto; right: 12px; bottom: 0; left: 12px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
   .student-dashboard-content { padding: 16px 16px 88px; }
-  .student-dashboard-content > header, .student-dashboard-charts, .student-dashboard-attendance, .student-dashboard-scores, .student-tuition-summary { display: grid; grid-template-columns: 1fr; }
+  .student-dashboard-content > header, .student-dashboard-charts, .student-dashboard-attendance, .student-dashboard-scores { display: grid; grid-template-columns: 1fr; }
   .student-dashboard-panel__head { flex-wrap: wrap; }
   .student-dashboard-scores .student-dashboard-filters { width: 100%; }
   .student-dashboard-scores .student-dashboard-cards-stack { grid-template-columns: 1fr; }
