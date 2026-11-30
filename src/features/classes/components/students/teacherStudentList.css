@@ -49,10 +49,8 @@
   color: #5a4a47;
 }
 .teacher-student-list .teacher-overview-title-chevron svg { width: 18px; height: 18px; }
-.teacher-student-list__actions,
 .teacher-student-list__toolbar,
 .teacher-student-list__pagination { display: flex; align-items: center; gap: 10px; }
-.teacher-student-list__actions .ant-btn { border-radius: 10px; }
 
 .teacher-student-list__loading,
 .teacher-student-list--state {
@@ -275,10 +273,46 @@
 @media (max-width: 760px) {
   .teacher-student-list { padding: 20px 16px 76px; }
   .teacher-student-list__header { display: grid; }
-  .teacher-student-list__actions { flex-wrap: wrap; }
   .teacher-student-list__toolbar,
   .teacher-student-list__grid { grid-template-columns: 1fr; }
   .teacher-student-list__pagination { align-items: flex-start; flex-direction: column; }
+}
+
+/* Desktop: the page fits the viewport and only the student list scrolls,
+   so the search, filters and pagination stay in view. */
+@media (min-width: 761px) {
+  .teacher-student-list:not(.teacher-student-list--state) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(100dvh - 62px);
+    min-height: 560px;
+  }
+  .teacher-student-list__header,
+  .teacher-student-list__toolbar,
+  .teacher-student-list__pagination { flex: none; }
+  .teacher-student-list__card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .teacher-student-list__table-wrap,
+  .teacher-student-list__grid {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .teacher-student-list__grid { align-content: start; padding: 2px 4px 8px 2px; }
+  .teacher-student-list thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: #fff;
+    /* A collapsed border scrolls away with the rows; draw the line on the cell. */
+    box-shadow: inset 0 -1px 0 var(--ts-line);
+  }
 }
 
 @media (min-width: 769px) {

@@ -10,8 +10,6 @@ import {
 } from "antd";
 import {
   AppstoreOutlined,
-  FileAddOutlined,
-  PlusOutlined,
   SearchOutlined,
   TeamOutlined,
   UnorderedListOutlined,
@@ -26,22 +24,6 @@ import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
 import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
 import "./teacherStudentList.css";
-
-function DisabledAction({
-  children,
-  icon,
-}: {
-  children: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Tooltip title="Đang phát triển">
-      <Button disabled icon={icon}>
-        {children}
-      </Button>
-    </Tooltip>
-  );
-}
 
 function DisabledFilter({ label, value }: { label: string; value: string }) {
   return (
@@ -125,12 +107,6 @@ export function TeacherStudentListScreen({
               onSelect={flow.selectClass}
             />
           </div>
-        </div>
-        <div className="teacher-student-list__actions">
-          <DisabledAction icon={<PlusOutlined />}>Thêm học viên</DisabledAction>
-          <DisabledAction icon={<FileAddOutlined />}>
-            Import Excel
-          </DisabledAction>
         </div>
       </header>
 
