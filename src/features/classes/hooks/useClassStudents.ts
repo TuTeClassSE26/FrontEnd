@@ -6,11 +6,15 @@ import { createLogger } from "@/services/logger";
 import { useTeacherClasses } from "./useTeacherClasses";
 import { useTeacherClassFilter } from "./useTeacherClassFilter";
 import { teacherStudentListApi } from "../api/classStudents.api";
+import { studentListSorts } from "../types/classStudent.types";
 import type {
+  StudentListAcademicFilter,
+  StudentListSort,
   StudentListStatusFilter,
   TeacherStudentListController,
   TeacherStudentRow,
 } from "../types/classStudent.types";
+import { academicLevels } from "../types/studentAssessment.types";
 
 const logger = createLogger("TeacherStudentList");
 const pageSize = 20;
@@ -26,6 +30,18 @@ function readStatus(value: string | null): StudentListStatusFilter {
     : "all";
 }
 
+function readAcademicLevel(value: string | null): StudentListAcademicFilter {
+  return value === "None" || (academicLevels as readonly string[]).includes(value ?? "")
+    ? (value as StudentListAcademicFilter)
+    : "all";
+}
+
+function readSort(value: string | null): StudentListSort {
+  return value && Object.hasOwn(studentListSorts, value)
+    ? (value as StudentListSort)
+    : "name-asc";
+}
+
 export function useClassStudents(): TeacherStudentListController {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -39,6 +55,8 @@ export function useClassStudents(): TeacherStudentListController {
   const selectedClass =
     classes.find((item) => item.classId === requestedClassId) ?? null;
   const status = readStatus(searchParams.get("status"));
+  const academicLevel = readAcademicLevel(searchParams.get("level"));
+  const sort = readSort(searchParams.get("sort"));
   const page = readPage(searchParams.get("page"));
   const urlQuery = searchParams.get("q") ?? "";
   const [searchInput, setSearchInputState] = useState(urlQuery);
@@ -118,6 +136,8 @@ export function useClassStudents(): TeacherStudentListController {
       selectedClass?.classId,
       debouncedQuery,
       status,
+      academicLevel,
+      sort,
       page,
       pageSize,
     ],
@@ -136,6 +156,8 @@ export function useClassStudents(): TeacherStudentListController {
         classId: selectedClass!.classId,
         q: debouncedQuery || undefined,
         status: status === "all" ? undefined : status,
+        academicLevel: academicLevel === "all" ? undefined : academicLevel,
+        ...(sort === "name-asc" ? {} : studentListSorts[sort]),
         page,
         pageSize,
       }),
@@ -265,6 +287,8 @@ export function useClassStudents(): TeacherStudentListController {
     isClassDrawerOpen,
     searchInput,
     status,
+    academicLevel,
+    sort,
     data: query.data,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
@@ -307,6 +331,23 @@ export function useClassStudents(): TeacherStudentListController {
         classId: requestedClassId,
         status: value,
       });
+    },
+    setAcademicLevel: (value) => {
+      updateParams({
+        level: value === "all" ? undefined : value,
+        page: undefined,
+      });
+      logger.info("academicLevel.changed", {
+        classId: requestedClassId,
+        academicLevel: value,
+      });
+    },
+    setSort: (value) => {
+      updateParams({
+        sort: value === "name-asc" ? undefined : value,
+        page: undefined,
+      });
+      logger.info("sort.changed", { classId: requestedClassId, sort: value });
     },
     setPage: (nextPage) =>
       updateParams({ page: nextPage === 1 ? undefined : String(nextPage) }),

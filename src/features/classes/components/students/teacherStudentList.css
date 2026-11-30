@@ -135,14 +135,6 @@
   border-color: var(--ts-line);
   border-radius: 12px;
 }
-.teacher-student-list__disabled-filter { display: block; cursor: not-allowed; }
-.teacher-student-list__disabled-filter .ant-select-disabled { opacity: .55; }
-.teacher-student-list__disabled-filter .ant-select-disabled,
-.teacher-student-list__disabled-filter .ant-select-disabled .ant-select-selector {
-  color: #6d819a !important;
-  background: #fff !important;
-  cursor: not-allowed !important;
-}
 
 .teacher-student-list__view-toggle {
   display: inline-flex;

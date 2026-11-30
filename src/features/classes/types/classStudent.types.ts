@@ -98,10 +98,29 @@ export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
 export type StudentListStatusFilter = EnrollmentStatus | 'all';
 
+/** `None` = students without an average score yet. */
+export type StudentListAcademicFilter = AcademicLevel | 'None' | 'all';
+
+export type StudentListSortBy = 'name' | 'averageScore' | 'joinedAt';
+export type StudentListSortDirection = 'asc' | 'desc';
+
+/** Sort choices shown in the list toolbar; `name-asc` is the default. */
+export const studentListSorts = {
+  'name-asc': { sortBy: 'name', sortDirection: 'asc' },
+  'name-desc': { sortBy: 'name', sortDirection: 'desc' },
+  'score-desc': { sortBy: 'averageScore', sortDirection: 'desc' },
+  'score-asc': { sortBy: 'averageScore', sortDirection: 'asc' },
+  'joined-desc': { sortBy: 'joinedAt', sortDirection: 'desc' },
+} as const satisfies Record<string, { sortBy: StudentListSortBy; sortDirection: StudentListSortDirection }>;
+export type StudentListSort = keyof typeof studentListSorts;
+
 export interface TeacherStudentListQuery {
   classId: string;
   q?: string;
   status?: EnrollmentStatus;
+  academicLevel?: AcademicLevel | 'None';
+  sortBy?: StudentListSortBy;
+  sortDirection?: StudentListSortDirection;
   page: number;
   pageSize: number;
 }
@@ -200,6 +219,8 @@ export interface TeacherStudentListController {
   isClassDrawerOpen: boolean;
   searchInput: string;
   status: StudentListStatusFilter;
+  academicLevel: StudentListAcademicFilter;
+  sort: StudentListSort;
   data: TeacherStudentListData | undefined;
   isLoading: boolean;
   isFetching: boolean;
@@ -220,6 +241,8 @@ export interface TeacherStudentListController {
   removeStudentError: Error | null;
   setSearchInput: (value: string) => void;
   setStatus: (value: StudentListStatusFilter) => void;
+  setAcademicLevel: (value: StudentListAcademicFilter) => void;
+  setSort: (value: StudentListSort) => void;
   setPage: (page: number) => void;
   retry: () => void;
   openClassDrawer: () => void;

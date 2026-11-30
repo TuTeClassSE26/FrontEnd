@@ -11,6 +11,7 @@ import {
 import {
   AppstoreOutlined,
   SearchOutlined,
+  SortAscendingOutlined,
   TeamOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
@@ -22,23 +23,28 @@ import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
 import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
 import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
-import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
+import type {
+  StudentListAcademicFilter,
+  StudentListSort,
+  TeacherStudentListController,
+} from "@/features/classes/types/classStudent.types";
+import { academicLevels } from "@/features/classes/types/studentAssessment.types";
+import { labelAcademicLevel } from "@/features/classes/utils/studentAssessmentPresentation";
 import "./teacherStudentList.css";
 
-function DisabledFilter({ label, value }: { label: string; value: string }) {
-  return (
-    <Tooltip title="Đang phát triển">
-      <span className="teacher-student-list__disabled-filter">
-        <Select
-          aria-label={label}
-          value={value}
-          disabled
-          options={[{ value, label: value }]}
-        />
-      </span>
-    </Tooltip>
-  );
-}
+const academicLevelOptions: { value: StudentListAcademicFilter; label: string }[] = [
+  { value: "all", label: "Tất cả học lực" },
+  ...academicLevels.map((level) => ({ value: level, label: labelAcademicLevel(level) })),
+  { value: "None", label: "Chưa có điểm" },
+];
+
+const sortOptions: { value: StudentListSort; label: string }[] = [
+  { value: "name-asc", label: "Tên A → Z" },
+  { value: "name-desc", label: "Tên Z → A" },
+  { value: "score-desc", label: "Điểm TB cao → thấp" },
+  { value: "score-asc", label: "Điểm TB thấp → cao" },
+  { value: "joined-desc", label: "Mới vào lớp" },
+];
 
 export function TeacherStudentListScreen({
   flow,
@@ -152,8 +158,19 @@ export function TeacherStudentListScreen({
                   { value: "Removed", label: "Đã bị xóa" },
                 ]}
               />
-              <DisabledFilter label="Lọc học lực" value="Tất cả học lực" />
-              <DisabledFilter label="Sắp xếp" value="Sắp xếp: Mặc định" />
+              <Select
+                aria-label="Lọc học lực"
+                value={flow.academicLevel}
+                onChange={flow.setAcademicLevel}
+                options={academicLevelOptions}
+              />
+              <Select
+                aria-label="Sắp xếp"
+                prefix={<SortAscendingOutlined />}
+                value={flow.sort}
+                onChange={flow.setSort}
+                options={sortOptions}
+              />
               <div
                 className="teacher-student-list__view-toggle"
                 role="group"
