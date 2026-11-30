@@ -18,6 +18,8 @@ export interface SessionDetailViewModel {
   formatLabel: string;
   formatDetail: string | null;
   formatDetailLink: string | null;
+  /** Online link of a hybrid session, shown under its address. */
+  formatMeetingLink: string | null;
   isOnline: boolean;
   description: string | null;
   teacherNote: string | null;

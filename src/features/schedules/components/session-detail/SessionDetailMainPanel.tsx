@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Tooltip } from 'antd';
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent';
 import type { SessionDetailViewModel } from '../../types/sessionDetail.types';
 import { SessionComments } from './SessionComments';
 import { SessionLessonEditModal } from './SessionLessonEditModal';
@@ -56,11 +57,13 @@ export function SessionDetailMainPanel({ viewModel, sessionId, isTeacher }: Sess
         <div className="sd-desc-box">
           {hasContent ? (
             <>
-              {viewModel.description && <p>{viewModel.description}</p>}
+              {viewModel.description && (
+                <AssignmentRichContent className="sd-rich-text" content={viewModel.description} />
+              )}
               {viewModel.showTeacherNote && viewModel.teacherNote && (
                 <div className={`sd-teacher-note${viewModel.description ? '' : ' sd-teacher-note--alone'}`}>
                   <strong>Ghi chú giáo viên:</strong>
-                  <p>{viewModel.teacherNote}</p>
+                  <AssignmentRichContent className="sd-rich-text" content={viewModel.teacherNote} />
                 </div>
               )}
             </>

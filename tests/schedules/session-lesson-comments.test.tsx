@@ -26,6 +26,7 @@ const viewModel: SessionDetailViewModel = {
   formatLabel: 'Hình thức: Offline',
   formatDetail: 'Phòng A',
   formatDetailLink: null,
+  formatMeetingLink: null,
   isOnline: false,
   description: null,
   teacherNote: null,
@@ -108,14 +109,73 @@ describe('session lesson content and comments', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText('Tên buổi học')).toHaveValue('Bài cũ')
     fireEvent.change(within(dialog).getByLabelText('Tên buổi học'), { target: { value: '  Phương trình bậc hai ' } })
-    fireEvent.change(within(dialog).getByLabelText('Ghi chú giáo viên'), { target: { value: 'Mang máy tính' } })
+    expect(await within(dialog).findByRole('textbox', { name: 'Nội dung buổi học' })).toHaveTextContent('Nội dung cũ')
+    expect(within(dialog).getByRole('textbox', { name: 'Ghi chú giáo viên' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Mở bàn phím công thức cho Nội dung buổi học' })).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
 
     await waitFor(() => expect(api.updateSessionLesson).toHaveBeenCalledWith('session-1', {
       title: 'Phương trình bậc hai',
       contentSummary: 'Nội dung cũ',
-      teacherNote: 'Mang máy tính',
+      teacherNote: null,
     }))
+  })
+
+  it('turns pasted formulas into formula nodes in the lesson editor', async () => {
+    renderPanel(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thông tin buổi học' }))
+    const dialog = await screen.findByRole('dialog')
+    const editor = await within(dialog).findByRole('textbox', { name: 'Nội dung buổi học' })
+    const paste = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(paste, 'clipboardData', {
+      value: { getData: (type: string) => (type === 'text/plain' ? 'Giải $x^2-5x+6=0$' : ''), types: ['text/plain'] },
+    })
+    editor.focus()
+    editor.dispatchEvent(paste)
+
+    await waitFor(() => expect(editor.querySelector('.assignment-prose-formula')).not.toBeNull())
+    expect(editor.querySelector('.assignment-prose-formula')).toHaveAttribute('data-latex', 'x^2-5x+6=0')
+  })
+
+  it('renders formulas in the lesson content for students', async () => {
+    const { container } = renderPanel(false, { ...viewModel, description: 'Ôn tập $\\frac{a}{b}$' })
+
+    await waitFor(() => expect(container.querySelector('.sd-desc-box mjx-container, .sd-desc-box .math-inline')).not.toBeNull())
+    expect(screen.getByText(/Ôn tập/)).toBeInTheDocument()
+  })
+
+  it('edits formatted content with a toolbar and keeps the formatting when saved', async () => {
+    const formatted = 'Ôn <strong>định lý</strong> và <em>hệ quả</em>\n\n- Bài 1\n- <span style="background-color: #fef08a">Bài 2</span>'
+    renderPanel(true, { ...viewModel, lessonTitle: 'Bài cũ', description: formatted })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thông tin buổi học' }))
+    const dialog = await screen.findByRole('dialog')
+    const editor = await within(dialog).findByRole('textbox', { name: 'Nội dung buổi học' })
+    const toolbar = within(dialog).getByRole('toolbar', { name: 'Định dạng Nội dung buổi học' })
+    for (const name of ['In đậm', 'In nghiêng', 'Gạch chân', 'Gạch ngang', 'Tô nền chữ', 'Danh sách chấm', 'Danh sách số', 'Xóa định dạng', 'Hoàn tác']) {
+      expect(within(toolbar).getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(within(dialog).getByRole('toolbar', { name: 'Định dạng Ghi chú giáo viên' })).toBeInTheDocument()
+    await waitFor(() => expect(editor.querySelector('strong')).toHaveTextContent('định lý'))
+    expect(editor.querySelector('em')).toHaveTextContent('hệ quả')
+    expect(editor.querySelectorAll('li')).toHaveLength(2)
+    expect(editor.querySelector('mark')).toHaveTextContent('Bài 2')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+
+    await waitFor(() => expect(api.updateSessionLesson).toHaveBeenCalledWith('session-1', {
+      title: 'Bài cũ',
+      contentSummary: formatted,
+      teacherNote: null,
+    }))
+  })
+
+  it('renders bold text and lists in the lesson content', async () => {
+    const { container } = renderPanel(false, { ...viewModel, description: 'Ôn <strong>định lý</strong>\n\n- Bài 1\n- Bài 2' })
+
+    await waitFor(() => expect(container.querySelector('.sd-desc-box strong')).toHaveTextContent('định lý'))
+    expect(container.querySelectorAll('.sd-desc-box li')).toHaveLength(2)
   })
 
   it('posts a comment with Enter and a reply under the replied comment', async () => {

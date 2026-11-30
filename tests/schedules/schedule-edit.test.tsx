@@ -322,7 +322,7 @@ describe('linear single-session edit', () => {
     const onDirtyChange = vi.fn()
     renderEditor(singleSession, vi.fn(), onDirtyChange)
 
-    fireEvent.change(screen.getByLabelText('Địa điểm'), { target: { value: 'Phòng mới' } })
+    fireEvent.change(screen.getByLabelText('Địa chỉ / phòng học'), { target: { value: 'Phòng mới' } })
 
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
   })

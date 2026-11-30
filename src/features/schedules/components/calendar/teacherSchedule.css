@@ -1256,6 +1256,34 @@
   line-height: 1.35;
 }
 
+.session-venue-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.session-venue-fields__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.session-venue-fields__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-venue-fields__option .anticon {
+  color: var(--tc-primary-600);
+}
+
+.session-venue-fields__error {
+  margin: 0;
+  font-size: 0.775rem;
+  color: var(--tc-danger);
+}
+
 .edit-session-panel__reset {
   align-self: flex-start;
   margin-top: 0.75rem;

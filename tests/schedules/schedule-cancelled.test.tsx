@@ -163,7 +163,9 @@ describe('cancelled schedule session', () => {
     expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(
       '/teacher/assignments/import?classId=class-1&sessionId=session-1',
     )
-    expect(document.querySelectorAll('.sd-edit-meta-btn').length).toBeGreaterThan(0)
+    // The date chip has no "not available yet" edit button; lesson info is edited from the description.
+    expect(document.querySelector('.sd-edit-meta-btn')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sửa thông tin buổi học' })).toBeInTheDocument()
   })
 
   it('locks assignment creation for completed sessions', () => {

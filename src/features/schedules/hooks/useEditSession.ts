@@ -37,6 +37,13 @@ import {
   isFutureScheduleStart,
 } from '../utils/scheduleFutureTime.utils';
 import {
+  firstVenueError,
+  venueErrors,
+  venuePayload,
+  venueValueOf,
+  type SessionVenueValue,
+} from '../utils/sessionVenue.utils';
+import {
   getScheduleEditApiErrorMessage,
   PAST_SCHEDULE_ERROR,
 } from '../utils/scheduleError.utils';
@@ -95,8 +102,9 @@ export function useEditSession(options: UseEditSessionOptions) {
   const [date, setDate] = useState<Dayjs | null>(null);
   const [startTime, setStartTime] = useState<Dayjs | null>(null);
   const [endTime, setEndTime] = useState<Dayjs | null>(null);
-  const [location, setLocation] = useState('');
-  const [meetingLink, setMeetingLink] = useState('');
+  const [venue, setVenue] = useState<SessionVenueValue>(() => venueValueOf(null, null));
+  // Field errors show only after a save attempt.
+  const [showVenueErrors, setShowVenueErrors] = useState(false);
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [seriesStartDate, setSeriesStartDate] = useState(dayjs());
   const [seriesStartTime, setSeriesStartTime] = useState(
@@ -244,8 +252,8 @@ export function useEditSession(options: UseEditSessionOptions) {
     setStartTime(startDayjs);
     setEndTime(endDayjs);
     setHasCalendarDraft(false);
-    setLocation(session.location ?? '');
-    setMeetingLink(session.meetingLink ?? '');
+    setVenue(venueValueOf(session.location, session.meetingLink));
+    setShowVenueErrors(false);
     setSelectedDays([startDayjs.day()]);
     setSeriesStartDate(startDayjs.startOf('day'));
     setSeriesStartTime(startDayjs);
@@ -342,8 +350,7 @@ export function useEditSession(options: UseEditSessionOptions) {
         date: date?.format('YYYY-MM-DD'),
         start: startTime?.format('HH:mm'),
         end: endTime?.format('HH:mm'),
-        location,
-        meetingLink,
+        venue: venuePayload(venue),
         ...(isRecurring
           ? {
               days: selectedDays,
@@ -359,8 +366,7 @@ export function useEditSession(options: UseEditSessionOptions) {
       date,
       endTime,
       isRecurring,
-      location,
-      meetingLink,
+      venue,
       occurrences,
       repeatUntilType,
       selectedDays,
@@ -419,8 +425,8 @@ export function useEditSession(options: UseEditSessionOptions) {
     setDate(startDayjs);
     setStartTime(startDayjs);
     setEndTime(endDayjs);
-    setLocation(session.location ?? '');
-    setMeetingLink(session.meetingLink ?? '');
+    setVenue(venueValueOf(session.location, session.meetingLink));
+    setShowVenueErrors(false);
     setHasCalendarDraft(false);
   };
   const syncEndTime = (next: Dayjs | null) => {
@@ -607,15 +613,13 @@ export function useEditSession(options: UseEditSessionOptions) {
       setIsRecurring(true);
     }
   };
-  const validateMeetingLink = () => {
-    if (!meetingLink.trim()) return true;
-    try {
-      new URL(meetingLink.trim());
-      return true;
-    } catch {
-      setErrorMsg('Link học online phải là URL hợp lệ (https://...)');
-      return false;
-    }
+  const venueFieldErrors = venueErrors(venue);
+  const validateVenue = () => {
+    const venueError = firstVenueError(venueFieldErrors);
+    if (!venueError) return true;
+    setShowVenueErrors(true);
+    setErrorMsg(venueError);
+    return false;
   };
   const validateSeriesInput = () => {
     const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
@@ -639,15 +643,12 @@ export function useEditSession(options: UseEditSessionOptions) {
       (repeatUntilType === 'UntilDate' &&
         (!seriesEndDate ||
           !seriesEndDate.isAfter(seriesStartDate, 'day') ||
-          seriesEndDate.isAfter(seriesStartDate.add(6, 'month')))) ||
-      !validateMeetingLink()
+          seriesEndDate.isAfter(seriesStartDate.add(6, 'month'))))
     ) {
-      setErrorMsg(
-        errorMsg ?? 'Thông tin lịch lặp không hợp lệ. Vui lòng kiểm tra lại.',
-      );
+      setErrorMsg('Thông tin lịch lặp không hợp lệ. Vui lòng kiểm tra lại.');
       return false;
     }
-    return true;
+    return validateVenue();
   };
   const buildSeriesPayload = (): UpdatePatternPayload | null => {
     if (!patternId || !patternQuery.data) {
@@ -667,8 +668,7 @@ export function useEditSession(options: UseEditSessionOptions) {
         repeatUntilType === 'UntilDate' && seriesEndDate
           ? seriesEndDate.format('YYYY-MM-DD')
           : null,
-      location: location.trim() || null,
-      meetingLink: meetingLink.trim() || null,
+      ...venuePayload(venue),
       startDate: seriesStartDate.format('YYYY-MM-DD'),
       effectiveFrom: startDayjs.format('YYYY-MM-DD'),
     };
@@ -686,8 +686,7 @@ export function useEditSession(options: UseEditSessionOptions) {
         repeatUntilType === 'UntilDate' && seriesEndDate
           ? seriesEndDate.format('YYYY-MM-DD')
           : null,
-      location: location.trim() || null,
-      meetingLink: meetingLink.trim() || null,
+      ...venuePayload(venue),
     };
   };
   const submitSingle = async () => {
@@ -696,14 +695,12 @@ export function useEditSession(options: UseEditSessionOptions) {
       !date ||
       !startTime ||
       !endTime ||
-      endTime.diff(startTime, 'minute') <= 0 ||
-      !validateMeetingLink()
+      endTime.diff(startTime, 'minute') <= 0
     ) {
-      if (!errorMsg) {
-        setErrorMsg('Vui lòng chọn đầy đủ ngày học và khung giờ hợp lệ.');
-      }
+      setErrorMsg('Vui lòng chọn đầy đủ ngày học và khung giờ hợp lệ.');
       return;
     }
+    if (!validateVenue()) return;
 
     const freshNow = parseUtcToScheduleDayjs(new Date().toISOString());
     const targetStart = combineScheduleDateAndTime(date, startTime);
@@ -722,8 +719,7 @@ export function useEditSession(options: UseEditSessionOptions) {
     const payload: UpdateSessionPayload = {
       startDateTime: combineScheduleLocalDateTimeToUtcIso(date, startTime),
       endDateTime: combineScheduleLocalDateTimeToUtcIso(date, endTime),
-      location: location.trim() || null,
-      meetingLink: meetingLink.trim() || null,
+      ...venuePayload(venue),
     };
 
     setErrorMsg(null);
@@ -775,10 +771,9 @@ export function useEditSession(options: UseEditSessionOptions) {
     startTime,
     endTime,
     setEndTime,
-    location,
-    setLocation,
-    meetingLink,
-    setMeetingLink,
+    venue,
+    setVenue,
+    venueErrors: showVenueErrors ? venueFieldErrors : undefined,
     selectedDays,
     setSelectedDays: selectSeriesWeekday,
     seriesStartDate,

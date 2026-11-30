@@ -14,6 +14,7 @@ import type {
   UpdatePatternResultDto,
 } from '../../types/schedule.types';
 import { parseUtcToScheduleDayjs } from '../../utils/scheduleDateTime.utils';
+import { SessionVenueFields } from '../SessionVenueFields';
 import { RecurringSessionEditFields } from './RecurringSessionEditFields';
 import { SingleSessionEditFields } from './SingleSessionEditFields';
 
@@ -228,24 +229,12 @@ export function EditSessionModal(props: EditSessionModalProps) {
           />
         )}
 
-        <div className="teacher-create-panel__field">
-          <label htmlFor="edit-location">Địa điểm</label>
-          <Input
-            id="edit-location"
-            value={editor.location}
-            onChange={(event) => editor.setLocation(event.target.value)}
-            className="teacher-create-panel__input"
-          />
-        </div>
-        <div className="teacher-create-panel__field">
-          <label htmlFor="edit-meeting-link">Link buổi học (tùy chọn)</label>
-          <Input
-            id="edit-meeting-link"
-            value={editor.meetingLink}
-            onChange={(event) => editor.setMeetingLink(event.target.value)}
-            className="teacher-create-panel__input"
-          />
-        </div>
+        <SessionVenueFields
+          idPrefix="edit"
+          value={editor.venue}
+          onChange={editor.setVenue}
+          errors={editor.venueErrors}
+        />
       </div>
 
       <footer className="teacher-create-panel__footer">

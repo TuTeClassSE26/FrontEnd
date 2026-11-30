@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Form, Input, Modal, message } from 'antd';
+import { AssignmentRichTextEditor } from '@/shared/components/question-content/rich-editor/AssignmentRichTextEditor';
 import { useUpdateSessionLessonMutation } from '../../hooks/useSessionLesson';
 import { SESSION_LESSON_LIMITS } from '../../types/sessionComment.types';
 import { getScheduleApiErrorMessage } from '../../utils/scheduleError.utils';
@@ -15,6 +16,38 @@ interface SessionLessonEditModalProps {
   sessionId: string;
   initialValues: SessionLessonFormValues;
   onClose: () => void;
+}
+
+interface LessonRichFieldProps {
+  /** Injected by Form.Item. */
+  value?: string;
+  onChange?: (value: string) => void;
+  label: string;
+  hint: string;
+  limit: number;
+  className?: string;
+}
+
+/** Formatted text with formulas, stored as markdown (`$…$`) that AssignmentRichContent renders. */
+function LessonRichField({ value = '', onChange, label, hint, limit, className }: LessonRichFieldProps) {
+  return (
+    <div className={`sd-lesson-rich${className ? ` ${className}` : ''}`}>
+      <AssignmentRichTextEditor
+        label={label}
+        value={value}
+        onChange={(next) => onChange?.(next)}
+        enableAttachments={false}
+        convertPastedMath
+        formatting
+      />
+      <div className="sd-lesson-rich__foot">
+        <span>{hint}</span>
+        <span className={value.length > limit ? 'is-over' : undefined}>
+          {value.length} / {limit}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function SessionLessonEditModal({
@@ -55,6 +88,8 @@ export function SessionLessonEditModal({
       onCancel={onClose}
       confirmLoading={mutation.isPending}
       destroyOnClose
+      width={880}
+      centered
       className="sd-lesson-edit-modal"
     >
       <Form form={form} layout="vertical" initialValues={initialValues} requiredMark={false}>
@@ -64,6 +99,7 @@ export function SessionLessonEditModal({
           rules={[{ max: SESSION_LESSON_LIMITS.title, message: `Tối đa ${SESSION_LESSON_LIMITS.title} ký tự.` }]}
         >
           <Input
+            size="large"
             placeholder="Ví dụ: Phương trình bậc hai"
             maxLength={SESSION_LESSON_LIMITS.title}
             showCount
@@ -72,25 +108,24 @@ export function SessionLessonEditModal({
         <Form.Item
           name="contentSummary"
           label="Nội dung buổi học"
-          extra="Học sinh của lớp sẽ thấy nội dung này."
+          rules={[{ max: SESSION_LESSON_LIMITS.contentSummary, message: `Tối đa ${SESSION_LESSON_LIMITS.contentSummary} ký tự.` }]}
         >
-          <Input.TextArea
-            placeholder="Nội dung, mục tiêu hoặc chuẩn bị cho buổi học"
-            maxLength={SESSION_LESSON_LIMITS.contentSummary}
-            showCount
-            autoSize={{ minRows: 4, maxRows: 10 }}
+          <LessonRichField
+            label="Nội dung buổi học"
+            hint="Học sinh của lớp sẽ thấy nội dung này. Bôi đen chữ rồi chọn định dạng; bấm biểu tượng bàn phím để chèn công thức."
+            limit={SESSION_LESSON_LIMITS.contentSummary}
+            className="sd-lesson-rich--content"
           />
         </Form.Item>
         <Form.Item
           name="teacherNote"
           label="Ghi chú giáo viên"
-          extra="Chỉ giáo viên thấy, học sinh không thấy."
+          rules={[{ max: SESSION_LESSON_LIMITS.teacherNote, message: `Tối đa ${SESSION_LESSON_LIMITS.teacherNote} ký tự.` }]}
         >
-          <Input.TextArea
-            placeholder="Ghi chú riêng cho buổi học"
-            maxLength={SESSION_LESSON_LIMITS.teacherNote}
-            showCount
-            autoSize={{ minRows: 2, maxRows: 6 }}
+          <LessonRichField
+            label="Ghi chú giáo viên"
+            hint="Chỉ giáo viên thấy, học sinh không thấy."
+            limit={SESSION_LESSON_LIMITS.teacherNote}
           />
         </Form.Item>
       </Form>

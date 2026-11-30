@@ -23,6 +23,10 @@ import { markdownToTiptapDoc,serializeTiptapDoc } from './tiptapContent'
 import { Formula } from './tiptapFormula'
 import { AssignmentImage,AttachmentPreviewContext } from './tiptapImage'
 import { MathpixBlock } from './tiptapMathpixBlock'
+import { formattedMarkdownToDoc, serializeFormattedDoc } from './formattedContent'
+import { Highlight } from './tiptapHighlight'
+import { RichTextToolbar } from './RichTextToolbar'
+import { tokenizeProse } from './proseContent'
 
 const FormulaComposerPanel = lazy(() => import('@/shared/components/question-content/FormulaComposerPanel').then((module) => ({ default: module.FormulaComposerPanel })))
 
@@ -43,6 +47,10 @@ interface Props {
   externalAttachBusy?: boolean
   toolbarExtra?: ReactNode
   contentBelow?: ReactNode
+  /** Turn pasted plain text with `$…$`, `$$…$$`, `\(…\)` or `\[…\]` into formula nodes. Default false. */
+  convertPastedMath?: boolean
+  /** Show a formatting toolbar and keep bold, italic, underline, strike, highlight and lists. Default false. */
+  formatting?: boolean
 }
 
 interface FormulaRequest {
@@ -62,13 +70,15 @@ function sameFiles(left: EditorFileAttachment[], right: EditorFileAttachment[]) 
   return left.length === right.length && left.every((file, index) => file.src === right[index]?.src && file.title === right[index]?.title)
 }
 
-function composedMarkdown(doc: Parameters<typeof serializeTiptapDoc>[0], files: EditorFileAttachment[]) {
+function composedMarkdown(doc: Parameters<typeof serializeTiptapDoc>[0], files: EditorFileAttachment[], serialize = serializeTiptapDoc) {
   const images = files.filter(file => /\.(png|jpe?g|webp)$/i.test(file.src))
-  const body = appendFileAttachments(serializeTiptapDoc(doc), files.filter(file => !images.includes(file)))
+  const body = appendFileAttachments(serialize(doc), files.filter(file => !images.includes(file)))
   return compactAssignmentMathDelimiters([body, ...images.map(file => `![${file.title.replace(/[\u005b\u005d]/g, '')}](${file.src})`)].filter(Boolean).join('\n\n'))
 }
 
-export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit, onExternalAttach, externalAttachBusy = false, toolbarExtra, contentBelow }: Props) {
+export function AssignmentRichTextEditor({ value, onChange, label, compact = false, enableAttachments = true, onUploadAttachment, resolveAttachment, attachmentsBelow = false, readOnly = false, onRequestEdit, onExternalAttach, externalAttachBusy = false, toolbarExtra, contentBelow, convertPastedMath = false, formatting = false }: Props) {
+  const serialize = formatting ? serializeFormattedDoc : serializeTiptapDoc
+  const toDoc = formatting ? formattedMarkdownToDoc : markdownToTiptapDoc
   const media = useAssignmentEditorMedia()
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -88,6 +98,9 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
   const lastEmitted = useRef(compactAssignmentMathDelimiters(value ?? ''))
   const [formula, setFormula] = useState<FormulaRequest | null>(null)
   const imageInput = useRef<HTMLInputElement>(null)
+  const convertPastedMathRef = useRef(convertPastedMath)
+  convertPastedMathRef.current = convertPastedMath
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null)
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -99,12 +112,15 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
         codeBlock: false,
         blockquote: false,
         horizontalRule: false,
+        // Inline code has no stored form in formatted text; links are typed or pasted, not opened while editing.
+        ...(formatting ? { code: false, link: { openOnClick: false, autolink: true } } : {}),
       }),
+      ...(formatting ? [Highlight] : []),
       AssignmentImage.configure({ inline: false, allowBase64: false, uploadAttachment: onUploadAttachment, resolveAttachment }),
       Formula,
       MathpixBlock,
     ],
-    content: markdownToTiptapDoc(initial.body),
+    content: toDoc(initial.body),
     editorProps: {
       attributes: {
         class: 'tiptap assignment-prose-editor',
@@ -112,16 +128,30 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
         'aria-label': label,
         'aria-multiline': 'true',
       },
+      handlePaste: (_view, event) => {
+        if (!convertPastedMathRef.current) return false
+        const text = event.clipboardData?.getData('text/plain') ?? ''
+        if (!text || !tokenizeProse(text).some(token => token.kind === 'math')) return false
+        const blocks = markdownToTiptapDoc(text).content ?? []
+        // A single pasted line goes inline at the cursor instead of opening a new paragraph.
+        const pasted = blocks.length === 1 && blocks[0].type === 'paragraph' ? blocks[0].content ?? [] : blocks
+        const instance = editorRef.current
+        if (!instance || pasted.length === 0) return false
+        instance.chain().focus().insertContent(pasted).run()
+        return true
+      },
     },
     onCreate: ({ editor: instance }) => {
-      lastEmitted.current = composedMarkdown(instance.getJSON(), filesRef.current)
+      lastEmitted.current = composedMarkdown(instance.getJSON(), filesRef.current, serialize)
     },
     onUpdate: ({ editor: instance }) => {
-      const next = composedMarkdown(instance.getJSON(), filesRef.current)
+      const next = composedMarkdown(instance.getJSON(), filesRef.current, serialize)
       lastEmitted.current = next
       onChangeRef.current(next)
     },
   })
+
+  editorRef.current = editor
 
   useEffect(() => {
     editor?.setEditable(!readOnly)
@@ -134,8 +164,8 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
     const parsed = parseAttachments(next)
     if (!sameFiles(filesRef.current, parsed.files)) setFiles(parsed.files)
     lastEmitted.current = next
-    if (composedMarkdown(editor.getJSON(), parsed.files) === next) return
-    editor.commands.setContent(markdownToTiptapDoc(parsed.body), { emitUpdate: false })
+    if (composedMarkdown(editor.getJSON(), parsed.files, serialize) === next) return
+    editor.commands.setContent(toDoc(parsed.body), { emitUpdate: false })
   }, [editor, value])
 
   useEffect(() => {
@@ -164,7 +194,7 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
   const emitWithFiles = (nextFiles: EditorFileAttachment[]) => {
     filesRef.current = nextFiles
     setFiles(nextFiles)
-    const next = composedMarkdown(editor?.getJSON(), nextFiles)
+    const next = composedMarkdown(editor?.getJSON(), nextFiles, serialize)
     lastEmitted.current = next
     onChangeRef.current(next)
   }
@@ -182,8 +212,9 @@ export function AssignmentRichTextEditor({ value, onChange, label, compact = fal
   }
 
   return (
-    <div className={`assignment-rich-editor assignment-math-editor${compact ? ' is-compact' : ''}`}>
+    <div className={`assignment-rich-editor assignment-math-editor${compact ? ' is-compact' : ''}${formatting && !readOnly ? ' has-format-toolbar' : ''}`}>
       <div className={`assignment-prose-shell${contentBelow ? ' has-visual-content' : ''}`} onClick={readOnly ? onRequestEdit : undefined}>
+        {formatting && !readOnly ? <RichTextToolbar editor={editor} label={label} /> : null}
         <AttachmentPreviewContext.Provider value={resolveAttachment}>
           <EditorContent editor={editor} />
         </AttachmentPreviewContext.Provider>

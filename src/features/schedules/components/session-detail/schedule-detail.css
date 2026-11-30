@@ -290,7 +290,6 @@
   text-decoration: underline;
 }
 
-.sd-edit-meta-btn,
 .sd-edit-desc-btn {
   width: 32px;
   height: 32px;
@@ -305,14 +304,12 @@
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.sd-edit-meta-btn:hover,
 .sd-edit-desc-btn:hover {
   border-color: var(--sd-accent);
   color: var(--sd-accent);
   background: var(--sd-accent-soft);
 }
 
-.sd-edit-meta-btn svg,
 .sd-edit-desc-btn svg {
   width: 16px;
   height: 16px;
@@ -937,3 +934,68 @@
     padding: 18px 20px 22px;
   }
 }
+
+/* Lesson edit modal: text with formulas */
+.sd-lesson-edit-modal .ant-modal-body {
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.sd-lesson-rich .assignment-prose-editor,
+.sd-lesson-rich .tiptap {
+  min-height: 96px;
+  padding: 10px 52px 10px 12px;
+  border-color: var(--tc-border-strong);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.sd-lesson-rich--content .assignment-prose-editor,
+.sd-lesson-rich--content .tiptap {
+  min-height: 220px;
+}
+
+.sd-lesson-rich .assignment-prose-editor:focus,
+.sd-lesson-rich .tiptap:focus {
+  border-color: var(--tc-primary-600);
+  box-shadow: 0 0 0 2px var(--tc-primary-100);
+}
+
+.sd-lesson-rich__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--sd-muted);
+}
+
+.sd-lesson-rich__foot span:last-child { flex: none; }
+.sd-lesson-rich__foot .is-over { color: var(--tc-danger); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .sd-lesson-edit-modal.ant-modal { max-width: calc(100vw - 24px); }
+}
+
+/* Rendered lesson content and teacher note */
+.sd-desc-box .sd-rich-text .assignment-rich-content__mmd {
+  font-size: 15px;
+  color: var(--sd-ink-soft);
+  line-height: 1.65;
+}
+
+.sd-desc-box .sd-rich-text p { margin: 0 0 8px; }
+.sd-desc-box .sd-rich-text p:last-child { margin-bottom: 0; }
+.sd-teacher-note .sd-rich-text { margin-top: 6px; }
+
+.sd-desc-box .sd-rich-text ul,
+.sd-desc-box .sd-rich-text ol {
+  margin: 4px 0 8px;
+  padding-left: 1.5em;
+  white-space: normal;
+}
+
+.sd-desc-box .sd-rich-text li { margin: 2px 0; }
+.sd-desc-box .sd-rich-text li p { margin: 0; }
+.sd-desc-box .sd-rich-text a { color: var(--sd-accent); text-decoration: underline; }
