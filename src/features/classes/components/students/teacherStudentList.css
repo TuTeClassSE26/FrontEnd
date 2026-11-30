@@ -279,6 +279,12 @@
     box-sizing: border-box;
     height: calc(100dvh - 62px);
     min-height: 560px;
+    /* Collapsed dock: keep room for its handle only, so the list grows down. */
+    padding-bottom: 28px;
+  }
+  /* Open dock: the list shrinks back up so the dock never covers the last rows. */
+  .teacher-workspace:has(.workspace-dock-shell:not(.is-collapsed)) .teacher-student-list:not(.teacher-student-list--state) {
+    padding-bottom: 82px;
   }
   .teacher-student-list__header,
   .teacher-student-list__toolbar,
@@ -308,6 +314,11 @@
 }
 
 @media (min-width: 769px) {
-  .teacher-student-list { transition: padding-left .26s cubic-bezier(.4, 0, .2, 1); }
+  /* padding-bottom follows the dock, which slides in .24s. */
+  .teacher-student-list {
+    transition:
+      padding-left .26s cubic-bezier(.4, 0, .2, 1),
+      padding-bottom .24s ease;
+  }
   .teacher-student-list.has-left-drawer { padding-left: 377px; }
 }
