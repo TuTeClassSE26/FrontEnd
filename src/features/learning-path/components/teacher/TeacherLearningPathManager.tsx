@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, Avatar, Button, Drawer, Empty, Input, Modal, Progress, Segmented, Select, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useClassStudentOptions, useTeacherClasses } from '@/features/classes'
+import { useTeacherClasses } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useTeacherLearningPathList } from '../../hooks/useLearningPathQueries'
@@ -15,7 +15,9 @@ import {
   pathStatusLabel,
   timeAgo,
 } from '../../utils/learningPathPresentation'
+import { TeacherLearningPathBulkForm } from './TeacherLearningPathBulkForm'
 import { TeacherLearningPathCreateForm } from './TeacherLearningPathCreateForm'
+import { TeacherLearningPathStudentPicker } from './TeacherLearningPathStudentPicker'
 import { TeacherLearningPathDetail } from './TeacherLearningPathDetail'
 import '../../pages/learning-path-live.css'
 
@@ -38,10 +40,10 @@ interface Opened {
 
 interface CreateTarget {
   classId?: string
-  studentId?: string
-  studentName?: string
-  /** false = picking class + student, true = the create form for that student. */
-  confirmed: boolean
+  studentIds: string[]
+  names: Record<string, string>
+  /** pick = class + students; single = the detailed form of one student; bulk = one setting for several students. */
+  step: 'pick' | 'single' | 'bulk'
 }
 
 function matchesStatus(row: LearningPathTracking, filter: StatusFilter) {
@@ -80,7 +82,6 @@ export function TeacherLearningPathManager() {
   const [opened, setOpened] = useState<Opened | null>(null)
   const [create, setCreate] = useState<CreateTarget | null>(null)
   const list = useTeacherLearningPathList({ classId })
-  const students = useClassStudentOptions(create?.classId)
 
   const rows = useMemo(() => list.data ?? [], [list.data])
   const stats = useMemo(
@@ -221,7 +222,7 @@ export function TeacherLearningPathManager() {
           <Button icon={<ReloadOutlined />} loading={list.isFetching && !list.isLoading} onClick={() => void list.refetch()}>
             Làm mới
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreate({ classId, confirmed: false })}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreate({ classId, studentIds: [], names: {}, step: 'pick' })}>
             Tạo lộ trình
           </Button>
         </span>
@@ -296,7 +297,8 @@ export function TeacherLearningPathManager() {
         />
       )}
 
-      <Drawer open={Boolean(opened)} width={980} destroyOnClose title="Chi tiết lộ trình" onClose={() => setOpened(null)}>
+      {/* Above the create modal: a path created in bulk opens on top of the results. */}
+      <Drawer open={Boolean(opened)} width={980} zIndex={1100} destroyOnClose title="Chi tiết lộ trình" onClose={() => setOpened(null)}>
         {opened && (
           <div className="lp-live">
             <TeacherLearningPathDetail
@@ -311,31 +313,44 @@ export function TeacherLearningPathManager() {
 
       <Modal
         open={Boolean(create)}
-        width={create?.confirmed ? 980 : 520}
+        width={create?.step === 'pick' ? 900 : 980}
         destroyOnClose
-        title={create?.confirmed ? `Tạo lộ trình cho ${create.studentName ?? 'học sinh'}` : 'Tạo lộ trình'}
+        maskClosable={create?.step === 'pick'}
+        title={
+          create?.step === 'single'
+            ? `Tạo lộ trình cho ${create.names[create.studentIds[0]] ?? 'học sinh'}`
+            : create?.step === 'bulk'
+              ? `Tạo lộ trình cho ${create.studentIds.length} học sinh`
+              : 'Tạo lộ trình'
+        }
         onCancel={() => setCreate(null)}
         footer={
-          create?.confirmed
-            ? null
-            : [
+          create?.step === 'pick'
+            ? [
+                <span key="count" className="lp-live-muted lp-picker-count">
+                  {create.studentIds.length > 0 ? `Đã chọn ${create.studentIds.length} học sinh` : 'Tick một hoặc nhiều học sinh'}
+                </span>,
                 <Button key="cancel" onClick={() => setCreate(null)}>
                   Huỷ
                 </Button>,
                 <Button
                   key="next"
                   type="primary"
-                  disabled={!create?.classId || !create.studentId}
-                  onClick={() => setCreate((c) => (c ? { ...c, confirmed: true } : c))}
+                  disabled={!create.classId || create.studentIds.length === 0}
+                  onClick={() => setCreate((c) => (c ? { ...c, step: c.studentIds.length === 1 ? 'single' : 'bulk' } : c))}
                 >
-                  Tiếp tục
+                  {create.studentIds.length > 1 ? `Tiếp tục với ${create.studentIds.length} học sinh` : 'Tiếp tục'}
                 </Button>,
               ]
+            : null
         }
       >
-        {create && !create.confirmed && (
+        {create?.step === 'pick' && (
           <div className="lp-live-form-section">
-            <p className="lp-live-muted">Lộ trình dành riêng cho một học sinh, dựa trên điểm các bài đã chấm của học sinh đó.</p>
+            <p className="lp-live-muted">
+              Mỗi lộ trình dành riêng cho một học sinh, dựa trên điểm các bài đã chấm của em đó. Chọn nhiều em để tạo cùng lúc với một
+              lịch học chung.
+            </p>
             <label className="lp-live-field" htmlFor="lp-mgr-create-class">
               <span>Lớp</span>
               <Select
@@ -343,44 +358,43 @@ export function TeacherLearningPathManager() {
                 placeholder="Chọn lớp"
                 options={classOptions}
                 value={create.classId}
-                onChange={(value: string) => setCreate({ classId: value, confirmed: false })}
+                onChange={(value: string) => setCreate({ classId: value, studentIds: [], names: {}, step: 'pick' })}
               />
             </label>
-            <label className="lp-live-field" htmlFor="lp-mgr-create-student">
-              <span>Học sinh</span>
-              <Select
-                id="lp-mgr-create-student"
-                showSearch
-                optionFilterProp="label"
-                placeholder={create.classId ? 'Chọn học sinh' : 'Chọn lớp trước'}
-                disabled={!create.classId}
-                loading={students.isLoading}
-                notFoundContent={
-                  students.isError ? getApiErrorMessage(students.error, 'Không tải được học sinh.') : 'Lớp chưa có học sinh'
-                }
-                options={(students.data ?? []).map((s) => ({ value: s.studentId, label: s.fullName }))}
-                value={create.studentId}
-                onChange={(value: string) =>
-                  setCreate((c) =>
-                    c ? { ...c, studentId: value, studentName: students.data?.find((s) => s.studentId === value)?.fullName } : c,
-                  )
-                }
+            {create.classId && (
+              <TeacherLearningPathStudentPicker
+                classId={create.classId}
+                paths={rows}
+                selected={create.studentIds}
+                onChange={(studentIds, names) => setCreate((c) => (c ? { ...c, studentIds, names } : c))}
               />
-            </label>
+            )}
           </div>
         )}
-        {create?.confirmed && create.classId && create.studentId && (
+        {create?.step === 'single' && create.classId && (
           <div className="lp-live">
             <TeacherLearningPathCreateForm
               classId={create.classId}
-              studentId={create.studentId}
-              studentName={create.studentName ?? 'học sinh'}
-              onCancel={() => setCreate((c) => (c ? { ...c, confirmed: false } : c))}
+              studentId={create.studentIds[0]}
+              studentName={create.names[create.studentIds[0]] ?? 'học sinh'}
+              onCancel={() => setCreate((c) => (c ? { ...c, step: 'pick' } : c))}
               onCreated={(pathId) => {
-                const target = { pathId, classId: create.classId!, studentId: create.studentId! }
+                const target = { pathId, classId: create.classId!, studentId: create.studentIds[0] }
                 setCreate(null)
                 setOpened(target)
               }}
+            />
+          </div>
+        )}
+        {create?.step === 'bulk' && create.classId && (
+          <div className="lp-live">
+            <TeacherLearningPathBulkForm
+              classId={create.classId}
+              studentIds={create.studentIds}
+              names={create.names}
+              onBack={() => setCreate((c) => (c ? { ...c, step: 'pick' } : c))}
+              onDone={() => setCreate(null)}
+              onOpen={(pathId, studentId) => setOpened({ pathId, classId: create.classId!, studentId })}
             />
           </div>
         )}

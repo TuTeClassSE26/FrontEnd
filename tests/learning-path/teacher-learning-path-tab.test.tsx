@@ -141,9 +141,14 @@ describe('teacher learning path tab', () => {
       }),
     )
 
-    expect(await screen.findByText('Vì sao lộ trình như vậy')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Bổ sung 2 câu thiếu từ kho/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /AI sinh bù 2 câu thiếu/ })).toBeInTheDocument()
+    // The explanation is one line that opens on demand; bank and AI tools sit in one menu.
+    const why = await screen.findByRole('button', { name: /Vì sao lộ trình như vậy/ })
+    expect(why).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(why)
+    expect(why).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /Bổ sung nội dung/ }))
+    expect(await screen.findByText('Bổ sung 2 câu thiếu từ kho')).toBeInTheDocument()
+    expect(screen.getByText('AI sinh bù 2 câu thiếu')).toBeInTheDocument()
     expect(screen.getByText('4/6 câu')).toBeInTheDocument()
 
     // A short quiz no longer blocks: the checklist explains that publishing fills it, then shows what it did.
@@ -195,9 +200,12 @@ describe('teacher learning path tab', () => {
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình thiếu câu/ }))
-    expect(await screen.findByText('1 nhiệm vụ còn thiếu câu hỏi')).toBeInTheDocument()
+    expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
     expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
+    // Gaps are grouped by lesson / test, with how many questions each group lacks.
+    const checklist = screen.getByText('Kiểm tra trước khi công bố').closest('.ant-modal') as HTMLElement
+    expect(within(checklist).getByRole('region', { name: 'Phương trình bậc hai' })).toHaveTextContent('1 nhiệm vụ · thiếu 16 câu')
     expect(screen.getByText(/chưa có câu hỏi/)).toBeInTheDocument()
     // Publish as is: no bank / AI top-up, short tasks go out short.
     fireEvent.click(screen.getByRole('button', { name: 'Công bố với câu hiện có' }))
@@ -211,7 +219,8 @@ describe('teacher learning path tab', () => {
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cũ/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /AI sinh bù/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Bổ sung nội dung/ }))
+    fireEvent.click(await screen.findByText(/AI sinh bù/))
     expect(await screen.findByText('AI đang bận')).toBeInTheDocument()
   })
 })

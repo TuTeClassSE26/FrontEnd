@@ -327,3 +327,36 @@
 .lp-kc-form { display: flex; flex-direction: column; gap: 10px; }
 .lp-kc-form .lp-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .lp-publish-result ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Teacher detail: one toolbar, compact notes, gaps grouped by lesson */
+.lp-live-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.lp-live-detail-title .lp-live-progress { flex: none; width: 320px; max-width: 100%; margin: 0; }
+.lp-live-notes { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-live-note {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; font: inherit; font-size: 13px;
+}
+.lp-live-note:hover { border-color: #38bdf8; }
+.lp-live-note--warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.lp-live-note--warn:hover { border-color: #f59e0b; }
+.lp-live-rationale { margin: 0; padding: 10px 12px; border-left: 3px solid #38bdf8; background: #f8fafc; color: #334155; border-radius: 4px; }
+.lp-menu-label { display: flex; flex-direction: column; line-height: 1.3; }
+.lp-menu-label small { color: #64748b; font-size: 12px; }
+.lp-gap-groups { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.lp-gap-group { border: 1px solid #fde68a; background: #fffbeb; border-radius: 8px; padding: 8px 12px; }
+.lp-gap-group h4 { margin: 0 0 4px; font-size: 14px; }
+.lp-gap-list { list-style: none; margin: 0; padding: 0; }
+.lp-gap-list li { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: 13px; }
+
+/* Create: pick several students, bulk results */
+.lp-picker { display: flex; flex-direction: column; gap: 8px; }
+.lp-picker-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lp-picker-search { width: 240px; max-width: 100%; }
+.lp-picker .ant-table-row { cursor: pointer; }
+.lp-picker-count { margin-right: auto; align-self: center; }
+.ant-modal-footer:has(.lp-picker-count) { display: flex; align-items: center; gap: 8px; }
+.lp-bulk-state { display: inline-flex; align-items: center; gap: 6px; }
+.lp-bulk-state.is-done { color: #15803d; }
+.lp-bulk-state.is-failed { color: #b91c1c; }
+.lp-picker .lp-mgr-stack { align-items: flex-start; }
+.lp-picker .lp-live-tags .ant-tag { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

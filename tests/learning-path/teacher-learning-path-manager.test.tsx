@@ -14,6 +14,9 @@ vi.mock('@/features/learning-path/api/learningPath.api', () => ({
     listForTeacher: vi.fn(),
     getForTeacher: vi.fn(),
     getReport: vi.fn(),
+    getSuggestion: vi.fn(),
+    create: vi.fn(),
+    publish: vi.fn(),
   },
 }))
 vi.mock('@/features/classes', () => ({
@@ -22,7 +25,14 @@ vi.mock('@/features/classes', () => ({
     isLoading: false,
   }),
   useClassStudentOptions: (classId: string | undefined) => ({
-    data: classId ? [{ studentId: 'student-1', fullName: 'Bảo Khang', email: 'k@example.test', avatarUrl: null }] : undefined,
+    data: classId
+      ? [
+          { studentId: 'student-1', fullName: 'Bảo Khang', email: 'k@example.test', avatarUrl: null },
+          { studentId: 'student-2', fullName: 'Minh Anh', email: 'a@example.test', avatarUrl: null },
+          { studentId: 'student-3', fullName: 'Hà Vy', email: 'v@example.test', avatarUrl: null },
+          { studentId: 'student-4', fullName: 'Tuấn Kiệt', email: 't@example.test', avatarUrl: null },
+        ]
+      : undefined,
     isLoading: false,
     isError: false,
   }),
@@ -125,6 +135,59 @@ describe('teacher learning path management page', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Tiếp tục' })).toBeDisabled()
   })
+})
+
+describe('creating paths for several students', () => {
+  const lesson = (id: string, strategy: 'REMEDIATE' | 'CONSOLIDATE' | 'EXTEND') => ({
+    lessonNodeId: id, name: `Bài ${id}`, chapterName: null, percent: 40, questionCount: 5, recognizePercent: null,
+    understandPercent: null, applyPercent: null, strategy, strategyLabel: '', reason: '', textbookSeriesId: 's1',
+  })
+  const suggestionOf = (studentId: string) => ({
+    studentId, subjectId: 'subj', gradeLevel: 'Grade10', learnerTier: 'AVERAGE' as const, learnerTierLabel: 'Trung bình – Khá',
+    averageScoreOn10: 6.5, gradedAssignmentCount: 3,
+    lessons:
+      studentId === 'student-2' ? [lesson('l1', 'REMEDIATE'), lesson('l2', 'EXTEND')]
+      : studentId === 'student-3' ? [lesson('l3', 'CONSOLIDATE')]
+      : studentId === 'student-4' ? [lesson('l4', 'EXTEND')]
+      : [lesson('l9', 'REMEDIATE')],
+  })
+
+  it('ticks the students who need work, creates one draft each from their own weak lessons, then publishes them all', async () => {
+    vi.mocked(learningPathApi.getSuggestion).mockImplementation(async (_c, studentId) => suggestionOf(studentId))
+    vi.mocked(learningPathApi.create).mockImplementation(async (_c, studentId) =>
+      detail([], { learningPathId: `path-${studentId}`, studentId, status: 'DRAFT' }))
+    vi.mocked(learningPathApi.publish).mockImplementation(async (id) => ({
+      path: detail([], { learningPathId: id }), cardActivitiesRefreshed: 0, questionsFromBank: 0, questionsFromAi: 0,
+      aiNote: null, warnings: [], droppedActivities: [],
+    }))
+    renderPage()
+    await screen.findByText('Lộ trình nháp')
+    fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
+    fireEvent.click(await screen.findByTitle('10A1'))
+
+    // The picker shows each student's level and lessons to improve, and who already has an open path.
+    expect(await within(dialog).findByText('Minh Anh')).toBeInTheDocument()
+    await waitFor(() => expect(within(dialog).getAllByText('Trung bình – Khá')).toHaveLength(4))
+    expect(within(dialog).getByText('Bài l1 · 40%')).toBeInTheDocument()
+    // Bảo Khang has a running path and Tuấn Kiệt nothing to improve: neither is picked.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Chọn các em cần cải thiện (2)' }))
+    expect(within(dialog).getByText('Đã chọn 2 học sinh')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tiếp tục với 2 học sinh' }))
+
+    expect(await screen.findByText('Tạo lộ trình cho 2 học sinh')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 2 lộ trình nháp' }))
+    await waitFor(() => expect(learningPathApi.create).toHaveBeenCalledTimes(2))
+    expect(learningPathApi.create).toHaveBeenCalledWith('class-1', 'student-2', expect.objectContaining({ nodeIds: ['l1'], weeks: 4 }))
+    expect(learningPathApi.create).toHaveBeenCalledWith('class-1', 'student-3', expect.objectContaining({ nodeIds: ['l3'] }))
+    expect(await screen.findByText(/Đã tạo 2 lộ trình nháp/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Công bố tất cả (2)' }))
+    await waitFor(() => expect(learningPathApi.publish).toHaveBeenCalledTimes(2))
+    expect(learningPathApi.publish).toHaveBeenCalledWith('path-student-2', true)
+    expect(await screen.findByText('Đã công bố xong. Học sinh đã nhận thông báo.')).toBeInTheDocument()
+  }, 30_000)
 })
 
 describe('timeAgo', () => {

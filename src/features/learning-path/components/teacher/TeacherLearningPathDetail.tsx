@@ -1,6 +1,20 @@
 import { useState } from 'react'
-import { ArrowLeftOutlined, BookOutlined, DatabaseOutlined, EditOutlined, LineChartOutlined, RobotOutlined, WarningFilled } from '@ant-design/icons'
-import { Alert, App, Button, Empty, InputNumber, Input, Modal, Popconfirm, Progress, Segmented, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import {
+  ArrowLeftOutlined,
+  BookOutlined,
+  DatabaseOutlined,
+  DownOutlined,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  InfoCircleOutlined,
+  LineChartOutlined,
+  MoreOutlined,
+  RobotOutlined,
+  UpOutlined,
+  WarningFilled,
+} from '@ant-design/icons'
+import { Alert, App, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import type { MenuProps } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   useActivityEdit,
@@ -14,6 +28,7 @@ import {
   allActivities,
   emptyPractice,
   formatShortDate,
+  groupGapsByStage,
   kindLabel,
   pathStatusColor,
   pathStatusLabel,
@@ -84,6 +99,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
   const [published, setPublished] = useState<PublishResult | null>(null)
+  const [rationaleOpen, setRationaleOpen] = useState(false)
+  const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
 
   async function run(kind: TeacherPathAction) {
     try {
@@ -151,6 +168,40 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     else void run('publish')
   }
 
+  // Everything that adds content sits in one menu: the bank first, then AI. Publishing fills gaps on its own.
+  const contentItems: NonNullable<MenuProps['items']> = [
+    ...(inEdit && missing > 0
+      ? [{ key: 'bank', icon: <DatabaseOutlined />, label: <MenuLabel title={`Bổ sung ${missing} câu thiếu từ kho`} note="Đúng bài, đúng mức độ, không trùng câu đã có" /> }]
+      : []),
+    ...(lessons.length > 0
+      ? [{ key: 'cards', icon: <BookOutlined />, label: <MenuLabel title="Kho thẻ kiến thức" note="Thẻ cho thẻ ghi nhớ, nối câu, điền ô trống" /> }]
+      : []),
+    ...(inEdit
+      ? [
+          {
+            type: 'group' as const,
+            label: 'Nhờ AI',
+            children: [
+              { key: 'enrich', icon: <RobotOutlined />, label: <MenuLabel title="AI viết thẻ & mô tả" note="Chỉ đổi phần học sinh chưa làm" /> },
+              { key: 'hints', icon: <RobotOutlined />, label: <MenuLabel title="AI tạo gợi ý" note="Gợi ý cho câu luyện tập" /> },
+              ...(missing > 0
+                ? [{ key: 'fill', icon: <RobotOutlined />, label: <MenuLabel title={`AI sinh bù ${missing} câu thiếu`} note="Có kiểm chứng đáp án, có thể mất vài phút" /> }]
+                : []),
+            ],
+          },
+        ]
+      : []),
+  ]
+  function onContentItem(key: string) {
+    if (key === 'cards') setCardsOpen(true)
+    else void run(key as TeacherPathAction)
+  }
+  const moreItems: NonNullable<MenuProps['items']> = [
+    ...(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED' ? [{ key: 'archive', label: 'Lưu trữ lộ trình' }] : []),
+    ...(summary.status === 'DRAFT' || summary.status === 'ARCHIVED' ? [{ key: 'delete', danger: true, label: 'Xoá lộ trình' }] : []),
+  ]
+  const gapGroups = groupGapsByStage(detail.data, gaps)
+
   return (
     <div className="lp-live-detail">
       <Button type="link" icon={<ArrowLeftOutlined />} onClick={onBack} className="lp-live-back">
@@ -170,11 +221,57 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             {formatShortDate(summary.startDate)} → {summary.endDate ? formatShortDate(summary.endDate) : '—'} · {summary.weeks} tuần ·{' '}
             {weekdaysText(summary.weekdays)} · {summary.sessionMinutes} phút/buổi
           </span>
+          {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
         </div>
-        {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
+        <div className="lp-live-toolbar">
+          {contentItems.length > 0 && (
+            <Dropdown
+              trigger={['click']}
+              disabled={busy}
+              menu={{ items: contentItems, onClick: ({ key }) => onContentItem(key) }}
+            >
+              <Button icon={<DatabaseOutlined />} loading={busy && ['bank', 'cards', 'enrich', 'hints', 'fill'].includes(action.variables ?? '')}>
+                Bổ sung nội dung <DownOutlined />
+              </Button>
+            </Dropdown>
+          )}
+          {summary.status === 'DRAFT' && (
+            <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+              <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
+                Công bố cho học sinh
+              </Button>
+            </Tooltip>
+          )}
+          {moreItems.length > 0 && (
+            <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => setConfirm(key as 'archive' | 'delete') }}>
+              <Button icon={<MoreOutlined />} aria-label="Thao tác khác" loading={remove.isPending} />
+            </Dropdown>
+          )}
+        </div>
       </header>
 
-      {rationale && <Alert type="info" showIcon message="Vì sao lộ trình như vậy" description={rationale} />}
+      {(rationale || (summary.status === 'DRAFT' && gaps.length > 0)) && (
+        <div className="lp-live-notes">
+          {rationale && (
+            <button
+              type="button"
+              className="lp-live-note"
+              aria-expanded={rationaleOpen}
+              onClick={() => setRationaleOpen((open) => !open)}
+            >
+              <InfoCircleOutlined /> Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
+            </button>
+          )}
+          {summary.status === 'DRAFT' && gaps.length > 0 && (
+            <Tooltip title="Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+              <button type="button" className="lp-live-note lp-live-note--warn" onClick={() => setChecklistOpen(true)}>
+                <ExclamationCircleOutlined /> {gaps.length} nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      )}
+      {rationale && rationaleOpen && <p className="lp-live-rationale">{rationale}</p>}
 
       {summary.status === 'PUBLISHED' && (
         <div className="lp-live-mode">
@@ -194,81 +291,28 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         </div>
       )}
 
-      <div className="lp-live-actions lp-live-actions--start">
-        {inEdit && missing > 0 && (
-          <Tooltip title="Điền vào mọi chỗ còn thiếu: đúng bài, đúng mức độ theo ma trận, không trùng câu đã có trong lộ trình, ưu tiên câu học sinh chưa làm.">
-            <Button icon={<DatabaseOutlined />} loading={busy && action.variables === 'bank'} disabled={busy} onClick={() => void run('bank')}>
-              Bổ sung {missing} câu thiếu từ kho
-            </Button>
-          </Tooltip>
-        )}
-        {inEdit && (
-          <>
-            <Tooltip title="Viết thẻ ghi nhớ theo yêu cầu cần đạt, đặt tên và mục tiêu cho từng buổi. Chỉ đổi phần học sinh chưa làm.">
-              <Button icon={<RobotOutlined />} loading={busy && action.variables === 'enrich'} disabled={busy} onClick={() => void run('enrich')}>
-                AI viết thẻ & mô tả
-              </Button>
-            </Tooltip>
-            <Button icon={<RobotOutlined />} loading={busy && action.variables === 'hints'} disabled={busy} onClick={() => void run('hints')}>
-              AI tạo gợi ý
-            </Button>
-            {missing > 0 && (
-              <Tooltip title="Dùng pipeline tạo đề có kiểm chứng đáp án; có thể mất vài phút.">
-                <Button icon={<RobotOutlined />} loading={busy && action.variables === 'fill'} disabled={busy} onClick={() => void run('fill')}>
-                  AI sinh bù {missing} câu thiếu
-                </Button>
-              </Tooltip>
-            )}
-          </>
-        )}
-        {lessons.length > 0 && (
-          <Tooltip title="Thẻ của bạn cho từng kiến thức: dùng cho thẻ ghi nhớ, nối câu và điền ô trống ở mọi lộ trình.">
-            <Button icon={<BookOutlined />} disabled={busy} onClick={() => setCardsOpen(true)}>
-              Kho thẻ kiến thức
-            </Button>
-          </Tooltip>
-        )}
-        {summary.status === 'DRAFT' && (
-          <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-            <Button
-              type="primary"
-              icon={gaps.length > 0 ? <WarningFilled /> : undefined}
-              loading={busy && action.variables === 'publish'}
-              disabled={busy}
-              onClick={publish}
-            >
-              Công bố cho học sinh
-            </Button>
-          </Tooltip>
-        )}
-        {(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED') && (
-          <Popconfirm title="Lưu trữ lộ trình?" description="Học sinh sẽ không còn thấy lộ trình này." okText="Lưu trữ" cancelText="Huỷ" onConfirm={() => void run('archive')}>
-            <Button disabled={busy}>Lưu trữ</Button>
-          </Popconfirm>
-        )}
-        {(summary.status === 'DRAFT' || summary.status === 'ARCHIVED') && (
-          <Popconfirm title="Xoá lộ trình?" okText="Xoá" okButtonProps={{ danger: true }} cancelText="Huỷ" onConfirm={() => void removePath()}>
-            <Button danger loading={remove.isPending}>Xoá</Button>
-          </Popconfirm>
-        )}
-      </div>
-
-      {summary.status === 'DRAFT' && gaps.length > 0 && (
-        <Alert
-          type="warning"
-          showIcon
-          message={`${gaps.length} nhiệm vụ còn thiếu câu hỏi`}
-          description="Khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu. Bạn cũng có thể tự xử lý trước ở nút Quản lý câu hỏi của từng nhiệm vụ."
-          action={
-            <Button size="small" onClick={() => setChecklistOpen(true)}>
-              Xem danh sách
-            </Button>
-          }
-        />
-      )}
       {summary.status === 'PUBLISHED' && inEdit && missing > 0 && (
         <Alert type="warning" showIcon message={`Các nhiệm vụ chưa làm còn thiếu ${missing} câu.`} />
       )}
+
+      <Modal
+        open={confirm !== null}
+        title={confirm === 'archive' ? 'Lưu trữ lộ trình?' : 'Xoá lộ trình?'}
+        okText={confirm === 'archive' ? 'Lưu trữ' : 'Xoá'}
+        okButtonProps={{ danger: confirm === 'delete' }}
+        cancelText="Huỷ"
+        confirmLoading={busy || remove.isPending}
+        onCancel={() => setConfirm(null)}
+        onOk={async () => {
+          if (confirm === 'archive') await run('archive')
+          else await removePath()
+          setConfirm(null)
+        }}
+      >
+        {confirm === 'archive'
+          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ.'
+          : 'Lộ trình bị xoá hẳn, không khôi phục được.'}
+      </Modal>
 
       <Tabs
         items={[
@@ -328,7 +372,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       <Modal
         open={checklistOpen}
         title="Kiểm tra trước khi công bố"
-        width={680}
+        width={760}
         onCancel={() => setChecklistOpen(false)}
         footer={
           <div className="lp-live-actions">
@@ -365,33 +409,46 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         {gaps.length > 0 ? (
           <>
             <p className="lp-live-muted">
-              Khi công bố, hệ thống tự bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu (có thể mất vài phút). Nhiệm vụ vẫn chưa có câu
-              nào sẽ bị bỏ; nhiệm vụ còn thiếu sẽ được giao với số câu hiện có và bạn nhận cảnh báo. Chọn <b>Công bố với câu hiện có</b> để
-              giao ngay, không bổ sung từ kho hay AI. Bạn cũng có thể tự xử lý trước:
+              <b>Tự bổ sung và công bố</b>: lấy câu từ kho đề rồi nhờ AI sinh phần còn thiếu (có thể mất vài phút); nhiệm vụ vẫn trống sẽ bị
+              bỏ. <b>Công bố với câu hiện có</b>: giao ngay, không bổ sung. Hoặc tự sửa từng nhiệm vụ dưới đây.
             </p>
-            <ul className="lp-live-checklist">
-              {gaps.map(({ activity, reason }) => (
-                <li key={activity.activityId}>
-                  <WarningFilled className="lp-plan-warn" aria-hidden="true" />
-                  <span className="lp-live-grow">
-                    <b>{activity.title}</b>
+            <div className="lp-gap-groups">
+              {gapGroups.map((group) => (
+                <section key={group.stageId} className="lp-gap-group" aria-label={group.title}>
+                  <h4>
+                    <WarningFilled className="lp-plan-warn" aria-hidden="true" /> {group.title}
                     <span className="lp-live-muted">
                       {' '}
-                      · {kindLabel[activity.kind]} · {reason}
+                      · {group.gaps.length} nhiệm vụ{group.missing > 0 ? ` · thiếu ${group.missing} câu` : ''}
                     </span>
-                  </span>
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setChecklistOpen(false)
-                      setQuestionsOf(activity.activityId)
-                    }}
-                  >
-                    Sửa câu hỏi
-                  </Button>
-                </li>
+                  </h4>
+                  <ul className="lp-gap-list">
+                    {group.gaps.map(({ activity, reason }) => (
+                      <li key={activity.activityId}>
+                        <span className="lp-live-grow">
+                          {/* The group already names the lesson: "Luyện Vận dụng: Bài 1" → "Luyện Vận dụng". */}
+                          {activity.title.endsWith(`: ${group.title}`) ? activity.title.slice(0, -group.title.length - 2) : activity.title}
+                          <span className="lp-live-muted">
+                            {' '}
+                            · {kindLabel[activity.kind]} · {reason}
+                          </span>
+                        </span>
+                        <Button
+                          size="small"
+                          type="link"
+                          onClick={() => {
+                            setChecklistOpen(false)
+                            setQuestionsOf(activity.activityId)
+                          }}
+                        >
+                          Sửa câu hỏi
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           </>
         ) : (
           <p>Mọi nhiệm vụ đã đủ câu.</p>
@@ -502,5 +559,15 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         )}
       </Modal>
     </div>
+  )
+}
+
+/** A menu entry with a short explanation under it (the menu replaces the buttons and their tooltips). */
+function MenuLabel({ title, note }: { title: string; note: string }) {
+  return (
+    <span className="lp-menu-label">
+      <span>{title}</span>
+      <small>{note}</small>
+    </span>
   )
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { learningPathApi } from '../api/learningPath.api'
 import type {
   CreateLearningPathPayload,
@@ -49,6 +49,19 @@ export function useLearningPathSuggestion(classId: string, studentId: string) {
     queryKey: learningPathKeys.suggestion(classId, studentId),
     queryFn: () => learningPathApi.getSuggestion(classId, studentId),
     retry: noRetryOnClientError,
+  })
+}
+
+/** Suggestions of several students of a class (one request each, cached like the single-student form). */
+export function useClassSuggestions(classId: string | undefined, studentIds: string[]) {
+  return useQueries({
+    queries: studentIds.map((studentId) => ({
+      queryKey: learningPathKeys.suggestion(classId ?? 'none', studentId),
+      queryFn: () => learningPathApi.getSuggestion(classId!, studentId),
+      enabled: Boolean(classId),
+      retry: noRetryOnClientError,
+      staleTime: 60_000,
+    })),
   })
 }
 

@@ -213,6 +213,31 @@ export function publishGaps(detail: LearningPathDetail): PublishGap[] {
     })
 }
 
+export interface PublishGapGroup {
+  stageId: string
+  title: string
+  gaps: PublishGap[]
+  /** Questions still missing in the group (an empty activity counts its planned size). */
+  missing: number
+}
+
+/** Gaps grouped by the stage (lesson, pre-test, final test) that holds them, in path order. */
+export function groupGapsByStage(detail: LearningPathDetail, gaps: PublishGap[]): PublishGapGroup[] {
+  const stageOf = new Map<string, LearningStage>()
+  for (const stage of detail.stages)
+    for (const session of stage.sessions) for (const activity of session.activities) stageOf.set(activity.activityId, stage)
+  const groups = new Map<string, PublishGapGroup>()
+  for (const gap of gaps) {
+    const stage = stageOf.get(gap.activity.activityId)
+    const key = stage?.stageId ?? 'other'
+    const group = groups.get(key) ?? { stageId: key, title: stage?.title ?? 'Khác', gaps: [], missing: 0 }
+    group.gaps.push(gap)
+    group.missing += gap.activity.missingItemCount
+    groups.set(key, group)
+  }
+  return [...groups.values()]
+}
+
 export const contentSourceLabel: Record<ContentSource, string> = {
   CURRICULUM: 'Chương trình',
   BANK: 'Kho đề',
