@@ -49,6 +49,17 @@ export function useScheduleCalendar(
   });
 }
 
+/** Class and session counts of the signed-in teacher; the range is [startDate, endDate) as ISO strings. */
+export function useTeacherSessionStats(startDate: string, endDate: string) {
+  return useQuery({
+    queryKey: scheduleQueryKeys.teacherStats(startDate, endDate),
+    queryFn: () => schedulesApi.getTeacherSessionStats(startDate, endDate),
+    enabled: Boolean(startDate && endDate),
+    staleTime: 60 * 1000,
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useScheduleSessionDetail(sessionId?: string | null) {
   return useQuery({
     queryKey: scheduleQueryKeys.sessionDetail(sessionId ?? ''),

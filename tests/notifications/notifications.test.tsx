@@ -190,6 +190,9 @@ describe('notification target path', () => {
     expect(notificationTargetPath('Student', {
       ...base, role: 'Student', group: 'schedule', relatedEntityType: 'Class', relatedEntityId: 'class-1',
     })).toBe('/student/schedules?classId=class-1')
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'schedule', relatedEntityType: 'ClassSession', relatedEntityId: 'session-1',
+    })).toBe('/classes/class-1/schedules?sessionId=session-1')
   })
 
   it('opens the class assignment list for students instead of starting the attempt', () => {
@@ -225,10 +228,31 @@ describe('notification target path', () => {
     })).toBeNull()
   })
 
-  it('keeps the detail drawer for membership notifications', () => {
+  it('keeps the detail drawer for student membership results', () => {
     expect(notificationTargetPath('Student', {
       ...base, role: 'Student', group: 'membership', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
     })).toBeNull()
+  })
+
+  it('opens the approval requests of the class for a teacher join request', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'membership', relatedEntityType: 'ClassStudent', relatedEntityId: 'cs-1',
+    })).toBe('/classes/class-1/approval-requests')
+  })
+
+  it('opens the class assignment list for a teacher submission notification', () => {
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'submission', relatedEntityType: 'AssignmentAttempt', relatedEntityId: 'att-1',
+    })).toBe('/teacher/assignments?classId=class-1')
+  })
+
+  it('opens the learning path for both roles', () => {
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'assignment', relatedEntityType: 'LearningPath', relatedEntityId: 'lp-1',
+    })).toBe('/student/learning-path?classId=class-1&pathId=lp-1')
+    expect(notificationTargetPath('Teacher', {
+      ...base, role: 'Teacher', group: 'assignment', relatedEntityType: 'LearningPath', relatedEntityId: 'lp-1',
+    })).toBe('/teacher/learning-path')
   })
 })
 

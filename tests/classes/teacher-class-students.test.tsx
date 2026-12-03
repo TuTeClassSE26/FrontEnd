@@ -35,6 +35,10 @@ function Probe() {
     <button type="button" onClick={flow.openClassDrawer}>Mở danh sách lớp</button>
     <button type="button" onClick={() => flow.openStudentDetail('student-1')}>Mở học viên</button>
     <button type="button" onClick={() => flow.selectClass('class-2')}>Chọn lớp 2</button>
+    <output data-testid="level">{flow.academicLevel}</output>
+    <output data-testid="sort">{flow.sort}</output>
+    <button type="button" onClick={() => flow.setAcademicLevel('None')}>Lọc chưa có điểm</button>
+    <button type="button" onClick={() => flow.setSort('name-asc')}>Sắp xếp mặc định</button>
   </>
 }
 
@@ -100,5 +104,51 @@ describe('teacher student class selection', () => {
       page: 1,
       pageSize: 20,
     }))
+  })
+
+  it('sends the academic level and sort from the URL and resets the page when they change', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/classes/students?classId=class-1&level=Fair&sort=score-desc&page=2']}>
+          {children}
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    render(<Probe />, { wrapper: Wrapper })
+
+    expect(screen.getByTestId('level')).toHaveTextContent('Fair')
+    expect(screen.getByTestId('sort')).toHaveTextContent('score-desc')
+    await waitFor(() => expect(teacherStudentListApi.getStudents).toHaveBeenLastCalledWith(expect.objectContaining({
+      classId: 'class-1',
+      academicLevel: 'Fair',
+      sortBy: 'averageScore',
+      sortDirection: 'desc',
+      page: 2,
+    })))
+
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Lọc chưa có điểm' })))
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('?classId=class-1&level=None&sort=score-desc'))
+
+    act(() => fireEvent.click(screen.getByRole('button', { name: 'Sắp xếp mặc định' })))
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent(/^\?classId=class-1&level=None$/))
+    const lastCall = vi.mocked(teacherStudentListApi.getStudents).mock.lastCall?.[0]
+    expect(lastCall).toMatchObject({ academicLevel: 'None', page: 1 })
+    expect(lastCall?.sortBy).toBeUndefined()
+  })
+
+  it('falls back to the defaults for unknown level and sort values', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<Probe />, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={['/classes/students?classId=class-1&level=Top&sort=toString']}>{children}</MemoryRouter>
+        </QueryClientProvider>
+      ),
+    })
+
+    expect(screen.getByTestId('level')).toHaveTextContent('all')
+    expect(screen.getByTestId('sort')).toHaveTextContent('name-asc')
   })
 })

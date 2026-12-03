@@ -267,7 +267,15 @@ export const teacherStudentListApi = {
     logger.info('list.started', { classId: query.classId, status: query.status ?? 'all', page: query.page }, operationId);
     try {
       const response = await apiClient.get<ClassStudentsListResponseDto>(classEndpoints.classStudents(query.classId), {
-        params: { q: query.q || undefined, status: query.status, page: query.page, pageSize: query.pageSize },
+        params: {
+          q: query.q || undefined,
+          status: query.status,
+          academicLevel: query.academicLevel,
+          sortBy: query.sortBy,
+          sortDirection: query.sortDirection,
+          page: query.page,
+          pageSize: query.pageSize,
+        },
       });
       const data = normalizeTeacherStudentList(response.data);
       logger.info('list.succeeded', { classId: data.classId, status: query.status ?? 'all', page: data.page, totalCount: data.totalCount }, operationId);

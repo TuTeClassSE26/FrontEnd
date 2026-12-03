@@ -1,8 +1,9 @@
 import { useCreateScheduleFlow } from '@/features/schedules/hooks/useCreateScheduleFlow'
 import { CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { DatePicker, Input, InputNumber, Radio, Select, TimePicker } from 'antd'
+import { DatePicker, InputNumber, Radio, Select, TimePicker } from 'antd'
 import dayjs from 'dayjs'
 import type { CreateSchedulePanelProps } from '../../types/createSchedule.types'
+import { SessionVenueFields } from '../SessionVenueFields'
 
 export type { AddedGridCellEvent } from '../../types/createSchedule.types'
 
@@ -35,10 +36,9 @@ export function CreateSchedulePanel({
     setOccurrences,
     endDate,
     setEndDate,
-    location,
-    setLocation,
-    meetingLink,
-    setMeetingLink,
+    venue,
+    setVenue,
+    venueErrors,
     createMutation,
     toggleDaySelection,
     addTimeSlot,
@@ -259,32 +259,12 @@ export function CreateSchedulePanel({
           </>
         )}
 
-        {/* Location & Meeting Link */}
-        <div className="teacher-create-panel__field">
-          <label htmlFor="create-location">Địa điểm</label>
-          <Select
-            id="create-location"
-            value={location}
-            onChange={setLocation}
-            className="teacher-create-panel__input"
-          >
-            <Select.Option value="Phòng A">📍 Phòng A</Select.Option>
-            <Select.Option value="Phòng 101">📍 Phòng 101</Select.Option>
-            <Select.Option value="Phòng 202">📍 Phòng 202</Select.Option>
-            <Select.Option value="Online">🟢 Online</Select.Option>
-          </Select>
-        </div>
-
-        <div className="teacher-create-panel__field">
-          <label htmlFor="create-meeting-link">Link buổi học (tùy chọn)</label>
-          <Input
-            id="create-meeting-link"
-            value={meetingLink}
-            placeholder="https://meet.google.com/..."
-            onChange={(e) => setMeetingLink(e.target.value)}
-            className="teacher-create-panel__input"
-          />
-        </div>
+        <SessionVenueFields
+          idPrefix="create"
+          value={venue}
+          onChange={setVenue}
+          errors={venueErrors}
+        />
       </div>
 
       {/* Footer Buttons */}

@@ -5,6 +5,7 @@ import {
   SCHEDULE_TIMEZONE,
   formatScheduleLocalTimeRange,
 } from '../utils/scheduleDateTime.utils';
+import { SESSION_VENUE_LABELS, venueValueOf } from '../utils/sessionVenue.utils';
 
 function formatScheduleLocalDateLabel(iso: string): string {
   return new Intl.DateTimeFormat('vi-VN', {
@@ -26,15 +27,18 @@ export function buildSessionDetailViewModel(
   session: ScheduleSessionDetailDto,
   isTeacher: boolean
 ): SessionDetailViewModel {
-  const isOnline = Boolean(session.meetingLink?.trim());
-  const formatDetail = isOnline
-    ? session.meetingLink?.trim() ?? null
-    : session.location?.trim() ?? null;
+  const venue = venueValueOf(session.location, session.meetingLink);
+  const venueMode = venue.mode;
+  const isOnline = venueMode !== 'offline';
+  const formatDetail = venueMode === 'online'
+    ? venue.meetingLink || 'Chưa có link buổi học'
+    : venue.location || null;
 
   return {
     className: session.className,
     sessionLabel: null,
     title: buildTitle(session),
+    lessonTitle: session.lesson?.title?.trim() ?? '',
     subjectLabel: session.subjectName?.trim()
       ? `Môn học: ${session.subjectName.trim()}`
       : UNAVAILABLE_LABEL,
@@ -43,9 +47,10 @@ export function buildSessionDetailViewModel(
       session.startDateTime,
       session.endDateTime
     ).replace(' - ', ' – '),
-    formatLabel: isOnline ? 'Hình thức: Online' : 'Hình thức: Offline',
-    formatDetail: formatDetail || null,
-    formatDetailLink: isOnline && formatDetail ? formatDetail : null,
+    formatLabel: `Hình thức: ${SESSION_VENUE_LABELS[venueMode]}`,
+    formatDetail,
+    formatDetailLink: venueMode === 'online' && venue.meetingLink ? venue.meetingLink : null,
+    formatMeetingLink: venueMode === 'hybrid' ? venue.meetingLink : null,
     isOnline,
     description: session.lesson?.contentSummary?.trim() || null,
     teacherNote: session.lesson?.teacherNote?.trim() || null,

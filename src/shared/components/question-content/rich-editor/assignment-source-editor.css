@@ -265,3 +265,42 @@
   .assignment-formula-backdrop { padding:6px; }
   .assignment-formula-panel { max-height:calc(100dvh - 12px); }
 }
+
+/* Formatting toolbar (editors with `formatting`) */
+.rich-text-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--tc-border-strong);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--tc-primary-50);
+}
+.rich-text-toolbar__group { display: flex; align-items: center; gap: 2px; }
+.rich-text-toolbar__group + .rich-text-toolbar__group { padding-left: 6px; margin-left: 2px; border-left: 1px solid var(--tc-border); }
+.rich-text-toolbar__button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tc-text);
+  font-size: 15px;
+  cursor: pointer;
+}
+.rich-text-toolbar__button:hover:not(:disabled) { background: var(--tc-surface, #fff); border-color: var(--tc-border); }
+.rich-text-toolbar__button.is-active { background: var(--tc-primary-100); border-color: var(--tc-primary-500); color: var(--tc-primary-700); }
+.rich-text-toolbar__button:disabled { opacity: .4; cursor: default; }
+.rich-text-toolbar__button:focus-visible { outline: 2px solid var(--tc-primary-600); outline-offset: 1px; }
+.assignment-rich-editor.has-format-toolbar .assignment-prose-editor,
+.assignment-rich-editor.has-format-toolbar .tiptap { border-top-left-radius: 0; border-top-right-radius: 0; }
+.assignment-rich-editor.has-format-toolbar .tiptap ul,
+.assignment-rich-editor.has-format-toolbar .tiptap ol { margin: 0 0 6px; padding-left: 1.5em; }
+.assignment-rich-editor.has-format-toolbar .tiptap li p { margin: 0; }
+.assignment-rich-editor.has-format-toolbar .tiptap mark { padding: 0 1px; border-radius: 2px; color: inherit; }
+.assignment-rich-editor.has-format-toolbar .tiptap a { color: var(--tc-primary-600); text-decoration: underline; }

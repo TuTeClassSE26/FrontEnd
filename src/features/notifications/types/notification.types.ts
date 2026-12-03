@@ -3,6 +3,7 @@ import {
   chatConversationPath,
   studentAssignmentPath,
   studentAttemptResultPath,
+  studentLearningPathPath,
   studentSchedulePath,
   teacherAssignmentGradingPath,
 } from '@/shared/constants/routes'
@@ -64,10 +65,17 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
 
   switch (item.relatedEntityType) {
     case 'ClassSession':
-      if (isTeacher || !entityId) return null
+      if (isTeacher) {
+        if (!classId) return null
+        const schedulePath = ROUTES.teacherClassSchedules(classId)
+        return entityId ? withParam(schedulePath, 'sessionId', entityId) : schedulePath
+      }
+      if (!entityId) return null
       return withParam(studentSchedulePath(classId), 'sessionId', entityId)
     case 'Class':
-      return !isTeacher && item.group === 'schedule' ? studentSchedulePath(classId) : null
+      if (item.group !== 'schedule') return null
+      if (isTeacher) return classId ? ROUTES.teacherClassSchedules(classId) : null
+      return studentSchedulePath(classId)
     case 'LearningMaterial':
       return !isTeacher && classId ? withParam(`${ROUTES.studentDashboard}?section=materials`, 'classId', classId) : null
     case 'Assignment':
@@ -76,12 +84,22 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
         ? teacherAssignmentGradingPath(entityId, classId)
         : withParam(studentAssignmentPath(classId), 'assignmentId', entityId)
     case 'AssignmentAttempt':
-      return !isTeacher && entityId ? studentAttemptResultPath(entityId, classId) : null
+      if (isTeacher) {
+        // The notification only carries the attempt id, not its assignment: open the class's assignment list.
+        return classId ? withParam(ROUTES.teacherAssignments, 'classId', classId) : ROUTES.teacherAssignments
+      }
+      return entityId ? studentAttemptResultPath(entityId, classId) : null
+    case 'LearningPath':
+      if (isTeacher) return ROUTES.teacherLearningPath
+      return entityId ? withParam(studentLearningPathPath(classId), 'pathId', entityId) : studentLearningPathPath(classId)
     case 'Student':
       if (!isTeacher || !entityId || !classId) return null
       return withParam(withParam(ROUTES.teacherStudents, 'classId', classId), 'studentId', entityId)
     case 'ClassStudent':
-      return !isTeacher && item.group === 'attendance' && classId
+      if (isTeacher) {
+        return item.group === 'membership' && classId ? ROUTES.teacherClassApprovals(classId) : null
+      }
+      return item.group === 'attendance' && classId
         ? withParam(ROUTES.studentClasses, 'classId', classId)
         : null
     default:

@@ -10,6 +10,12 @@ import {
   getExistingSessionDay,
   getExistingSessionMinutes,
 } from '@/features/schedules/utils/sessionOverlap.utils'
+import {
+  firstVenueError,
+  venueErrors,
+  venuePayload,
+  type SessionVenueValue,
+} from '@/features/schedules/utils/sessionVenue.utils'
 import { message } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
@@ -73,8 +79,11 @@ export function useCreateScheduleFlow({
   >('Occurrences')
   const [occurrences, setOccurrences] = useState<number>(1)
   const [endDate, setEndDate] = useState<Dayjs | null>(dayjs().add(1, 'month'))
-  const [location, setLocation] = useState<string>('Phòng A')
-  const [meetingLink, setMeetingLink] = useState<string>('')
+  const [venue, setVenue] = useState<SessionVenueValue>({ mode: 'offline', location: '', meetingLink: '' })
+  // Errors show only after a save attempt, so an empty form does not start out red.
+  const [showVenueErrors, setShowVenueErrors] = useState(false)
+  const venueFieldErrors = useMemo(() => venueErrors(venue), [venue])
+  const venueValues = useMemo(() => venuePayload(venue), [venue])
 
   const createMutation = useCreateScheduleMutation()
 
@@ -236,8 +245,8 @@ export function useCreateScheduleFlow({
             startDateTime: startStr,
             endDateTime: endStr,
             status: 'Scheduled',
-            isOnline: Boolean(meetingLink),
-            location,
+            isOnline: Boolean(venueValues.meetingLink),
+            location: venueValues.location ?? undefined,
           })
         })
       })
@@ -255,8 +264,7 @@ export function useCreateScheduleFlow({
     occurrences,
     endDate,
     classes,
-    location,
-    meetingLink,
+    venueValues,
     onDraftSessionsChange,
   ])
 
@@ -532,6 +540,13 @@ export function useCreateScheduleFlow({
       return
     }
 
+    const venueError = firstVenueError(venueFieldErrors)
+    if (venueError) {
+      setShowVenueErrors(true)
+      message.error(venueError)
+      return
+    }
+
     if (isRecurring && repeatUntilType === 'Occurrences') {
       if (!occurrences || occurrences < 1 || occurrences > 50) {
         message.error('Số buổi lặp lại phải từ 1 đến 50 buổi')
@@ -567,8 +582,7 @@ export function useCreateScheduleFlow({
       classId: selectedClassId,
       isRecurring,
       startDate: startDate.startOf('day').toISOString(),
-      location: location || null,
-      meetingLink: meetingLink || null,
+      ...venueValues,
       dailySchedules,
     }
 
@@ -630,10 +644,9 @@ export function useCreateScheduleFlow({
     setOccurrences,
     endDate,
     setEndDate,
-    location,
-    setLocation,
-    meetingLink,
-    setMeetingLink,
+    venue,
+    setVenue,
+    venueErrors: showVenueErrors ? venueFieldErrors : undefined,
     createMutation,
     toggleDaySelection,
     addTimeSlot,

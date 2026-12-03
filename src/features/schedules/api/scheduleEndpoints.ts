@@ -3,6 +3,7 @@ const scheduleBase = '/api/schedules';
 export const scheduleEndpoints = {
   myClasses: `${scheduleBase}/my-classes`,
   calendar: `${scheduleBase}/calendar`,
+  teacherStats: `${scheduleBase}/teacher-stats`,
   sessionDetail: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
   create: `${scheduleBase}/create`,
   updateSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
@@ -13,4 +14,8 @@ export const scheduleEndpoints = {
   convertToRecurring: (sessionId: string) =>
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/convert-to-recurring`,
   deleteSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
+  sessionLesson: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/lesson`,
+  sessionComments: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments`,
+  sessionComment: (sessionId: string, commentId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments/${encodeURIComponent(commentId)}`,
 } as const;
