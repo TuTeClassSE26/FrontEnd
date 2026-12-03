@@ -327,6 +327,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
                                   {q.knowledgeName && <span className="lp-live-muted">{q.knowledgeName}</span>}
                                 </span>
                                 <span className="lp-live-tags">
+                                  {q.isShared && <Tag color="blue">Kho chung</Tag>}
                                   {q.usedElsewhereInPath && <Tag color="orange">Đã dùng ở nhiệm vụ khác</Tag>}
                                   {q.seenByStudent && <Tag color="gold">Học sinh đã làm</Tag>}
                                 </span>

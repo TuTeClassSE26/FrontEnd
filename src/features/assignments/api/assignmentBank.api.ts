@@ -1,7 +1,8 @@
 ﻿import { apiClient } from '@/services/api/apiClient'
 import { materialEndpoints } from './assignmentBankEndpoints'
-import type { AssignmentBankPageResponse, AssignmentFolderListing, CreateFolderInput, FolderSummary,
-  MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput } from '../types/assignmentBank.types'
+import type { AssignmentBankPageResponse, AssignmentFolderListing, BankAssignmentDetail, BankReuseTarget, CreateFolderInput,
+  FolderSummary, MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput, ReusedAssignment,
+  ReuseBankAssignmentInput } from '../types/assignmentBank.types'
 
 export const materialsApi = {
   async getFolders(parentFolderId: string | null = null, signal?: AbortSignal): Promise<AssignmentFolderListing> {
@@ -33,6 +34,20 @@ export const materialsApi = {
     await apiClient.delete(materialEndpoints.folderItem(input.folderId), {
       params: { mode: input.mode, expectedVersion: input.expectedVersion },
     })
+  },
+  async getBankDetail(assignmentId: string, signal?: AbortSignal): Promise<BankAssignmentDetail> {
+    return (await apiClient.get<BankAssignmentDetail>(materialEndpoints.bankItem(assignmentId), { signal })).data
+  },
+  async getReuseTargets(assignmentId: string, signal?: AbortSignal): Promise<BankReuseTarget[]> {
+    return (await apiClient.get<BankReuseTarget[]>(materialEndpoints.reuseTargets(assignmentId), { signal })).data
+  },
+  async reuse(input: ReuseBankAssignmentInput): Promise<ReusedAssignment> {
+    return (await apiClient.post<ReusedAssignment>(materialEndpoints.reuse(input.assignmentId), {
+      sessionId: input.sessionId, deadline: input.deadline, durationMinutes: input.durationMinutes, title: input.title,
+    })).data
+  },
+  async removeFromBank(assignmentId: string, expectedVersion: string): Promise<MaterialFile> {
+    return (await apiClient.delete<MaterialFile>(materialEndpoints.bankItem(assignmentId), { params: { expectedVersion } })).data
   },
   async moveMaterial(input: MoveMaterialInput): Promise<MaterialFile> {
     return (await apiClient.patch<MaterialFile>(materialEndpoints.materialFolder(input.assignmentId), {

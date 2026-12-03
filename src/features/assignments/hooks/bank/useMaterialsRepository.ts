@@ -28,6 +28,8 @@ export function useMaterialsRepository() {
   const [previewFile, setPreviewFile] = useState<MaterialFile | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<MaterialFolder | null>(null)
   const [renameTarget, setRenameTarget] = useState<MaterialFolder | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<MaterialFile | null>(null)
+  const [reuseTarget, setReuseTarget] = useState<MaterialFile | null>(null)
   const [error, setError] = useState('')
   const busy = useRef(false)
   const [isPending, setPending] = useState(false)
@@ -96,6 +98,19 @@ export function useMaterialsRepository() {
   const moveFolderMutation = useMutation({ mutationFn: materialsApi.moveFolder })
   const moveAssignmentMutation = useMutation({ mutationFn: materialsApi.moveMaterial })
   const deleteMutation = useMutation({ mutationFn: materialsApi.deleteFolder })
+  const removeMutation = useMutation({
+    mutationFn: (file: MaterialFile) => materialsApi.removeFromBank(file.assignmentId, file.concurrencyToken),
+  })
+  /** Takes the assignment out of the bank; it stays in its class with attempts and grades. */
+  const removeFromBank = () => {
+    if (!removeTarget) return Promise.resolve(false)
+    const target = removeTarget
+    return execute(async () => {
+      await removeMutation.mutateAsync(target)
+      setRemoveTarget(null)
+      if (previewFile?.assignmentId === target.assignmentId) setPreviewFile(null)
+    })
+  }
   const renameFolder = (name: string) => execute(async () => {
     if (!renameTarget) return
     const fresh = await renameMutation.mutateAsync({ folderId: renameTarget.folderId, name, expectedVersion: renameTarget.concurrencyToken })
@@ -129,6 +144,8 @@ export function useMaterialsRepository() {
     isCreateFolderOpen, setIsCreateFolderOpen, createFolder,
     deleteTarget, setDeleteTarget, deleteFolder, moveItem,
     renameTarget, setRenameTarget, renameFolder,
+    removeTarget, setRemoveTarget, removeFromBank,
+    reuseTarget, setReuseTarget,
     isPending, isLoading: foldersQuery.isLoading || bankQuery.isLoading,
     error: error || (foldersQuery.error || bankQuery.error
       ? getApiErrorMessage(foldersQuery.error ?? bankQuery.error, 'Không thể tải Kho bài tập.') : ''),

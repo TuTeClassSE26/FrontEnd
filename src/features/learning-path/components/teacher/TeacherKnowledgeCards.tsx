@@ -79,7 +79,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
   const { save, remove, approve, draft } = useKnowledgeCardEdit(lessonId)
   const [form, setForm] = useState<CardForm | null>(null)
 
-  const drafts = (cards.data?.knowledge ?? []).flatMap((k) => k.cards).filter((c) => !c.isApproved)
+  const drafts = (cards.data?.knowledge ?? []).flatMap((k) => k.cards).filter((c) => !c.isApproved && !c.isShared)
   const busy = save.isPending || remove.isPending || approve.isPending || draft.isPending
 
   async function run<T>(action: () => Promise<T>, done: string | ((r: T) => string), fail: string) {
@@ -152,6 +152,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
         <p className="lp-live-muted">
           Mỗi thẻ dùng cho 3 trò chơi: <b>thẻ ghi nhớ</b> (thuật ngữ ↔ định nghĩa), <b>nối câu</b> (thuật ngữ ↔ đáp án ngắn, để trống thì
           dùng định nghĩa) và <b>điền ô trống</b> (ẩn từ khoá trong định nghĩa). Chỉ thẻ đã duyệt mới được đưa vào lộ trình.
+          Thẻ <b>Kho chung</b> dùng chung cho mọi giáo viên và được lấy sau thẻ riêng của bạn.
         </p>
 
         <div className="lp-kc-head">
@@ -225,6 +226,11 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                       <div className="lp-kc-card-body">
                         <span className="lp-live-tags">
                           <b>{c.term}</b>
+                          {c.isShared && (
+                            <Tooltip title="Thẻ của kho chung, dùng cho mọi giáo viên. Không sửa được; thêm thẻ riêng nếu cần cách diễn đạt khác.">
+                              <Tag color="blue">Kho chung</Tag>
+                            </Tooltip>
+                          )}
                           {!c.isApproved && <Tag color="warning">Nháp</Tag>}
                           {c.source === 'AI' && <Tag color="purple">AI</Tag>}
                         </span>
@@ -237,8 +243,9 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                           </span>
                         )}
                       </div>
-                      <span className="lp-live-activity-tools">
-                        {!c.isApproved && (
+                      {!c.isShared && (
+                        <span className="lp-live-activity-tools">
+                          {!c.isApproved && (
                           <Button size="small" icon={<CheckOutlined />} disabled={busy} onClick={() => void run(() => approve.mutateAsync([c.cardId]), 'Đã duyệt thẻ.', 'Không duyệt được thẻ.')}>
                             Duyệt
                           </Button>
@@ -249,7 +256,8 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                         <Popconfirm title="Xoá thẻ này?" okText="Xoá" okButtonProps={{ danger: true }} cancelText="Huỷ" onConfirm={() => void run(() => remove.mutateAsync(c.cardId), 'Đã xoá thẻ.', 'Không xoá được thẻ.')}>
                           <Button size="small" danger icon={<DeleteOutlined />} disabled={busy} aria-label={`Xoá thẻ ${c.term}`} />
                         </Popconfirm>
-                      </span>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

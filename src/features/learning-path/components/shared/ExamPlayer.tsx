@@ -164,6 +164,7 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
   const hintCount = shownHints[question.id] ?? 0
   const lowTime = secondsLeft <= 60
   const attemptsLeft = Math.max(0, activity.maxAttempts - activity.attemptCount)
+  const practice = activity.status === 'COMPLETED' || activity.status === 'SKIPPED'
 
   return (
     <div className="lpx" role="region" aria-label={activity.title}>
@@ -184,6 +185,7 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
       </header>
       <Progress className="lpx-progress" percent={Math.round((answered / questions.length) * 100)} showInfo={false} size="small" />
       {preview && <div className="lpx-preview-ribbon">Bản xem trước của giáo viên · không ghi kết quả</div>}
+      {!preview && practice && <div className="lpx-preview-ribbon">Làm lại để luyện tập · không thay đổi kết quả đã ghi</div>}
 
       <div className="lpx-body">
         <main className="lpx-main">
@@ -307,8 +309,8 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
             )}
             {!preview && (
               <div className="lpx-side-stat">
-                <span>Lượt làm còn</span>
-                <b>{attemptsLeft}</b>
+                <span>{practice ? 'Chế độ' : 'Lượt làm còn'}</span>
+                <b>{practice ? 'Luyện tập' : attemptsLeft}</b>
               </div>
             )}
           </div>
@@ -356,7 +358,8 @@ interface ExamResultProps {
 /** Full-page result: score, pass state, plan changes, then every question with the student's choice and the answer. */
 export function ExamResult({ activity, result, answers, onRetry, onClose }: ExamResultProps) {
   const gated = activity.passThresholdPercent > 0
-  const canRetry = result.status === 'AVAILABLE'
+  const practice = Boolean(result.isPractice)
+  const canRetry = result.status === 'AVAILABLE' && !practice
   const correct = result.items.filter((i) => i.correct).length
   const passed = !gated || result.passed !== false
   const byId = new Map(result.items.map((i) => [i.itemId, i]))
@@ -381,24 +384,27 @@ export function ExamResult({ activity, result, answers, onRetry, onClose }: Exam
           <Progress type="circle" percent={score} size={132} format={() => `${score}%`} strokeColor={canRetry ? '#d97706' : passed ? '#16a34a' : '#64748b'} />
           <div className="lpx-score-text">
             <h3>
-              {canRetry
-                ? `Chưa đạt ${activity.passThresholdPercent}%`
-                : gated && result.passed === false
-                  ? 'Đã hết lượt làm'
-                  : 'Hoàn thành!'}
+              {practice
+                ? 'Kết quả luyện tập'
+                : canRetry
+                  ? `Chưa đạt ${activity.passThresholdPercent}%`
+                  : gated && result.passed === false
+                    ? 'Đã hết lượt làm'
+                    : 'Hoàn thành!'}
             </h3>
             <p>
               Đúng {correct}/{result.items.length} câu
               {canRetry ? ` · còn ${result.attemptsLeft} lượt làm` : ''}
-              {!canRetry && gated && result.passed === false ? ' · em vẫn được đi tiếp, thầy/cô sẽ xem lại phần này' : ''}
+              {practice ? ' · lần làm lại này không thay đổi kết quả đã ghi' : ''}
+              {!practice && !canRetry && gated && result.passed === false ? ' · em vẫn được đi tiếp, thầy/cô sẽ xem lại phần này' : ''}
             </p>
             <div className="lp-live-actions lp-live-actions--start">
-              {canRetry && (
+              {(canRetry || practice) && (
                 <Button type="primary" size="large" onClick={onRetry}>
                   Làm lại
                 </Button>
               )}
-              <Button size="large" type={canRetry ? 'default' : 'primary'} onClick={onClose}>
+              <Button size="large" type={canRetry || practice ? 'default' : 'primary'} onClick={onClose}>
                 Về lộ trình
               </Button>
             </div>
@@ -419,7 +425,7 @@ export function ExamResult({ activity, result, answers, onRetry, onClose }: Exam
             }
           />
         )}
-        {result.pathStatus === 'COMPLETED' && (
+        {result.pathStatus === 'COMPLETED' && !practice && (
           <Alert type="success" showIcon message="Em đã hoàn thành cả lộ trình. Xem tab Kết quả để so sánh trước và sau." />
         )}
 

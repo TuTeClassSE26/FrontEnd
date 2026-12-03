@@ -4,5 +4,8 @@ export const materialEndpoints = {
   folderItem: (folderId: string) => `/api/assignments/folders/${encodeURIComponent(folderId)}`,
   folderParent: (folderId: string) => `/api/assignments/folders/${encodeURIComponent(folderId)}/parent`,
   materialFolder: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/folder`,
+  bankItem: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/bank`,
+  reuseTargets: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/reuse-targets`,
+  reuse: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/reuse`,
   upload: '/api/exam-imports',
 } as const

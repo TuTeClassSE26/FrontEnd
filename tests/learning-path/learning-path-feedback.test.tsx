@@ -5,7 +5,7 @@ import { filterBank } from '@/features/learning-path/components/teacher/TeacherA
 import { previewGames } from '@/features/learning-path/components/teacher/ActivityGamePreview'
 import { weakLessons, seriesOfWeakLessons } from '@/features/learning-path/components/teacher/TeacherLearningPathCreateForm'
 import { groupStudentPaths } from '@/features/learning-path/components/student/live/StudentPathList'
-import { ExamPlayer } from '@/features/learning-path/components/shared/ExamPlayer'
+import { ExamPlayer, ExamResult } from '@/features/learning-path/components/shared/ExamPlayer'
 import { MatchingBoard } from '@/features/learning-path/components/shared/MatchingBoard'
 import type { BankQuestionPick, LessonSuggestion, QuizQuestionView } from '@/features/learning-path/types/learningPathApi.types'
 import { emptyPractice, publishGaps } from '@/features/learning-path/utils/learningPathPresentation'
@@ -148,6 +148,44 @@ describe('MatchingBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Trái B/ }))
     expect(await screen.findByText('Đã nối xong!')).toBeInTheDocument()
     expect(onFinish).toHaveBeenCalledWith({ a: 'rb', b: 'rb' }, 1)
+  })
+})
+
+describe('redoing a finished task', () => {
+  it('opens a finished test as practice and offers another redo from the result', () => {
+    const done = activity({
+      kind: 'CHECKPOINT', title: 'Kiểm tra chặng', status: 'COMPLETED', passThresholdPercent: 80, maxAttempts: 2, attemptCount: 2,
+      content: { questions: [mcq(1)] },
+    })
+    const { unmount } = render(
+      <App>
+        <ExamPlayer activity={done} onSubmit={vi.fn()} onExit={vi.fn()} />
+      </App>,
+    )
+    expect(screen.getByText(/Làm lại để luyện tập/)).toBeInTheDocument()
+    expect(screen.getByText('Luyện tập')).toBeInTheDocument()
+    unmount()
+
+    const onRetry = vi.fn()
+    render(
+      <App>
+        <ExamResult
+          activity={done}
+          answers={null}
+          onRetry={onRetry}
+          onClose={vi.fn()}
+          result={{
+            activityId: done.activityId, scorePercent: 0, passed: false, status: 'COMPLETED', attemptCount: 2, attemptsLeft: 0,
+            items: [{ itemId: 'q1', correct: false, earned: 0 }], nextActivityId: null, pathStatus: 'COMPLETED',
+            revealedContent: { questions: [mcq(1)] }, planChanges: [], isPractice: true,
+          }}
+        />
+      </App>,
+    )
+    expect(screen.getByText('Kết quả luyện tập')).toBeInTheDocument()
+    expect(screen.queryByText(/hoàn thành cả lộ trình/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Làm lại' }))
+    expect(onRetry).toHaveBeenCalled()
   })
 })
 

@@ -10,16 +10,28 @@ interface MaterialFileCardProps {
   viewMode?: ViewMode
   onClick?: (file: MaterialFile) => void
   onDelete?: (file: MaterialFile) => void
+  onReuse?: (file: MaterialFile) => void
   onMove?: () => void
   dragProps?: HTMLAttributes<HTMLDivElement>
 }
 
-export function MaterialFileCard({ file, viewMode = 'grid', onClick, onDelete, onMove, dragProps }: MaterialFileCardProps) {
+/** "Toán 9A · 12 câu · đã giao lại 2 lần" (parts that are known only). */
+export function bankFileMeta(file: MaterialFile): string {
+  return [
+    file.className,
+    file.questionCount ? `${file.questionCount} câu` : null,
+    file.reuseCount ? `đã giao lại ${file.reuseCount} lần` : null,
+  ].filter(Boolean).join(' · ')
+}
+
+export function MaterialFileCard({ file, viewMode = 'grid', onClick, onDelete, onReuse, onMove, dragProps }: MaterialFileCardProps) {
   const menuItems = [
     { key: 'preview', label: 'Xem chi tiết', onClick: () => onClick?.(file) },
+    ...(onReuse ? [{ key: 'reuse', label: 'Giao lại', onClick: () => onReuse(file) }] : []),
     ...(onMove ? [{ key: 'move', label: 'Di chuyển', onClick: onMove }] : []),
-    ...(onDelete ? [{ key: 'delete', danger: true, label: 'Xóa bài tập', onClick: () => onDelete(file) }] : []),
+    ...(onDelete ? [{ key: 'delete', danger: true, label: 'Gỡ khỏi kho', onClick: () => onDelete(file) }] : []),
   ]
+  const meta = bankFileMeta(file)
 
   if (viewMode === 'list') {
     return (
@@ -30,7 +42,7 @@ export function MaterialFileCard({ file, viewMode = 'grid', onClick, onDelete, o
         <div className="material-file-row__title" title={file.title}>
           {file.title}
         </div>
-        <div className="material-file-row__date">{formatDate(file.createdAt)}</div>
+        <div className="material-file-row__date">{meta ? `${meta} · ` : ''}{formatDate(file.createdAt)}</div>
         <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
           <button
             type="button"
@@ -62,6 +74,7 @@ export function MaterialFileCard({ file, viewMode = 'grid', onClick, onDelete, o
           </h5>
           <div className="material-file-card__subinfo">
             <span>{formatDate(file.createdAt)}</span>
+            {meta && <span className="material-file-card__bank-meta" title={meta}>{meta}</span>}
           </div>
         </div>
 

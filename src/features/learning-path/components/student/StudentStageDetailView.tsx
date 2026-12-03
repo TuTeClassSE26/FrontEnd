@@ -968,7 +968,7 @@ function LiveTaskButtons({ flow, task }: { flow: StudentLearningPathFlow; task: 
   if (games.length === 0)
     return (
       <button type="button" className="slp-task-popup__primary-btn" onClick={() => flow.openFlashcardLesson(task)}>
-        {task.completed ? 'Xem lại bài kiểm tra →' : 'Bắt đầu làm bài →'}
+        {task.completed ? 'Làm lại bài kiểm tra (luyện tập) →' : 'Bắt đầu làm bài →'}
       </button>
     )
   return (

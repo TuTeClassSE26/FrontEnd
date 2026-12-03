@@ -128,12 +128,9 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
       void message.info('Nhiệm vụ này chưa mở. Em hãy hoàn thành nhiệm vụ trước đó nhé.')
       return
     }
-    // A finished practice cannot be recorded again; only the flashcards stay open for review.
-    if (activity.status !== 'AVAILABLE' && activity.kind !== 'FLASHCARD' && liveGamesFor(activity).length > 0) {
-      base.closeTaskPopup()
-      void message.info('Em đã hoàn thành nhiệm vụ này. Chọn nhiệm vụ tiếp theo nhé!')
-      return
-    }
+    // A finished task can be redone as practice: it is graded, but the progress already recorded stays.
+    if (activity.status !== 'AVAILABLE' && activity.kind !== 'FLASHCARD')
+      void message.info('Em đang làm lại để luyện tập. Kết quả lần này không thay đổi tiến độ đã ghi.')
     const games = liveGamesFor(activity)
     if (game && !games.includes(game)) {
       base.closeTaskPopup()
@@ -201,7 +198,7 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
 
   async function submit(activityId: string, payload: SubmitActivityPayload) {
     const found = findActivity(detail, activityId)
-    if (!found || found.activity.status !== 'AVAILABLE') return null
+    if (!found || found.activity.status === 'LOCKED') return null
     try {
       const res = await submitMutation.mutateAsync({ activityId, payload })
       setExam(null)
@@ -298,7 +295,9 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     if (base.viewMode === 'flashcard') {
       const deck = base.flashcardDeck
       const studied = deck.cards.filter((c) => c.completed).map((c) => c.id)
-      if (deck.cards.length > 0 && studied.length > 0) void submit(deck.taskId, { knownCardIds: studied })
+      const open = findActivity(detail, deck.taskId)?.activity.status === 'AVAILABLE'
+      // Reviewing finished flashcards records nothing (the spaced-repetition queue handles review).
+      if (open && deck.cards.length > 0 && studied.length > 0) void submit(deck.taskId, { knownCardIds: studied })
     }
     base.backToStageDetail()
   }

@@ -312,7 +312,8 @@ export function StudentActivityResult({
   onClose: () => void
 }) {
   const gated = activity.passThresholdPercent > 0
-  const canRetry = result.status === 'AVAILABLE'
+  const practice = Boolean(result.isPractice)
+  const canRetry = result.status === 'AVAILABLE' && !practice
   const correct = result.items.filter((i) => i.correct).length
   const success = !gated || result.passed !== false
   const revealed = result.revealedContent ? { ...activity, content: result.revealedContent } : null
@@ -324,7 +325,9 @@ export function StudentActivityResult({
         icon={success && !canRetry ? <CheckCircleFilled /> : <CloseCircleFilled />}
         title={`${kindLabel[activity.kind]}: ${Math.round(result.scorePercent)}%`}
         subTitle={
-          canRetry
+          practice
+            ? `Luyện tập: đúng ${correct}/${result.items.length}. Lần làm lại này không thay đổi kết quả đã ghi.`
+            : canRetry
             ? `Chưa đạt ${activity.passThresholdPercent}%. Em còn ${result.attemptsLeft} lần làm.`
             : result.items.length > 0
               ? `Đúng ${correct}/${result.items.length}. ${gated && result.passed === false ? 'Hết lượt làm, em vẫn được đi tiếp.' : 'Đã mở hoạt động tiếp theo.'}`
@@ -345,7 +348,7 @@ export function StudentActivityResult({
           }
         />
       )}
-      {result.pathStatus === 'COMPLETED' && <Alert type="success" showIcon message="Em đã hoàn thành cả lộ trình. Xem phần kết quả để so sánh trước và sau." />}
+      {result.pathStatus === 'COMPLETED' && !practice && <Alert type="success" showIcon message="Em đã hoàn thành cả lộ trình. Xem phần kết quả để so sánh trước và sau." />}
       {revealed && activity.kind !== 'FLASHCARD' && (
         <details className="lp-live-reveal">
           <summary>Xem đáp án và lời giải</summary>
@@ -353,12 +356,12 @@ export function StudentActivityResult({
         </details>
       )}
       <div className="lp-live-actions">
-        {canRetry && (
+        {(canRetry || practice) && (
           <Button type="primary" onClick={onRetry}>
             Làm lại
           </Button>
         )}
-        <Button type={canRetry ? 'default' : 'primary'} onClick={onClose}>
+        <Button type={canRetry || practice ? 'default' : 'primary'} onClick={onClose}>
           Về lộ trình
         </Button>
       </div>

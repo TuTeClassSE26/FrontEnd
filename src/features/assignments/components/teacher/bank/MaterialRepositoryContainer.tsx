@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Alert, Button, Input, Modal, Pagination } from 'antd'
+import { BankAssignmentDetailDrawer } from './BankAssignmentDetailDrawer'
 import { CreateFolderModal } from './CreateFolderModal'
+import { ReuseBankAssignmentModal } from './ReuseBankAssignmentModal'
 import { MaterialFileCard } from './MaterialFileCard'
 import { MaterialFolderCard } from './MaterialFolderCard'
 import { MaterialRepositoryHeader } from './MaterialRepositoryHeader'
@@ -80,6 +82,8 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
             <div className={repo.viewMode === 'grid' ? 'material-files-grid' : 'material-files-list'}>
               {repo.files.map(file => <MaterialFileCard key={file.assignmentId} file={file} viewMode={repo.viewMode}
                 onClick={repo.setPreviewFile} onMove={() => openMove(assignmentDragItem(file))}
+                onReuse={repo.isPending ? undefined : repo.setReuseTarget}
+                onDelete={repo.isPending ? undefined : repo.setRemoveTarget}
                 dragProps={drag.sourceProps(assignmentDragItem(file))} />)}
             </div>
             {repo.files.length === 0 && <p>{repo.searchQuery ? 'Không tìm thấy bài tập phù hợp.' : 'Chưa có bài tập tại đây.'}</p>}
@@ -116,10 +120,16 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
       {repo.error && <Alert type="error" title={repo.error} />}
       <RepositoryFolderTree selectedId={destination?.folderId ?? null} onSelect={setDestination} />
     </Modal>
-    <Modal centered title={repo.previewFile?.title ?? 'Chi tiết bài tập'} open={!!repo.previewFile}
-      onCancel={() => repo.setPreviewFile(null)} footer={null}>
-      <p>Trạng thái: {repo.previewFile?.status === 'Closed' ? 'Đã đóng' : 'Đã phát hành'}</p>
-      <p>Nội dung và kết quả bài tập được quản lý tại lớp học.</p>
+    <BankAssignmentDetailDrawer file={repo.previewFile} onClose={() => repo.setPreviewFile(null)}
+      onReuse={repo.setReuseTarget} onRemove={repo.setRemoveTarget} />
+    <ReuseBankAssignmentModal key={repo.reuseTarget?.assignmentId ?? 'none'} file={repo.reuseTarget}
+      onClose={() => repo.setReuseTarget(null)} />
+    <Modal centered title={`Gỡ "${repo.removeTarget?.title ?? ''}" khỏi Kho?`} open={!!repo.removeTarget}
+      onCancel={() => { if (!repo.isPending) repo.setRemoveTarget(null) }} closable={!repo.isPending}
+      okText="Gỡ khỏi kho" okButtonProps={{ danger: true }} cancelText="Hủy" confirmLoading={repo.isPending}
+      onOk={() => void repo.removeFromBank()}>
+      <p>Bài tập sẽ không còn trong Kho nên không giao lại được nữa.</p>
+      <p>Bài tập trong lớp, bài làm, điểm và các lần đã giao lại vẫn được giữ nguyên.</p>
     </Modal>
   </div>
 }

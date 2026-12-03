@@ -253,6 +253,8 @@ export interface BankQuestionPick {
   inActivity: boolean
   usedElsewhereInPath: boolean
   seenByStudent: boolean
+  /** From the shared bank ("Kho chung") rather than the teacher's own assignments. */
+  isShared?: boolean
 }
 
 export interface ActivityBank {
@@ -307,6 +309,8 @@ export interface KnowledgeCard {
   isApproved: boolean
   createdAt: string
   updatedAt: string | null
+  /** Card of the shared bank ("Kho chung"): every teacher uses it, nobody edits it. */
+  isShared?: boolean
 }
 
 export interface KnowledgeCardNode {
@@ -368,6 +372,8 @@ export interface SubmitActivityResult {
   pathStatus: LearningPathStatus
   revealedContent: ActivityContent | null
   planChanges: string[]
+  /** Redo of a finished task (or of a finished path): graded, but progress and the teacher's report do not change. */
+  isPractice?: boolean
 }
 
 export interface FlashcardReviewItem {
