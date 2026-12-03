@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
+import { useOpenStudentAssignmentById } from '@/features/assignments';
 import { ScheduleDetailModal } from '../components/session-detail/ScheduleDetailModal';
 import { ScheduleGrid } from '../components/calendar/ScheduleGrid';
 import { StudentScheduleHeader } from '../components/calendar/StudentScheduleHeader';
@@ -40,6 +41,7 @@ function getWeekRangeText(weekDays: Array<{ date: Date }>) {
 
 export default function StudentSchedulePage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const assignmentOpener = useOpenStudentAssignmentById();
   const selectedClassId = searchParams.get('classId') || undefined;
 
   const [currentDate, setCurrentDate] = useState(() => dayjs());
@@ -139,6 +141,8 @@ export default function StudentSchedulePage() {
         sessionId={selectedSessionId}
         onClose={() => setSelectedSessionId(null)}
         isTeacher={false}
+        onOpenAssignment={assignmentOpener.open}
+        openingAssignmentId={assignmentOpener.busyAssignmentId}
       />
     </main>
   );

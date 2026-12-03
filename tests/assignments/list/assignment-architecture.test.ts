@@ -152,6 +152,9 @@ describe('assignment feature architecture', () => {
   it('keeps Session Detail assignment data in schedules with only the chooser integration', () => {
     const detailModal = resolve(projectRoot, 'src/features/schedules/components/session-detail/ScheduleDetailModal.tsx')
     const allowedChooserImport = "from '@/features/assignments/components/teacher/list/AssignmentSourceChooserModal'"
+    // The student schedule only borrows the public "open this assignment" hook; the session data stays in schedules.
+    const studentPage = resolve(projectRoot, 'src/features/schedules/pages/StudentSchedulePage.tsx')
+    const allowedOpenerImport = "import { useOpenStudentAssignmentById } from '@/features/assignments'"
     const scheduleFiles = filesUnder(resolve(projectRoot, 'src/features/schedules'))
       .filter((file) => /\.[jt]sx?$/.test(file))
     scheduleFiles.forEach((file) => {
@@ -159,6 +162,9 @@ describe('assignment feature architecture', () => {
       if (file === detailModal) {
         expect(source).toContain(allowedChooserImport)
         expect(source.replace(allowedChooserImport, '')).not.toContain('@/features/assignments')
+      } else if (file === studentPage) {
+        expect(source).toContain(allowedOpenerImport)
+        expect(source.replace(allowedOpenerImport, '')).not.toContain('@/features/assignments')
       } else {
         expect(source).not.toContain('@/features/assignments')
       }

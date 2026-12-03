@@ -19,6 +19,9 @@ interface ScheduleDetailModalProps {
   isTeacher: boolean;
   onEditSession?: (sessionId: string) => void;
   onDeleteSession?: (sessionId: string) => Promise<void>;
+  /** Students: opens an assignment; resolves true once they have left for another page. */
+  onOpenAssignment?: (classId: string, assignmentId: string) => Promise<boolean>;
+  openingAssignmentId?: string | null;
 }
 
 export function ScheduleDetailModal({
@@ -27,6 +30,8 @@ export function ScheduleDetailModal({
   isTeacher,
   onEditSession,
   onDeleteSession,
+  onOpenAssignment,
+  openingAssignmentId,
 }: ScheduleDetailModalProps) {
   const {
     data: session,
@@ -146,6 +151,10 @@ export function ScheduleDetailModal({
               <SessionDetailSidebar
                 sessionId={session.sessionId}
                 isTeacher={isTeacher}
+                onOpenAssignment={onOpenAssignment
+                  ? (assignmentId) => { void onOpenAssignment(session.classId, assignmentId).then((left) => { if (left) onClose(); }); }
+                  : undefined}
+                openingAssignmentId={openingAssignmentId}
                 assignments={session.assignments ?? []}
                 onCreateAssignment={canCreateAssignment ? () => setIsAssignmentChooserOpen(true) : undefined}
                 createAssignmentTooltip={createAssignmentTooltip}

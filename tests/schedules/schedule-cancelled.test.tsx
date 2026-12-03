@@ -206,6 +206,31 @@ describe('cancelled schedule session', () => {
     expect(document.querySelector('.sd-assignment-card__heading')).not.toBeInTheDocument()
   })
 
+  it('lets a student open an assignment from the session without offering to add one', async () => {
+    mocks.detail = {
+      ...scheduledDetail,
+      startDateTime: '2099-08-25T02:00:00.000Z',
+      assignments: [{
+        assignmentId: 'assignment-1', title: 'Kiểm tra chương 3', isExam: true, assignmentType: 'Exam',
+        deadline: '2099-09-08T04:00:00Z', durationMinutes: 45, totalScore: 10, status: 'Published',
+        submittedCount: null, totalStudentCount: null,
+      }],
+    }
+    const onClose = vi.fn()
+    const onOpenAssignment = vi.fn().mockResolvedValue(true)
+    render(
+      <MemoryRouter>
+        <ScheduleDetailModal sessionId="session-1" onClose={onClose} isTeacher={false} onOpenAssignment={onOpenAssignment} />
+      </MemoryRouter>
+    )
+
+    expect(screen.queryByRole('button', { name: 'Thêm bài tập' })).not.toBeInTheDocument()
+    expect(document.querySelector('.sd-list-add')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Làm bài Kiểm tra chương 3' }))
+    expect(onOpenAssignment).toHaveBeenCalledWith('class-1', 'assignment-1')
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
   it('does not invent a submitted count while assignment statistics are unavailable', () => {
     mocks.detail = {
       ...scheduledDetail,

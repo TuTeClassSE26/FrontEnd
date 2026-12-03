@@ -82,3 +82,10 @@
 }
 
 
+
+.learning-materials__open { display: block; width: 100%; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.learning-materials__open:hover > span:first-child, .learning-materials__open:focus-visible > span:first-child { color: var(--tc-primary-600, #ea580c); text-decoration: underline; }
+.learning-materials__open:focus-visible { outline: 2px solid var(--tc-primary-600, #ea580c); outline-offset: 3px; border-radius: 6px; }
+.learning-materials .sd-mat-filters { flex-wrap: wrap; gap: 14px; }
+.learning-materials__upload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.learning-materials__progress { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 360px; overflow-wrap: anywhere; }
