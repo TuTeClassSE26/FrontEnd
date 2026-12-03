@@ -10,6 +10,7 @@ import { MaterialBrowser } from './MaterialBrowser'
 import { materialsApi, materialFormats, previewKind } from './materials.api'
 import { uploadMaterialFiles } from './utils/materialUpload'
 import { MaterialViewer } from './components/viewer/MaterialViewer'
+import { MaterialThumbnail } from './components/MaterialThumbnail'
 import type { LearningMaterial, MaterialFolder, MaterialUploadProgress } from './materials.api'
 import './materials.css'
 
@@ -184,8 +185,10 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
                 className={mode === 'grid' ? 'material-file-card' : 'material-file-row'} tabIndex={0} role="button" aria-label={(previewKind(file) ? 'Xem ' : 'Chi tiết ') + file.title}
                 onClick={event => { if (event.currentTarget.contains(event.target as Node)) openFile(file) }} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openFile(file) } }}>
                 {mode === 'grid' && <div className="material-file-card__preview-frame">
-                  {file.kind === 'media' ? <PictureOutlined /> : file.kind === 'links' ? <LinkOutlined /> : <FileTextFilled />}
-                  <span>{file.kind === 'links' ? 'LINK' : file.fileName?.split('.').pop()?.toUpperCase()}</span>
+                  <MaterialThumbnail material={file} fallback={<>
+                    {file.kind === 'media' ? <PictureOutlined /> : file.kind === 'links' ? <LinkOutlined /> : <FileTextFilled />}
+                    <span>{file.kind === 'links' ? 'LINK' : file.fileName?.split('.').pop()?.toUpperCase()}</span>
+                  </>} />
                 </div>}
                 <div className={mode === 'grid' ? 'material-file-card__footer' : 'material-library-row-content'}>
                   <div className="material-file-card__badge"><FileTextFilled /></div>

@@ -6,8 +6,8 @@ GlobalWorkerOptions.workerSrc = pdfWorker
 
 export interface PdfPageSize { width: number; height: number }
 
-/** Opens a PDF blob with pdf.js and reads every page's size (in CSS pixels at 100%). */
-export function usePdfFromBlob(blob: Blob | undefined) {
+/** Opens a PDF blob with pdf.js and reads page sizes (in CSS pixels at 100%); `maxPages` limits how many are read. */
+export function usePdfFromBlob(blob: Blob | undefined, maxPages = Infinity) {
   const [state, setState] = useState<{ document: PDFDocumentProxy | null; sizes: PdfPageSize[]; error: string }>({ document: null, sizes: [], error: '' })
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function usePdfFromBlob(blob: Blob | undefined) {
       destroy = () => task.destroy()
       const pdf = await task.promise
       const sizes: PdfPageSize[] = []
-      for (let number = 1; number <= pdf.numPages; number++) {
+      for (let number = 1; number <= Math.min(pdf.numPages, maxPages); number++) {
         const viewport = (await pdf.getPage(number)).getViewport({ scale: PDF_CSS_SCALE })
         sizes.push({ width: viewport.width, height: viewport.height })
       }
@@ -30,7 +30,7 @@ export function usePdfFromBlob(blob: Blob | undefined) {
       if (!cancelled) setState({ document: null, sizes: [], error: reason instanceof Error ? reason.message : 'Không đọc được PDF.' })
     })
     return () => { cancelled = true; void destroy?.() }
-  }, [blob])
+  }, [blob, maxPages])
 
   return state
 }
