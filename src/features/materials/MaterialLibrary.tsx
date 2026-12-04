@@ -7,8 +7,11 @@ import { MaterialRepositoryHeader } from '@/features/assignments/components/teac
 import { CreateFolderModal } from '@/features/assignments/components/teacher/bank/CreateFolderModal'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { MaterialBrowser } from './MaterialBrowser'
-import { materialsApi, materialFormats, validateMaterialFile } from './materials.api'
-import type { LearningMaterial, MaterialFolder, MaterialKind } from './materials.api'
+import { materialsApi, materialFormats, previewKind } from './materials.api'
+import { uploadMaterialFiles } from './utils/materialUpload'
+import { MaterialViewer } from './components/viewer/MaterialViewer'
+import { MaterialThumbnail } from './components/MaterialThumbnail'
+import type { LearningMaterial, MaterialFolder, MaterialUploadProgress } from './materials.api'
 import './materials.css'
 
 type MoveItem = { kind: 'folder' | 'file'; id: string; name: string; parentId: string | null }
@@ -31,7 +34,7 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
   const writing = useRef(false)
   const [error, setError] = useState('')
   const [upload, setUpload] = useState(false)
-  const [progress, setProgress] = useState<number | null>(null)
+  const [progress, setProgress] = useState<MaterialUploadProgress | null>(null)
   const [folderEdit, setFolderEdit] = useState<MaterialFolder | 'new' | null>(null)
   const [rename, setRename] = useState<LearningMaterial | null>(null)
   const [name, setName] = useState('')
@@ -39,6 +42,9 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
   const [moving, setMoving] = useState<MoveItem | null>(null)
   const [destination, setDestination] = useState<string | null>(null)
   const [detail, setDetail] = useState<LearningMaterial | null>(null)
+  const [previewing, setPreviewing] = useState<LearningMaterial | null>(null)
+  /** Images, videos and PDFs open in the viewer; other files show their details with a download button. */
+  const openFile = (file: LearningMaterial) => previewKind(file) ? setPreviewing(file) : setDetail(file)
   const dragging = useRef<MoveItem | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const query = useQuery({
@@ -77,25 +83,17 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
     }
     return run(() => item.kind === 'folder' ? materialsApi.updateFolder(item.id, item.name, target) : materialsApi.moveFile(item.id, target))
   }
+  /** Dropped files are filed into their group by type; one bad file does not stop the rest. */
   const uploadDropped = (dropped: File[], target: string | null) => {
-    const inputs = dropped.map(file => {
-      const extension = '.' + file.name.split('.').pop()?.toLowerCase()
-      const group: MaterialKind = materialFormats.media.accept.split(',').includes(extension) ? 'media' : 'docs'
-      return { file, group, error: validateMaterialFile(file, group) }
-    })
-    const issue = inputs.find(item => item.error)
-    if (issue) { setError(issue.file.name + ': ' + issue.error); return }
     void run(async () => {
-      let completed = 0
-      try {
-        for (const item of inputs) {
-          setProgress(0)
-          await materialsApi.upload(item.file, item.group, undefined, setProgress, target || undefined)
-          completed++
-        }
-      } catch (cause) {
-        await refresh()
-        throw new Error('Đã tải ' + completed + '/' + inputs.length + ' file. ' + getApiErrorMessage(cause, 'Tải lên thất bại.'))
+      const result = await uploadMaterialFiles(dropped, {
+        folderId: target || undefined, onProgress: setProgress,
+        describeError: cause => getApiErrorMessage(cause, 'Tải lên thất bại.'),
+      })
+      if (result.failed.length) {
+        if (result.uploaded.length) await refresh()
+        throw new Error((result.uploaded.length ? `Đã tải ${result.uploaded.length}/${dropped.length} file. ` : '')
+          + result.failed.map(item => item.fileName + ': ' + item.reason).join(' · '))
       }
     })
   }
@@ -128,8 +126,9 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
     { key: 'delete', label: 'Xóa thư mục', danger: true, disabled: busy, onClick: () => setRemove(folderItem(folder)) },
   ]
   const fileMenu = (file: LearningMaterial) => [
+    ...(previewKind(file) ? [{ key: 'preview', label: 'Xem', onClick: () => setPreviewing(file) }] : []),
     { key: 'detail', label: 'Xem chi tiết', onClick: () => setDetail(file) },
-    { key: 'save', label: file.kind === 'links' ? 'Mở liên kết' : 'Lưu về máy', disabled: busy, onClick: () => {
+    { key: 'save', label: file.kind === 'links' ? 'Mở liên kết' : 'Tải về', disabled: busy, onClick: () => {
       if (file.kind === 'links' && file.link) window.open(file.link, '_blank', 'noopener,noreferrer')
       else void run(() => materialsApi.download(file), false)
     } },
@@ -159,7 +158,7 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
     </div>
     {(error || query.isError) && <Alert type="error" showIcon title={error || getApiErrorMessage(query.error, 'Không tải được kho tài liệu.')}
       action={<Button onClick={() => void query.refetch()}>Tải lại</Button>} />}
-    {progress !== null && <Progress percent={progress} status="active" />}
+    {progress && <div role="status"><small>Đang tải {progress.index}/{progress.total} · {progress.fileName}</small><Progress percent={Math.min(100, progress.percent)} status="active" /></div>}
     <div {...targetProps(folderId)}>
       <div className="material-bank-layout"><main className="material-bank-content">
         {query.isPending ? <Spin /> : !query.isError && <>
@@ -183,11 +182,13 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
             <h2 className="material-repo-section-title">{currentFolder ? 'Tài liệu trong ' + currentFolder.name : 'Tài liệu ở thư mục gốc'}</h2>
             <div className={mode === 'grid' ? 'material-files-grid' : 'material-files-list'}>
               {files.map(file => <article key={file.materialId} {...sourceProps(fileItem(file))}
-                className={mode === 'grid' ? 'material-file-card' : 'material-file-row'} tabIndex={0} role="button" aria-label={'Chi tiết ' + file.title}
-                onClick={event => { if (event.currentTarget.contains(event.target as Node)) setDetail(file) }} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setDetail(file) } }}>
+                className={mode === 'grid' ? 'material-file-card' : 'material-file-row'} tabIndex={0} role="button" aria-label={(previewKind(file) ? 'Xem ' : 'Chi tiết ') + file.title}
+                onClick={event => { if (event.currentTarget.contains(event.target as Node)) openFile(file) }} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openFile(file) } }}>
                 {mode === 'grid' && <div className="material-file-card__preview-frame">
-                  {file.kind === 'media' ? <PictureOutlined /> : file.kind === 'links' ? <LinkOutlined /> : <FileTextFilled />}
-                  <span>{file.kind === 'links' ? 'LINK' : file.fileName?.split('.').pop()?.toUpperCase()}</span>
+                  <MaterialThumbnail material={file} fallback={<>
+                    {file.kind === 'media' ? <PictureOutlined /> : file.kind === 'links' ? <LinkOutlined /> : <FileTextFilled />}
+                    <span>{file.kind === 'links' ? 'LINK' : file.fileName?.split('.').pop()?.toUpperCase()}</span>
+                  </>} />
                 </div>}
                 <div className={mode === 'grid' ? 'material-file-card__footer' : 'material-library-row-content'}>
                   <div className="material-file-card__badge"><FileTextFilled /></div>
@@ -232,10 +233,12 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
       <p>{remove?.kind === 'folder' ? 'Chỉ xóa thư mục. File và thư mục con được đưa lên thư mục cha; tài liệu trong buổi học được giữ nguyên.' : 'Chỉ xóa khỏi kho khi tài liệu không còn được sử dụng trong buổi học.'}</p>
       {error && <Alert type="error" title={error} />}
     </Modal>
+    <MaterialViewer material={previewing} onClose={() => setPreviewing(null)} />
     <Modal centered title={detail?.title} open={!!detail} onCancel={() => setDetail(null)} footer={null}>
       {detail && <><p>{detail.fileName || detail.link}</p><p>{materialFormats[detail.kind].label}{detail.kind !== 'links' && ' · ' + sizeLabel(detail.fileSize)}</p>
         {detail.kind === 'links' ? <Button href={detail.link || undefined} target="_blank" rel="noopener noreferrer">Mở liên kết</Button> :
-          <Button disabled={busy} onClick={() => void run(() => materialsApi.download(detail), false)}>Lưu về máy</Button>}
+          <>{previewKind(detail) && <Button type="primary" onClick={() => { setPreviewing(detail); setDetail(null) }}>Xem</Button>}{' '}
+          <Button disabled={busy} onClick={() => void run(() => materialsApi.download(detail), false)}>Tải về</Button></>}
         {error && <Alert type="error" title={error} />}</>}
     </Modal>
   </div>

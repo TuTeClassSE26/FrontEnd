@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getStudentExams } from '@/features/assignments/api/studentAssignments.api'
 import { materialsApi } from '@/features/materials/materials.api'
+import { MaterialViewer, previewKind, type PreviewableMaterial } from '@/features/materials'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { getStudentMaterials, type StudentSharedMaterial } from '../../api/studentMaterials.api'
 import type { StudentDashboardClassOption } from '../../types/studentDashboard.types'
@@ -97,6 +98,8 @@ export function StudentLibrary({ classes }: { classes: StudentDashboardClassOpti
     return [...names].map(([value, label]) => ({ value, label }))
   }, [classes, exams.data, materials.data])
 
+  const [previewing, setPreviewing] = useState<PreviewableMaterial | null>(null)
+
   async function openRow(row: LibraryRow) {
     if (row.kind === 'assignment') {
       const examId = row.key.slice('exam-'.length)
@@ -109,16 +112,13 @@ export function StudentLibrary({ classes }: { classes: StudentDashboardClassOpti
       window.open(material.link, '_blank', 'noopener,noreferrer')
       return
     }
+    const file: PreviewableMaterial = { materialId: material.materialId, title: material.title, fileName: material.fileName, kind: material.kind }
+    if (previewKind(file)) {
+      setPreviewing(file)
+      return
+    }
     try {
-      await materialsApi.download({
-        materialId: material.materialId,
-        title: material.title,
-        fileName: material.fileName,
-        kind: material.kind,
-        fileSize: 0,
-        createdAt: material.createdAt,
-        link: material.link,
-      })
+      await materialsApi.download(file)
     } catch (error) {
       message.error(getApiErrorMessage(error))
     }
@@ -184,6 +184,7 @@ export function StudentLibrary({ classes }: { classes: StudentDashboardClassOpti
           { title: 'Ngày', dataIndex: 'at', align: 'center', render: (value: string) => (value ? dayjs(value).format('DD/MM/YYYY') : '—') },
         ]}
       />
+      <MaterialViewer material={previewing} onClose={() => setPreviewing(null)} />
     </section>
   )
 }

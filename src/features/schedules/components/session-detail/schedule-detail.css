@@ -999,3 +999,29 @@
 .sd-desc-box .sd-rich-text li { margin: 2px 0; }
 .sd-desc-box .sd-rich-text li p { margin: 0; }
 .sd-desc-box .sd-rich-text a { color: var(--sd-accent); text-decoration: underline; }
+
+.sd-assignment-card--action {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.sd-assignment-card--action:hover:not(:disabled),
+.sd-assignment-card--action:focus-visible {
+  border-color: var(--tc-primary-600, #ea7a18);
+  background: var(--tc-primary-50, #fff7ed);
+  box-shadow: 0 2px 8px rgb(234 122 24 / 0.16);
+  outline: none;
+}
+
+.sd-assignment-card--action:disabled {
+  cursor: progress;
+}
+
+.sd-assignment-card__go {
+  flex-shrink: 0;
+  color: var(--tc-primary-600, #ea7a18);
+  font-size: 13px;
+}
