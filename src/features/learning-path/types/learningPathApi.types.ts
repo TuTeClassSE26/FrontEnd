@@ -10,7 +10,7 @@ export type StageStrategy = 'REMEDIATE' | 'CONSOLIDATE' | 'EXTEND' | 'FINAL_TEST
 export type ActivityKind = 'FLASHCARD' | 'MATCHING' | 'QUIZ' | 'CHECKPOINT' | 'FINAL_TEST' | 'PRE_TEST'
 export type ActivityStatus = 'LOCKED' | 'AVAILABLE' | 'COMPLETED' | 'SKIPPED'
 export type ContentSource = 'CURRICULUM' | 'BANK' | 'AI' | 'BANK_AI' | 'TEACHER' | 'KNOWLEDGE_CARD'
-export type CognitiveLevelName = 'Recognize' | 'Understand' | 'Apply'
+export type CognitiveLevelName = 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh'
 
 export interface LessonSuggestion {
   lessonNodeId: string
@@ -59,6 +59,8 @@ export interface LearningPathSummary {
   earnedXp: number
   aiEnriched: boolean
   hasPreTest: boolean
+  /** Advanced path: pre-test and final test use the harder blueprint (10/30/60). */
+  advancedTests?: boolean
   createdAt: string
   publishedAt: string | null
 }
@@ -163,6 +165,8 @@ export interface LearningActivity {
   maxAttempts: number
   hintsAllowed: number
   canTestOut: boolean
+  /** Hard Vận dụng set of an advanced lesson: kept when the student tests out of the practice. */
+  isChallenge?: boolean
   xpReward: number
   contentSource: ContentSource
   status: ActivityStatus

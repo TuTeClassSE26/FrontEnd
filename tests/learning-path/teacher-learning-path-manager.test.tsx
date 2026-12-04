@@ -188,6 +188,33 @@ describe('creating paths for several students', () => {
     expect(learningPathApi.publish).toHaveBeenCalledWith('path-student-2', true)
     expect(await screen.findByText('Đã công bố xong. Học sinh đã nhận thông báo.')).toBeInTheDocument()
   }, 30_000)
+
+  it('opens an advanced path for the strong students: their mastered lessons and the advanced goal', async () => {
+    vi.mocked(learningPathApi.getSuggestion).mockImplementation(async (_c, studentId) => suggestionOf(studentId))
+    vi.mocked(learningPathApi.create).mockImplementation(async (_c, studentId) =>
+      detail([], { learningPathId: `path-${studentId}`, studentId, status: 'DRAFT' }))
+    renderPage()
+    await screen.findByText('Lộ trình nháp')
+    fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
+    fireEvent.click(await screen.findByTitle('10A1'))
+    await waitFor(() => expect(within(dialog).getAllByText('Trung bình – Khá')).toHaveLength(4))
+    // Tuấn Kiệt only has a mastered lesson: he is the one candidate (Minh Anh still has a lesson to fix).
+    expect(within(dialog).getByText('Vững 1 bài · có thể nâng cao')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Chọn các em khá giỏi (1)' }))
+    // With one student the detailed form opens; pick a second student to reach the bulk form instead.
+    fireEvent.click(within(dialog).getByText('Hà Vy'))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tiếp tục với 2 học sinh' }))
+
+    expect(await screen.findByText(/Mỗi em nhận các bài đã vững để đi xa hơn/)).toBeInTheDocument()
+    expect(screen.getByText('Chưa có bài thế mạnh')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo 1 lộ trình nháp' }))
+    await waitFor(() =>
+      expect(learningPathApi.create).toHaveBeenCalledWith('class-1', 'student-4', expect.objectContaining({ nodeIds: ['l4'], goal: 'ADVANCE' })),
+    )
+    expect(learningPathApi.create).toHaveBeenCalledTimes(1)
+  }, 30_000)
 })
 
 describe('timeAgo', () => {

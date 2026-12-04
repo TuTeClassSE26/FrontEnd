@@ -102,7 +102,7 @@ export interface ExamImportReviewQuestionResponseDto {
   lessonNodeId?: string | null
   lessonName?: string | null
   knowledgeName?: string | null
-  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh' | null
   tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
   tagConfidence?: number | null
   tagConfirmed?: boolean

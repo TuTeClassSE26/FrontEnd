@@ -8,6 +8,7 @@ const LEVELS = [
   { value: 'Recognize', label: 'Nhận biết' },
   { value: 'Understand', label: 'Thông hiểu' },
   { value: 'Apply', label: 'Vận dụng' },
+  { value: 'ApplyHigh', label: 'Vận dụng cao' },
 ] as const
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -39,9 +40,7 @@ export function QuestionTagSummary(props: {
   levelControl?: ReactNode
   source?: string | null
 }) {
-  const level = props.requirementLevel === 'ApplyHigh' && props.cognitiveLevel === 'Apply'
-    ? 'Vận dụng cao'
-    : LEVELS.find((item) => item.value === props.cognitiveLevel)?.label
+  const level = LEVELS.find((item) => item.value === props.cognitiveLevel)?.label
   return (
     <dl className="teacher-exam-import__tag-summary">
       <div><dt>Chương</dt><dd>{shownTag(props.chapterName)}</dd></div>
@@ -164,7 +163,6 @@ export function QuestionTagEditor(props: QuestionTagEditorProps) {
             value={props.question.cognitiveLevel ?? undefined}
             placeholder="Chọn độ khó"
             options={LEVELS.map((item) => ({ value: item.value, label: item.label }))}
-            labelRender={(option) => option.value === 'Apply' && requirementLevel === 'ApplyHigh' ? 'Vận dụng cao' : option.label}
             onChange={selectLevel}
           />
         )}

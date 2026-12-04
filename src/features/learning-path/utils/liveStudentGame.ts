@@ -28,6 +28,7 @@ const LEVEL_LABEL: Record<string, StudentQuizQuestion['level']> = {
   Recognize: 'Nhận biết',
   Understand: 'Thông hiểu',
   Apply: 'Vận dụng',
+  ApplyHigh: 'Vận dụng cao',
 }
 
 export const TEST_KINDS: ActivityKind[] = ['CHECKPOINT', 'PRE_TEST', 'FINAL_TEST']

@@ -17,7 +17,7 @@ import {
 } from '../../utils/learningPathPresentation'
 import { TeacherLearningPathBulkForm } from './TeacherLearningPathBulkForm'
 import { TeacherLearningPathCreateForm } from './TeacherLearningPathCreateForm'
-import { TeacherLearningPathStudentPicker } from './TeacherLearningPathStudentPicker'
+import { TeacherLearningPathStudentPicker, type PickIntent } from './TeacherLearningPathStudentPicker'
 import { TeacherLearningPathDetail } from './TeacherLearningPathDetail'
 import '../../pages/learning-path-live.css'
 
@@ -42,6 +42,8 @@ interface CreateTarget {
   classId?: string
   studentIds: string[]
   names: Record<string, string>
+  /** Set by the quick picks: the next step opens on lessons to improve or on an advanced path. */
+  intent?: PickIntent
   /** pick = class + students; single = the detailed form of one student; bulk = one setting for several students. */
   step: 'pick' | 'single' | 'bulk'
 }
@@ -366,7 +368,8 @@ export function TeacherLearningPathManager() {
                 classId={create.classId}
                 paths={rows}
                 selected={create.studentIds}
-                onChange={(studentIds, names) => setCreate((c) => (c ? { ...c, studentIds, names } : c))}
+                // Ticking by hand keeps the intent of the last quick pick.
+                onChange={(studentIds, names, intent) => setCreate((c) => (c ? { ...c, studentIds, names, intent: intent ?? c.intent } : c))}
               />
             )}
           </div>
@@ -377,6 +380,7 @@ export function TeacherLearningPathManager() {
               classId={create.classId}
               studentId={create.studentIds[0]}
               studentName={create.names[create.studentIds[0]] ?? 'học sinh'}
+              advanced={create.intent === 'ADVANCE'}
               onCancel={() => setCreate((c) => (c ? { ...c, step: 'pick' } : c))}
               onCreated={(pathId) => {
                 const target = { pathId, classId: create.classId!, studentId: create.studentIds[0] }
@@ -392,6 +396,7 @@ export function TeacherLearningPathManager() {
               classId={create.classId}
               studentIds={create.studentIds}
               names={create.names}
+              intent={create.intent}
               onBack={() => setCreate((c) => (c ? { ...c, step: 'pick' } : c))}
               onDone={() => setCreate(null)}
               onOpen={(pathId, studentId) => setOpened({ pathId, classId: create.classId!, studentId })}

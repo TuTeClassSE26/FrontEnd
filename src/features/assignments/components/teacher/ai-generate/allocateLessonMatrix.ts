@@ -128,6 +128,7 @@ export function requirementLevelMatches(requirementLevel: string | null | undefi
   if (!questionLevel) return true
   if (!requirementLevel) return false
   if (questionLevel === 'Apply') return requirementLevel === 'Apply' || requirementLevel === 'ApplyHigh'
+  if (questionLevel === 'ApplyHigh') return requirementLevel === 'ApplyHigh'
   return requirementLevel === questionLevel
 }
 

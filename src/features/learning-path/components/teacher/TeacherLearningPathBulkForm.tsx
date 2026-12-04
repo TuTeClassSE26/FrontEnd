@@ -11,12 +11,14 @@ import { learningPathApi } from '../../api/learningPath.api'
 import { learningPathKeys, useClassSuggestions } from '../../hooks/useLearningPathQueries'
 import type { LearningPathGoal, LearningPathSuggestion } from '../../types/learningPathApi.types'
 import { bulkSkipLabel, planBulk, type BulkLessonMode } from '../../utils/bulkLearningPath'
+import type { PickIntent } from './TeacherLearningPathStudentPicker'
 import { tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
   studentIds: string[]
   names: Record<string, string>
+  intent?: PickIntent
   onOpen: (pathId: string, studentId: string) => void
   onBack: () => void
   onDone: () => void
@@ -35,7 +37,7 @@ const goalOptions: { label: string; value: LearningPathGoal }[] = [
  * improve or a common set. Each path is still planned from that student's scores. Paths are created one by one (draft),
  * then the teacher may publish them all.
  */
-export function TeacherLearningPathBulkForm({ classId, studentIds, names, onOpen, onBack, onDone }: Props) {
+export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent, onOpen, onBack, onDone }: Props) {
   const queryClient = useQueryClient()
   const suggestionQueries = useClassSuggestions(classId, studentIds)
   const suggestions = useMemo(
@@ -45,10 +47,17 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, onOpen
   const loadingSuggestions = suggestionQueries.some((q) => q.isLoading)
   const anySuggestion = suggestionQueries.find((q) => q.data)?.data
 
-  const [mode, setMode] = useState<BulkLessonMode>('WEAK')
+  const [mode, setMode] = useState<BulkLessonMode>(intent === 'ADVANCE' ? 'STRONG' : 'WEAK')
   const [seriesId, setSeriesId] = useState<string | undefined>()
   const [commonIds, setCommonIds] = useState<string[]>([])
-  const [goal, setGoal] = useState<LearningPathGoal>('AUTO')
+  const [goal, setGoal] = useState<LearningPathGoal>(intent === 'ADVANCE' ? 'ADVANCE' : 'AUTO')
+
+  function changeMode(next: BulkLessonMode) {
+    setMode(next)
+    // Strong lessons are for going further; leaving them returns to the data-driven goal.
+    if (next === 'STRONG' && goal === 'AUTO') setGoal('ADVANCE')
+    if (next !== 'STRONG' && goal === 'ADVANCE') setGoal('AUTO')
+  }
   const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
   const [weeks, setWeeks] = useState(4)
   const [weekdays, setWeekdays] = useState<number[]>([2, 4, 6])
@@ -239,16 +248,19 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, onOpen
         <h4 id="lp-bulk-lessons">1. Bài học</h4>
         <Segmented<BulkLessonMode>
           value={mode}
-          onChange={setMode}
+          onChange={changeMode}
           options={[
             { value: 'WEAK', label: 'Bài cần cải thiện của từng em' },
+            { value: 'STRONG', label: 'Bài thế mạnh để nâng cao' },
             { value: 'COMMON', label: 'Chọn chung cho cả nhóm' },
           ]}
         />
         <p className="lp-live-muted">
           {mode === 'WEAK'
             ? 'Mỗi em nhận đúng các bài cần cải thiện theo trang Đánh giá học sinh. Em chưa có bài cần cải thiện sẽ được bỏ qua.'
-            : 'Mọi em học cùng các bài này; mỗi bài vẫn được phân hoá (lấp lỗ hổng / củng cố / nâng cao) theo điểm riêng của từng em.'}
+            : mode === 'STRONG'
+              ? 'Mỗi em nhận các bài đã vững để đi xa hơn: kiểm tra trước, đạt thì bỏ phần luyện tập và vào thẳng phần Thử thách; bài đầu vào và tổng kết dùng ma trận khó hơn.'
+              : 'Mọi em học cùng các bài này; mỗi bài vẫn được phân hoá (lấp lỗ hổng / củng cố / nâng cao) theo điểm riêng của từng em.'}
         </p>
         {mode === 'COMMON' &&
           (!subjectId ? (

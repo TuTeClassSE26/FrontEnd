@@ -56,7 +56,7 @@ export interface AssignmentQuestion {
   lessonNodeId?: string | null
   lessonName?: string | null
   knowledgeName?: string | null
-  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh' | null
   tagSource?: 'Matrix' | 'AiSuggested' | 'Teacher' | null
   tagConfidence?: number | null
   tagConfirmed?: boolean
@@ -78,6 +78,6 @@ export interface UpdateAssignmentQuestionInput {
   rubric?: Rubric | null
   updateTags?: boolean
   curriculumNodeId?: string | null
-  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | null
+  cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh' | null
   tagConfirmed?: boolean
 }

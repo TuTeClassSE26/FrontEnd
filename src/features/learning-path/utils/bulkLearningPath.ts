@@ -1,9 +1,12 @@
 import type { LearningPathSuggestion, LearningPathTracking } from '../types/learningPathApi.types'
 
-/** How the lessons of each path are chosen when creating paths for several students at once. */
-export type BulkLessonMode = 'WEAK' | 'COMMON'
+/**
+ * How the lessons of each path are chosen when creating paths for several students at once: each student's lessons to
+ * improve, each student's strong lessons (to go further), or a common set.
+ */
+export type BulkLessonMode = 'WEAK' | 'STRONG' | 'COMMON'
 
-export type BulkSkipReason = 'NO_DATA' | 'NO_LESSONS' | 'SCHEDULE_TOO_SHORT'
+export type BulkSkipReason = 'NO_DATA' | 'NO_LESSONS' | 'NO_STRONG_LESSONS' | 'SCHEDULE_TOO_SHORT'
 
 export interface BulkPlan {
   studentId: string
@@ -15,6 +18,7 @@ export interface BulkPlan {
 export const bulkSkipLabel: Record<BulkSkipReason, string> = {
   NO_DATA: 'Chưa tải được dữ liệu',
   NO_LESSONS: 'Không có bài cần cải thiện',
+  NO_STRONG_LESSONS: 'Chưa có bài thế mạnh',
   SCHEDULE_TOO_SHORT: 'Lịch không đủ buổi',
 }
 
@@ -25,8 +29,21 @@ export function weakLessonIds(suggestion: LearningPathSuggestion | undefined): s
     .map((l) => l.lessonNodeId)
 }
 
+/** Lessons the assessment marks as mastered (Nâng cao): the ones an advanced path builds on. */
+export function strongLessonIds(suggestion: LearningPathSuggestion | undefined): string[] {
+  return (suggestion?.lessons ?? []).filter((l) => l.strategy === 'EXTEND').map((l) => l.lessonNodeId)
+}
+
+/** Khá / giỏi: strong overall, or at least one mastered lesson and nothing left to fix. */
+export function isAdvancedCandidate(suggestion: LearningPathSuggestion | undefined): boolean {
+  if (!suggestion) return false
+  if (suggestion.learnerTier === 'STRONG') return true
+  return strongLessonIds(suggestion).length > 0 && weakLessonIds(suggestion).length === 0
+}
+
 /**
- * Pure: the lessons and outcome of each chosen student. WEAK = each student's own lessons to improve; COMMON = the same
+ * Pure: the lessons and outcome of each chosen student. WEAK = each student's own lessons to improve; STRONG = each
+ * student's mastered lessons (an advanced path: challenges + harder tests); COMMON = the same
  * lessons for everyone (the planner still adapts every lesson to each student's scores). A path needs one session per
  * lesson plus the final test, like the single-student form.
  */
@@ -39,9 +56,9 @@ export function planBulk(
 ): BulkPlan[] {
   return studentIds.map((studentId) => {
     const suggestion = suggestions.get(studentId)
-    if (mode === 'WEAK' && !suggestion) return { studentId, nodeIds: [], skip: 'NO_DATA' }
-    const nodeIds = mode === 'WEAK' ? weakLessonIds(suggestion) : commonNodeIds
-    if (nodeIds.length === 0) return { studentId, nodeIds, skip: 'NO_LESSONS' }
+    if (mode !== 'COMMON' && !suggestion) return { studentId, nodeIds: [], skip: 'NO_DATA' }
+    const nodeIds = mode === 'WEAK' ? weakLessonIds(suggestion) : mode === 'STRONG' ? strongLessonIds(suggestion) : commonNodeIds
+    if (nodeIds.length === 0) return { studentId, nodeIds, skip: mode === 'STRONG' ? 'NO_STRONG_LESSONS' : 'NO_LESSONS' }
     if (totalSessions < nodeIds.length + 1) return { studentId, nodeIds, skip: 'SCHEDULE_TOO_SHORT' }
     return { studentId, nodeIds, skip: null }
   })

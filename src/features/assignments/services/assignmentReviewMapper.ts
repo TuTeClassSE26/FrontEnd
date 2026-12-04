@@ -142,6 +142,7 @@ export function mapAssignmentQuestionResponse(value: unknown): AssignmentQuestio
     lessonName: typeof raw.lessonName === 'string' ? raw.lessonName : null,
     knowledgeName: typeof raw.knowledgeName === 'string' ? raw.knowledgeName : null,
     cognitiveLevel: raw.cognitiveLevel === 'Recognize' || raw.cognitiveLevel === 'Understand' || raw.cognitiveLevel === 'Apply'
+      || raw.cognitiveLevel === 'ApplyHigh'
       ? raw.cognitiveLevel
       : null,
     tagSource: raw.tagSource === 'Matrix' || raw.tagSource === 'AiSuggested' || raw.tagSource === 'Teacher'

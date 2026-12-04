@@ -7,7 +7,7 @@ import type { BankQuestionPick, CognitiveLevelName, LearningActivity, QuizQuesti
 import { levelLabel } from '../../utils/learningPathPresentation'
 import { LearningPathRichText } from '../shared/LearningPathRichText'
 
-const LEVELS: CognitiveLevelName[] = ['Recognize', 'Understand', 'Apply']
+const LEVELS: CognitiveLevelName[] = ['Recognize', 'Understand', 'Apply', 'ApplyHigh']
 
 interface Props {
   pathId: string

@@ -273,6 +273,16 @@ function PlanTask({
       <div className="lp-plan-task-main">
         <span className="lp-plan-task-title">{activity.title}</span>
         <span className="lp-live-activity-meta">
+          {activity.isChallenge && (
+            <Tooltip title="Câu Vận dụng khó, không gợi ý, không chặn. Học sinh đạt bài kiểm tra trước vẫn làm phần này.">
+              <Tag color="magenta">Thử thách</Tag>
+            </Tooltip>
+          )}
+          {activity.canTestOut && (
+            <Tooltip title="Đạt ngưỡng thì bỏ qua phần luyện tập của bài, vào thẳng phần Thử thách.">
+              <Tag color="purple">Kiểm tra trước</Tag>
+            </Tooltip>
+          )}
           <span>{kindLabel[activity.kind]}</span>
           {activity.targetLevel && <span>{levelLabel[activity.targetLevel]}</span>}
           <span>

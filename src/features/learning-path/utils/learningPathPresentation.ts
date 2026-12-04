@@ -71,6 +71,7 @@ export const levelLabel: Record<CognitiveLevelName, string> = {
   Recognize: 'Nhận biết',
   Understand: 'Thông hiểu',
   Apply: 'Vận dụng',
+  ApplyHigh: 'Vận dụng cao',
 }
 
 /** 1 = Thứ 2 … 7 = Chủ nhật (ISO, same as the Backend). */

@@ -58,6 +58,12 @@ describe('question tag summary', () => {
     expect(screen.getByText('Yêu cầu cần đạt').nextElementSibling).toHaveTextContent('Tính độ dài vectơ')
     expect(screen.getByText('Độ khó').nextElementSibling).toHaveTextContent('Vận dụng')
 
+    // Vận dụng cao is a level of its own, stored as ApplyHigh.
+    rerender(<QuestionTagSummary cognitiveLevel="ApplyHigh" />)
+    expect(screen.getByText('Độ khó').nextElementSibling).toHaveTextContent('Vận dụng cao')
+    rerender(<QuestionTagSummary cognitiveLevel="Apply" requirementLevel="ApplyHigh" />)
+    expect(screen.getByText('Độ khó').nextElementSibling).toHaveTextContent(/^Vận dụng$/)
+
     rerender(<QuestionTagSummary />)
     expect(screen.getByText('Chương').nextElementSibling).toHaveTextContent('null')
     expect(screen.getByText('Bài').nextElementSibling).toHaveTextContent('null')

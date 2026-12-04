@@ -215,6 +215,11 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             <Tag color={pathStatusColor[summary.status]}>{pathStatusLabel[summary.status]}</Tag>
             <Tag color={tierColor[summary.learnerTier]}>Học lực: {summary.learnerTierLabel}</Tag>
             {summary.hasPreTest && <Tag color="purple">Có kiểm tra đầu vào</Tag>}
+            {summary.advancedTests && (
+              <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
+                <Tag color="magenta">Lộ trình nâng cao</Tag>
+              </Tooltip>
+            )}
             {summary.aiEnriched && <Tag icon={<RobotOutlined />}>Đã dùng AI</Tag>}
           </span>
           <span className="lp-live-muted">

@@ -13,6 +13,8 @@ interface Props {
   classId: string
   studentId: string
   studentName: string
+  /** Opened from "Chọn các em khá giỏi": start on the strong lessons with the advanced goal. */
+  advanced?: boolean
   onCreated: (learningPathId: string) => void
   onCancel: () => void
 }
@@ -36,7 +38,7 @@ const goalOptions: { label: string; value: LearningPathGoal }[] = [
   { label: 'Ưu tiên nâng cao', value: 'ADVANCE' },
 ]
 
-export function TeacherLearningPathCreateForm({ classId, studentId, studentName, onCreated, onCancel }: Props) {
+export function TeacherLearningPathCreateForm({ classId, studentId, studentName, advanced = false, onCreated, onCancel }: Props) {
   const { message } = App.useApp()
   const suggestion = useLearningPathSuggestion(classId, studentId)
   const subjectId = suggestion.data?.subjectId
@@ -45,7 +47,7 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
   const [seriesId, setSeriesId] = useState<string | undefined>()
   const [lessonIds, setLessonIds] = useState<string[]>([])
   const [title, setTitle] = useState('')
-  const [goal, setGoal] = useState<LearningPathGoal>('AUTO')
+  const [goal, setGoal] = useState<LearningPathGoal>(advanced ? 'ADVANCE' : 'AUTO')
   const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
   const [weeks, setWeeks] = useState(4)
   const [weekdays, setWeekdays] = useState<number[]>([2, 4, 6])
@@ -109,6 +111,16 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
     return weak.filter((l) => inTree.has(l.lessonNodeId))
   }, [weak, tree.data])
   const weakElsewhere = weak.length - weakInTree.length
+  const strongInTree = useMemo(() => {
+    const inTree = new Set((tree.data?.chapters ?? []).flatMap((c) => c.lessons.map((l) => l.nodeId)))
+    return (suggestion.data?.lessons ?? []).filter((l) => l.strategy === 'EXTEND' && inTree.has(l.lessonNodeId))
+  }, [suggestion.data, tree.data])
+
+  function pickStrong() {
+    setLessonIds(strongInTree.map((l) => l.lessonNodeId))
+    if (goal === 'AUTO') setGoal('ADVANCE')
+    setExpanded(null)
+  }
 
   // Chapters holding weak lessons open by default; without any, every chapter opens.
   const [expanded, setExpanded] = useState<string[] | null>(null)
@@ -132,8 +144,8 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
   useEffect(() => {
     if (!tree.data || !activeSeriesId || autoPickedFor === activeSeriesId) return
     setAutoPickedFor(activeSeriesId)
-    setLessonIds(weakInTree.map((l) => l.lessonNodeId))
-  }, [tree.data, activeSeriesId, autoPickedFor, weakInTree])
+    setLessonIds((advanced && strongInTree.length > 0 ? strongInTree : weakInTree).map((l) => l.lessonNodeId))
+  }, [tree.data, activeSeriesId, autoPickedFor, weakInTree, strongInTree, advanced])
 
   async function submit() {
     try {
@@ -201,8 +213,22 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
               Chọn các bài cần cải thiện{weakInTree.length > 0 ? ` (${weakInTree.length})` : ''}
             </Button>
           </Tooltip>
+          {strongInTree.length > 0 && (
+            <Tooltip title="Các bài em đã vững: lộ trình nâng cao với phần Thử thách và bài kiểm tra khó hơn">
+              <Button onClick={pickStrong} disabled={!tree.data}>
+                Chọn bài thế mạnh để nâng cao ({strongInTree.length})
+              </Button>
+            </Tooltip>
+          )}
         </div>
-        {weakInTree.length > 0 ? (
+        {advanced && strongInTree.length > 0 ? (
+          <Alert
+            type="info"
+            showIcon
+            message={`Đã tự chọn ${strongInTree.length} bài thế mạnh để nâng cao`}
+            description="Mỗi bài bắt đầu bằng bài kiểm tra trước; đạt thì bỏ phần luyện tập và vào thẳng phần Thử thách."
+          />
+        ) : weakInTree.length > 0 ? (
           <Alert
             type="info"
             showIcon

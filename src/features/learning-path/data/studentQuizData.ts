@@ -1,6 +1,6 @@
 export interface StudentQuizQuestion {
   id: string
-  level: 'Nhận biết' | 'Thông hiểu' | 'Vận dụng'
+  level: 'Nhận biết' | 'Thông hiểu' | 'Vận dụng' | 'Vận dụng cao'
   prompt: string
   options: string[]
   correctIndex: number

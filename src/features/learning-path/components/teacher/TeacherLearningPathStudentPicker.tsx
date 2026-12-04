@@ -7,7 +7,7 @@ import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useClassStudentOptions } from '@/features/classes'
 import { useClassSuggestions } from '../../hooks/useLearningPathQueries'
 import type { LearningPathSuggestion, LearningPathTracking } from '../../types/learningPathApi.types'
-import { openPathsOf, weakLessonIds } from '../../utils/bulkLearningPath'
+import { isAdvancedCandidate, openPathsOf, strongLessonIds, weakLessonIds } from '../../utils/bulkLearningPath'
 import { formatPercent, pathStatusColor, pathStatusLabel, strategyColor, tierColor } from '../../utils/learningPathPresentation'
 
 interface Props {
@@ -15,8 +15,11 @@ interface Props {
   /** Every path of the teacher, to show who already has one. */
   paths: LearningPathTracking[]
   selected: string[]
-  onChange: (studentIds: string[], names: Record<string, string>) => void
+  onChange: (studentIds: string[], names: Record<string, string>, intent?: PickIntent) => void
 }
+
+/** What the quick pick was for: the next step opens on the matching lesson mode. */
+export type PickIntent = 'IMPROVE' | 'ADVANCE'
 
 interface Row {
   studentId: string
@@ -26,6 +29,7 @@ interface Row {
   loading: boolean
   error: unknown
   weakCount: number
+  strongCount: number
   open: LearningPathTracking[]
 }
 
@@ -49,14 +53,16 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
       loading: Boolean(q?.isLoading),
       error: q?.error,
       weakCount: weakLessonIds(q?.data).length,
+      strongCount: strongLessonIds(q?.data).length,
       open: openPathsOf(paths, classId, s.studentId),
     }
   })
   const needle = search.trim().toLocaleLowerCase('vi')
   const visible = needle ? rows.filter((r) => r.fullName.toLocaleLowerCase('vi').includes(needle)) : rows
   const names = Object.fromEntries(rows.map((r) => [r.studentId, r.fullName]))
-  const set = (ids: string[]) => onChange(ids, names)
+  const set = (ids: string[], intent?: PickIntent) => onChange(ids, names, intent)
   const needing = rows.filter((r) => r.weakCount > 0 && r.open.length === 0).map((r) => r.studentId)
+  const advanced = rows.filter((r) => isAdvancedCandidate(r.suggestion) && r.open.length === 0).map((r) => r.studentId)
 
   const columns: ColumnsType<Row> = [
     {
@@ -102,7 +108,14 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
       render: (_, r) => {
         const weak = (r.suggestion?.lessons ?? []).filter((l) => l.strategy === 'REMEDIATE' || l.strategy === 'CONSOLIDATE')
         if (r.loading) return null
-        if (weak.length === 0) return <span className="lp-live-muted">—</span>
+        if (weak.length === 0)
+          return r.strongCount > 0 ? (
+            <span className="lp-live-tags">
+              <Tag color={strategyColor.EXTEND}>Vững {r.strongCount} bài · có thể nâng cao</Tag>
+            </span>
+          ) : (
+            <span className="lp-live-muted">—</span>
+          )
         return (
           <span className="lp-live-tags">
             {weak.slice(0, 2).map((l) => (
@@ -153,8 +166,13 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
           className="lp-picker-search"
         />
         <Tooltip title="Các em có bài cần cải thiện và chưa có lộ trình nháp / đang học">
-          <Button disabled={needing.length === 0} onClick={() => set(needing)}>
+          <Button disabled={needing.length === 0} onClick={() => set(needing, 'IMPROVE')}>
             Chọn các em cần cải thiện{needing.length > 0 ? ` (${needing.length})` : ''}
+          </Button>
+        </Tooltip>
+        <Tooltip title="Các em giỏi, hoặc đã vững các bài (không còn bài cần cải thiện), chưa có lộ trình nháp / đang học: lộ trình nâng cao">
+          <Button disabled={advanced.length === 0} onClick={() => set(advanced, 'ADVANCE')}>
+            Chọn các em khá giỏi{advanced.length > 0 ? ` (${advanced.length})` : ''}
           </Button>
         </Tooltip>
         {selected.length > 0 && <Button onClick={() => set([])}>Bỏ chọn</Button>}
