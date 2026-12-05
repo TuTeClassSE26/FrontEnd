@@ -7,7 +7,10 @@ FROM node:22-bookworm-slim AS ci
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+# Cache mount giữ ~/.npm giữa các lần build (Jenkins/máy local); trên GitHub Actions
+# layer này được tái sử dụng qua cache gha khi package-lock.json không đổi.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
 COPY . .
 
