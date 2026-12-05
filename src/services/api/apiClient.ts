@@ -39,6 +39,8 @@ apiClient.interceptors.response.use(
     if (!axios.isAxiosError(error) || error.response?.status !== 401) return Promise.reject(error)
     const request = error.config as (typeof error.config & RetryableRequest) | undefined
     if (!request || request._authRetry || request.url?.startsWith('/api/auth/')) return Promise.reject(error)
+    // A guest has no session to refresh or to end: let the caller handle the 401 where it is.
+    if (!getTokens()) return Promise.reject(error)
     request._authRetry = true
     try {
       const latest = getTokens()

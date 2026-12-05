@@ -5,6 +5,6 @@ export const profileKeys = {
   me: ["profile", "me"] as const,
 };
 
-export function useProfileDetails() {
-  return useQuery({ queryKey: profileKeys.me, queryFn: getMyProfile });
+export function useProfileDetails(options: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: profileKeys.me, queryFn: getMyProfile, enabled: options.enabled ?? true });
 }
