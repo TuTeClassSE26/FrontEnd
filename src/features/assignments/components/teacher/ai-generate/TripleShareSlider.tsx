@@ -2,15 +2,23 @@ import { useMemo, useRef, useState } from 'react'
 import { largestRemainder } from './allocateLessonMatrix'
 import './difficulty-distribution-slider.css'
 
-interface TripleShareSliderProps {
+interface ShareSliderProps {
   title: string
-  labels: [string, string, string]
+  /** One label per segment, left to right (2 or more). */
+  labels: string[]
   totalQuestions: number
-  weights: [number, number, number]
-  onChange: (counts: [number, number, number]) => void
+  weights: number[]
+  onChange: (counts: number[]) => void
 }
 
-type HandleKey = 'left' | 'right'
+/** Colour class of each segment, left to right (easy → hard). */
+const SEGMENT_TONES = ['is-easy', 'is-medium', 'is-hard', 'is-veryhard']
+
+function toneOf(index: number, count: number) {
+  // Three segments keep their historic colours; four use the full scale.
+  if (count === 3) return ['is-easy', 'is-medium', 'is-hard'][index]
+  return SEGMENT_TONES[Math.min(index, SEGMENT_TONES.length - 1)]
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -29,56 +37,70 @@ function formatSegment(count: number, total: number) {
   return `${percent}% (${count} câu)`
 }
 
-export function TripleShareSlider(props: TripleShareSliderProps) {
+/** Running sums: boundaries[i] = questions left of handle i. */
+function boundariesOf(counts: number[]) {
+  const result: number[] = []
+  let sum = 0
+  for (let index = 0; index < counts.length - 1; index += 1) {
+    sum += counts[index]
+    result.push(sum)
+  }
+  return result
+}
+
+/**
+ * Splits `totalQuestions` into segments with draggable handles between them (n segments → n − 1 handles).
+ * Moving a handle only trades questions between its two neighbours.
+ */
+export function ShareSlider(props: ShareSliderProps) {
   const total = Math.max(0, Math.floor(props.totalQuestions))
-  const counts = useMemo(() => {
-    const [first, second, third] = largestRemainder(total, props.weights)
-    return [first, second, third] as [number, number, number]
-  }, [props.weights, total])
+  const segments = props.labels.length
+  const counts = useMemo(() => largestRemainder(total, props.weights), [props.weights, total])
   const countsRef = useRef(counts)
   countsRef.current = counts
   const onChangeRef = useRef(props.onChange)
   onChangeRef.current = props.onChange
   const trackRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{ handle: HandleKey | 'auto'; startX: number } | null>(null)
-  const [activeHandle, setActiveHandle] = useState<HandleKey | null>(null)
+  const dragRef = useRef<{ handle: number | 'auto'; startX: number } | null>(null)
+  const [activeHandle, setActiveHandle] = useState<number | null>(null)
   const disabled = total <= 0
-  const firstEnd = counts[0]
-  const secondEnd = counts[0] + counts[1]
-  const overlapping = firstEnd === secondEnd
-  const leftWidth = total > 0 ? (counts[0] / total) * 100 : 0
-  const middleWidth = total > 0 ? (counts[1] / total) * 100 : 0
-  const rightWidth = total > 0 ? (counts[2] / total) * 100 : 0
-  const leftZ = overlapping && firstEnd >= total ? 4 : overlapping && firstEnd <= 0 ? 2 : 3
-  const rightZ = overlapping && firstEnd <= 0 ? 4 : overlapping && firstEnd >= total ? 2 : 3
+  const boundaries = boundariesOf(counts)
+  const widths = counts.map((count) => (total > 0 ? (count / total) * 100 : 0))
 
-  const commit = (handle: HandleKey, index: number) => {
-    const [first, second, third] = countsRef.current
-    const boundary = first + second
-    const totalCount = boundary + third
-    const nextFirst = handle === 'left' ? clamp(index, 0, boundary) : first
-    const nextBoundary = handle === 'left' ? boundary : clamp(index, first, totalCount)
-    const next: [number, number, number] = [nextFirst, nextBoundary - nextFirst, totalCount - nextBoundary]
-    if (next[0] === first && next[1] === second && next[2] === third) return
+  const commit = (handle: number, index: number) => {
+    const current = countsRef.current
+    const bounds = boundariesOf(current)
+    const low = handle === 0 ? 0 : bounds[handle - 1]
+    const high = handle === bounds.length - 1 ? current.reduce((sum, count) => sum + count, 0) : bounds[handle + 1]
+    const nextBoundary = clamp(index, low, high)
+    if (nextBoundary === bounds[handle]) return
+    const next = [...current]
+    next[handle] = nextBoundary - low
+    next[handle + 1] = high - nextBoundary
     onChangeRef.current(next)
   }
 
-  const handleFromDrag = (clientX: number): HandleKey | null => {
+  /** Handles stacked on one spot: the drag direction picks which one moves. */
+  const stackedWith = (handle: number) => boundaries
+    .map((boundary, index) => ({ boundary, index }))
+    .filter((item) => item.boundary === boundaries[handle])
+    .map((item) => item.index)
+
+  const handleFromDrag = (clientX: number): number | null => {
     const drag = dragRef.current
     if (!drag) return null
     if (drag.handle !== 'auto') return drag.handle
     const delta = clientX - drag.startX
     if (delta === 0) return null
-    const resolved: HandleKey = delta < 0 ? 'left' : 'right'
+    const stack = stackedWith(0)
+    const resolved = delta < 0 ? Math.min(...stack) : Math.max(...stack)
     drag.handle = resolved
     return resolved
   }
 
-  const moveHandle = (handle: HandleKey, delta: number) => {
-    const [first, second] = countsRef.current
-    const index = handle === 'left' ? first + delta : first + second + delta
-    commit(handle, index)
-  }
+  const nearestHandle = (index: number) =>
+    boundaries.reduce((best, boundary, handle) =>
+      Math.abs(index - boundary) < Math.abs(index - boundaries[best]) ? handle : best, 0)
 
   return (
     <div className={`difficulty-slider${disabled ? ' is-disabled' : ''}`}>
@@ -89,63 +111,83 @@ export function TripleShareSlider(props: TripleShareSliderProps) {
         onPointerDown={(event) => {
           if (disabled || (event.target as HTMLElement).closest('.difficulty-slider__handle')) return
           const index = indexFromClientX(event.currentTarget, event.clientX, total)
-          const nearerLeft = Math.abs(index - firstEnd) <= Math.abs(index - secondEnd)
-          commit(nearerLeft ? 'left' : 'right', index)
+          commit(nearestHandle(index), index)
         }}
       >
-        <div className="difficulty-slider__segment is-easy" style={{ width: `${leftWidth}%` }} />
-        <div className="difficulty-slider__segment is-medium" style={{ width: `${middleWidth}%` }} />
-        <div className="difficulty-slider__segment is-hard" style={{ width: `${rightWidth}%` }} />
-        {(['left', 'right'] as const).map((handle) => (
-          <button
-            key={handle}
-            type="button"
-            className={`difficulty-slider__handle${activeHandle === handle ? ' is-active' : ''}`}
-            style={{ left: `${handle === 'left' ? leftWidth : leftWidth + middleWidth}%`, zIndex: handle === 'left' ? leftZ : rightZ }}
-            aria-label={handle === 'left' ? props.labels[0] : props.labels[2]}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={handle === 'left' ? firstEnd : secondEnd}
-            disabled={disabled}
-            onPointerDown={(event) => {
-              event.stopPropagation()
-              event.currentTarget.setPointerCapture(event.pointerId)
-              dragRef.current = { handle: overlapping ? 'auto' : handle, startX: event.clientX }
-              setActiveHandle(handle)
-            }}
-            onPointerMove={(event) => {
-              if (!event.currentTarget.hasPointerCapture(event.pointerId) || !trackRef.current) return
-              const resolved = handleFromDrag(event.clientX)
-              if (!resolved) return
-              setActiveHandle(resolved)
-              commit(resolved, indexFromClientX(trackRef.current, event.clientX, total))
-            }}
-            onPointerUp={() => {
-              dragRef.current = null
-              setActiveHandle(null)
-            }}
-            onPointerCancel={() => {
-              dragRef.current = null
-              setActiveHandle(null)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowLeft') {
-                event.preventDefault()
-                moveHandle(handle, -1)
-              }
-              if (event.key === 'ArrowRight') {
-                event.preventDefault()
-                moveHandle(handle, 1)
-              }
-            }}
-          />
+        {counts.map((_, index) => (
+          <div key={index} className={`difficulty-slider__segment ${toneOf(index, segments)}${index === segments - 1 ? ' is-last' : ''}`} style={{ width: `${widths[index]}%` }} />
+        ))}
+        {boundaries.map((boundary, handle) => {
+          const left = total > 0 ? (boundary / total) * 100 : 0
+          const stacked = stackedWith(handle).length > 1
+          return (
+            <button
+              key={handle}
+              type="button"
+              className={`difficulty-slider__handle${activeHandle === handle ? ' is-active' : ''}`}
+              style={{ left: `${left}%`, zIndex: activeHandle === handle ? 5 : 3 + (boundary >= total ? -handle : handle) }}
+              aria-label={`${props.labels[handle]} | ${props.labels[handle + 1]}`}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={boundary}
+              disabled={disabled}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                event.currentTarget.setPointerCapture(event.pointerId)
+                dragRef.current = { handle: stacked ? 'auto' : handle, startX: event.clientX }
+                setActiveHandle(handle)
+              }}
+              onPointerMove={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId) || !trackRef.current) return
+                const resolved = handleFromDrag(event.clientX)
+                if (resolved === null) return
+                setActiveHandle(resolved)
+                commit(resolved, indexFromClientX(trackRef.current, event.clientX, total))
+              }}
+              onPointerUp={() => {
+                dragRef.current = null
+                setActiveHandle(null)
+              }}
+              onPointerCancel={() => {
+                dragRef.current = null
+                setActiveHandle(null)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                  event.preventDefault()
+                  commit(handle, boundary + (event.key === 'ArrowLeft' ? -1 : 1))
+                }
+              }}
+            />
+          )
+        })}
+      </div>
+      <div className="difficulty-slider__meta" style={{ gridTemplateColumns: `repeat(${segments}, 1fr)` }}>
+        {props.labels.map((label, index) => (
+          <span key={label} className={toneOf(index, segments)}>
+            {label}: {formatSegment(counts[index] ?? 0, total)}
+          </span>
         ))}
       </div>
-      <div className="difficulty-slider__meta">
-        <span className="is-easy">{props.labels[0]}: {formatSegment(counts[0], total)}</span>
-        <span className="is-medium">{props.labels[1]}: {formatSegment(counts[1], total)}</span>
-        <span className="is-hard">{props.labels[2]}: {formatSegment(counts[2], total)}</span>
-      </div>
     </div>
+  )
+}
+
+/** The three-way slider (Dạng câu: TN / DS / TL). */
+export function TripleShareSlider(props: {
+  title: string
+  labels: [string, string, string]
+  totalQuestions: number
+  weights: [number, number, number]
+  onChange: (counts: [number, number, number]) => void
+}) {
+  return (
+    <ShareSlider
+      title={props.title}
+      labels={props.labels}
+      totalQuestions={props.totalQuestions}
+      weights={props.weights}
+      onChange={(counts) => props.onChange([counts[0], counts[1], counts[2]])}
+    />
   )
 }

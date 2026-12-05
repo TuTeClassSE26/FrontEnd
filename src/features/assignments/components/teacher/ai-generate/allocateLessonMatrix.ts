@@ -4,6 +4,8 @@ export interface AllocationRatios {
   recognize: number
   understand: number
   apply: number
+  /** Vận dụng cao; absent = 0 */
+  applyHigh?: number
   mcq: number
   trueFalse: number
   essay: number
@@ -29,7 +31,7 @@ export interface LessonAllocation {
 
 type Slot = {
   type: 'mcq' | 'trueFalse' | 'essay'
-  level: 'recognize' | 'understand' | 'apply'
+  level: 'recognize' | 'understand' | 'apply' | 'applyHigh'
 }
 
 export function largestRemainder(total: number, weights: number[]) {
@@ -56,10 +58,14 @@ export function splitAcrossLessons(total: number, lessonCount: number) {
   return Array.from({ length: lessonCount }, (_, index) => base + (index < extra ? 1 : 0))
 }
 
+function levelWeights(ratios: AllocationRatios) {
+  return [ratios.recognize, ratios.understand, ratios.apply, ratios.applyHigh ?? 0]
+}
+
 export function countsForQuota(quota: number, ratios: AllocationRatios): AssignmentMatrixCounts {
-  const [recognize, understand, apply] = largestRemainder(quota, [ratios.recognize, ratios.understand, ratios.apply])
+  const [recognize, understand, apply, applyHigh] = largestRemainder(quota, levelWeights(ratios))
   const [mcq, trueFalse, essay] = largestRemainder(quota, [ratios.mcq, ratios.trueFalse, ratios.essay])
-  return { recognize, understand, apply, mcq, trueFalse, essay }
+  return { recognize, understand, apply, applyHigh, mcq, trueFalse, essay }
 }
 
 function slotsOf(counts: AssignmentMatrixCounts): Slot[] {
@@ -72,6 +78,7 @@ function slotsOf(counts: AssignmentMatrixCounts): Slot[] {
     ...Array<Slot['level']>(counts.recognize).fill('recognize'),
     ...Array<Slot['level']>(counts.understand).fill('understand'),
     ...Array<Slot['level']>(counts.apply).fill('apply'),
+    ...Array<Slot['level']>(counts.applyHigh).fill('applyHigh'),
   ]
   return types.map((type, index) => ({ type, level: levels[index] }))
 }
@@ -104,9 +111,13 @@ export function spreadLessonCounts(
   }
 
   const buckets = new Map(nodes.map((node) => [node.id, [] as Slot[]]))
-  const cursor = { recognize: 0, understand: 0, apply: 0, fallback: 0 }
+  const cursor = { recognize: 0, understand: 0, apply: 0, applyHigh: 0, fallback: 0 }
   for (const slot of slotsOf(counts)) {
-    const pool = nodes.filter((node) => acceptsLevel(node.level, slot.level))
+    // Vận dụng cao goes to Vận dụng cao requirements first, else to any Vận dụng requirement (a harder use of it).
+    const preferred = nodes.filter((node) => acceptsLevel(node.level, slot.level))
+    const pool = preferred.length > 0 || slot.level !== 'applyHigh'
+      ? preferred
+      : nodes.filter((node) => acceptsLevel(node.level, 'apply'))
     const target = pool.length > 0
       ? pool[cursor[slot.level]++ % pool.length]
       : nodes[cursor.fallback++ % nodes.length]
@@ -121,6 +132,7 @@ export function spreadLessonCounts(
 function acceptsLevel(requirementLevel: string | null, slotLevel: Slot['level']) {
   if (slotLevel === 'recognize') return requirementLevel === 'Recognize'
   if (slotLevel === 'understand') return requirementLevel === 'Understand'
+  if (slotLevel === 'applyHigh') return requirementLevel === 'ApplyHigh'
   return requirementLevel === 'Apply' || requirementLevel === 'ApplyHigh'
 }
 
@@ -128,7 +140,7 @@ export function requirementLevelMatches(requirementLevel: string | null | undefi
   if (!questionLevel) return true
   if (!requirementLevel) return false
   if (questionLevel === 'Apply') return requirementLevel === 'Apply' || requirementLevel === 'ApplyHigh'
-  if (questionLevel === 'ApplyHigh') return requirementLevel === 'ApplyHigh'
+  if (questionLevel === 'ApplyHigh') return requirementLevel === 'ApplyHigh' || requirementLevel === 'Apply'
   return requirementLevel === questionLevel
 }
 
@@ -137,18 +149,23 @@ export function assignedQuestionLevel(counts: AssignmentMatrixCounts) {
     counts.recognize > 0 ? 'Recognize' : null,
     counts.understand > 0 ? 'Understand' : null,
     counts.apply > 0 ? 'Apply' : null,
+    counts.applyHigh > 0 ? 'ApplyHigh' : null,
   ].filter((level) => level !== null)
   return levels.length === 1 ? levels[0] : null
 }
 
-const LEVEL_ORDER: Slot['level'][] = ['recognize', 'understand', 'apply']
+const LEVEL_ORDER: Slot['level'][] = ['recognize', 'understand', 'apply', 'applyHigh']
 
 function lessonLevelChoices(levels: Array<string | null> | undefined) {
   const present = new Set<Slot['level']>()
   for (const level of levels ?? []) {
     if (level === 'Recognize') present.add('recognize')
     else if (level === 'Understand') present.add('understand')
-    else if (level === 'Apply' || level === 'ApplyHigh') present.add('apply')
+    else if (level === 'Apply' || level === 'ApplyHigh') {
+      // A lesson that applies its knowledge can also take Vận dụng cao questions.
+      present.add('apply')
+      present.add('applyHigh')
+    }
   }
   const choices = LEVEL_ORDER.filter((level) => present.has(level))
   return choices.length > 0 ? choices : null
@@ -159,7 +176,7 @@ function assignQuotaToAvailableLevels(
   available: Slot['level'][],
   remaining: Record<Slot['level'], number>,
 ) {
-  const counts = { recognize: 0, understand: 0, apply: 0 }
+  const counts = { recognize: 0, understand: 0, apply: 0, applyHigh: 0 }
   const pool = [...available].sort((left, right) =>
     remaining[right] - remaining[left] || LEVEL_ORDER.indexOf(left) - LEVEL_ORDER.indexOf(right))
   for (let index = 0; index < quota; index += 1) {
@@ -200,14 +217,14 @@ export function allocateLessons(
   ratios: AllocationRatios,
 ): LessonAllocation[] {
   const quotas = splitAcrossLessons(total, lessons.length)
-  const [recognize, understand, apply] = largestRemainder(total, [ratios.recognize, ratios.understand, ratios.apply])
+  const [recognize, understand, apply, applyHigh] = largestRemainder(total, levelWeights(ratios))
   const [mcq, trueFalse, essay] = largestRemainder(total, [ratios.mcq, ratios.trueFalse, ratios.essay])
   const levelChoices = lessons.map((lesson) => lessonLevelChoices(lesson.requirementLevels))
   const levels = levelChoices.some((choices) => choices !== null)
-    ? [quotas.map(() => 0), quotas.map(() => 0), quotas.map(() => 0)]
-    : dealOntoQuotas([recognize, understand, apply], quotas)
+    ? [quotas.map(() => 0), quotas.map(() => 0), quotas.map(() => 0), quotas.map(() => 0)]
+    : dealOntoQuotas([recognize, understand, apply, applyHigh], quotas)
   if (levelChoices.some((choices) => choices !== null)) {
-    const remaining = { recognize, understand, apply }
+    const remaining = { recognize, understand, apply, applyHigh }
     const order = levelChoices
       .map((choices, index) => ({ index, width: choices?.length ?? 99 }))
       .sort((left, right) => left.width - right.width || left.index - right.index)
@@ -217,6 +234,7 @@ export function allocateLessons(
       levels[0][item.index] = assigned.recognize
       levels[1][item.index] = assigned.understand
       levels[2][item.index] = assigned.apply
+      levels[3][item.index] = assigned.applyHigh
     }
   }
   const types = dealOntoQuotas([mcq, trueFalse, essay], quotas)
@@ -225,6 +243,7 @@ export function allocateLessons(
       recognize: levels[0][index] ?? 0,
       understand: levels[1][index] ?? 0,
       apply: levels[2][index] ?? 0,
+      applyHigh: levels[3][index] ?? 0,
       mcq: types[0][index] ?? 0,
       trueFalse: types[1][index] ?? 0,
       essay: types[2][index] ?? 0,

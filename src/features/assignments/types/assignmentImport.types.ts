@@ -50,6 +50,8 @@ export interface AssignmentAiMatrixRowInput {
   recognize: number
   understand: number
   apply: number
+  /** Vận dụng cao */
+  applyHigh: number
   mcq: number
   trueFalse: number
   essay: number

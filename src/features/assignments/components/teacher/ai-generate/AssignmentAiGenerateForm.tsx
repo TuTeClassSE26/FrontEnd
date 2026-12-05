@@ -17,7 +17,7 @@ import {
   type AssignmentMatrixCounts,
 } from './AssignmentMatrixTable'
 import { allocateLessons, assignedQuestionLevel, requirementLevelMatches, spreadLessonCounts, type AllocationRatios } from './allocateLessonMatrix'
-import { TripleShareSlider } from './TripleShareSlider'
+import { ShareSlider, TripleShareSlider } from './TripleShareSlider'
 import '../assignment-workflow.css'
 
 const DEFAULT_TOTAL_SCORE = 10
@@ -116,7 +116,8 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
   const [ratios, setRatios] = useState<AllocationRatios>({
     recognize: 40,
     understand: 30,
-    apply: 30,
+    apply: 20,
+    applyHigh: 10,
     mcq: 50,
     trueFalse: 30,
     essay: 20,
@@ -460,12 +461,13 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
                 }}
               />
             </label>
-            <TripleShareSlider
+            <ShareSlider
               title="Mức độ nhận thức"
-              labels={['Nhận biết', 'Thông hiểu', 'Vận dụng']}
+              labels={['Nhận biết', 'Thông hiểu', 'Vận dụng', 'Vận dụng cao']}
               totalQuestions={questionQuota}
-              weights={[ratios.recognize, ratios.understand, ratios.apply]}
-              onChange={([recognize, understand, apply]) => setRatios((current) => ({ ...current, recognize, understand, apply }))}
+              weights={[ratios.recognize, ratios.understand, ratios.apply, ratios.applyHigh ?? 0]}
+              onChange={([recognize, understand, apply, applyHigh]) =>
+                setRatios((current) => ({ ...current, recognize, understand, apply, applyHigh }))}
             />
             <TripleShareSlider
               title="Dạng câu"

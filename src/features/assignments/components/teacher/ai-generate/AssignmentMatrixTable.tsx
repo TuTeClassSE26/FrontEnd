@@ -6,6 +6,8 @@ export interface AssignmentMatrixCounts {
   recognize: number
   understand: number
   apply: number
+  /** Vận dụng cao */
+  applyHigh: number
   mcq: number
   trueFalse: number
   essay: number
@@ -15,6 +17,7 @@ export const EMPTY_MATRIX_COUNTS: AssignmentMatrixCounts = {
   recognize: 0,
   understand: 0,
   apply: 0,
+  applyHigh: 0,
   mcq: 0,
   trueFalse: 0,
   essay: 0,
@@ -28,13 +31,14 @@ export interface AssignmentMatrixRowView {
   counts: AssignmentMatrixCounts
 }
 
-const COUNT_KEYS = ['recognize', 'understand', 'apply', 'mcq', 'trueFalse', 'essay'] as const
+const COUNT_KEYS = ['recognize', 'understand', 'apply', 'applyHigh', 'mcq', 'trueFalse', 'essay'] as const
 type CountKey = (typeof COUNT_KEYS)[number]
 
 const LEVEL_COLUMNS: Array<{ key: CountKey; label: string }> = [
   { key: 'recognize', label: 'Nhận biết' },
   { key: 'understand', label: 'Thông hiểu' },
   { key: 'apply', label: 'Vận dụng' },
+  { key: 'applyHigh', label: 'Vận dụng cao' },
 ]
 const TYPE_COLUMNS: Array<{ key: CountKey; label: string }> = [
   { key: 'mcq', label: 'TN' },
@@ -43,7 +47,7 @@ const TYPE_COLUMNS: Array<{ key: CountKey; label: string }> = [
 ]
 
 export function matrixLevelTotal(counts: AssignmentMatrixCounts) {
-  return counts.recognize + counts.understand + counts.apply
+  return counts.recognize + counts.understand + counts.apply + counts.applyHigh
 }
 
 export function matrixTypeTotal(counts: AssignmentMatrixCounts) {
@@ -141,7 +145,7 @@ export function AssignmentMatrixTable(props: AssignmentMatrixTableProps) {
             <th rowSpan={2}>STT</th>
             <th rowSpan={2}>Nội dung kiến thức</th>
             <th rowSpan={2}>Yêu cầu cần đạt</th>
-            <th colSpan={3}>Mức độ nhận thức</th>
+            <th colSpan={LEVEL_COLUMNS.length}>Mức độ nhận thức</th>
             <th colSpan={3}>Số câu</th>
             <th rowSpan={2}>Tổng</th>
             <th rowSpan={2} />
