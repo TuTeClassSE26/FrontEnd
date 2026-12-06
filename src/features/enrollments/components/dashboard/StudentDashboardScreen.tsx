@@ -1,8 +1,18 @@
-import { BarChartOutlined, CheckCircleOutlined, DollarOutlined, PieChartOutlined } from '@ant-design/icons'
-import { Alert, Button, Select, Spin, Table, Tag } from 'antd'
+import {
+  BarChartOutlined,
+  CheckCircleFilled,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleFilled,
+  DollarOutlined,
+  MinusCircleOutlined,
+  PieChartOutlined,
+  StopOutlined,
+} from '@ant-design/icons'
+import { Alert, Button, Select, Spin, Table } from 'antd'
 import dayjs from 'dayjs'
 import type { UseQueryResult } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { studentAttemptResultPath } from '@/shared/constants/routes'
 import { StudentTuitionOverview } from '@/features/tuition'
@@ -151,7 +161,7 @@ function Attendance({ data }: { data: StudentDashboard }) {
             expandedRowRender: row => <SessionList row={row} />,
           }}
           columns={[
-            { title: 'Lớp', dataIndex: 'className' },
+            { title: 'Lớp', dataIndex: 'className', align: 'left' },
             { title: 'Có mặt / đã học', align: 'center', render: (_, row) => `${row.presentSessions}/${row.completedSessions}` },
             { title: 'Nghỉ / tổng buổi', align: 'center', render: (_, row) => `${row.absentSessions}/${row.totalSessions}` },
             { title: 'Tỉ lệ', align: 'center', render: (_, row) => <RateText present={row.presentSessions} completed={row.completedSessions} /> },
@@ -162,62 +172,65 @@ function Attendance({ data }: { data: StudentDashboard }) {
   )
 }
 
-const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; color: string }> = {
-  Present: { label: 'Có mặt', color: 'blue' },
-  Absent: { label: 'Vắng', color: 'red' },
-  Upcoming: { label: 'Sắp tới', color: 'cyan' },
-  Unmarked: { label: 'Chưa điểm danh', color: 'default' },
-  Cancelled: { label: 'Đã hủy', color: 'default' },
+const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; icon: ReactNode }> = {
+  Present: { label: 'Có mặt', icon: <CheckCircleFilled /> },
+  Absent: { label: 'Vắng', icon: <CloseCircleFilled /> },
+  Upcoming: { label: 'Sắp tới', icon: <ClockCircleOutlined /> },
+  Unmarked: { label: 'Chưa điểm danh', icon: <MinusCircleOutlined /> },
+  Cancelled: { label: 'Đã hủy', icon: <StopOutlined /> },
 }
 
-const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const weekdayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
+const sessionPreviewCount = 8
 
-/** Sessions that already happened come first (newest first), then upcoming ones (nearest first). */
-function sortSessionsPastFirst(sessions: NonNullable<StudentDashboardClassAttendance['sessions']>) {
-  const now = Date.now()
-  const isUpcoming = (session: (typeof sessions)[number]) =>
-    session.status === 'Upcoming' || (session.status === 'Cancelled' && dayjs(session.endDateTime).valueOf() > now)
-  const startOf = (session: (typeof sessions)[number]) => dayjs(session.startDateTime).valueOf()
-  const past = sessions.filter(session => !isUpcoming(session)).sort((a, b) => startOf(b) - startOf(a))
-  const upcoming = sessions.filter(isUpcoming).sort((a, b) => startOf(a) - startOf(b))
-  return [...past, ...upcoming]
-}
-
+/** Only sessions already held (not upcoming, not cancelled), newest first. */
 function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
-  const sessions = sortSessionsPastFirst(row.sessions ?? [])
-  if (sessions.length === 0) return <p className="student-dashboard-sessions__empty">Không có buổi học trong khoảng thời gian này.</p>
+  const [expanded, setExpanded] = useState(false)
+  const now = Date.now()
+  const past = (row.sessions ?? [])
+    .filter(s => s.status !== 'Upcoming' && s.status !== 'Cancelled' && Date.parse(s.endDateTime) <= now)
+    .sort((a, b) => Date.parse(b.startDateTime) - Date.parse(a.startDateTime))
+  if (past.length === 0) return <p className="student-sessions__empty">Chưa có buổi nào đã học trong khoảng thời gian này.</p>
+  const present = past.filter(s => s.status === 'Present').length
+  const absent = past.filter(s => s.status === 'Absent').length
+  const shown = expanded ? past : past.slice(0, sessionPreviewCount)
   return (
-    <Table
-      className="student-dashboard-sessions"
-      size="small"
-      rowKey="sessionId"
-      dataSource={sessions}
-      pagination={sessions.length > 10 ? { pageSize: 10, size: 'small', showSizeChanger: false } : false}
-      rowClassName={session => (session.status === 'Cancelled' ? 'is-muted' : '')}
-      columns={[
-        {
-          title: 'Ngày',
-          render: (_, session) => {
-            const start = dayjs(session.startDateTime)
-            return `${weekdays[start.day()]}, ${start.format('DD/MM/YYYY')}`
-          },
-        },
-        {
-          title: 'Giờ',
-          align: 'center',
-          render: (_, session) => `${dayjs(session.startDateTime).format('HH:mm')} – ${dayjs(session.endDateTime).format('HH:mm')}`,
-        },
-        { title: 'Bài học', render: (_, session) => session.lessonTitle || '—' },
-        {
-          title: 'Điểm danh',
-          align: 'center',
-          render: (_, session) => {
-            const view = sessionStatusView[session.status] ?? sessionStatusView.Unmarked
-            return <Tag color={view.color}>{view.label}</Tag>
-          },
-        },
-      ]}
-    />
+    <div className="student-sessions">
+      <div className="student-sessions__summary">
+        <span><b>{present}</b>có mặt</span>
+        <span className={absent > 0 ? 'is-absent' : undefined}><b>{absent}</b>vắng</span>
+        <span><b>{past.length}</b>buổi đã học</span>
+        <ol className="student-sessions__strip" aria-label="Điểm danh các buổi đã học, cũ đến mới">
+          {[...past].reverse().map(s => (
+            <li key={s.sessionId} className={`is-${s.status.toLowerCase()}`} title={`${dayjs(s.startDateTime).format('DD/MM')} · ${(sessionStatusView[s.status] ?? sessionStatusView.Unmarked).label}`} />
+          ))}
+        </ol>
+      </div>
+      <div className="student-session-list">
+        <div className="student-session student-session--head" aria-hidden="true">
+          <span>Ngày</span><span>Bài học</span><span>Thời gian</span><span>Điểm danh</span>
+        </div>
+        <ul>
+          {shown.map(s => {
+            const start = dayjs(s.startDateTime)
+            const view = sessionStatusView[s.status] ?? sessionStatusView.Unmarked
+            return (
+              <li key={s.sessionId} className={`student-session is-${s.status.toLowerCase()}`}>
+                <div className="student-session__date"><strong>{start.format('DD')}</strong><small>Th{start.format('M')}</small></div>
+                <strong className={`student-session__title${s.lessonTitle ? '' : ' is-placeholder'}`} title={s.lessonTitle ?? undefined}>{s.lessonTitle || 'Buổi học'}</strong>
+                <span className="student-session__time">{weekdayNames[start.day()]} · {start.format('HH:mm')} – {dayjs(s.endDateTime).format('HH:mm')}</span>
+                <span className="student-session__status">{view.icon}{view.label}</span>
+              </li>
+            )
+          })}
+        </ul>
+        {past.length > sessionPreviewCount && (
+          <Button type="link" size="small" className="student-session-list__more" onClick={() => setExpanded(v => !v)}>
+            {expanded ? 'Thu gọn' : `Xem thêm ${past.length - sessionPreviewCount} buổi`}
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }
 
