@@ -54,7 +54,7 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
         columns={[
           {
             title: 'Lớp',
-            width: 160,
+            width: 150,
             render: (_, row) => (
               <span className="tdash-class">
                 <strong>{row.className}</strong>
@@ -64,7 +64,7 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
           },
           {
             title: 'Trạng thái',
-            width: 108,
+            width: 104,
             render: (_, row) => {
               const tag = statusTags[row.status] ?? { label: row.status, color: 'default' }
               return <Tag color={tag.color}>{tag.label}</Tag>
@@ -72,63 +72,64 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
           },
           {
             title: 'Sĩ số',
-            width: 60,
+            width: 56,
             align: 'right',
             render: (_, row) => row.studentCount ?? '—',
           },
           {
             title: 'Tiến độ khóa học',
-            width: 190,
-            render: (_, row) => (
-              <MiniBar
-                empty={row.courseTotal === 0}
-                label={`${row.courseTaught}/${row.courseTotal} buổi`}
-                hint={row.courseTotal === 0 ? 'Lớp chưa xếp lịch' : `Đã dạy ${row.courseTaught} trên ${row.courseTotal} buổi`}
-                parts={[{ value: row.courseTaught, color: 'var(--tdash-progress)' }]}
-                total={row.courseTotal}
-              />
-            ),
+            width: 150,
+            render: (_, row) => row.courseTotal === 0
+              ? <MiniBar empty emptyText="Chưa xếp lịch" />
+              : (
+                <MiniBar
+                  hint={`Đã dạy ${row.courseTaught} trên ${row.courseTotal} buổi của cả khóa`}
+                  parts={[{ value: row.courseTaught, color: 'var(--tdash-progress)' }]}
+                  total={row.courseTotal}
+                  items={[{ text: <><b>{row.courseTaught}/{row.courseTotal}</b> buổi đã dạy</> }]}
+                />
+              ),
           },
           {
-            title: <span className="tdash-th">Buổi · {periodLabel}<small>dạy · tới · hủy</small></span>,
-            width: 170,
+            title: `Buổi · ${periodLabel}`,
+            width: 220,
             render: (_, row) => {
               const total = row.rangeTaught + row.rangeUpcoming + row.rangeCancelled
+              if (total === 0) return <MiniBar empty emptyText="Chưa có buổi nào" />
               return (
                 <MiniBar
-                  empty={total === 0}
-                  label={`${row.rangeTaught} · ${row.rangeUpcoming} · ${row.rangeCancelled}`}
-                  hint={`${row.rangeTaught} đã dạy, ${row.rangeUpcoming} sắp tới, ${row.rangeCancelled} đã hủy`}
                   parts={[
                     { value: row.rangeTaught, color: statusPalette.done },
                     { value: row.rangeUpcoming, color: statusPalette.upcoming },
                     { value: row.rangeCancelled, color: statusPalette.neutral },
                   ]}
                   total={total}
+                  items={[
+                    { color: statusPalette.done, value: row.rangeTaught, text: 'đã dạy' },
+                    { color: statusPalette.upcoming, value: row.rangeUpcoming, text: 'sắp tới' },
+                    { color: statusPalette.neutral, value: row.rangeCancelled, text: 'hủy' },
+                  ]}
                 />
               )
             },
           },
           {
-            title: <span className="tdash-th">Học phí · {periodLabel}<small>đã thu / dự kiến</small></span>,
-            width: 230,
+            title: `Học phí · ${periodLabel}`,
+            width: 190,
             render: (_, row) => {
-              if (tuition.isLoading) return <MiniBar empty label="Đang tải…" parts={[]} total={0} wide />
-              if (!row.tuition || row.tuition.expected === 0) {
-                return <MiniBar empty label="Chưa có hóa đơn" hint="Không có hóa đơn đã phát hành trong kỳ" parts={[]} total={0} wide />
-              }
+              if (tuition.isLoading) return <MiniBar empty emptyText="Đang tải…" />
+              if (!row.tuition || row.tuition.expected === 0) return <MiniBar empty emptyText="Chưa có hóa đơn" />
               const { collected, pending, expected } = row.tuition
               const percent = percentOf(collected, expected)
               return (
                 <MiniBar
-                  wide
-                  label={<><b>{compactMoney(collected)}</b>/{compactMoney(expected)} · {percent}%</>}
-                  hint={`Đã thu ${money(collected)} / ${money(expected)}${pending > 0 ? ` · chờ xác nhận ${money(pending)}` : ''}`}
+                  hint={`Đã thu ${money(collected)} / dự kiến ${money(expected)}${pending > 0 ? ` · chờ xác nhận ${money(pending)}` : ''}`}
                   parts={[
                     { value: collected, color: statusPalette.done },
                     { value: pending, color: statusPalette.pending },
                   ]}
                   total={expected}
+                  items={[{ text: <><b>{compactMoney(collected)}</b> đã thu / {compactMoney(expected)} · {percent}%</> }]}
                 />
               )
             },
@@ -149,7 +150,7 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
           },
           {
             title: 'Buổi kế tiếp',
-            width: 140,
+            width: 130,
             render: (_, row) => row.nextSessionStart
               ? <span className={relativeSessionLabel(row.nextSessionStart, now).startsWith('Hôm nay') ? 'tdash-next is-today' : 'tdash-next'}>{relativeSessionLabel(row.nextSessionStart, now)}</span>
               : <span className="tdash-dash" title={row.status === 'Active' ? 'Không có buổi nào trong 30 ngày tới' : undefined}>{row.status === 'Active' ? 'Chưa có lịch' : '—'}</span>,
@@ -161,25 +162,33 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
 }
 
 /**
- * Thanh mini trong bảng: rãnh và nhãn có bề rộng cố định theo cột, nên thanh của mọi dòng bắt đầu
- * và kết thúc cùng một vị trí; ô không có dữ liệu vẫn giữ nguyên bố cục (rãnh trống + nhãn mờ).
+ * Thanh mini trong bảng: rãnh trên (rộng bằng cột, như nhau ở mọi dòng), một dòng chú thích bên dưới.
+ * Ô không có dữ liệu giữ nguyên bố cục (rãnh trống + chữ mờ) để các dòng luôn thẳng hàng.
  */
-function MiniBar({ parts, total, label, hint, empty, wide }: {
-  parts: { value: number; color: string }[]
-  total: number
-  label: ReactNode
+function MiniBar({ parts = [], total = 0, items = [], hint, empty, emptyText }: {
+  parts?: { value: number; color: string }[]
+  total?: number
+  items?: { text: ReactNode; color?: string; value?: number }[]
   hint?: string
   empty?: boolean
-  wide?: boolean
+  emptyText?: string
 }) {
+  const description = hint ?? (empty ? emptyText : items.map(item => `${item.value ?? ''} ${typeof item.text === 'string' ? item.text : ''}`.trim()).join(', '))
   return (
-    <span className={`tdash-mini${wide ? ' is-wide' : ''}${empty ? ' is-empty' : ''}`} title={hint}>
-      <span className="tdash-mini__track" role="img" aria-label={hint ?? (typeof label === 'string' ? label : undefined)}>
+    <span className={`tdash-mini${empty ? ' is-empty' : ''}`} title={hint}>
+      <span className="tdash-mini__track" role="img" aria-label={description}>
         {!empty && total > 0 ? parts.map((part, index) => part.value > 0 ? (
           <span key={index} style={{ width: `${Math.min(100, part.value / total * 100)}%`, background: part.color }} />
         ) : null) : null}
       </span>
-      <small className="tdash-mini__label">{label}</small>
+      <small className="tdash-mini__label">
+        {empty ? emptyText : items.map((item, index) => (
+          <span key={index} className={`tdash-mini__item${item.value === 0 ? ' is-zero' : ''}`}>
+            {item.color ? <i style={{ background: item.color }} aria-hidden /> : null}
+            {item.value != null ? <b>{item.value}</b> : null}{item.value != null ? ' ' : null}{item.text}
+          </span>
+        ))}
+      </small>
     </span>
   )
 }
