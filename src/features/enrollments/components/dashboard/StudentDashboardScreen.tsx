@@ -206,30 +206,27 @@ function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
           ))}
         </ol>
       </div>
-      <div className="student-session-list">
-        <div className="student-session student-session--head" aria-hidden="true">
-          <span>Ngày</span><span>Bài học</span><span>Thời gian</span><span>Điểm danh</span>
-        </div>
-        <ul>
-          {shown.map(s => {
-            const start = dayjs(s.startDateTime)
-            const view = sessionStatusView[s.status] ?? sessionStatusView.Unmarked
-            return (
-              <li key={s.sessionId} className={`student-session is-${s.status.toLowerCase()}`}>
-                <div className="student-session__date"><strong>{start.format('DD')}</strong><small>Th{start.format('M')}</small></div>
+      <ul className="student-session-grid">
+        {shown.map(s => {
+          const start = dayjs(s.startDateTime)
+          const view = sessionStatusView[s.status] ?? sessionStatusView.Unmarked
+          return (
+            <li key={s.sessionId} className={`student-session is-${s.status.toLowerCase()}`}>
+              <div className="student-session__date"><strong>{start.format('DD')}</strong><small>Th{start.format('M')}</small></div>
+              <div className="student-session__body">
                 <strong className={`student-session__title${s.lessonTitle ? '' : ' is-placeholder'}`} title={s.lessonTitle ?? undefined}>{s.lessonTitle || 'Buổi học'}</strong>
                 <span className="student-session__time">{weekdayNames[start.day()]} · {start.format('HH:mm')} – {dayjs(s.endDateTime).format('HH:mm')}</span>
-                <span className="student-session__status">{view.icon}{view.label}</span>
-              </li>
-            )
-          })}
-        </ul>
-        {past.length > sessionPreviewCount && (
-          <Button type="link" size="small" className="student-session-list__more" onClick={() => setExpanded(v => !v)}>
-            {expanded ? 'Thu gọn' : `Xem thêm ${past.length - sessionPreviewCount} buổi`}
-          </Button>
-        )}
-      </div>
+              </div>
+              <span className="student-session__status">{view.icon}{view.label}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {past.length > sessionPreviewCount && (
+        <Button type="link" size="small" className="student-session-grid__more" onClick={() => setExpanded(v => !v)}>
+          {expanded ? 'Thu gọn' : `Xem thêm ${past.length - sessionPreviewCount} buổi`}
+        </Button>
+      )}
     </div>
   )
 }
