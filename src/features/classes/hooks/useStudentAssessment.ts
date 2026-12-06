@@ -6,6 +6,7 @@ import type {
   InsightScope,
   StructuredInsightsResult,
   StudentReviewResult,
+  ClassReviewResult,
   UpsertStudentClassNoteInput,
 } from '@/features/classes/types/studentAssessment.types';
 import { buildStudentOverviewDateRange } from '@/features/classes/utils/studentAssessmentPresentation';
@@ -153,6 +154,43 @@ export function useStudentReview(classId: string, studentId: string, joinedAt: s
         error instanceof Error && error.message
           ? error.message
           : 'Không thể tạo nhận xét AI. Vui lòng thử lại.';
+      message.error(msg);
+    },
+  });
+}
+
+/**
+ * Class-wide "Nhận xét cả lớp": the server checks every active student and reviews, in the
+ * background, only those whose data changed.
+ */
+export function useClassReview(classId: string | undefined) {
+  const { message } = App.useApp();
+
+  return useMutation<ClassReviewResult, unknown, void>({
+    mutationFn: () => studentAssessmentApi.reviewClass(classId!),
+    onSuccess: (result) => {
+      if (result.alreadyRunning) {
+        message.info('Đang nhận xét cả lớp, vui lòng chờ trong giây lát.');
+        return;
+      }
+      if (result.queuedStudents === 0) {
+        message.info(
+          result.totalStudents > 0 && result.noDataStudents === result.totalStudents
+            ? 'Chưa có học sinh nào có bài đã chấm để nhận xét.'
+            : 'Chưa có thay đổi mới. Nhận xét của cả lớp vẫn còn đúng.',
+        );
+        return;
+      }
+      message.success(
+        `Đang nhận xét ${result.queuedStudents} học sinh có dữ liệu mới. ` +
+          'Việc này có thể mất vài phút, mở chi tiết học sinh để xem.',
+      );
+    },
+    onError: (error: unknown) => {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Không thể nhận xét cả lớp. Vui lòng thử lại.';
       message.error(msg);
     },
   });

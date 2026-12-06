@@ -122,6 +122,17 @@ export interface StudentReviewResult {
   highlights: StructuredInsightsResult | null;
 }
 
+/** Result of the class-wide "Nhận xét cả lớp" button. */
+export interface ClassReviewResult {
+  totalStudents: number;
+  /** Students queued for a new review (data changed or no review yet). 0 = nothing new. */
+  queuedStudents: number;
+  /** Active students without graded work, who cannot be reviewed yet. */
+  noDataStudents: number;
+  /** A class review is already running in the background. */
+  alreadyRunning: boolean;
+}
+
 export interface GenerateInsightsParams {
   scope?: InsightScope;
   targetRef?: string;

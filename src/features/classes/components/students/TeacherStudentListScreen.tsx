@@ -10,6 +10,7 @@ import {
 } from "antd";
 import {
   AppstoreOutlined,
+  CommentOutlined,
   SearchOutlined,
   SortAscendingOutlined,
   TeamOutlined,
@@ -23,6 +24,7 @@ import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
 import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
 import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
+import { useClassReview } from "@/features/classes/hooks/useStudentAssessment";
 import type {
   StudentListAcademicFilter,
   StudentListSort,
@@ -53,6 +55,7 @@ export function TeacherStudentListScreen({
 }) {
   const [tuitionStudent, setTuitionStudent] = useState<{ studentId: string; studentName: string } | null>(null);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const classReview = useClassReview(flow.classId || undefined);
   if (flow.isLoadingClasses)
     return (
       <main className="teacher-student-list teacher-student-list--state">
@@ -113,6 +116,18 @@ export function TeacherStudentListScreen({
               onSelect={flow.selectClass}
             />
           </div>
+        </div>
+        <div className="teacher-student-list__header-actions">
+          <Tooltip title="Nhận xét AI cho học sinh có dữ liệu mới. Không có gì mới thì không tạo lại.">
+            <Button
+              type="primary"
+              icon={<CommentOutlined />}
+              loading={classReview.isPending}
+              onClick={() => classReview.mutate()}
+            >
+              Nhận xét cả lớp
+            </Button>
+          </Tooltip>
         </div>
       </header>
 

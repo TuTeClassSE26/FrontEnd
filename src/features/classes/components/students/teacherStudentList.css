@@ -17,6 +17,7 @@
 }
 
 .teacher-student-list__header > div:first-child { display: block; }
+.teacher-student-list__header-actions { display: flex; flex-shrink: 0; gap: 8px; }
 .teacher-student-list__header h1 { margin: 0; font-size: 27px; line-height: 1.2; }
 .teacher-student-list__header p { margin: 5px 0 0; color: #58718f; font-size: 14px; }
 .teacher-student-list .teacher-overview-title-switch {

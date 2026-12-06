@@ -27,6 +27,7 @@ import type {
   StructuredInsightsResponseDto,
   StructuredInsightsResult,
   StudentReviewResponseDto,
+  ClassReviewResult,
   StudentReviewResult,
   ThinkingLevel,
   TopicRate,
@@ -522,6 +523,29 @@ export const studentAssessmentApi = {
     } catch (error) {
       const mapped = mapAssessmentError(error, 'comment');
       logger.error('comment.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+
+  async reviewClass(classId: string): Promise<ClassReviewResult> {
+    const operationId = createOperationId('class-assessment-review');
+    logger.info('class-review.started', { classId }, operationId);
+    try {
+      const response = await apiClient.post<Partial<ClassReviewResult>>(
+        classEndpoints.classAssessmentReview(classId),
+      );
+      const dto = response.data ?? {};
+      const data: ClassReviewResult = {
+        totalStudents: dto.totalStudents ?? 0,
+        queuedStudents: dto.queuedStudents ?? 0,
+        noDataStudents: dto.noDataStudents ?? 0,
+        alreadyRunning: dto.alreadyRunning === true,
+      };
+      logger.info('class-review.succeeded', { classId, ...data }, operationId);
+      return data;
+    } catch (error) {
+      const mapped = mapAssessmentError(error, 'comment');
+      logger.error('class-review.failed', { classId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },
