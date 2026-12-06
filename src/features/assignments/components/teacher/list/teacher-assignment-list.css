@@ -271,8 +271,11 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 }
 /* Assignment list palette based on the cream workspace reference. */
 .teacher-assignments__pagination { display: flex; justify-content: flex-end; margin-top: 12px; }
-/* Scroll area tall enough for ~10 collapsed sessions (62px header + 14px gap). */
 .teacher-assignments__sessions-scroll {
+  /* Contain absolutely positioned visually-hidden labels so they cannot stretch the page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
   max-height: 760px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -280,6 +283,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
+.teacher-assignments__sessions-scroll > .teacher-assignments__session { flex-shrink: 0; }
 .teacher-assignments__main-panel {
   min-height: 410px;
   padding: 0 20px 22px;
@@ -446,4 +450,52 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
   .teacher-assignments__row-status { grid-column: 3; }
   .teacher-assignments__row-progress { grid-column: 2 / -1; }
   .teacher-assignments__session .teacher-assignments__ai-actions { grid-column: 2 / -1; justify-self: start; flex-wrap: wrap; }
+}
+
+/* Desktop: the page fits exactly one viewport; only the session list scrolls. */
+@media (min-width: 981px) {
+  .teacher-assignments {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 62px);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .teacher-assignments__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .teacher-assignments__header,
+  .teacher-assignments__content > .ant-alert { flex-shrink: 0; }
+  .teacher-assignments__layout {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    margin: 0 auto;
+  }
+  .teacher-assignments__main-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .teacher-assignments__toolbar,
+  .teacher-assignments__pagination { flex-shrink: 0; }
+  .teacher-assignments__sidebar { min-height: 0; overflow-y: auto; }
+  .teacher-assignments__session-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .teacher-assignments__sessions-scroll {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+  }
+  .teacher-assignments__course-list { flex: 1; min-height: 0; overflow-y: auto; }
+  /* Keep the last session clear of the expanded workspace dock. */
+  .teacher-workspace:has(.workspace-dock-shell:not(.is-collapsed)) .teacher-assignments { padding-bottom: 82px; }
 }
