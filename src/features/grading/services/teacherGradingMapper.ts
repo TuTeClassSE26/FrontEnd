@@ -112,7 +112,7 @@ function mapStudent(student: TeacherGradingStudentResponse, index: number): Teac
       : '—',
     status: mapTeacherGradingStatus(student.status),
     generalComment: student.generalComment ?? '',
-    violationCount: student.violationCount,
+    violationCount: student.violationCount ?? 0,
     answers: student.answers.map((answer) => {
       const legacy = answer as typeof answer & { aiFeedback?: unknown; aiResult?: unknown; AiSuggestedScore?: number | null }
       const aiFeedbackJson = stringifyAiFeedback(answer.aiFeedbackJson ?? legacy.aiFeedback ?? legacy.aiResult)

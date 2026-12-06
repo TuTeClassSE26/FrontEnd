@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, DatePicker, Empty, Input, Pagination, Select, Spin, message } from 'antd'
+import { Alert, Button, Empty, Input, Pagination, Select, Spin, message } from 'antd'
 import { FileTextFilled, LinkOutlined, PictureOutlined } from '@ant-design/icons'
-import dayjs, { type Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
 import { MaterialRepositoryHeader } from '@/features/assignments/components/teacher/bank/MaterialRepositoryHeader'
-import { tuitionRange, weekLabel, type TuitionRangeMode } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { getStudentMaterials, type StudentSharedMaterial } from '../api/studentMaterials.api'
 import { MaterialThumbnail } from '../components/MaterialThumbnail'
@@ -15,21 +14,12 @@ import {
   filterStudentMaterials,
   materialSizeLabel,
   studentMaterialClasses,
-  studentMaterialFormatLabels,
-  type StudentMaterialFormat,
   type StudentMaterialKind,
 } from '../utils/studentMaterialFilter'
 import '@/features/assignments/assignment-bank.css'
 import '../materials.css'
 
 const PAGE_SIZE = 20
-
-const rangeModes: { value: TuitionRangeMode; label: string }[] = [
-  { value: 'all', label: 'Tất cả thời gian' },
-  { value: 'week', label: 'Theo tuần' },
-  { value: 'month', label: 'Theo tháng' },
-  { value: 'custom', label: 'Khoảng thời gian' },
-]
 
 const kindOptions: { value: StudentMaterialKind; label: string }[] = [
   { value: '', label: 'Tất cả loại' },
@@ -38,31 +28,21 @@ const kindOptions: { value: StudentMaterialKind; label: string }[] = [
   { value: 'links', label: 'Link' },
 ]
 
-const formatOptions: { value: '' | StudentMaterialFormat; label: string }[] = [
-  { value: '', label: 'Tất cả định dạng' },
-  ...(['pdf', 'word', 'excel', 'ppt', 'media', 'link', 'other'] as const).map(value => ({ value, label: studentMaterialFormatLabels[value] })),
-]
-
 export default function StudentMaterialsPage() {
   const [params, setParams] = useSearchParams()
   const classId = params.get('classId') ?? ''
   const [mode, setMode] = useState<'grid' | 'list'>('grid')
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState<StudentMaterialKind>('')
-  const [format, setFormat] = useState<'' | StudentMaterialFormat>('')
-  const [rangeMode, setRangeMode] = useState<TuitionRangeMode>('all')
-  const [anchor, setAnchor] = useState<Dayjs>(() => dayjs())
-  const [custom, setCustom] = useState<[Dayjs, Dayjs]>(() => [dayjs().subtract(1, 'month'), dayjs()])
   const [page, setPage] = useState(1)
   const [previewing, setPreviewing] = useState<PreviewableMaterial | null>(null)
 
   const query = useQuery({ queryKey: ['student', 'materials', 'library'], queryFn: () => getStudentMaterials() })
-  const range = tuitionRange(rangeMode, anchor, custom)
   const items = query.data ?? []
   const classOptions = useMemo(() => studentMaterialClasses(query.data ?? []), [query.data])
-  const files = filterStudentMaterials(items, { search, classId, kind, format, start: range.start, end: range.end })
+  const files = filterStudentMaterials(items, { search, classId, kind, format: '', start: null, end: null })
   const pageFiles = files.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const filtered = Boolean(search || classId || kind || format || rangeMode !== 'all')
+  const filtered = Boolean(search || classId || kind)
 
   function reset<T>(setter: (value: T) => void) {
     return (value: T) => { setter(value); setPage(1) }
@@ -97,57 +77,25 @@ export default function StudentMaterialsPage() {
     <div className="materials-repository-page material-library student-material-library">
       <MaterialRepositoryHeader
         currentFolder={null}
-        title="Tài liệu"
+        title="Kho Tài liệu"
         subtitle="Tài liệu giáo viên đã chia sẻ trong các lớp bạn đang học."
         viewMode={mode}
         onViewModeChange={setMode}
+        actionsFooter={
+          <div className="material-library-toolbar student-material-toolbar">
+            <Input.Search aria-label="Tìm tài liệu" placeholder="Tìm theo tên…" allowClear value={search} onChange={event => reset(setSearch)(event.target.value)} />
+            <Select aria-label="Lọc lớp" value={classId} onChange={changeClass} options={[{ value: '', label: 'Tất cả lớp' }, ...classOptions]} />
+            <Select aria-label="Lọc loại tài liệu" value={kind} onChange={reset(setKind)} options={kindOptions} />
+          </div>
+        }
       />
-      <div className="material-library-toolbar student-material-toolbar">
-        <Input.Search aria-label="Tìm tài liệu" placeholder="Tìm theo tên…" allowClear value={search} onChange={event => reset(setSearch)(event.target.value)} />
-        <Select aria-label="Lọc lớp" value={classId} onChange={changeClass} options={[{ value: '', label: 'Tất cả lớp' }, ...classOptions]} />
-        <Select aria-label="Lọc thời gian" value={rangeMode} onChange={reset(setRangeMode)} options={rangeModes} />
-        {(rangeMode === 'week' || rangeMode === 'month') && (
-          <DatePicker
-            aria-label={rangeMode === 'week' ? 'Chọn tuần' : 'Chọn tháng'}
-            allowClear={false}
-            picker={rangeMode === 'week' ? 'date' : 'month'}
-            format={rangeMode === 'week' ? value => weekLabel(value) : 'MM/YYYY'}
-            value={anchor}
-            onChange={value => value && reset(setAnchor)(value)}
-          />
-        )}
-        {rangeMode === 'custom' && (
-          <>
-            <DatePicker
-              aria-label="Từ ngày"
-              placeholder="Từ ngày"
-              format="DD/MM/YYYY"
-              allowClear={false}
-              value={custom[0]}
-              disabledDate={day => day.isAfter(custom[1], 'day')}
-              onChange={value => value && reset(setCustom)([value, custom[1]])}
-            />
-            <DatePicker
-              aria-label="Đến ngày"
-              placeholder="Đến ngày"
-              format="DD/MM/YYYY"
-              allowClear={false}
-              value={custom[1]}
-              disabledDate={day => day.isBefore(custom[0], 'day')}
-              onChange={value => value && reset(setCustom)([custom[0], value])}
-            />
-          </>
-        )}
-        <Select aria-label="Lọc loại tài liệu" value={kind} onChange={reset(setKind)} options={kindOptions} />
-        <Select aria-label="Lọc định dạng" value={format} onChange={reset(setFormat)} options={formatOptions} />
-      </div>
       {query.isError && (
         <Alert type="error" showIcon title={getApiErrorMessage(query.error, 'Không tải được tài liệu.')} action={<Button onClick={() => void query.refetch()}>Tải lại</Button>} />
       )}
       {query.isPending ? <Spin /> : !query.isError && (
         <section className="material-files-section">
           <h2 className="material-repo-section-title">
-            {rangeMode === 'all' ? 'Tất cả tài liệu' : range.label} · {files.length} tài liệu
+            Tất cả tài liệu · {files.length} tài liệu
           </h2>
           <div className={mode === 'grid' ? 'material-files-grid' : 'material-files-list'}>
             {pageFiles.map(file => (

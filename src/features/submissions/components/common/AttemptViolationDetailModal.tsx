@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, Button, Modal, Table } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { formatViolationTime, violationLabels } from '../../utils/violationLabels'
@@ -22,6 +22,7 @@ export interface AttemptViolationDetailModalProps {
   violations?: ViolationItem[]
   attemptId?: string
   assignmentId?: string
+  onCountLoaded?: (count: number) => void
 }
 
 const columns = [
@@ -31,9 +32,24 @@ const columns = [
   { title: 'Chi tiết', dataIndex: 'detail', key: 'detail' },
 ]
 
-function RemoteHistory({ assignmentId, attemptId }: { assignmentId: string; attemptId: string }) {
+function RemoteHistory({
+  assignmentId,
+  attemptId,
+  onCountLoaded,
+}: {
+  assignmentId: string
+  attemptId: string
+  onCountLoaded?: (count: number) => void
+}) {
   const [page, setPage] = useState(1)
   const query = useTeacherAttemptViolations(assignmentId, attemptId, page)
+
+  useEffect(() => {
+    if (query.data?.totalCount != null) {
+      onCountLoaded?.(query.data.totalCount)
+    }
+  }, [query.data?.totalCount, onCountLoaded])
+
   if (query.isError) return <Alert type="error" showIcon title={getApiErrorMessage(query.error, 'Không thể tải lịch sử vi phạm.')}
     action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />
   const items: ViolationItem[] = (query.data?.items ?? []).map(v => ({
@@ -53,10 +69,15 @@ export function AttemptViolationDetailModal(props: AttemptViolationDetailModalPr
   const count = props.violationCount ?? 0
 
   return <Modal open centered onCancel={props.onClose} footer={null} width={760} title="Chi tiết vi phạm quy chế thi">
-    {props.studentName && <p>Học sinh: {props.studentName}</p>}
-    {props.examTitle && <p>Bài thi: {props.examTitle}</p>}
+    
+    
     {props.assignmentId && props.attemptId ? (
-      <RemoteHistory key={`${props.assignmentId}:${props.attemptId}`} assignmentId={props.assignmentId} attemptId={props.attemptId} />
+      <RemoteHistory
+        key={`${props.assignmentId}:${props.attemptId}`}
+        assignmentId={props.assignmentId}
+        attemptId={props.attemptId}
+        onCountLoaded={props.onCountLoaded}
+      />
     ) : props.violations?.length ? (
       <Table<ViolationItem> rowKey={(item, index) => item.id ?? String(index)} columns={columns} dataSource={props.violations} />
     ) : (

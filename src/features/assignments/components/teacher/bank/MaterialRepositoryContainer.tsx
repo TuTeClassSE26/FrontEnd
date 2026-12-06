@@ -52,12 +52,13 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
       rootTitle="Kho bài tập"
       breadcrumbs={breadcrumbs}
       onNavigateBreadcrumb={handleNavigateBreadcrumb}
-      activeTab={activeTab} onTabChange={onTabChange}
+      activeTab={activeTab} onTabChange={repo.selectedFolderId ? undefined : onTabChange}
       onCreateFolderClick={() => repo.setIsCreateFolderOpen(true)}
-      viewMode={repo.viewMode} onViewModeChange={repo.setViewMode} />
-    <div className="material-library-toolbar">
-      <Input.Search aria-label="Tìm bài tập" placeholder="Tìm bài tập trong thư mục…" allowClear onSearch={repo.setSearchQuery} />
-    </div>
+      viewMode={repo.viewMode} onViewModeChange={repo.setViewMode}
+      hideFolderTitle hideBackButton
+      actionsFooter={repo.selectedFolderId ? <div className="material-library-toolbar">
+        <Input.Search key={repo.selectedFolderId} aria-label="Tìm bài tập" placeholder="Tìm bài tập trong thư mục…" allowClear onSearch={repo.setSearchQuery} />
+      </div> : undefined} />
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">

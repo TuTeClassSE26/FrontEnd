@@ -19,7 +19,7 @@
   width: 100%;
   max-width: 1200px;
   height: 100%;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 32px;
   margin: 0 auto;

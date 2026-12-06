@@ -1,5 +1,6 @@
 import type { TeacherClassFilterController, TeacherClassStatus, TeacherClassTone } from './class.types';
 import type { TeacherClassActivityController } from './classActivity.types';
+import type { ScheduleSessionDto } from '@/features/schedules';
 export interface ClassInvitationDto {
   readonly invitationId?: string;
   readonly classId?: string;
@@ -53,7 +54,7 @@ export interface TeacherOverviewScheduleItem {
 
 export interface TeacherOverviewData {
   kpisByClassId: Record<string, TeacherOverviewKpi[]>;
-  schedulesByClassId: Record<string, TeacherOverviewScheduleItem[]>;
+  schedulesByClassId: Record<string, ScheduleSessionDto[]>;
 }
 
 export type TeacherOverviewPanelTab = 'tasks' | 'notes';
