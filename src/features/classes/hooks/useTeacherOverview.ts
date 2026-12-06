@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getMyProfile } from '@/features/profile';
-import { getUpcomingScheduleRange, selectUpcomingWeekSessions, useScheduleCalendar } from '@/features/schedules';
+import { assignmentQueryKeys, assignmentsApi } from '@/features/assignments';
+import { getUpcomingScheduleRange, selectUpcomingWeekSessions, useScheduleCalendar, useTeacherSessionStats } from '@/features/schedules';
 import { useTeacherClasses } from './useTeacherClasses';
 import { useTeacherClassFilter } from './useTeacherClassFilter';
 import { useClassSettingsQuery } from './useClassSettingsQueries';
@@ -48,6 +49,13 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
   const invitationQuery = useTeacherClassInvitation(selectedClass?.id ?? null);
   const pendingApprovalCountQuery = usePendingJoinRequestsCountQuery(selectedClass?.id ?? null);
   const activity = useTeacherClassActivity(selectedClass?.id ?? null);
+  const assignmentsQuery = useQuery({
+    queryKey: assignmentQueryKeys.teacherList(selectedClass?.id ?? ''),
+    queryFn: () => assignmentsApi.getTeacherAssignments(selectedClass!.id),
+    enabled: Boolean(selectedClass),
+  });
+  // Course totals in the stats do not depend on the range; the range only scopes the "range*" counts.
+  const sessionStatsQuery = useTeacherSessionStats(scheduleRange.start, scheduleRange.end);
   const data = useMemo(() => {
     if (!selectedClass) return { kpisByClassId: {}, schedulesByClassId: {} };
     const invitationKpi = invitationQuery.isLoading
@@ -57,18 +65,36 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
         : invitationQuery.data
           ? { value: invitationQuery.data.inviteCode, badge: 'Chia sẻ' }
           : { value: 'Chưa có mã mời', badge: 'Cài đặt' };
+    const needsGrading = (assignmentsQuery.data ?? []).reduce(
+      (sum, assignment) => assignment.status === 'DRAFT' ? sum : sum + assignment.needsGradingCount,
+      0,
+    );
+    const gradingKpi = assignmentsQuery.isLoading
+      ? { value: 'Đang tải…', badge: '...' }
+      : assignmentsQuery.isError || !assignmentsQuery.data
+        ? { value: 'Không thể tải', badge: '—' }
+        : { value: `${needsGrading} bài`, badge: needsGrading > 0 ? 'Chấm ngay' : 'Đã xong' };
+    const classStats = sessionStatsQuery.data?.classes.find((item) => item.classId === selectedClass.id);
+    const progressKpi = sessionStatsQuery.isLoading
+      ? { value: 'Đang tải…', badge: '...' }
+      : !classStats || classStats.courseTotal === 0
+        ? { value: 'Chưa có buổi học', badge: '—' }
+        : {
+          value: `${classStats.courseTaught}/${classStats.courseTotal} buổi`,
+          badge: `${Math.round((classStats.courseTaught / classStats.courseTotal) * 100)}%`,
+        };
     const kpis = [
       { label: 'Mã mời vào lớp', tone: 'green' as const, ...invitationKpi },
       { label: 'Học phí đã nộp', value: 'Chưa có dữ liệu', badge: '—', tone: 'amber' as const },
-      { label: 'Bài cần chấm', value: 'Chưa có dữ liệu', badge: '—', tone: 'rose' as const },
-      { label: 'Tiến độ dạy', value: 'Chưa có dữ liệu', badge: '—', tone: 'violet' as const },
+      { label: 'Bài cần chấm', tone: 'rose' as const, ...gradingKpi },
+      { label: 'Tiến độ dạy', tone: 'violet' as const, ...progressKpi },
     ];
     const upcomingSessions = selectUpcomingWeekSessions(scheduleQuery.data?.sessions ?? [], selectedClass.id);
     return {
       kpisByClassId: { [selectedClass.id]: kpis },
       schedulesByClassId: { [selectedClass.id]: upcomingSessions },
     };
-  }, [invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, scheduleQuery.data?.sessions, selectedClass]);
+  }, [assignmentsQuery.data, assignmentsQuery.isError, assignmentsQuery.isLoading, invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, scheduleQuery.data?.sessions, selectedClass, sessionStatsQuery.data?.classes, sessionStatsQuery.isLoading]);
 
   const gradeLabel = formatOverviewGradeLevel(classDetailQuery.data?.gradeLevel);
   const subjectLabel = classDetailQuery.data?.subject.subjectName?.trim();
