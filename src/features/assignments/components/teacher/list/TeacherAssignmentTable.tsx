@@ -15,7 +15,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons'
 import { Button, Pagination, Tag } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
@@ -299,6 +299,7 @@ export function TeacherAssignmentTable({
 }: TeacherAssignmentTableProps) {
   const [expandedSessions, setExpandedSessions] = useState<Set<string> | null>(null)
   const [page, setPage] = useState(1)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const groupsBySession = new Map<
     string,
     {
@@ -344,7 +345,7 @@ export function TeacherAssignmentTable({
       : 0
     return rightTime - leftTime
   })
-  const pageSize = 4
+  const pageSize = 10
   const currentPage = Math.min(page, Math.max(1, Math.ceil(groups.length / pageSize)))
   const pageGroups = groups.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
@@ -356,7 +357,8 @@ export function TeacherAssignmentTable({
     )
 
   return (
-    <div className="teacher-assignments__sessions">
+    <div className="teacher-assignments__session-list">
+      <div className="teacher-assignments__sessions teacher-assignments__sessions-scroll" ref={scrollRef}>
       {pageGroups.map(
         ({
           sessionId,
@@ -426,7 +428,21 @@ export function TeacherAssignmentTable({
           )
         },
       )}
-      {groups.length > pageSize && <Pagination className="teacher-assignments__pagination" current={currentPage} pageSize={pageSize} total={groups.length} onChange={(nextPage) => { setPage(nextPage); setExpandedSessions(null) }} showSizeChanger={false} showTotal={(total, range) => `${range[0]}–${range[1]} / ${total} buổi`} />}
+      </div>
+      {groups.length > pageSize && (
+        <Pagination
+          className="teacher-assignments__pagination"
+          current={currentPage}
+          pageSize={pageSize}
+          total={groups.length}
+          showSizeChanger={false}
+          onChange={(nextPage) => {
+            setPage(nextPage)
+            setExpandedSessions(null)
+            if (scrollRef.current) scrollRef.current.scrollTop = 0
+          }}
+        />
+      )}
     </div>
   )
 }

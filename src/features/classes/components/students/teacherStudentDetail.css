@@ -618,8 +618,26 @@
   white-space: nowrap;
 }
 .teacher-student-progress__pill--present { color: #14804a; background: #e5f8ee; }
-.teacher-student-progress__pill--absent { color: #667085; background: #eef1f6; }
+.teacher-student-progress__pill--absent { color: #c0362c; background: #fdecea; }
 .teacher-student-progress__pill--unknown { color: #a16207; background: #fff6df; }
+.teacher-student-progress__mark {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 12px;
+}
+.teacher-student-progress__mark--present { background: #22a55b; }
+.teacher-student-progress__mark--absent { background: #e5484d; }
+.teacher-student-progress__title-cell span {
+  display: block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .teacher-student-progress__assignments { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .teacher-student-progress__assignments button {
   display: flex;

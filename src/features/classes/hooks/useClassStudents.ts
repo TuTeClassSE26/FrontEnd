@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
 import { useSearchParams } from "react-router-dom";
 import { createLogger } from "@/services/logger";
@@ -85,16 +85,30 @@ export function useClassStudents(): TeacherStudentListController {
   const [targetStudentForRemove, setTargetStudentForRemove] =
     useState<TeacherStudentRow | null>(null);
 
+  // q in the URL is written by the debounce below; only adopt it when it changed from outside (back/forward).
+  const lastWrittenQuery = useRef(urlQuery);
   useEffect(() => {
+    if (urlQuery === lastWrittenQuery.current) return;
+    lastWrittenQuery.current = urlQuery;
     setSearchInputState(urlQuery);
+    setDebouncedQuery(urlQuery);
   }, [urlQuery]);
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => setDebouncedQuery(searchInput.trim()),
-      300,
-    );
+    const timer = window.setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setDebouncedQuery(trimmed);
+      if (trimmed === lastWrittenQuery.current) return;
+      lastWrittenQuery.current = trimmed;
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        if (trimmed) next.set("q", trimmed);
+        else next.delete("q");
+        next.delete("page");
+        return next;
+      }, { replace: true });
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, setSearchParams]);
   useEffect(() => {
     if (!teacherClasses.data || requestedClassId) return;
     const firstClassId = classes[0]?.classId;
@@ -142,6 +156,11 @@ export function useClassStudents(): TeacherStudentListController {
       pageSize,
     ],
     enabled: Boolean(selectedClass),
+    // Keep the current rows on screen while a new search/filter loads instead of blanking the page.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === selectedClass?.classId
+        ? keepPreviousData(previous)
+        : undefined,
     retry: (attempt, error) => {
       const statusCode = (error as { status?: number }).status;
       return (
@@ -247,7 +266,7 @@ export function useClassStudents(): TeacherStudentListController {
         else next.delete(key);
       });
       return next;
-    });
+    }, { replace: true });
   };
 
   const changeStudentClass = async (targetClassId: string) => {
@@ -316,7 +335,6 @@ export function useClassStudents(): TeacherStudentListController {
         : null,
     setSearchInput: (value) => {
       setSearchInputState(value);
-      updateParams({ q: value.trim() || undefined, page: undefined });
       logger.info("search.changed", {
         classId: requestedClassId,
         hasQuery: Boolean(value.trim()),
@@ -357,6 +375,7 @@ export function useClassStudents(): TeacherStudentListController {
     openClassDrawer: () => setIsClassDrawerOpen(true),
     closeClassDrawer: () => setIsClassDrawerOpen(false),
     selectClass: (classId) => {
+      lastWrittenQuery.current = "";
       setSearchInputState("");
       setDebouncedQuery("");
       setSearchParams({ classId }, { replace: true });

@@ -64,34 +64,30 @@ function AssignmentGradeLabels({ assignment }: { assignment: StudentProgressAssi
   );
 }
 
-function AttendancePill({
-  status,
-  isLoading,
-  error,
-  onRetry,
-}: {
-  status: SessionAttendanceStatus | null;
-  isLoading: boolean;
-  error: Error | null;
-  onRetry: () => void;
-}) {
-  if (isLoading) return <Spin size="small" />;
-  if (error) {
-    return (
-      <Alert
-        type="error"
-        showIcon
-        message={error.message}
-        action={<Button size="small" onClick={onRetry}>Thử lại</Button>}
-      />
-    );
-  }
+function AttendancePill({ status }: { status: SessionAttendanceStatus | null }) {
   if (!status) return null;
   return (
     <span className={`teacher-student-progress__pill teacher-student-progress__pill--${status.toLowerCase()}`}>
       {status === "Absent" ? <CloseOutlined /> : <CheckOutlined />}
       {ATTENDANCE_LABEL[status]}
     </span>
+  );
+}
+
+/** Table cell: green tick when present, red cross when absent, dash while the session is not finished. */
+function AttendanceMark({ status }: { status: SessionAttendanceStatus }) {
+  if (status === "Unknown") return <UnavailableValue />;
+  const present = status === "Present";
+  return (
+    <Tooltip title={ATTENDANCE_LABEL[status]}>
+      <span
+        className={`teacher-student-progress__mark teacher-student-progress__mark--${present ? "present" : "absent"}`}
+        role="img"
+        aria-label={ATTENDANCE_LABEL[status]}
+      >
+        {present ? <CheckOutlined /> : <CloseOutlined />}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -171,7 +167,6 @@ export function StudentProgressTab({ flow }: { flow: StudentLearningProcessContr
                   <th>Buổi</th>
                   <th>Nội dung</th>
                   <th>Điểm danh</th>
-                  <th>Bài tập</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,9 +181,16 @@ export function StudentProgressTab({ flow }: { flow: StudentLearningProcessContr
                     >
                       <td>{formatProgressDate(session.startDateTime)}</td>
                       <td>Buổi {session.number}</td>
-                      <td><UnavailableValue /></td>
-                      <td><UnavailableValue /></td>
-                      <td><UnavailableValue /></td>
+                      <td className="teacher-student-progress__title-cell">
+                        {session.lessonTitle ? (
+                          <Tooltip title={session.lessonTitle}>
+                            <span>{session.lessonTitle}</span>
+                          </Tooltip>
+                        ) : (
+                          <UnavailableValue />
+                        )}
+                      </td>
+                      <td><AttendanceMark status={session.attendanceStatus} /></td>
                     </tr>
                   );
                 })}
@@ -217,16 +219,10 @@ export function StudentProgressTab({ flow }: { flow: StudentLearningProcessContr
           <>
             <article className="teacher-student-progress__card">
               <header>
-                <h3><CalendarOutlined /> Chi tiết buổi học</h3>
-                <AttendancePill
-                  status={flow.attendanceStatus}
-                  isLoading={flow.isLoadingAttendance}
-                  error={flow.attendanceError}
-                  onRetry={flow.retryAttendance}
-                />
+                <h3><CalendarOutlined /> {flow.lessonTitle || `Buổi ${flow.selectedSession.number}`}</h3>
+                <AttendancePill status={flow.attendanceStatus} />
               </header>
               <p>Buổi {flow.selectedSession.number} · {formatProgressDate(flow.selectedSession.startDateTime)}</p>
-              <p>Nội dung: {flow.lessonTitle || "Chưa cập nhật nội dung"}</p>
             </article>
             <article className="teacher-student-progress__card">
               <h3><UnorderedListOutlined /> Bài tập trong buổi ({flow.assignments.length})</h3>
