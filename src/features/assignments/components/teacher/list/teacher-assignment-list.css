@@ -271,6 +271,15 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 }
 /* Assignment list palette based on the cream workspace reference. */
 .teacher-assignments__pagination { display: flex; justify-content: flex-end; margin-top: 12px; }
+/* Scroll area tall enough for ~10 collapsed sessions (62px header + 14px gap). */
+.teacher-assignments__sessions-scroll {
+  max-height: 760px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
 .teacher-assignments__main-panel {
   min-height: 410px;
   padding: 0 20px 22px;

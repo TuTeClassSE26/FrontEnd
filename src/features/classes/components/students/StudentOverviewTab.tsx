@@ -19,6 +19,7 @@ import {
   useAssignmentAnalysis,
   useGenerateAssessmentComment,
   useStudentOverview,
+  useStudentReview,
 } from "@/features/classes/hooks/useStudentAssessment";
 import type { AttendanceCounts } from "@/features/classes/types/classStudent.types";
 import type {
@@ -714,13 +715,12 @@ function insightStatusLabel(status: InsightStatus | null | undefined): string | 
 function InsightEvaluationBlock({
   insights,
   canGenerate = false,
-  isGenerating = false,
-  isGeneratingHighlights = false,
-  onGenerate,
-  onGenerateHighlights,
+  isReviewing = false,
+  onReview,
   aiComment = null,
   aiInsights = null,
   insightStatus = null,
+  reviewedAt = null,
   onSelectTopic,
   selectedTopicKey = null,
   drilldownParagraph = null,
@@ -728,14 +728,13 @@ function InsightEvaluationBlock({
 }: {
   insights: OverviewInsights;
   canGenerate?: boolean;
-  isGenerating?: boolean;
-  isGeneratingHighlights?: boolean;
-  /** `force` is false for first-time generation and true for regeneration. */
-  onGenerate?: (force: boolean) => void;
-  onGenerateHighlights?: (force: boolean) => void;
+  isReviewing?: boolean;
+  /** Single "Nhận xét" action: overview + strengths/weaknesses together. */
+  onReview?: () => void;
   aiComment?: OverviewSavedComment | null;
   aiInsights?: InsightItem[] | null;
   insightStatus?: InsightStatus | null;
+  reviewedAt?: string | null;
   onSelectTopic?: (item: OverviewInsightItem) => void;
   selectedTopicKey?: string | null;
   drilldownParagraph?: string | null;
@@ -747,84 +746,45 @@ function InsightEvaluationBlock({
     (aiBlocks && aiBlocks.interpretation) ||
     aiComment?.output.nhanXetChung?.trim() ||
     null;
-  const hasAiComment = Boolean(aiComment) || Boolean(aiParagraph);
-  // Prop-driven preview (no generate handler) keeps Huân's regen UI when insights are ready.
-  const showRegen = hasAiComment || (hasEvaluation && onGenerate == null);
   const hasHighlightNarratives =
     insights.status === "ready" && Boolean(insights.hasHighlightNarratives);
-  const showHighlightRegen =
-    hasHighlightNarratives || (hasEvaluation && onGenerateHighlights == null);
+  // Prop-driven preview (no handler) behaves as if a review already exists.
+  const hasReview =
+    Boolean(aiComment) || Boolean(aiParagraph) || hasHighlightNarratives
+    || (hasEvaluation && onReview == null);
+  const isStale =
+    hasReview &&
+    insights.status === "ready" &&
+    Boolean(insights.isStale || insights.highlightsStale);
   const statusNote = insightStatusLabel(insightStatus);
-  const busy = isGenerating || isGeneratingHighlights;
 
-  const createButton = (
+  const reviewButton = (
     <Button
       type="primary"
-      disabled={!canGenerate || busy}
-      loading={isGenerating}
-      onClick={() => onGenerate?.(false)}
+      className={`teacher-student-overview__regen${isStale ? " is-stale" : ""}`}
+      icon={hasReview ? <ReloadOutlined /> : undefined}
+      loading={isReviewing}
+      disabled={!canGenerate || isReviewing}
+      onClick={() => onReview?.()}
     >
-      Tạo đánh giá
-    </Button>
-  );
-
-  const createHighlightsButton = (
-    <Button
-      disabled={!canGenerate || busy || !hasEvaluation}
-      loading={isGeneratingHighlights}
-      onClick={() => onGenerateHighlights?.(false)}
-    >
-      Đánh giá mạnh/yếu
+      Nhận xét
     </Button>
   );
 
   return (
     <section className="teacher-student-overview__insight-block" aria-label="Nhận định">
       <div className="teacher-student-overview__insight-bar">
-        {showRegen && insights.status === "ready" && insights.isStale ? (
-          <p>Đã có bài mới. Hãy tạo lại đánh giá.</p>
-        ) : showHighlightRegen &&
-          insights.status === "ready" &&
-          insights.highlightsStale ? (
-          <p>Danh sách mạnh/yếu đã đổi. Hãy tạo lại nhận xét mạnh/yếu.</p>
+        {isStale ? (
+          <p>Đã có dữ liệu mới. Nhấn Nhận xét để cập nhật.</p>
+        ) : reviewedAt ? (
+          <p>Nhận xét cập nhật ngày {formatAssessmentDate(reviewedAt)}</p>
         ) : null}
         <div className="teacher-student-overview__insight-actions">
-          {showHighlightRegen ? (
-            <Button
-              className={`teacher-student-overview__regen${
-                insights.status === "ready" && insights.highlightsStale ? " is-stale" : ""
-              }`}
-              aria-label="Tạo lại đánh giá mạnh/yếu"
-              icon={<ReloadOutlined />}
-              loading={isGeneratingHighlights}
-              disabled={!canGenerate || busy || !hasEvaluation}
-              onClick={() => onGenerateHighlights?.(true)}
-            >
-              Mạnh/yếu
-            </Button>
-          ) : canGenerate && hasEvaluation ? (
-            createHighlightsButton
+          {canGenerate ? (
+            reviewButton
           ) : (
-            <Tooltip title={!hasEvaluation ? "Chưa có danh sách mạnh/yếu" : "Chưa có dữ liệu"}>
-              <span>{createHighlightsButton}</span>
-            </Tooltip>
-          )}
-          {showRegen ? (
-            <Button
-              className={`teacher-student-overview__regen${insights.status === "ready" && insights.isStale ? " is-stale" : ""}`}
-              aria-label="Tạo lại đánh giá tổng quan"
-              icon={<ReloadOutlined />}
-              loading={isGenerating}
-              disabled={!canGenerate || busy}
-              onClick={() => onGenerate?.(true)}
-            >
-              Tổng quan
-            </Button>
-          ) : canGenerate ? (
-            createButton
-          ) : (
-            <Tooltip title="Chưa có dữ liệu">
-              <span>{createButton}</span>
+            <Tooltip title="Chưa có bài đã chấm">
+              <span>{reviewButton}</span>
             </Tooltip>
           )}
         </div>
@@ -980,12 +940,13 @@ function LiveOverview({
 }) {
   const overviewQuery = useStudentOverview(classId, studentId, joinedAt);
   const generateComment = useGenerateAssessmentComment(classId, studentId, joinedAt);
+  const review = useStudentReview(classId, studentId, joinedAt);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
 
   const [aiInsights, setAiInsights] = useState<InsightItem[] | null>(null);
   const [highlightInsights, setHighlightInsights] = useState<InsightItem[] | null>(null);
   const [generatingScope, setGeneratingScope] = useState<
-    "OVERVIEW" | "HIGHLIGHTS" | "DRILLDOWN" | null
+    "REVIEW" | "DRILLDOWN" | null
   >(null);
   const [selectedTopicKey, setSelectedTopicKey] = useState<string | null>(null);
   const [drilldownTitle, setDrilldownTitle] = useState<string | null>(null);
@@ -1001,30 +962,15 @@ function LiveOverview({
     setDrilldownParagraph(null);
   }, [classId, studentId]);
 
-  const handleGenerate = (force: boolean) => {
-    setGeneratingScope("OVERVIEW");
-    generateComment.mutate(
-      { force, scope: "OVERVIEW" },
-      {
-        onSuccess: (result) => {
-          setAiInsights(result.insights.insights);
-        },
-        onSettled: () => setGeneratingScope(null),
+  const handleReview = () => {
+    setGeneratingScope("REVIEW");
+    review.mutate(undefined, {
+      onSuccess: (result) => {
+        if (result.overview) setAiInsights(result.overview.insights);
+        if (result.highlights) setHighlightInsights(result.highlights.insights);
       },
-    );
-  };
-
-  const handleGenerateHighlights = (force: boolean) => {
-    setGeneratingScope("HIGHLIGHTS");
-    generateComment.mutate(
-      { force, scope: "HIGHLIGHTS" },
-      {
-        onSuccess: (result) => {
-          setHighlightInsights(result.insights.insights);
-        },
-        onSettled: () => setGeneratingScope(null),
-      },
-    );
+      onSettled: () => setGeneratingScope(null),
+    });
   };
 
   const runDrilldown = (
@@ -1148,16 +1094,15 @@ function LiveOverview({
       <InsightEvaluationBlock
         insights={insights}
         canGenerate={overview.points.length > 0}
-        isGenerating={generatingScope === "OVERVIEW" || generatingScope === "DRILLDOWN"}
-        isGeneratingHighlights={generatingScope === "HIGHLIGHTS"}
-        onGenerate={handleGenerate}
-        onGenerateHighlights={handleGenerateHighlights}
+        isReviewing={generatingScope === "REVIEW"}
+        onReview={handleReview}
         aiComment={overview.savedComment}
         aiInsights={hydratedAiInsights}
+        reviewedAt={overview.savedInsights?.generatedAt ?? null}
         insightStatus={
-          generatingScope === "OVERVIEW" || generatingScope === "DRILLDOWN"
+          generatingScope != null
             ? "GENERATING"
-            : generateComment.data?.insights.status ?? overview.savedInsights?.status ?? null
+            : review.data?.overview?.status ?? overview.savedInsights?.status ?? null
         }
         onSelectTopic={handleSelectTopic}
         selectedTopicKey={selectedTopicKey}

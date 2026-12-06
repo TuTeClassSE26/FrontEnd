@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { message } from 'antd'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionDetailMainPanel } from '@/features/schedules/components/session-detail/SessionDetailMainPanel'
 import type { SessionDetailViewModel } from '@/features/schedules/types/sessionDetail.types'
 import type { SessionCommentDto, SessionCommentListDto } from '@/features/schedules/types/sessionComment.types'
@@ -85,6 +86,14 @@ describe('session lesson content and comments', () => {
     api.updateSessionLesson.mockResolvedValue({ lessonId: 'l', title: 'x' })
   })
 
+  // Saving shows antd's static `message` toast, which lives in its own React root that
+  // cleanup() does not unmount. Its 3s auto-close would otherwise update React after the
+  // file finished; if jsdom is already torn down, React throws "window is not defined".
+  afterEach(async () => {
+    message.destroy()
+    await waitFor(() => expect(document.querySelector('.ant-message-notice')).toBeNull())
+  })
+
   it('hides the edit button from students and shows permissions per comment', async () => {
     renderPanel(false)
 
@@ -119,6 +128,7 @@ describe('session lesson content and comments', () => {
       contentSummary: 'Nội dung cũ',
       teacherNote: null,
     }))
+    expect(await screen.findByText('Đã lưu thông tin buổi học.')).toBeInTheDocument()
   })
 
   it('turns pasted formulas into formula nodes in the lesson editor', async () => {
@@ -169,6 +179,7 @@ describe('session lesson content and comments', () => {
       contentSummary: formatted,
       teacherNote: null,
     }))
+    expect(await screen.findByText('Đã lưu thông tin buổi học.')).toBeInTheDocument()
   })
 
   it('renders bold text and lists in the lesson content', async () => {

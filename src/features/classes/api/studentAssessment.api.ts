@@ -26,6 +26,8 @@ import type {
   StudentOverviewResponseDto,
   StructuredInsightsResponseDto,
   StructuredInsightsResult,
+  StudentReviewResponseDto,
+  StudentReviewResult,
   ThinkingLevel,
   TopicRate,
   UpsertStudentClassNoteInput,
@@ -520,6 +522,39 @@ export const studentAssessmentApi = {
     } catch (error) {
       const mapped = mapAssessmentError(error, 'comment');
       logger.error('comment.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
+      throw mapped;
+    }
+  },
+
+  async review(
+    classId: string,
+    studentId: string,
+    params: { from?: string; to?: string } = {},
+  ): Promise<StudentReviewResult> {
+    const { from, to } = params;
+    const operationId = createOperationId('student-assessment-review');
+    logger.info('review.started', { classId, studentId, from, to }, operationId);
+    try {
+      const response = await apiClient.post<StudentReviewResponseDto>(
+        classEndpoints.studentAssessmentReview(classId, studentId),
+        undefined,
+        { params: { from, to } },
+      );
+      const dto = response.data ?? {};
+      const data: StudentReviewResult = {
+        changed: dto.changed !== false,
+        overview: dto.overview ? normalizeStructuredInsights(dto.overview) : null,
+        highlights: dto.highlights ? normalizeStructuredInsights(dto.highlights) : null,
+      };
+      logger.info(
+        'review.succeeded',
+        { classId, studentId, changed: data.changed, overview: data.overview?.status, highlights: data.highlights?.status },
+        operationId,
+      );
+      return data;
+    } catch (error) {
+      const mapped = mapAssessmentError(error, 'comment');
+      logger.error('review.failed', { classId, studentId, statusCode: mapped.status, error: mapped }, operationId);
       throw mapped;
     }
   },

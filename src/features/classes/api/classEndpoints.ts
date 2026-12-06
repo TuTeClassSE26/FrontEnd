@@ -38,6 +38,8 @@ export const classEndpoints = {
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/insights`,
   studentProgressSessions: (classId: string, studentId: string) =>
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/sessions`,
+  studentAssessmentReview: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/review`,
   studentNotes: (classId: string, studentId: string) =>
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/notes`,
   studentNote: (classId: string, studentId: string, noteId: string) =>
