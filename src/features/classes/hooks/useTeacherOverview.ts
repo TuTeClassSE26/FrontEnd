@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getMyProfile } from '@/features/profile';
-import { useScheduleCalendar } from '@/features/schedules';
+import { getUpcomingScheduleRange, selectUpcomingWeekSessions, useScheduleCalendar } from '@/features/schedules';
 import { useTeacherClasses } from './useTeacherClasses';
 import { useTeacherClassFilter } from './useTeacherClassFilter';
 import { useClassSettingsQuery } from './useClassSettingsQueries';
@@ -11,7 +11,7 @@ import { useTeacherClassInvitation } from './useTeacherClassInvitation';
 import { useTeacherClassActivity } from './useTeacherClassActivity';
 import { usePendingJoinRequestsCountQuery } from './useClassApprovalsQueries';
 import type { TeacherOverviewClass, TeacherOverviewFlowController, TeacherOverviewPanelTab } from '../types/classOverview.types';
-import { formatOverviewGradeLevel, getRemainingTeacherWeekRange, mapUpcomingOverviewSchedules } from '../utils/teacherOverviewPresentation';
+import { formatOverviewGradeLevel } from '../utils/teacherOverviewPresentation';
 
 function toOverviewClass(item: TeacherOwnedClass, teacherName?: string): TeacherOverviewClass {
   return {
@@ -38,7 +38,7 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
   const requestedClassId = searchParams.get('classId');
   const selectedClass = classes.find((item) => item.id === requestedClassId) ?? null;
   const classDetailQuery = useClassSettingsQuery(selectedClass?.id);
-  const scheduleRange = useMemo(() => getRemainingTeacherWeekRange(), []);
+  const scheduleRange = useMemo(() => getUpcomingScheduleRange(), []);
   const scheduleQuery = useScheduleCalendar(
     scheduleRange.start,
     scheduleRange.end,
@@ -63,10 +63,10 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
       { label: 'Bài cần chấm', value: 'Chưa có dữ liệu', badge: '—', tone: 'rose' as const },
       { label: 'Tiến độ dạy', value: 'Chưa có dữ liệu', badge: '—', tone: 'violet' as const },
     ];
-    const upcomingSchedules = mapUpcomingOverviewSchedules(scheduleQuery.data?.sessions ?? [], selectedClass.id);
+    const upcomingSessions = selectUpcomingWeekSessions(scheduleQuery.data?.sessions ?? [], selectedClass.id);
     return {
       kpisByClassId: { [selectedClass.id]: kpis },
-      schedulesByClassId: { [selectedClass.id]: upcomingSchedules },
+      schedulesByClassId: { [selectedClass.id]: upcomingSessions },
     };
   }, [invitationQuery.data, invitationQuery.isError, invitationQuery.isLoading, scheduleQuery.data?.sessions, selectedClass]);
 

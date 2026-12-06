@@ -16,6 +16,7 @@ import { Link } from "react-router-dom";
 import { ClassSummaryCard, OverviewToneIcon } from "./ClassSummaryCard";
 import { TeacherTuitionOverviewCard } from './TeacherTuitionOverviewCard';
 import { TeacherClassSelector } from "./TeacherClassSelector";
+import { UpcomingScheduleList } from "@/features/schedules";
 import type {
   NoteFormValues,
   TeacherClassNote,
@@ -458,30 +459,17 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
                 <OverviewToneIcon tone="violet" />
                 <h2 id="teacher-schedule-title">Lịch sắp tới</h2>
               </div>
-              <span className="teacher-overview-panel-more">Cả tuần</span>
             </div>
             <div className="teacher-overview-schedule-list">
               {flow.isScheduleLoading ? (
-                <div className="teacher-overview-schedule-state">Đang tải lịch học trong tuần…</div>
+                <div className="teacher-overview-schedule-state">Đang tải lịch học sắp tới…</div>
               ) : flow.scheduleError ? (
                 <div className="teacher-overview-schedule-state"><span>Không thể tải lịch học.</span><button type="button" onClick={flow.retrySchedule}>Thử lại</button></div>
               ) : schedules.length === 0 ? (
-                <div className="teacher-overview-schedule-state">Không còn buổi học nào trong tuần.</div>
-              ) : schedules.map((item) => (
-                <div
-                  className="teacher-overview-schedule"
-                  key={item.sessionId}
-                >
-                  <div>
-                    <strong>{item.day}</strong>
-                    <span>{item.weekday}</span>
-                  </div>
-                  <p>
-                    <strong>{item.title}</strong>
-                    <span>{item.detail}</span>
-                  </p>
-                </div>
-              ))}
+                <div className="teacher-overview-schedule-state">Chưa có buổi học sắp tới.</div>
+              ) : (
+                <UpcomingScheduleList sessions={schedules} />
+              )}
             </div>
           </section>
 

@@ -2,3 +2,5 @@
 @media(max-width:1200px){.student-overview-kpis{grid-template-columns:repeat(3,1fr)}.student-overview-panels{grid-template-columns:1fr 1fr}.student-overview-panels>:last-child{grid-column:1/-1}}
 @media(max-width:760px){.student-overview{padding:22px 16px 82px}.student-overview__head{display:grid}.student-overview__head-actions{justify-content:space-between}.student-overview-kpis{grid-template-columns:repeat(2,1fr)}.student-overview-panels{grid-template-columns:1fr}.student-overview-panels>:last-child{grid-column:auto}}
 @media(max-width:460px){.student-overview-kpis{grid-template-columns:1fr}.student-overview__head-actions>span{display:none}}
+
+.student-overview-schedule{margin-top:16px}
