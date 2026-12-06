@@ -104,6 +104,8 @@ export interface AssignmentImportJobStatusResponseDto {
   previewAvailable: boolean
   completedAt: string | null
   error: { code: string; message: string } | null
+  /** Class of the job's session; lets the publish step work without ?classId= in the URL. */
+  classId?: string | null
 }
 
 export interface TrackedAssignmentImportJob {

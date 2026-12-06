@@ -22,6 +22,7 @@ interface AssignmentSettingsScreenProps {
   issueCount: number
   submitError: { message: string; code?: string } | null
   unconfirmedQuestionNumbers: number[]
+  essayWithoutRubricNumbers?: number[]
   dialogOpen: boolean
   isSubmitting: boolean
   examName: string
@@ -141,6 +142,12 @@ export function AssignmentSettingsScreen(props: AssignmentSettingsScreenProps) {
       type="warning"
       message="Có câu đã sửa nhưng chưa được xác nhận lại"
       description={`Câu ${props.unconfirmedQuestionNumbers.join(', ')} đã chỉnh sửa sau khi AI kiểm tra và cần giáo viên xác nhận lại, nếu không hệ thống sẽ không cho xuất bản. Hãy quay lại chỉnh sửa và xác nhận các câu này.`}
+    />}
+    {(props.essayWithoutRubricNumbers?.length ?? 0) > 0 && <Alert
+      showIcon
+      type="info"
+      message="Có câu tự luận chưa có barem"
+      description={`Câu ${props.essayWithoutRubricNumbers!.join(', ')} chưa có barem nên AI sẽ không chấm được. Hãy quay lại chỉnh sửa và bấm "Tạo Barem AI" (hoặc tự nhập barem), nếu không giáo viên phải chấm tay các câu này.`}
     />}
     {props.submitError && <Alert showIcon type="error" message="Chưa thể xuất bản bài kiểm tra" description={<>
       <div>{props.submitError.message}{props.submitError.code ? ` (mã lỗi: ${props.submitError.code})` : ''}</div>

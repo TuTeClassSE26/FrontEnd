@@ -4,7 +4,7 @@ import type { VisualCandidate } from '../../types/stemVisual.types'
 import type { AssignmentReview } from '../../types/assignmentReview.types'
 import { assignmentQueryKeys } from '../assignmentQueryKeys'
 
-type VisualAction = 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
+type VisualAction = 'confirm-only' | 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
 
 export function useStemVisualReview(jobId: string, questionId: string, revision?: number, dirty = false) {
   const queryClient = useQueryClient()
@@ -22,6 +22,14 @@ export function useStemVisualReview(jobId: string, questionId: string, revision?
     mutationFn: async ({ action, candidate }: { action: VisualAction; candidate?: VisualCandidate }) => {
       const review = query.data
       if (!review || dirty) throw new Error('Lưu câu hỏi và tải lại hình trước khi thao tác.')
+      if (action === 'confirm-only') {
+        // Confirms the edited/flagged question without asking for an image: algebra questions
+        // have no figure to draw and must still be publishable.
+        return await stemVisualApi.confirmQuestion(jobId, questionId, {
+          questionVersion: review.questionVersion,
+          snapshotHash: review.snapshotHash,
+        })
+      }
       if (action === 'confirm-question') {
         return await stemVisualApi.confirmAndRegenerate(jobId, questionId, {
           questionVersion: review.questionVersion,
@@ -46,7 +54,7 @@ export function useStemVisualReview(jobId: string, questionId: string, revision?
       }
     },
     onSuccess: async (confirmed, variables) => {
-      if (variables.action === 'confirm-question' && confirmed) {
+      if ((variables.action === 'confirm-question' || variables.action === 'confirm-only') && confirmed) {
         queryClient.setQueryData(assignmentQueryKeys.stemVisual(jobId, questionId, revision), confirmed)
         queryClient.setQueryData(assignmentQueryKeys.stemVisual(jobId, questionId, confirmed.questionVersion), confirmed)
         queryClient.setQueryData<AssignmentReview>(assignmentQueryKeys.importReview(jobId), current => current
