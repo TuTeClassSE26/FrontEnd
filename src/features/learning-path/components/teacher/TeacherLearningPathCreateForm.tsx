@@ -116,12 +116,6 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
     return (suggestion.data?.lessons ?? []).filter((l) => l.strategy === 'EXTEND' && inTree.has(l.lessonNodeId))
   }, [suggestion.data, tree.data])
 
-  function pickStrong() {
-    setLessonIds(strongInTree.map((l) => l.lessonNodeId))
-    if (goal === 'AUTO') setGoal('ADVANCE')
-    setExpanded(null)
-  }
-
   // Chapters holding weak lessons open by default; without any, every chapter opens.
   const [expanded, setExpanded] = useState<string[] | null>(null)
   const weakChapters = useMemo(
@@ -213,48 +207,19 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
               Chọn các bài cần cải thiện{weakInTree.length > 0 ? ` (${weakInTree.length})` : ''}
             </Button>
           </Tooltip>
-          {strongInTree.length > 0 && (
-            <Tooltip title="Các bài em đã vững: lộ trình nâng cao với phần Thử thách và bài kiểm tra khó hơn">
-              <Button onClick={pickStrong} disabled={!tree.data}>
-                Chọn bài thế mạnh để nâng cao ({strongInTree.length})
-              </Button>
-            </Tooltip>
-          )}
         </div>
-        {advanced && strongInTree.length > 0 ? (
+        {/* Lessons are ticked for the teacher (lessons to improve, or the strong ones on an advanced path); a note only
+            when nothing could be picked. */}
+        {weakInTree.length === 0 && !(advanced && strongInTree.length > 0) && tree.data && (
           <Alert
-            type="info"
+            type="warning"
             showIcon
-            message={`Đã tự chọn ${strongInTree.length} bài thế mạnh để nâng cao`}
-            description="Mỗi bài bắt đầu bằng bài kiểm tra trước; đạt thì bỏ phần luyện tập và vào thẳng phần Thử thách."
-          />
-        ) : weakInTree.length > 0 ? (
-          <Alert
-            type="info"
-            showIcon
-            message={`Đã tự chọn ${weakInTree.length} bài cần cải thiện theo trang Đánh giá học sinh`}
-            description={
-              <span className="lp-live-tags">
-                {weakInTree.map((l) => (
-                  <Tag key={l.lessonNodeId} color={strategyColor[l.strategy]} title={l.reason}>
-                    {l.name} · {formatPercent(l.percent)}
-                  </Tag>
-                ))}
-              </span>
+            message={
+              weak.length > 0
+                ? `${weak.length} bài cần cải thiện thuộc bộ sách khác. Đổi bộ sách để thấy các bài đó.`
+                : 'Chưa có dữ liệu đánh giá theo bài học. Hãy tự chọn bài và bật kiểm tra đầu vào để hệ thống điều chỉnh.'
             }
           />
-        ) : (
-          tree.data && (
-            <Alert
-              type="warning"
-              showIcon
-              message={
-                weak.length > 0
-                  ? `${weak.length} bài cần cải thiện thuộc bộ sách khác. Đổi bộ sách để thấy các bài đó.`
-                  : 'Chưa có dữ liệu đánh giá theo bài học. Hãy tự chọn bài và bật kiểm tra đầu vào để hệ thống điều chỉnh.'
-              }
-            />
-          )
         )}
         {weakInTree.length > 0 && weakElsewhere > 0 && (
           <p className="lp-live-muted">Còn {weakElsewhere} bài cần cải thiện thuộc bộ sách khác.</p>

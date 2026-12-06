@@ -124,7 +124,9 @@ describe('teacher learning path tab', () => {
     // The lessons to improve (from the assessment page) are ticked as soon as the form opens.
     const create = screen.getByRole('button', { name: 'Tạo lộ trình nháp' })
     await waitFor(() => expect(create).toBeEnabled())
-    expect(screen.getByText('Đã tự chọn 1 bài cần cải thiện theo trang Đánh giá học sinh')).toBeInTheDocument()
+    // The lessons to improve are ticked without an extra notice box, and there is no "strong lessons" button.
+    expect(screen.queryByText(/Đã tự chọn/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /thế mạnh/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Chọn các bài cần cải thiện (1)' }))
     fireEvent.click(create)
 
