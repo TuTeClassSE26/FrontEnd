@@ -1,4 +1,4 @@
-import { BarChartOutlined, BellOutlined, CreditCardOutlined, DesktopOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
+import { BarChartOutlined, CreditCardOutlined, DesktopOutlined, FolderOutlined, LockOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Dropdown } from 'antd'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -33,7 +33,6 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
       ? [
           { key: 'subscriptions', icon: <CreditCardOutlined />, label: 'Gói dịch vụ', onClick: () => controls.navigateTo(ROUTES.teacherSubscriptions) },
           { key: 'materials', icon: <FolderOutlined />, label: 'Kho tài liệu', onClick: () => controls.navigateTo(ROUTES.teacherMaterials) },
-          { key: 'notifications', icon: <BellOutlined />, label: 'Thông báo', onClick: () => controls.navigateTo(ROUTES.teacherNotifications) },
           { key: 'teacher-dashboard', icon: <BarChartOutlined />, label: 'Dashboard', onClick: () => controls.navigateTo(ROUTES.teacherDashboard) },
         ]
       : []),

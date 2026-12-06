@@ -97,6 +97,21 @@ describe('notification inbox UI', () => {
     expect(screen.queryByRole('button', { name: 'Đặt lại dữ liệu mẫu' })).not.toBeInTheDocument()
   }, 20000)
 
+  it('marks everything read when the bell opens but keeps new rows highlighted', async () => {
+    vi.mocked(notificationApi.markAllNotificationsRead).mockClear()
+    let allRead = false
+    vi.mocked(notificationApi.markAllNotificationsRead).mockImplementation(async () => { allRead = true })
+    vi.mocked(notificationApi.fetchUnreadCount).mockImplementation(async () => (allRead ? 0 : 10))
+    renderWithQuery(<NotificationBell />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Mở thông báo, 10 chưa đọc' }))
+    await waitFor(() => expect(notificationApi.markAllNotificationsRead).toHaveBeenCalledTimes(1))
+    expect(await screen.findByRole('button', { name: 'Mở thông báo, 0 chưa đọc' })).toBeInTheDocument()
+    const popover = (await screen.findByRole('link', { name: 'Xem tất cả' })).closest('.notification-popover') as HTMLElement
+    await waitFor(() => expect(popover.querySelectorAll('.notification-item--unread').length).toBeGreaterThan(0))
+    expect(screen.queryByRole('button', { name: 'Đánh dấu tất cả đã đọc' })).not.toBeInTheDocument()
+    vi.mocked(notificationApi.fetchUnreadCount).mockImplementation(async () => 10)
+  }, 20000)
+
   it('navigates to the mentioned chat message from the bell', async () => {
     const chatItem = {
       id: 'chat-mention-1',
