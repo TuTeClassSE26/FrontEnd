@@ -97,6 +97,17 @@ export function useNotifications(options?: {
 
   const readAllMutation = useMutation({
     mutationFn: markAllNotificationsRead,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: notificationQueryKeys.unread(userId) })
+      const previousUnread = queryClient.getQueryData<number>(notificationQueryKeys.unread(userId))
+      queryClient.setQueryData<number>(notificationQueryKeys.unread(userId), 0)
+      return { previousUnread }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousUnread != null) {
+        queryClient.setQueryData(notificationQueryKeys.unread(userId), context.previousUnread)
+      }
+    },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.all(userId) })
     },
@@ -136,10 +147,28 @@ export function useNotifications(options?: {
     },
     close: () => setSelectedId(undefined),
     readAll: () => readAllMutation.mutate(),
-    onBellOpen: () => {
+    /**
+     * Opening the bell counts as reading everything (Facebook-style): the badge clears at once.
+     * Resolves with the ids that were unread at open time so the popover can still highlight them.
+     */
+    onBellOpen: async (): Promise<Set<string>> => {
+      if (!userId) return new Set()
       void startAppHub()
-      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.list(userId, 1, 5, 'all', 'all') })
-      void queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unread(userId) })
+      const [list, unreadCount] = await Promise.all([
+        queryClient.fetchQuery({
+          queryKey: notificationQueryKeys.list(userId, page, pageSize, group, status),
+          queryFn: () => fetchNotifications({ page, pageSize, category: group, readStatus: status, role }),
+          staleTime: 0,
+        }),
+        queryClient.fetchQuery({
+          queryKey: notificationQueryKeys.unread(userId),
+          queryFn: fetchUnreadCount,
+          staleTime: 0,
+        }),
+      ]).catch(() => [undefined, 0] as const)
+      const freshIds = new Set((list?.items ?? []).filter(item => !item.readAt).map(item => item.id))
+      if (unreadCount > 0) readAllMutation.mutate()
+      return freshIds
     },
   }
 }

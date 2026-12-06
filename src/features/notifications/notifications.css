@@ -7,6 +7,7 @@
 .notification-center__toolbar .ant-select { min-width: 165px; }
 .notification-popover { width: min(420px, calc(100vw - 48px)); }
 .notification-popover__header { justify-content: space-between; padding: 8px 0; }
+.notification-popover__footer { justify-content: flex-end; }
 .notification-popover__list { max-height: min(460px, 55dvh); overflow-y: auto; overscroll-behavior: contain; }
 .notification-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 16px 12px; border: 0; border-bottom: 1px solid #eee5dc; background: var(--tc-bg); color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .notification-item--unread { background: var(--tc-bg); }

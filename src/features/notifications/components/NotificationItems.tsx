@@ -12,13 +12,13 @@ const icons = {
   attendance: WarningOutlined,
   material: ReadOutlined,
 }
-export function NotificationItem({ item, onOpen }: { item: AppNotification; onOpen: (id: string) => void }) {
+export function NotificationItem({ item, onOpen, unread = !item.readAt }: { item: AppNotification; onOpen: (id: string) => void; unread?: boolean }) {
   const Icon = icons[item.group]
-  return <button type="button" className={'notification-item' + (!item.readAt ? ' notification-item--unread' : '')} onClick={() => onOpen(item.id)}>
+  return <button type="button" className={'notification-item' + (unread ? ' notification-item--unread' : '')} onClick={() => onOpen(item.id)}>
     <span className="notification-item__icon"><Icon /></span>
     <span className="notification-item__text"><strong>{item.title}</strong><span>{item.summary}</span>
       <small><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('vi-VN')}</time></small></span>
-    {!item.readAt && <span className="notification-item__dot" aria-label="Chưa đọc" />}
+    {unread && <span className="notification-item__dot" aria-label="Chưa đọc" />}
   </button>
 }
 export function NotificationDetail({ item, onClose }: { item?: AppNotification; onClose: () => void }) {
