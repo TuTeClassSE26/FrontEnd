@@ -1,3 +1,4 @@
+import '../../support/mathpix'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { EssayQuestionAiGradingCard, normalizeAiResult } from '@/features/grading/components/ai-grading/EssayQuestionAiGradingCard'

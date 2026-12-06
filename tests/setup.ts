@@ -1,9 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { loadMathpixMarkdown } from '@/shared/components/question-content/mathpixMarkdown';
 
-await loadMathpixMarkdown();
+// mathpix-markdown is heavy: the tests that render math load it themselves (tests/support/mathpix.ts).
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

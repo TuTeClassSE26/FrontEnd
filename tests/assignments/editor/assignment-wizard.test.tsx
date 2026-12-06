@@ -1,3 +1,4 @@
+import '../../support/mathpix'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'

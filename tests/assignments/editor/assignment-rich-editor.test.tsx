@@ -1,3 +1,4 @@
+import '../../support/mathpix'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import katex from 'katex'

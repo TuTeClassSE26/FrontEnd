@@ -20,7 +20,7 @@ env:
 
 jobs:
   verify:
-    name: Lint, test and build
+    name: Lint and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,25 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
-      - run: npm test
       - run: npm run build
+
+  # Test chạy tuần tự trên runner 2 nhân (~9 phút): chia 3 máy song song, mỗi máy 2 luồng
+  # (nhiều test chủ yếu chờ waitFor/timer nên 2 luồng vẫn nhanh hơn trên 2 nhân).
+  test:
+    name: Test (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx vitest run --shard=${{ matrix.shard }}/3 --maxWorkers=2
 
   # Chạy song song với verify (không còn build image 2 lần).
   # Layer `npm ci` được cache qua gha nên chỉ cài lại khi package-lock.json đổi.
@@ -70,7 +87,7 @@ jobs:
 
   deploy:
     name: Deploy to VPS
-    needs: [verify, image]
+    needs: [verify, test, image]
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 30
