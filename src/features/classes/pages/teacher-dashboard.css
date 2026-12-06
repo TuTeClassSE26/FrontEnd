@@ -165,6 +165,52 @@
 .tdash-mini__item.is-zero,
 .tdash-mini__item.is-zero b { color: #a3afc0; font-weight: 500; }
 .tdash-mini.is-empty .tdash-mini__label { color: #a3afc0; }
+.tdash-cell-btn {
+  display: block;
+  width: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.tdash-cell-btn:hover { background: var(--tc-primary-50); }
+.tdash-cell-btn:hover .tdash-mini__label,
+.tdash-cell-btn:hover > :not(.tdash-mini) { text-decoration: underline; text-decoration-color: var(--tc-primary-500); }
+.tdash-cell-btn:focus-visible { outline: 2px solid var(--tc-primary-500); outline-offset: 0; }
+
+/* ---------- Popup buổi học ---------- */
+.tdash-sessions-modal__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; color: var(--tc-muted); font-size: 13px; }
+.tdash-sessions-modal__summary span { display: inline-flex; align-items: center; gap: 6px; }
+.tdash-sessions-modal__summary i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.tdash-sessions-modal__summary b { color: var(--tc-text); }
+.tdash-sessions-modal__summary small { flex-basis: 100%; color: #94a3b8; font-size: 12px; }
+.tdash-sessions-modal__list { max-height: 60vh; overflow: auto; }
+.tdash-sessions-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tdash-sessions-modal__when { display: flex; flex-direction: column; }
+.tdash-sessions-modal__when small { color: var(--tc-muted); font-size: 12px; }
+.tdash-sessions-modal__item.is-cancelled .tdash-sessions-modal__when strong { color: var(--tc-muted); text-decoration: line-through; }
+.tdash-sessions-modal__item .ant-collapse-header { cursor: default !important; }
+.tdash-sessions-modal__item.is-done .ant-collapse-header { cursor: pointer !important; }
+.tdash-sessions-modal__item .ant-collapse-header-text { color: var(--tc-text); }
+.tdash-state-tag { margin: 0; font-weight: 700; }
+.tdash-state-tag.is-done { color: #1d5fae; border-color: #c7dcf6; background: #e8f1fc; }
+.tdash-state-tag.is-upcoming { color: #006b56; border-color: #b5ebdf; background: #e0f7f2; }
+.tdash-state-tag.is-cancelled { color: #475569; border-color: #e2e8f0; background: #eef1f5; }
+.tdash-attendance { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tdash-attendance__group h4 { margin: 0 0 6px; font-size: 13px; }
+.tdash-attendance__group.is-present h4 { color: #0a7d1c; }
+.tdash-attendance__group.is-absent h4 { color: var(--tdash-critical); }
+.tdash-attendance__group.is-unmarked h4 { color: var(--tc-muted); }
+.tdash-attendance__group ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.tdash-attendance__group p,
+.tdash-attendance__none { margin: 0; color: var(--tc-muted); font-size: 13px; }
+
 .tdash-dash { color: #a3afc0; }
 .tdash-ok { color: #0a7d1c; font-weight: 700; }
 .tdash-chips { display: flex; flex-wrap: wrap; gap: 4px; }

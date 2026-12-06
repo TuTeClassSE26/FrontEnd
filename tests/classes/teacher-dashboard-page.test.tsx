@@ -40,6 +40,11 @@ vi.mock('@/features/assignments', () => ({
       : [],
   },
 }))
+const attendanceSheet = vi.hoisted(() => vi.fn())
+vi.mock('@/features/attendance', () => ({
+  attendanceApi: { sheet: (id: string) => attendanceSheet(id) },
+  attendanceKeys: { sheet: (id: string) => ['schedules', 'attendance', 'teacher', id] },
+}))
 vi.mock('@/features/profile', () => ({ useProfileDetails: () => ({ data: { fullName: 'Nguyễn Văn An' } }) }))
 // Biểu đồ recharts cần kích thước thật; ở jsdom chỉ kiểm tra phần còn lại của trang.
 vi.mock('recharts', async importOriginal => {
@@ -179,5 +184,55 @@ describe('teacher dashboard page', () => {
     expect(screen.getByText('Không tải được học phí')).toBeInTheDocument()
     expect(screen.getByText(/Chưa tải được học phí/)).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getByText('Toán 9B')).toBeInTheDocument()
+  })
+
+  it('bấm ô sĩ số / học phí mở đúng trang của lớp, không kích hoạt bấm cả dòng', async () => {
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem danh sách học sinh lớp Toán 9B' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/classes/students?classId=c-1')
+  })
+
+  it('bấm ô học phí mở trang học phí lớp đó', async () => {
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trang học phí lớp Toán 8A' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/tuition?classId=c-2')
+  })
+
+  it('bấm ô buổi mở popup danh sách buổi, mở rộng buổi đã dạy để xem điểm danh', async () => {
+    attendanceSheet.mockResolvedValue({
+      sessionId: 's-1',
+      hasOpened: true,
+      students: [
+        { studentId: 'a', fullName: 'Nguyễn An', studentCode: null, status: 'Present', checkedAt: null },
+        { studentId: 'b', fullName: 'Trần Bình', studentCode: null, status: 'Absent', checkedAt: null },
+        { studentId: 'c', fullName: 'Lê Chi', studentCode: null, status: 'Present', checkedAt: null },
+      ],
+    })
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem danh sách buổi học và điểm danh lớp Toán 9B' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/dashboard')
+    expect(within(dialog).getByText('Buổi học · Toán 9B · tháng 12')).toBeInTheDocument()
+
+    const headers = within(dialog).getAllByText(/^(Chủ Nhật|Thứ Ba), /).map(item => item.textContent)
+    expect(headers).toEqual(['Thứ Ba, 08/12/2026', 'Chủ Nhật, 06/12/2026'])
+    expect(within(dialog).getByText('Đã hủy')).toBeInTheDocument()
+    expect(attendanceSheet).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByText('Chủ Nhật, 06/12/2026'))
+    expect(await within(dialog).findByText('Có mặt (2)')).toBeInTheDocument()
+    expect(within(dialog).getByText('Vắng (1)')).toBeInTheDocument()
+    expect(within(dialog).getByText('Trần Bình')).toBeInTheDocument()
+    expect(attendanceSheet).toHaveBeenCalledWith('s-1')
+
+    // Buổi đã hủy không mở rộng được.
+    fireEvent.click(within(dialog).getByText('Thứ Ba, 08/12/2026'))
+    expect(attendanceSheet).toHaveBeenCalledTimes(1)
   })
 })

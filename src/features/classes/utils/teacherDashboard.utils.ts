@@ -378,7 +378,8 @@ export interface WeekDay<T extends DashboardSession = DashboardSession> {
   sessions: WeekSession<T>[]
 }
 
-function sessionState(session: DashboardSession, end: Dayjs, now: Dayjs): Exclude<WeekSessionState, 'next'> {
+/** Trạng thái một buổi tại thời điểm `now`: đã hủy, đã dạy (đã kết thúc hoặc đánh dấu hoàn thành) hay sắp tới. */
+export function sessionState(session: DashboardSession, end: Dayjs, now: Dayjs): Exclude<WeekSessionState, 'next'> {
   if (session.status === 'Cancelled') return 'cancelled'
   if (session.status === 'Completed' || !end.isAfter(now)) return 'done'
   return 'upcoming'
@@ -484,4 +485,53 @@ export function sortClassRows<T extends { className: string; status: string; iss
     || right.issues.overdue - left.issues.overdue
     || issueCount(right.issues) - issueCount(left.issues)
     || left.className.localeCompare(right.className, 'vi'))
+}
+
+/* ------------------------------------------------------------------ */
+/* Danh sách buổi của một lớp + điểm danh                               */
+/* ------------------------------------------------------------------ */
+
+export interface ClassSessionItem<T extends DashboardSession = DashboardSession> {
+  session: T
+  state: Exclude<WeekSessionState, 'next'>
+  start: Dayjs
+  end: Dayjs
+}
+
+/** Các buổi của lớp trong khoảng [start, end), mới nhất trước, kèm số đếm theo trạng thái. */
+export function classSessionList<T extends DashboardSession>(sessions: readonly T[], classId: string, range: DashboardRange, now: Dayjs) {
+  const from = dayjs(range.start)
+  const to = dayjs(range.end)
+  const items: ClassSessionItem<T>[] = sessions
+    .filter(session => session.classId === classId)
+    .map(session => {
+      const start = dayjs(session.startDateTime)
+      const end = dayjs(session.endDateTime)
+      return { session, start, end, state: sessionState(session, end, now) }
+    })
+    .filter(item => !item.start.isBefore(from) && item.start.isBefore(to))
+    .sort((left, right) => right.start.valueOf() - left.start.valueOf())
+  const counts = { done: 0, upcoming: 0, cancelled: 0 }
+  for (const item of items) counts[item.state] += 1
+  return { items, counts }
+}
+
+export interface AttendanceSplit {
+  present: string[]
+  absent: string[]
+  unmarked: string[]
+  /** Chưa ai được điểm danh (buổi chưa mở điểm danh hoặc mọi trạng thái đều trống). */
+  notTaken: boolean
+}
+
+export function splitAttendance(sheet: { hasOpened: boolean; students: readonly { fullName: string; status: string | null }[] }): AttendanceSplit {
+  const present: string[] = []
+  const absent: string[] = []
+  const unmarked: string[] = []
+  for (const student of sheet.students) {
+    if (student.status === 'Present') present.push(student.fullName)
+    else if (student.status === 'Absent') absent.push(student.fullName)
+    else unmarked.push(student.fullName)
+  }
+  return { present, absent, unmarked, notTaken: !sheet.hasOpened || present.length + absent.length === 0 }
 }

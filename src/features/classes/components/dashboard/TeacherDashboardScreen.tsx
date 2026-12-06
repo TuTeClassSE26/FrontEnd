@@ -88,7 +88,7 @@ export function TeacherDashboardScreen() {
         <DashboardSessionsChart dashboard={dashboard} periodLabel={periodLabel} />
       </div>
 
-      <DashboardClassTable dashboard={dashboard} periodLabel={periodLabel} />
+      <DashboardClassTable dashboard={dashboard} periodLabel={periodLabel} range={filter.range} />
     </div>
   )
 }

@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Table, Tag } from 'antd'
 import { ArrowRightOutlined, CheckOutlined } from '@ant-design/icons'
 import { Link, useNavigate } from 'react-router-dom'
 import { money } from '@/features/tuition'
-import { ROUTES, teacherOverviewPath } from '@/shared/constants/routes'
+import { ROUTES, teacherOverviewPath, teacherTuitionPath } from '@/shared/constants/routes'
 import { statusPalette } from '@/shared/utils/chartTheme'
 import type { TeacherDashboardClassRow, TeacherDashboardData } from '../../hooks/useTeacherDashboard'
-import { compactMoney, issueCount, percentOf, relativeSessionLabel, type DashboardTaskKind } from '../../utils/teacherDashboard.utils'
+import { compactMoney, issueCount, percentOf, relativeSessionLabel, type DashboardRange, type DashboardTaskKind } from '../../utils/teacherDashboard.utils'
 import { taskLabels } from './dashboardTasks'
+import { DashboardSessionsModal } from './DashboardSessionsModal'
 import { DashboardWidget } from './DashboardWidget'
 
 const statusTags: Record<string, { label: string; color: string }> = {
@@ -23,9 +24,10 @@ function isMuted(row: TeacherDashboardClassRow) {
   return row.status !== 'Active' && issueCount(row.issues) === 0
 }
 
-export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: TeacherDashboardData; periodLabel: string }) {
+export function DashboardClassTable({ dashboard, periodLabel, range }: { dashboard: TeacherDashboardData; periodLabel: string; range: DashboardRange }) {
   const navigate = useNavigate()
   const { rows, stats, classes, tuition, now } = dashboard
+  const [sessionsOf, setSessionsOf] = useState<{ classId: string; className: string } | null>(null)
 
   return (
     <DashboardWidget
@@ -74,7 +76,14 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
             title: 'Sĩ số',
             width: 56,
             align: 'right',
-            render: (_, row) => row.studentCount ?? '—',
+            render: (_, row) => (
+              <CellButton
+                hint={`Xem danh sách học sinh lớp ${row.className}`}
+                onActivate={() => navigate(`${ROUTES.teacherStudents}?classId=${encodeURIComponent(row.classId)}`)}
+              >
+                {row.studentCount ?? '—'}
+              </CellButton>
+            ),
           },
           {
             title: 'Tiến độ khóa học',
@@ -95,8 +104,10 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
             width: 220,
             render: (_, row) => {
               const total = row.rangeTaught + row.rangeUpcoming + row.rangeCancelled
+              const open = () => setSessionsOf({ classId: row.classId, className: row.className })
               if (total === 0) return <MiniBar empty emptyText="Chưa có buổi nào" />
               return (
+                <CellButton hint={`Xem danh sách buổi học và điểm danh lớp ${row.className}`} onActivate={open}>
                 <MiniBar
                   parts={[
                     { value: row.rangeTaught, color: statusPalette.done },
@@ -110,6 +121,7 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
                     { color: statusPalette.neutral, value: row.rangeCancelled, text: 'hủy' },
                   ]}
                 />
+                </CellButton>
               )
             },
           },
@@ -118,10 +130,15 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
             width: 190,
             render: (_, row) => {
               if (tuition.isLoading) return <MiniBar empty emptyText="Đang tải…" />
-              if (!row.tuition || row.tuition.expected === 0) return <MiniBar empty emptyText="Chưa có hóa đơn" />
+              const openTuition = () => navigate(teacherTuitionPath(row.classId))
+              const hint = `Mở trang học phí lớp ${row.className}`
+              if (!row.tuition || row.tuition.expected === 0) {
+                return <CellButton hint={hint} onActivate={openTuition}><MiniBar empty emptyText="Chưa có hóa đơn" /></CellButton>
+              }
               const { collected, pending, expected } = row.tuition
               const percent = percentOf(collected, expected)
               return (
+                <CellButton hint={hint} onActivate={openTuition}>
                 <MiniBar
                   hint={`Đã thu ${money(collected)} / dự kiến ${money(expected)}${pending > 0 ? ` · chờ xác nhận ${money(pending)}` : ''}`}
                   parts={[
@@ -131,6 +148,7 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
                   total={expected}
                   items={[{ text: <><b>{compactMoney(collected)}</b> đã thu / {compactMoney(expected)} · {percent}%</> }]}
                 />
+                </CellButton>
               )
             },
           },
@@ -157,7 +175,31 @@ export function DashboardClassTable({ dashboard, periodLabel }: { dashboard: Tea
           },
         ]}
       />
+      <DashboardSessionsModal
+        target={sessionsOf}
+        range={range}
+        periodLabel={periodLabel}
+        now={now}
+        onClose={() => setSessionsOf(null)}
+      />
     </DashboardWidget>
+  )
+}
+
+/** Ô bấm được trong dòng bấm được: chặn sự kiện để không mở trang lớp của cả dòng. */
+function CellButton({ hint, onActivate, children }: { hint: string; onActivate: () => void; children: ReactNode }) {
+  const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation()
+  return (
+    <button
+      type="button"
+      className="tdash-cell-btn"
+      title={hint}
+      aria-label={hint}
+      onClick={event => { stop(event); onActivate() }}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') stop(event) }}
+    >
+      {children}
+    </button>
   )
 }
 

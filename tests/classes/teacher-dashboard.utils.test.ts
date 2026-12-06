@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDashboardTasks,
   buildWeekStrip,
+  classSessionList,
+  splitAttendance,
   compactMoney,
   issuesByClass,
   nextSessionByClass,
@@ -251,5 +253,31 @@ describe('sortClassRows', () => {
       row('Toán 9B', 'Active', { overdue: 4 }),
     ])
     expect(sorted.map(item => item.className)).toEqual(['Toán 9B', 'Toán 9A', 'Hóa 11', 'Toán 7 (mới)', 'Toán 9 – Ôn hè'])
+  })
+})
+
+describe('classSessionList + splitAttendance', () => {
+  it('lấy buổi của lớp trong kỳ, mới nhất trước, đếm theo trạng thái', () => {
+    const sessions = [
+      session('a', '2026-12-01T08:00:00', '2026-12-01T09:30:00'),
+      session('b', '2026-12-03T08:00:00', '2026-12-03T09:30:00', { status: 'Cancelled' }),
+      session('c', '2026-12-10T08:00:00', '2026-12-10T09:30:00'),
+      session('d', '2026-11-28T08:00:00', '2026-11-28T09:30:00'),
+      session('e', '2026-12-02T08:00:00', '2026-12-02T09:30:00', { classId: 'c-2' }),
+    ]
+    const list = classSessionList(sessions, 'c-1', december, now)
+    expect(list.items.map(item => `${item.session.sessionId}:${item.state}`)).toEqual(['c:upcoming', 'b:cancelled', 'a:done'])
+    expect(list.counts).toEqual({ done: 1, upcoming: 1, cancelled: 1 })
+  })
+
+  it('chia có mặt / vắng / chưa điểm danh, nhận biết buổi chưa điểm danh', () => {
+    const students = [
+      { fullName: 'An', status: 'Present' },
+      { fullName: 'Bình', status: 'Absent' },
+      { fullName: 'Chi', status: null },
+    ]
+    expect(splitAttendance({ hasOpened: true, students })).toEqual({ present: ['An'], absent: ['Bình'], unmarked: ['Chi'], notTaken: false })
+    expect(splitAttendance({ hasOpened: false, students: [] }).notTaken).toBe(true)
+    expect(splitAttendance({ hasOpened: true, students: [{ fullName: 'An', status: null }] }).notTaken).toBe(true)
   })
 })
