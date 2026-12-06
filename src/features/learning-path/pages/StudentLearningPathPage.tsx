@@ -52,7 +52,7 @@ export default function StudentLearningPathPage() {
     return (
       <div className="slp-page">
         <div className="slp-container">
-          <LiveGameEmptyState live={live} />
+          <LiveGameEmptyState live={live} classId={classId} />
         </div>
       </div>
     )
