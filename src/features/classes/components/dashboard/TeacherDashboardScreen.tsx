@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useProfileDetails } from '@/features/profile'
+import { useDashboardFilter } from '../../hooks/useDashboardFilter'
 import { useTeacherDashboard } from '../../hooks/useTeacherDashboard'
-import { customRangeFrom, sessionStatsRange, startOfMondayWeek, type SessionStatsMode } from '../../utils/sessionStatsRange'
+import { sessionStatsRange, startOfMondayWeek, type SessionStatsMode } from '../../utils/sessionStatsRange'
 import { longDateLabel, previousPeriodLabel, previousRange } from '../../utils/teacherDashboard.utils'
 import { DashboardClassTable } from './DashboardClassTable'
 import { DashboardFilterBar } from './DashboardFilterBar'
@@ -21,10 +22,7 @@ function shortPeriodLabel(mode: SessionStatsMode, anchor: Dayjs, rangeLabel: str
 }
 
 export function TeacherDashboardScreen() {
-  const [mode, setMode] = useState<SessionStatsMode>('month')
-  const [anchor, setAnchor] = useState<Dayjs>(() => dayjs())
-  const [custom, setCustom] = useState<[Dayjs, Dayjs]>(() => customRangeFrom(sessionStatsRange('month', dayjs())))
-  const [classId, setClassId] = useState<string | null>(null)
+  const { mode, anchor, custom, classId, setAnchor, setCustom, setClassId, setMode, setModeWithCustom } = useDashboardFilter()
 
   const range = useMemo(() => sessionStatsRange(mode, anchor, custom), [anchor, custom, mode])
   const filter = useMemo(() => ({
@@ -36,13 +34,20 @@ export function TeacherDashboardScreen() {
   const profile = useProfileDetails()
   const { now } = dashboard
 
+  // Lớp trong bộ lọc đã lưu không còn thuộc giáo viên (bị xóa, đổi tài khoản): quay về "Tất cả lớp".
+  const optionsReady = dashboard.stats.isSuccess || dashboard.classes.isSuccess
+  const classKnown = !classId || dashboard.classOptions.some(option => option.value === classId)
+  useEffect(() => {
+    if (optionsReady && !classKnown) setClassId(null)
+  }, [classKnown, optionsReady, setClassId])
+
   const periodLabel = shortPeriodLabel(mode, anchor, range.label, now)
   const previousLabel = previousPeriodLabel(filter.previous, mode)
 
   // Đổi sang "Tùy chọn" thì bắt đầu từ kỳ đang xem, để số liệu không nhảy.
   function changeMode(next: SessionStatsMode) {
-    if (next === 'custom' && mode !== 'custom') setCustom([dayjs(range.start), dayjs(range.end).subtract(1, 'day')])
-    setMode(next)
+    if (next === 'custom' && mode !== 'custom') setModeWithCustom(next, [dayjs(range.start), dayjs(range.end).subtract(1, 'day')])
+    else setMode(next)
   }
 
   const today = dashboard.week[0]

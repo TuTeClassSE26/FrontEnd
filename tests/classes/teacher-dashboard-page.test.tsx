@@ -93,11 +93,11 @@ function LocationProbe() {
   return <output data-testid="location">{location.pathname + location.search}</output>
 }
 
-function renderPage() {
+function renderPage(url = '/teacher/dashboard') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/teacher/dashboard']}>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="*" element={<><TeacherDashboardPage /><LocationProbe /></>} />
         </Routes>
@@ -108,6 +108,7 @@ function renderPage() {
 
 describe('teacher dashboard page', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW.toDate())
     hooks.classes.mockReturnValue(query(classes))
@@ -234,5 +235,37 @@ describe('teacher dashboard page', () => {
     // Buổi đã hủy không mở rộng được.
     fireEvent.click(within(dialog).getByText('Thứ Ba, 08/12/2026'))
     expect(attendanceSheet).toHaveBeenCalledTimes(1)
+  })
+
+  it('đọc bộ lọc từ URL (kỳ + lớp)', async () => {
+    renderPage('/teacher/dashboard?mode=year&at=2026-12-06&classId=c-2')
+    await screen.findByText('2 yêu cầu vào lớp')
+
+    expect(hooks.stats).toHaveBeenLastCalledWith(dayjs('2026-01-01').toISOString(), dayjs('2027-01-01').toISOString())
+    expect(within(screen.getByRole('table')).getAllByRole('row').slice(1)).toHaveLength(1)
+    expect(screen.getByText('Buổi học · năm 2026')).toBeInTheDocument()
+  })
+
+  it('đổi bộ lọc thì ghi vào URL và sessionStorage', async () => {
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/teacher\/dashboard$/)
+
+    fireEvent.click(screen.getByText('Năm'))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Chọn lớp' }))
+    fireEvent.click(await screen.findByTitle('Toán 8A'))
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/dashboard?mode=year&at=2026-12-06&classId=c-2')
+    expect(window.sessionStorage.getItem('tuteclass.teacherDashboard.filter')).toBe('mode=year&at=2026-12-06&classId=c-2')
+  })
+
+  it('mở dashboard không có query thì lấy lại bộ lọc đã lưu trong tab', async () => {
+    window.sessionStorage.setItem('tuteclass.teacherDashboard.filter', 'mode=week&at=2026-12-02&classId=c-1')
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/dashboard?mode=week&at=2026-12-02&classId=c-1')
+    expect(hooks.stats).toHaveBeenLastCalledWith(dayjs('2026-11-30').toISOString(), dayjs('2026-12-07').toISOString())
+    expect(within(screen.getByRole('table')).getAllByRole('row').slice(1)).toHaveLength(1)
   })
 })

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
+import { parseDashboardFilter, serializeDashboardFilter } from '@/features/classes/utils/dashboardFilter'
 import {
   buildDashboardTasks,
   buildWeekStrip,
@@ -279,5 +280,33 @@ describe('classSessionList + splitAttendance', () => {
     expect(splitAttendance({ hasOpened: true, students })).toEqual({ present: ['An'], absent: ['Bình'], unmarked: ['Chi'], notTaken: false })
     expect(splitAttendance({ hasOpened: false, students: [] }).notTaken).toBe(true)
     expect(splitAttendance({ hasOpened: true, students: [{ fullName: 'An', status: null }] }).notTaken).toBe(true)
+  })
+})
+
+describe('dashboard filter URL', () => {
+  const read = (query: string) => parseDashboardFilter(new URLSearchParams(query), now)
+
+  it('đọc kỳ, ngày, khoảng tùy chọn và lớp; bỏ qua giá trị sai', () => {
+    const year = read('mode=year&at=2025-03-10&classId=55555555-5555-5555-5555-555555555503')
+    expect(year.mode).toBe('year')
+    expect(year.anchor.format('YYYY-MM-DD')).toBe('2025-03-10')
+    expect(year.classId).toBe('55555555-5555-5555-5555-555555555503')
+
+    const custom = read('mode=custom&from=2026-12-10&to=2026-12-01')
+    expect(custom.mode).toBe('custom')
+    expect(custom.custom.map(day => day.format('YYYY-MM-DD'))).toEqual(['2026-12-01', '2026-12-10'])
+
+    const bad = read('mode=decade&at=2026-13-45&classId=<script>')
+    expect(bad.mode).toBe('month')
+    expect(bad.anchor.isSame(now, 'day')).toBe(true)
+    expect(bad.classId).toBeNull()
+    expect(read('mode=custom').mode).toBe('month')
+  })
+
+  it('ghi gọn: bộ lọc mặc định cho query rỗng, và đọc lại ra đúng bộ lọc', () => {
+    expect(serializeDashboardFilter(read(''), now).toString()).toBe('')
+    for (const query of ['mode=week&at=2026-12-02', 'mode=custom&from=2026-11-01&to=2026-11-15&classId=c-1', 'mode=month&at=2026-10-01']) {
+      expect(serializeDashboardFilter(read(query), now).toString()).toBe(query)
+    }
   })
 })
