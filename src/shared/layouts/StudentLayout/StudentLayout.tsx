@@ -8,17 +8,18 @@ import {
   StreakFireBadge,
   syncStudentLoginStreak,
 } from '@/shared/components/gamification'
-import { ROUTES, studentAssignmentPath, studentLearningPathPath } from '@/shared/constants/routes'
+import { useChatUnreadSummary } from '@/features/chat/hooks/useChatUnreadSummary'
+import { formatUnreadBadge } from '@/features/chat/services/chatAlertPolicy'
+import { ROUTES, studentAssignmentPath, studentChatPath, studentLearningPathPath } from '@/shared/constants/routes'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import { StudentJoinClassProvider } from './StudentJoinClassContext'
-import { StudentWorkspaceDock } from './StudentWorkspaceDock'
 import './student-workspace.css'
 
-function StudentNavItem({ label, icon, to, end = false, current }: { label: string; icon: ReactNode; to?: string; end?: boolean; current?: boolean }) {
+function StudentNavItem({ label, icon, to, end = false, current, badge }: { label: string; icon: ReactNode; to?: string; end?: boolean; current?: boolean; badge?: string }) {
   if (!to) return <button type="button" className="student-workspace__nav-link" disabled title="Đang phát triển">{icon}<span>{label}</span></button>
-  return <NavLink to={to} end={end} className={({ isActive }) => `student-workspace__nav-link${(current ?? isActive) ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>
+  return <NavLink to={to} end={end} className={({ isActive }) => `student-workspace__nav-link${(current ?? isActive) ? ' is-active' : ''}`} title={label}>{icon}<span>{label}</span>{badge ? <em className="workspace-nav-badge" aria-label={`${badge} tin chưa đọc`}>{badge}</em> : null}</NavLink>
 }
 
 export function StudentLayout() {
@@ -33,6 +34,8 @@ export function StudentLayout() {
   const assignmentsPath = studentAssignmentPath(classId ?? undefined)
   const learningPath = studentLearningPathPath(classId ?? undefined)
   const streakDays = syncStudentLoginStreak(profile.data?.userId)
+  const unread = useChatUnreadSummary(profile.data?.userId)
+  const chatBadge = formatUnreadBadge(unread.data?.totalUnread ?? 0)
   return (
     <div className="student-workspace">
       <header className={`student-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
@@ -43,6 +46,7 @@ export function StudentLayout() {
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.studentMaterials} />
+          <StudentNavItem label="Trao đổi" icon={<WorkspaceIcon name="message" />} to={studentChatPath(classId ?? undefined)} badge={chatBadge} />
         </nav>
         <div className="student-workspace__actions">
           <StreakFireBadge days={streakDays} onClick={() => navigate(learningPath)} />
@@ -61,7 +65,6 @@ export function StudentLayout() {
         setJoinOpen(false)
         navigate(`${ROUTES.studentClasses}?classId=${encodeURIComponent(id)}`)
       }} />
-      <StudentWorkspaceDock />
     </div>
   )
 }

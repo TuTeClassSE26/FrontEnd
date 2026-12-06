@@ -1,0 +1,43 @@
+/* Shared by the teacher and student top bars (the bottom dock is no longer rendered). */
+.workspace-icon { display: block; width: 1em; height: 1em; }
+
+.workspace-nav-badge {
+  position: absolute;
+  top: 9px;
+  right: -12px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Without the dock the top bar holds every item; below 1100px show icons only (title gives the name). */
+@media (max-width: 1100px) {
+  .teacher-workspace .teacher-workspace__nav-link > span,
+  .student-workspace .student-workspace__nav-link > span { display: none; }
+  .teacher-workspace .teacher-workspace__nav-link,
+  .student-workspace .student-workspace__nav-link { width: 36px; justify-content: center; }
+  .workspace-nav-badge { right: -6px; }
+}
+
+/* Narrow screens: every nav item stays reachable by scrolling the bar instead of being hidden. */
+@media (max-width: 560px) {
+  .teacher-workspace .teacher-workspace__nav, .student-workspace .student-workspace__nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .teacher-workspace .teacher-workspace__nav::-webkit-scrollbar,
+  .student-workspace .student-workspace__nav::-webkit-scrollbar { display: none; }
+  .teacher-workspace .teacher-workspace__nav .teacher-workspace__nav-link:nth-child(n),
+  .student-workspace .student-workspace__nav .student-workspace__nav-link:nth-child(n) { display: flex; flex: none; }
+  .workspace-nav-badge { top: 8px; right: -2px; }
+}

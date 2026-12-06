@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '../workspace-nav.css'
 
 export type WorkspaceIconName =
   | 'home' | 'calendar' | 'people' | 'file' | 'folder' | 'chart' | 'search' | 'bell'

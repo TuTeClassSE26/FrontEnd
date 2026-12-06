@@ -13,9 +13,21 @@ export interface StudentDashboardAttendance {
   totalSessions: number
 }
 
+export type StudentDashboardSessionStatus = 'Present' | 'Absent' | 'Upcoming' | 'Unmarked' | 'Cancelled'
+
+export interface StudentDashboardSession {
+  sessionId: string
+  startDateTime: string
+  endDateTime: string
+  status: StudentDashboardSessionStatus
+  lessonTitle?: string | null
+}
+
 export interface StudentDashboardClassAttendance extends StudentDashboardAttendance {
   classId: string
   className: string
+  /** Sessions in the selected range, newest first. */
+  sessions?: StudentDashboardSession[]
 }
 
 export interface StudentDashboardScoreMonth {

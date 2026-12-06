@@ -4,16 +4,17 @@ import { useProfileDetails } from '@/features/profile'
 import { NotificationBell } from '@/features/notifications'
 import { AssignmentJobTracker } from '@/features/assignments'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
-import { ROUTES, teacherAssignmentsPath, teacherOverviewPath } from '@/shared/constants/routes'
-import { TeacherWorkspaceDock } from '@/shared/layouts/TeacherLayout/TeacherWorkspaceDock'
+import { useChatUnreadSummary } from '@/features/chat/hooks/useChatUnreadSummary'
+import { formatUnreadBadge } from '@/features/chat/services/chatAlertPolicy'
+import { ROUTES, teacherAssignmentsPath, teacherChatPath, teacherOverviewPath, teacherTuitionPath } from '@/shared/constants/routes'
 import { useOpenTeacherClassId } from '@/shared/layouts/TeacherLayout/useOpenTeacherClassId'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
 import '@/shared/layouts/TeacherLayout/teacher-workspace.css'
 
-function TeacherTopbarItem({ label, icon, to, end = false }: { label: string; icon: ReactNode; to?: string; end?: boolean }) {
+function TeacherTopbarItem({ label, icon, to, end = false, badge }: { label: string; icon: ReactNode; to?: string; end?: boolean; badge?: string }) {
   if (!to) return <button type="button" className="teacher-workspace__nav-link" disabled title="Đang phát triển">{icon}<span>{label}</span></button>
-  return <NavLink to={to} end={end} className={({ isActive }) => `teacher-workspace__nav-link${isActive ? ' is-active' : ''}`}>{icon}<span>{label}</span></NavLink>
+  return <NavLink to={to} end={end} className={({ isActive }) => `teacher-workspace__nav-link${isActive ? ' is-active' : ''}`} title={label}>{icon}<span>{label}</span>{badge ? <em className="workspace-nav-badge" aria-label={`${badge} tin chưa đọc`}>{badge}</em> : null}</NavLink>
 }
 
 export function TeacherLayout() {
@@ -25,6 +26,8 @@ export function TeacherLayout() {
   const schedulesPath = `${ROUTES.teacherSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const studentsPath = `${ROUTES.teacherStudents}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const assignmentsPath = teacherAssignmentsPath(classId ?? undefined)
+  const unread = useChatUnreadSummary(profile.data?.userId)
+  const chatBadge = formatUnreadBadge(unread.data?.totalUnread ?? 0)
   const isOverview = location.pathname === ROUTES.teacherClasses
   const isStudents = location.pathname === ROUTES.teacherStudents
   const isChat = location.pathname === ROUTES.teacherChat
@@ -41,9 +44,11 @@ export function TeacherLayout() {
           <TeacherTopbarItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overviewPath} end />
           <TeacherTopbarItem label="Lịch" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
+          <TeacherTopbarItem label="Học phí" icon={<WorkspaceIcon name="card" />} to={teacherTuitionPath(classId ?? undefined)} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <TeacherTopbarItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.teacherMaterials} />
           <TeacherTopbarItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={ROUTES.teacherLearningPath} />
+          <TeacherTopbarItem label="Trao đổi" icon={<WorkspaceIcon name="message" />} to={teacherChatPath(classId ?? undefined)} badge={chatBadge} />
         </nav>
         <div className="teacher-workspace__actions">
           <NavLink to={ROUTES.teacherCreateClass} className="teacher-workspace__create-class"><span aria-hidden="true">+</span> Tạo lớp</NavLink>
@@ -55,7 +60,6 @@ export function TeacherLayout() {
         <Outlet />
       </div>
       <AssignmentJobTracker />
-      {isDashboard ? null : <TeacherWorkspaceDock />}
     </div>
   )
 }
