@@ -1,5 +1,7 @@
 import {
   BarChartOutlined,
+  BookOutlined,
+  CalendarOutlined,
   CheckCircleFilled,
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -7,9 +9,11 @@ import {
   DollarOutlined,
   MinusCircleOutlined,
   PieChartOutlined,
+  RiseOutlined,
   StopOutlined,
+  TeamOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Select, Spin, Table } from 'antd'
+import { Alert, Button, Pagination, Select, Spin, Table } from 'antd'
 import dayjs from 'dayjs'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -180,53 +184,71 @@ const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; 
   Cancelled: { label: 'Đã hủy', icon: <StopOutlined /> },
 }
 
-const weekdayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
-const sessionPreviewCount = 8
+const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+const sessionPageSize = 10
 
-/** Only sessions already held (not upcoming, not cancelled), newest first. */
+/** Stat chips + table of sessions already held (not upcoming, not cancelled), newest first. */
 function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
-  const [expanded, setExpanded] = useState(false)
+  const [page, setPage] = useState(1)
   const now = Date.now()
   const past = (row.sessions ?? [])
     .filter(s => s.status !== 'Upcoming' && s.status !== 'Cancelled' && Date.parse(s.endDateTime) <= now)
     .sort((a, b) => Date.parse(b.startDateTime) - Date.parse(a.startDateTime))
-  if (past.length === 0) return <p className="student-sessions__empty">Chưa có buổi nào đã học trong khoảng thời gian này.</p>
-  const present = past.filter(s => s.status === 'Present').length
-  const absent = past.filter(s => s.status === 'Absent').length
-  const shown = expanded ? past : past.slice(0, sessionPreviewCount)
+  const rate = attendanceRate(row.presentSessions, row.completedSessions)
+  const shown = past.slice((page - 1) * sessionPageSize, page * sessionPageSize)
   return (
     <div className="student-sessions">
-      <div className="student-sessions__summary">
-        <span><b>{present}</b>có mặt</span>
-        <span className={absent > 0 ? 'is-absent' : undefined}><b>{absent}</b>vắng</span>
-        <span><b>{past.length}</b>buổi đã học</span>
-        <ol className="student-sessions__strip" aria-label="Điểm danh các buổi đã học, cũ đến mới">
-          {[...past].reverse().map(s => (
-            <li key={s.sessionId} className={`is-${s.status.toLowerCase()}`} title={`${dayjs(s.startDateTime).format('DD/MM')} · ${(sessionStatusView[s.status] ?? sessionStatusView.Unmarked).label}`} />
-          ))}
-        </ol>
+      <div className="student-sessions__stats">
+        <SessionStat tone="present" icon={<TeamOutlined />} value={`${row.presentSessions}/${row.completedSessions}`} label="Có mặt" />
+        <SessionStat tone="absent" icon={<CalendarOutlined />} value={`${row.absentSessions}/${row.totalSessions}`} label="Nghỉ / vắng" />
+        <SessionStat tone="rate" icon={<RiseOutlined />} value={rate == null ? '—' : `${rate}%`} label="Tỉ lệ chuyên cần" />
       </div>
-      <ul className="student-session-grid">
-        {shown.map(s => {
-          const start = dayjs(s.startDateTime)
-          const view = sessionStatusView[s.status] ?? sessionStatusView.Unmarked
-          return (
-            <li key={s.sessionId} className={`student-session is-${s.status.toLowerCase()}`}>
-              <div className="student-session__date"><strong>{start.format('DD')}</strong><small>Th{start.format('M')}</small></div>
-              <div className="student-session__body">
-                <strong className={`student-session__title${s.lessonTitle ? '' : ' is-placeholder'}`} title={s.lessonTitle ?? undefined}>{s.lessonTitle || 'Buổi học'}</strong>
-                <span className="student-session__time">{weekdayNames[start.day()]} · {start.format('HH:mm')} – {dayjs(s.endDateTime).format('HH:mm')}</span>
-              </div>
-              <span className="student-session__status">{view.icon}{view.label}</span>
-            </li>
-          )
-        })}
-      </ul>
-      {past.length > sessionPreviewCount && (
-        <Button type="link" size="small" className="student-session-grid__more" onClick={() => setExpanded(v => !v)}>
-          {expanded ? 'Thu gọn' : `Xem thêm ${past.length - sessionPreviewCount} buổi`}
-        </Button>
+      {past.length === 0 ? (
+        <p className="student-sessions__empty">Chưa có buổi nào đã học trong khoảng thời gian này.</p>
+      ) : (
+        <>
+          <div className="student-session-table">
+            <table>
+              <colgroup><col className="is-date" /><col className="is-time" /><col /><col className="is-status" /></colgroup>
+              <thead>
+                <tr>
+                  <th><CalendarOutlined />Ngày</th>
+                  <th><ClockCircleOutlined />Giờ</th>
+                  <th><BookOutlined />Buổi học</th>
+                  <th className="is-center"><CheckCircleOutlined />Điểm danh</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(s => {
+                  const start = dayjs(s.startDateTime)
+                  const view = sessionStatusView[s.status] ?? sessionStatusView.Unmarked
+                  const status = s.status === 'Present' || s.status === 'Absent' ? s.status.toLowerCase() : 'unmarked'
+                  return (
+                    <tr key={s.sessionId}>
+                      <td className="is-num">{weekdayShort[start.day()]}, {start.format('DD/MM/YYYY')}</td>
+                      <td className="is-num">{start.format('HH:mm')} – {dayjs(s.endDateTime).format('HH:mm')}</td>
+                      <td className={`student-session-table__title${s.lessonTitle ? '' : ' is-placeholder'}`} title={s.lessonTitle ?? undefined}>{s.lessonTitle || '—'}</td>
+                      <td className="is-center"><span className={`student-session-pill is-${status}`}>{view.icon}{view.label}</span></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          {past.length > sessionPageSize && (
+            <Pagination className="student-session-table__pager" size="small" current={page} pageSize={sessionPageSize} total={past.length} onChange={setPage} showSizeChanger={false} />
+          )}
+        </>
       )}
+    </div>
+  )
+}
+
+function SessionStat({ tone, icon, value, label }: { tone: 'present' | 'absent' | 'rate'; icon: ReactNode; value: string; label: string }) {
+  return (
+    <div className={`student-session-stat is-${tone}`}>
+      <span className="student-session-stat__icon">{icon}</span>
+      <div><strong>{value}</strong><small>{label}</small></div>
     </div>
   )
 }
