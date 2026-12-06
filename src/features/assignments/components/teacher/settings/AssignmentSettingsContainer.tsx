@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useAssignmentPublicationSettings } from '../../../hooks/teacher/useAssignmentPublicationSettings'
 import { usePublishAssignment } from '../../../hooks/teacher/usePublishAssignment'
 import { useUnconfirmedQuestions } from '../../../hooks/teacher/useUnconfirmedQuestions'
+import { essaysWithoutRubric } from '../../../utils/essayRubricPresence'
 import { useVerifyAssignment } from '../../../hooks/teacher/useVerifyAssignment'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import type { AssignmentImportStatus } from '../../../types/assignmentImport.types'
@@ -55,6 +56,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     score: question.score ?? 0,
   }))), [props.review.questions])
   const isSubmitting = verify.isPending || publish.isPending
+  const essayWithoutRubricNumbers = useMemo(() => essaysWithoutRubric(props.review.questions), [props.review.questions])
   const { unconfirmedQuestionNumbers } = useUnconfirmedQuestions(
     props.jobId,
     props.review.questions,
@@ -110,6 +112,7 @@ export function AssignmentSettingsContainer(props: AssignmentSettingsContainerPr
     issueCount={issueCount}
     submitError={submitError}
     unconfirmedQuestionNumbers={unconfirmedQuestionNumbers}
+    essayWithoutRubricNumbers={essayWithoutRubricNumbers}
     dialogOpen={dialogOpen}
     isSubmitting={isSubmitting}
     onSessionChange={settings.selectSession}
