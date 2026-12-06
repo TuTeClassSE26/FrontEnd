@@ -51,6 +51,9 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     questionId: string
   } | null>(null)
   const [isViolationModalOpen, setIsViolationModalOpen] = useState(false)
+  const [syncedViolationCounts, setSyncedViolationCounts] = useState<
+    Record<string, number>
+  >({})
   const questionsRef = useRef<HTMLDivElement>(null)
   const {
     isBatchModalOpen,
@@ -67,6 +70,11 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
   const isGeneratingRubric = useRubricGenerating(props.data.assignmentId)
   const selectedStudent = props.selectedStudent
   const gradingLocked = !selectedStudent || props.gradingBusy
+  const currentViolationCount =
+    (selectedStudent
+      ? (syncedViolationCounts[selectedStudent.studentId] ??
+        selectedStudent.violationCount)
+      : 0) ?? 0
 
   useEffect(() => {
     setOpenedAttachment(null)
@@ -237,16 +245,14 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                 <button
                   type="button"
                   className="assignment-grading__violation-button"
-                  data-has-violations={
-                    (selectedStudent.violationCount ?? 0) > 0
-                  }
+                  data-has-violations={currentViolationCount > 0}
                   onClick={() => setIsViolationModalOpen(true)}
                   aria-label="Xem chi tiết vi phạm"
                 >
                   <WarningOutlined aria-hidden /> Vi phạm:{' '}
-                  {selectedStudent.violationCount == null
-                    ? 'Chưa có dữ liệu'
-                    : `${selectedStudent.violationCount} lần`}
+                  {currentViolationCount > 0
+                    ? `${currentViolationCount} lần`
+                    : 0}
                 </button>
               ) : null}
             </div>
@@ -467,9 +473,15 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
           onClose={() => setIsViolationModalOpen(false)}
           studentName={selectedStudent.name}
           examTitle={props.data.title}
-          violationCount={selectedStudent.violationCount ?? 0}
+          violationCount={currentViolationCount}
           attemptId={selectedStudent.attemptId}
           assignmentId={props.data.assignmentId}
+          onCountLoaded={(count) => {
+            setSyncedViolationCounts((prev) => ({
+              ...prev,
+              [selectedStudent.studentId]: count,
+            }))
+          }}
         />
       ) : null}
 

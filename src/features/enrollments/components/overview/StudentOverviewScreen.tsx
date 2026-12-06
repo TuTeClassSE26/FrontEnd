@@ -1,3 +1,4 @@
+import { UpcomingScheduleList } from '@/features/schedules'
 import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { GamificationIcon, syncStudentLoginStreak } from '@/shared/components/gamification'
@@ -189,6 +190,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: 16,
+            marginBottom: 18,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -224,23 +226,21 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               <h2>
                 <CalendarOutlined /> Lịch sắp tới
               </h2>
-              <em>Tuần này</em>
             </header>
-            {overview.upcomingSchedule?.length ? (
-              <ul>
-                {overview.upcomingSchedule.map((item) => (
-                  <li key={item.id}>
-                    <b>{item.date}</b>
-                    <div>
-                      <strong>{item.subject}</strong>
-                      <small>
-                        {item.time} ·{' '}
-                        {item.teacher || overview.teacherDisplayName}
-                      </small>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+            {flow.isScheduleLoading ? (
+              <p className="student-panel-state">Đang tải lịch học sắp tới...</p>
+            ) : flow.isScheduleError ? (
+              <p className="student-panel-state">
+                Không thể tải lịch học.{' '}
+                <Button size="small" type="link" onClick={flow.retrySchedule}>Thử lại</Button>
+              </p>
+            ) : flow.upcomingSchedule.length ? (
+              <div className="student-overview-schedule">
+                <UpcomingScheduleList
+                  sessions={flow.upcomingSchedule}
+                  fallbackTitle={overview.subjectName || 'Buổi học'}
+                />
+              </div>
             ) : (
               <p className="student-panel-state">Chưa có lịch học sắp tới.</p>
             )}

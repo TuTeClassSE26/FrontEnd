@@ -63,3 +63,11 @@ button.teacher-overview-kpi { cursor: pointer; appearance: none; }
 .teacher-tuition-review-window.is-published:hover { color:#086338; background:#d3f0df; }
 .teacher-tuition-review-window.is-provisional { color:#b45309; background:#fffbeb; border:1px solid #fef08a; }
 .teacher-tuition-review-window.is-provisional:hover { color:#92400e; background:#fef3c7; }
+
+/* Desktop: the teacher home fits the viewport; the schedule and to-do panels grow to fill the space left under the KPI cards. */
+@media (min-width:1251px) and (min-height:720px) {
+  main.teacher-overview { box-sizing:border-box; display:flex; flex-direction:column; height:calc(100dvh - 62px); min-height:0; padding:22px 32px 24px; overflow:hidden; }
+  main.teacher-overview .teacher-overview__content { display:flex; flex:1; flex-direction:column; min-height:0; }
+  main.teacher-overview .teacher-overview-panels { flex:1; grid-template-rows:minmax(0,1fr); min-height:0; }
+  main.teacher-overview .teacher-overview-panel { min-height:0; overflow-y:auto; scrollbar-width:thin; }
+}

@@ -5,7 +5,7 @@ import {
   getRemainingTeacherWeekRange,
   mapUpcomingOverviewSchedules,
 } from '@/features/classes/utils/teacherOverviewPresentation'
-import type { ScheduleSessionDto } from '@/features/schedules'
+import { selectUpcomingWeekSessions, type ScheduleSessionDto } from '@/features/schedules'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -52,5 +52,27 @@ describe('teacher overview presentation', () => {
     expect(result.map((item) => item.sessionId)).toEqual(['nearest', 'later'])
     expect(result[0].detail).toContain('Phòng A')
     expect(result[1].detail).toContain('Trực tuyến')
+  })
+
+  it('shows the rest of this week while it still has sessions', () => {
+    const local = (value: string) => dayjs(value).toISOString()
+    const result = selectUpcomingWeekSessions([
+      session({ sessionId: 'this-week', startDateTime: local('2026-08-29T12:00:00'), endDateTime: local('2026-08-29T13:00:00') }),
+      session({ sessionId: 'next-week', startDateTime: local('2026-09-01T12:00:00'), endDateTime: local('2026-09-01T13:00:00') }),
+    ], 'class-1', new Date(local('2026-08-27T10:00:00')))
+
+    expect(result.map((item) => item.sessionId)).toEqual(['this-week'])
+  })
+
+  it('moves on to the next week with sessions once this week has none left', () => {
+    const local = (value: string) => dayjs(value).toISOString()
+    const result = selectUpcomingWeekSessions([
+      session({ sessionId: 'past', startDateTime: local('2026-08-29T12:00:00'), endDateTime: local('2026-08-29T13:00:00') }),
+      session({ sessionId: 'tue', startDateTime: local('2026-09-01T12:00:00'), endDateTime: local('2026-09-01T13:00:00') }),
+      session({ sessionId: 'thu', startDateTime: local('2026-09-03T12:00:00'), endDateTime: local('2026-09-03T13:00:00') }),
+      session({ sessionId: 'week-after', startDateTime: local('2026-09-08T12:00:00'), endDateTime: local('2026-09-08T13:00:00') }),
+    ], 'class-1', new Date(local('2026-08-30T10:00:00')))
+
+    expect(result.map((item) => item.sessionId)).toEqual(['tue', 'thu'])
   })
 })

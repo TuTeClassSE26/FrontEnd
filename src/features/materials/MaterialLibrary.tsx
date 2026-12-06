@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { DragEvent, HTMLAttributes } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { Alert, Button, Dropdown, Empty, Input, Modal, Pagination, Progress, Select, Spin } from 'antd'
 import { FileTextFilled, FolderFilled, LinkOutlined, MoreOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons'
 import { MaterialRepositoryHeader } from '@/features/assignments/components/teacher/bank/MaterialRepositoryHeader'
@@ -16,6 +17,7 @@ import './materials.css'
 
 type MoveItem = { kind: 'folder' | 'file'; id: string; name: string; parentId: string | null }
 const ROOT = '__root__'
+const FOLDER_PARAM = 'materialFolderId'
 const sizeLabel = (size: number) => size >= 1048576 ? (size / 1048576).toFixed(1) + ' MB' : Math.ceil(size / 1024) + ' KB'
 
 interface MaterialLibraryProps {
@@ -25,7 +27,9 @@ interface MaterialLibraryProps {
 
 export function MaterialLibrary({ activeTab = 'materials', onTabChange }: MaterialLibraryProps = {}) {
   const client = useQueryClient()
-  const [folderId, setFolderId] = useState<string | null>(null)
+  // The open folder lives in the URL, so the browser's Back button returns to the main library.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const folderId = searchParams.get(FOLDER_PARAM) || null
   const [mode, setMode] = useState<'grid' | 'list'>('grid')
   const [kind, setKind] = useState('')
   const [search, setSearch] = useState('')
@@ -33,6 +37,12 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
   const [busy, setBusy] = useState(false)
   const writing = useRef(false)
   const [error, setError] = useState('')
+  // Search, filter and page belong to one folder: reset them whenever the folder changes
+  // (including through the browser's Back/Forward buttons).
+  const [seenFolderId, setSeenFolderId] = useState(folderId)
+  if (seenFolderId !== folderId) {
+    setSeenFolderId(folderId); setKind(''); setSearch(''); setPage(1); setError('')
+  }
   const [upload, setUpload] = useState(false)
   const [progress, setProgress] = useState<MaterialUploadProgress | null>(null)
   const [folderEdit, setFolderEdit] = useState<MaterialFolder | 'new' | null>(null)
@@ -67,7 +77,15 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
     return result
   }
   const isDescendant = (id: string, ancestor: string) => parents(id).some(folder => folder.folderId === ancestor)
-  const navigate = (id: string | null) => { setFolderId(id); setPage(1); setSearch(''); setError('') }
+  const navigate = (id: string | null) => {
+    if (id === folderId) return
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous)
+      if (id) next.set(FOLDER_PARAM, id)
+      else next.delete(FOLDER_PARAM)
+      return next
+    })
+  }
   const refresh = () => client.invalidateQueries({ queryKey: ['learning-materials'] })
   const run = async (action: () => Promise<unknown>, mutate = true) => {
     if (writing.current) return false
@@ -144,18 +162,20 @@ export function MaterialLibrary({ activeTab = 'materials', onTabChange }: Materi
       currentFolder={currentFolder} folderLoading={!!folderId && query.isPending} pending={busy}
       breadcrumbs={libraryBreadcrumbs}
       onNavigateBreadcrumb={navigate}
-      onBackToRoot={() => navigate(currentFolder?.parentFolderId || null)}
+      onBackToRoot={() => navigate(null)}
       parentDropProps={targetProps(currentFolder?.parentFolderId || null)}
-      activeTab={activeTab} onTabChange={onTabChange}
+      activeTab={activeTab} onTabChange={folderId ? undefined : onTabChange}
       onCreateFolderClick={() => setFolderEdit('new')}
-      viewMode={mode} onViewModeChange={setMode} />
-    <div className="material-library-toolbar">
-      <Input.Search key={folderId || ROOT} aria-label="Tìm trong thư mục" placeholder="Tìm tài liệu trong thư mục…" allowClear onSearch={value => { setSearch(value); setPage(1) }} />
-      <Select aria-label="Lọc loại tài liệu" value={kind} onChange={value => { setKind(value); setPage(1) }} options={[
-        { value: '', label: 'Tất cả' }, { value: 'media', label: 'Ảnh & video' }, { value: 'docs', label: 'Tài liệu' }, { value: 'links', label: 'Link' },
-      ]} />
+      viewMode={mode} onViewModeChange={setMode} hideFolderTitle hideBackButton
+      actionsFooter={<div className="material-library-toolbar">
+      {folderId && <>
+        <Input.Search key={folderId} aria-label="Tìm trong thư mục" placeholder="Tìm tài liệu trong thư mục…" allowClear onSearch={value => { setSearch(value); setPage(1) }} />
+        <Select aria-label="Lọc loại tài liệu" value={kind} onChange={value => { setKind(value); setPage(1) }} options={[
+          { value: '', label: 'Tất cả' }, { value: 'media', label: 'Ảnh & video' }, { value: 'docs', label: 'Tài liệu' }, { value: 'links', label: 'Link' },
+        ]} />
+      </>}
       <Button type="primary" icon={<UploadOutlined aria-hidden="true" />} disabled={busy} onClick={() => setUpload(true)}>Thêm tài liệu</Button>
-    </div>
+    </div>} />
     {(error || query.isError) && <Alert type="error" showIcon title={error || getApiErrorMessage(query.error, 'Không tải được kho tài liệu.')}
       action={<Button onClick={() => void query.refetch()}>Tải lại</Button>} />}
     {progress && <div role="status"><small>Đang tải {progress.index}/{progress.total} · {progress.fileName}</small><Progress percent={Math.min(100, progress.percent)} status="active" /></div>}

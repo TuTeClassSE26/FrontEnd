@@ -18,7 +18,7 @@ import {
 } from '@/features/schedules/utils/sessionVenue.utils'
 import { message } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   CreateSchedulePanelProps,
   TimeSlotItem,
@@ -66,6 +66,8 @@ export function useCreateScheduleFlow({
     defaultClassId || classes[0]?.classId || '',
   )
   const [selectedDays, setSelectedDays] = useState<number[]>([])
+  const selectedDaysRef = useRef<number[]>(selectedDays)
+  selectedDaysRef.current = selectedDays
   const [timeSlotsByDay, setTimeSlotsByDay] = useState<
     Record<number, TimeSlotItem[]>
   >({})
@@ -142,9 +144,13 @@ export function useCreateScheduleFlow({
     const targetDate = dayjs(addedGridCell.dateIso)
     const dayVal = targetDate.day()
 
-    setSelectedDays((prev) =>
-      prev.includes(dayVal) ? prev : [...prev, dayVal],
-    )
+    const currentDays = selectedDaysRef.current
+    const nextDays = currentDays.includes(dayVal)
+      ? currentDays
+      : [...currentDays, dayVal]
+    setSelectedDays(nextDays)
+    // "Ngày học" is the earliest of the selected days, not the last one clicked.
+    setStartDate(getEarliestDateFromSelectedDays(nextDays, getWeekMonday(targetDate)))
 
     const startStr = `${String(addedGridCell.startHour).padStart(2, '0')}:${String(addedGridCell.startMinute).padStart(2, '0')}`
     const endStr = `${String(addedGridCell.endHour).padStart(2, '0')}:${String(addedGridCell.endMinute).padStart(2, '0')}`
@@ -278,7 +284,7 @@ export function useCreateScheduleFlow({
 
     // Auto-sync startDate to match the earliest selected day in the week
     if (nextDays.length > 0) {
-      const baseMonday = startDate.startOf('week').add(1, 'day')
+      const baseMonday = getWeekMonday(startDate)
       const earliestDate = getEarliestDateFromSelectedDays(nextDays, baseMonday)
       setStartDate(earliestDate)
     }

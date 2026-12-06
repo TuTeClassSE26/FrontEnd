@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 import { Button } from 'antd'
 import {
   AppstoreOutlined,
@@ -33,6 +33,12 @@ interface MaterialRepositoryHeaderProps {
   breadcrumbs?: BreadcrumbItem[]
   onNavigateBreadcrumb?: (folderId: string | null) => void
   rootTitle?: string
+  /** Hide the folder name heading (the breadcrumb already shows it); the back button stays. */
+  hideFolderTitle?: boolean
+  /** Hide the "<" back button; the breadcrumb is then the way back. */
+  hideBackButton?: boolean
+  /** Rendered right under the action buttons, e.g. a search/filter toolbar. */
+  actionsFooter?: ReactNode
 }
 
 export function MaterialRepositoryHeader({
@@ -51,6 +57,9 @@ export function MaterialRepositoryHeader({
   breadcrumbs,
   onNavigateBreadcrumb,
   rootTitle,
+  hideFolderTitle = false,
+  hideBackButton = false,
+  actionsFooter,
 }: MaterialRepositoryHeaderProps) {
   const rootName = rootTitle || title
   const effectiveBreadcrumbs: BreadcrumbItem[] = (breadcrumbs && breadcrumbs.length > 0)
@@ -113,7 +122,7 @@ export function MaterialRepositoryHeader({
           )}
 
           <div className="material-repo-header__title-row">
-            {currentFolder && (
+            {currentFolder && !hideBackButton && (
               <div {...parentDropProps} style={{ display: 'inline-block' }}>
                 <button
                   type="button"
@@ -126,9 +135,11 @@ export function MaterialRepositoryHeader({
                 </button>
               </div>
             )}
-            <h1 className="material-repo-header__title">
-              {currentFolder?.name ?? (folderLoading ? 'Đang tải thư mục…' : title)}
-            </h1>
+            {!(hideFolderTitle && currentFolder) && (
+              <h1 className="material-repo-header__title">
+                {currentFolder?.name ?? (folderLoading ? 'Đang tải thư mục…' : title)}
+              </h1>
+            )}
           </div>
 
           {subtitle && (
@@ -139,6 +150,7 @@ export function MaterialRepositoryHeader({
         </div>
       </div>
 
+      <div className="material-repo-header__right">
       <div className="material-repo-header__actions">
         {onTabChange && (
           <nav className="material-library-switch" aria-label="Chuyển kho">
@@ -193,6 +205,8 @@ export function MaterialRepositoryHeader({
             </button>
           </div>
         )}
+      </div>
+      {actionsFooter}
       </div>
     </div>
   )
