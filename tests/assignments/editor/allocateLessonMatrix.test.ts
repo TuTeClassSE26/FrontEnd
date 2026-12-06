@@ -30,7 +30,7 @@ describe('allocateLessons', () => {
     expect(result.reduce((sum, lesson) => sum + lesson.counts.mcq, 0)).toBe(5)
     expect(result.reduce((sum, lesson) => sum + lesson.counts.trueFalse, 0)).toBe(3)
     expect(result.reduce((sum, lesson) => sum + lesson.counts.essay, 0)).toBe(2)
-    expect(result[0].counts).toEqual({ recognize: 1, understand: 2, apply: 1, mcq: 2, trueFalse: 1, essay: 1 })
+    expect(result[0].counts).toEqual({ recognize: 1, understand: 2, apply: 1, applyHigh: 0, mcq: 2, trueFalse: 1, essay: 1 })
 
     for (const lesson of result) {
       expect(matrixLevelTotal(lesson.counts)).toBe(lesson.quota)
@@ -121,5 +121,36 @@ describe('allocateLessons', () => {
     expect(recognize?.counts.apply).toBe(0)
     expect(apply?.counts.apply).toBe(1)
     expect(apply?.counts.recognize).toBe(0)
+  })
+})
+
+describe('Vận dụng cao in the matrix', () => {
+  const withHigh = { recognize: 30, understand: 30, apply: 20, applyHigh: 20, mcq: 100, trueFalse: 0, essay: 0 }
+
+  it('keeps the Vận dụng cao share of the paper and balances every row', () => {
+    const result = allocateLessons(
+      [
+        { lessonId: 'bai-1', knowledgeNodeIds: ['k1', 'k2'] },
+        { lessonId: 'bai-2', knowledgeNodeIds: ['k3'] },
+      ],
+      10,
+      withHigh,
+    )
+    expect(result.reduce((sum, lesson) => sum + lesson.counts.applyHigh, 0)).toBe(2)
+    for (const lesson of result) {
+      expect(matrixLevelTotal(lesson.counts)).toBe(matrixTypeTotal(lesson.counts))
+      for (const node of lesson.nodes) expect(matrixLevelTotal(node.counts)).toBe(matrixTypeTotal(node.counts))
+    }
+  })
+
+  it('puts Vận dụng cao on Vận dụng cao requirements first, else on a Vận dụng requirement, never on Nhận biết', () => {
+    const counts = { recognize: 1, understand: 0, apply: 0, applyHigh: 2, mcq: 3, trueFalse: 0, essay: 0 }
+    const preferred = spreadLessonCounts(['nb', 'vd', 'vdc'], counts, ['Recognize', 'Apply', 'ApplyHigh'])
+    expect(preferred.find((n) => n.knowledgeNodeId === 'vdc')?.counts.applyHigh).toBe(2)
+    expect(preferred.find((n) => n.knowledgeNodeId === 'nb')?.counts.applyHigh).toBe(0)
+
+    const fallback = spreadLessonCounts(['nb', 'vd'], counts, ['Recognize', 'Apply'])
+    expect(fallback.find((n) => n.knowledgeNodeId === 'vd')?.counts.applyHigh).toBe(2)
+    expect(fallback.find((n) => n.knowledgeNodeId === 'nb')?.counts.recognize).toBe(1)
   })
 })

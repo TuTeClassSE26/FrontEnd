@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { App } from 'antd'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { learningPathApi } from '@/features/learning-path/api/learningPath.api'
 import LearningPathPage from '@/features/learning-path/pages/LearningPathPage'
@@ -20,6 +21,13 @@ vi.mock('@/features/learning-path/api/learningPath.api', () => ({
   },
 }))
 vi.mock('@/features/classes', () => ({
+  // The shared class switcher heads the page, as on the other teacher pages.
+  TeacherClassSelector: ({ heading, selectedClass }: { heading: string; selectedClass: { className: string } | null }) => (
+    <h1>
+      {heading} {selectedClass?.className}
+    </h1>
+  ),
+  useTeacherClassFilter: () => ({ status: 'All', cycleStatus: () => undefined }),
   useTeacherClasses: () => ({
     data: [{ classId: 'class-1', className: '10A1', studentCount: 2, imageUrl: null, status: 'Active', tone: 'blue' }],
     isLoading: false,
@@ -67,9 +75,11 @@ function row(overrides: Partial<LearningPathTracking> = {}): LearningPathTrackin
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>
-      <App>{children}</App>
-    </QueryClientProvider>
+    <MemoryRouter initialEntries={['/teacher/learning-path']}>
+      <QueryClientProvider client={client}>
+        <App>{children}</App>
+      </QueryClientProvider>
+    </MemoryRouter>
   )
   return render(<LearningPathPage />, { wrapper })
 }
@@ -95,16 +105,22 @@ beforeEach(() => {
 })
 
 describe('teacher learning path management page', () => {
-  it('lists every path from the API with position, lag and stats', async () => {
+  it('lists the paths of the chosen class with progress, lag and stats', async () => {
     renderPage()
 
     expect(await screen.findByText('Lộ trình nháp')).toBeInTheDocument()
-    expect(learningPathApi.listForTeacher).toHaveBeenCalledWith({ classId: undefined })
+    // The first class is chosen by default, like on the other teacher pages; no "all classes" list.
+    expect(screen.getByRole('heading', { name: 'Lộ trình 10A1' })).toBeInTheDocument()
+    expect(learningPathApi.listForTeacher).toHaveBeenCalledWith({ classId: 'class-1' })
     expect(screen.getByText('Chậm 3 hoạt động')).toBeInTheDocument()
-    expect(screen.getByText(/Luyện tập: Luyện Thông hiểu/)).toBeInTheDocument()
     expect(screen.getByText('2/10 hoạt động · chặng 1/4')).toBeInTheDocument()
-    expect(screen.getByText('Chưa gửi cho học sinh')).toBeInTheDocument()
     expect(screen.getByText('2 giờ trước')).toBeInTheDocument()
+    // No "Đang ở" column, no refresh button (the list refreshes itself), and the stat cards are the only status filter.
+    expect(screen.queryByText('Đang ở')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Luyện tập: Luyện Thông hiểu/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Làm mới/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Lưu trữ/ })).toBeInTheDocument()
     // No more "saved on this browser" prototype.
     expect(screen.queryByText(/trình duyệt/)).not.toBeInTheDocument()
 
@@ -128,12 +144,13 @@ describe('teacher learning path management page', () => {
     expect(learningPathApi.getForTeacher).toHaveBeenCalledWith('path-1')
   })
 
-  it('asks for class and student before the create form', async () => {
+  it('asks for students of the chosen class before the create form', async () => {
     renderPage()
     await screen.findByText('Lộ trình nháp')
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('button', { name: 'Tiếp tục' })).toBeDisabled()
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument()
   })
 })
 
@@ -164,8 +181,6 @@ describe('creating paths for several students', () => {
     await screen.findByText('Lộ trình nháp')
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
     const dialog = await screen.findByRole('dialog')
-    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
-    fireEvent.click(await screen.findByTitle('10A1'))
 
     // The picker shows each student's level and lessons to improve, and who already has an open path.
     expect(await within(dialog).findByText('Minh Anh')).toBeInTheDocument()
@@ -197,8 +212,6 @@ describe('creating paths for several students', () => {
     await screen.findByText('Lộ trình nháp')
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
     const dialog = await screen.findByRole('dialog')
-    fireEvent.mouseDown(within(dialog).getByRole('combobox'))
-    fireEvent.click(await screen.findByTitle('10A1'))
     await waitFor(() => expect(within(dialog).getAllByText('Trung bình – Khá')).toHaveLength(4))
     // Tuấn Kiệt only has a mastered lesson: he is the one candidate (Minh Anh still has a lesson to fix).
     expect(within(dialog).getByText('Vững 1 bài · có thể nâng cao')).toBeInTheDocument()

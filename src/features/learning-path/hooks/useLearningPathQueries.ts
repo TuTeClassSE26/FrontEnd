@@ -33,9 +33,10 @@ function noRetryOnClientError(attempt: number, error: unknown) {
 
 // ── Teacher ────────────────────────────────────────────────────────────────
 
-export function useTeacherLearningPathList(filters: TeacherLearningPathFilters) {
+export function useTeacherLearningPathList(filters: TeacherLearningPathFilters, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: learningPathKeys.teacherList(filters),
+    enabled: options.enabled ?? true,
     queryFn: () => learningPathApi.listForTeacher(filters),
     retry: noRetryOnClientError,
     // Students keep working while the teacher watches the page.

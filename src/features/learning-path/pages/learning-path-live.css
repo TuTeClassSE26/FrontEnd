@@ -68,6 +68,17 @@
 .lp-live-field > .ant-picker,
 .lp-live-field > .ant-input-number { width: 100%; }
 .lp-live-switch { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+/* Create form: lessons left, schedule / goal / actions right; one column on narrow screens. */
+.lp-live-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); gap: 24px; align-items: start; }
+.lp-live-split-side .lp-live-grid { grid-template-columns: 1.5fr 1fr 1fr; }
+.lp-live-split-side .ant-segmented { display: flex; width: 100%; }
+.lp-live-split-side .ant-segmented-item { flex: 1 1 0; min-width: 0; }
+.lp-live-split-side .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding-block: 4px; }
+.lp-live-split-main, .lp-live-split-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.lp-live-split .lp-live-tree { max-height: max(260px, calc(100vh - 400px)); }
+@media (max-width: 860px) {
+  .lp-live-split { grid-template-columns: minmax(0, 1fr); }
+}
 .lp-live-tree { max-height: 320px; overflow: auto; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); padding: 8px; background: var(--lp-surface); }
 .lp-live-tree-lesson { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
@@ -256,8 +267,11 @@
 .lp-mgr-stat.is-active { border-color: var(--lp-accent); box-shadow: inset 0 0 0 1px var(--lp-accent); }
 .lp-mgr-stat.is-warn .lp-mgr-stat-value { color: var(--lp-warn); }
 .lp-mgr-stat-value { font-size: 24px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
+/* The class switcher drawer pushes the page, as on the other teacher pages. */
+@media (min-width: 769px) {
+  .lp-live-page.lp-mgr.has-left-drawer { padding-left: 361px; }
+}
 .lp-mgr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lp-mgr-class { min-width: 200px; }
 .lp-mgr-search { flex: 1 1 240px; max-width: 360px; }
 .lp-mgr-student { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .lp-mgr-stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -266,7 +280,7 @@
 .lp-mgr-row:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; }
 .lp-mgr-row.is-attention > td:first-child { box-shadow: inset 3px 0 0 var(--lp-warn); }
 @media (max-width: 640px) {
-  .lp-mgr-class, .lp-mgr-search { flex: 1 1 100%; max-width: none; }
+  .lp-mgr-search { flex: 1 1 100%; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

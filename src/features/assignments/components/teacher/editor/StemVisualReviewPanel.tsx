@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import type { VisualCandidate, VisualReview } from '../../../types/stemVisual.types'
 import './stem-visual.css'
 
-type VisualAction = 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
+type VisualAction = 'confirm-only' | 'confirm-question' | 'regenerate' | 'approve' | 'cancel' | 'remove' | 'reject'
 const failedStatuses = new Set(['FAILED', 'UNSUPPORTED', 'BLOCKED_BY_QUESTION'])
 
 function visualFailureMessage(candidate?: VisualCandidate, review?: VisualReview): string | null {
@@ -174,6 +174,13 @@ export function StemVisualReviewPanel({ review, loading, loadError, refreshing, 
           <div className="stem-visual-inline__placeholder" />
         ) : null}
 
+        {review?.visual.canConfirmQuestion && !dirty && !isGenerating &&
+          <Alert type="info" showIcon
+            message="Câu hỏi cần giáo viên xác nhận trước khi xuất bản."
+            action={<Button size="small" type="primary"
+              loading={actionPending && pendingAction === 'confirm-only'}
+              disabled={!canConfirm}
+              onClick={() => action({ action: 'confirm-only' })}>Xác nhận câu hỏi</Button>} />}
         {review?.visual.cannotRegenerateReason && current.at(-1)?.status !== 'DISABLED'
           && !candidate && !archived && !dirty && !review?.visual.canConfirmQuestion && !isGenerating &&
           <Alert type="warning" showIcon message={review.visual.cannotRegenerateReason} />}

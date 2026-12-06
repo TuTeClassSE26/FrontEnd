@@ -25,6 +25,9 @@
 .difficulty-slider__meta .is-easy { color: #1f8f4e; text-align: left; }
 .difficulty-slider__meta .is-medium { color: #c48a12; text-align: center; }
 .difficulty-slider__meta .is-hard { color: #d64545; text-align: right; }
+.difficulty-slider__meta .is-veryhard { color: #8e2bb8; text-align: right; }
+/* Four segments: the two middle labels stay centred. */
+.difficulty-slider__meta:has(.is-veryhard) .is-hard { text-align: center; }
 
 .difficulty-slider__track {
   position: relative;
@@ -46,10 +49,11 @@
 }
 
 .difficulty-slider__segment:first-child { border-radius: 999px 0 0 999px; }
-.difficulty-slider__segment:nth-child(3) { border-radius: 0 999px 999px 0; }
+.difficulty-slider__segment.is-last { border-radius: 0 999px 999px 0; }
 .difficulty-slider__segment.is-easy { background: #39b86a; }
 .difficulty-slider__segment.is-medium { background: #f0c14b; }
 .difficulty-slider__segment.is-hard { background: #e85d5d; }
+.difficulty-slider__segment.is-veryhard { background: #a23fd1; }
 
 .difficulty-slider__handle {
   position: absolute;

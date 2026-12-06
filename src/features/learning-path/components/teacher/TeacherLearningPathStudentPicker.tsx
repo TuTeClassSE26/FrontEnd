@@ -184,7 +184,8 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
         columns={columns}
         dataSource={visible}
         pagination={false}
-        scroll={{ y: 360 }}
+        // Sized from the window so the dialog footer ("Tiếp tục") always stays on screen.
+        scroll={{ y: 'max(180px, calc(100vh - 470px))' }}
         rowSelection={{
           selectedRowKeys: selected,
           onChange: (keys) => {

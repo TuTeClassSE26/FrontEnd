@@ -74,6 +74,9 @@ export const levelLabel: Record<CognitiveLevelName, string> = {
   ApplyHigh: 'Vận dụng cao',
 }
 
+/** Minutes per study day a new path starts with; the teacher can change it (15–180). */
+export const DEFAULT_SESSION_MINUTES = 15
+
 /** 1 = Thứ 2 … 7 = Chủ nhật (ISO, same as the Backend). */
 export const weekdayOptions = [
   { value: 1, label: 'T2' },
