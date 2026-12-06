@@ -73,15 +73,16 @@ const listScreenProps = {
 }
 
 describe('TeacherAssignmentTable', () => {
-  it('shows four sessions per page', () => {
-    const rows = Array.from({ length: 5 }, (_, index) => assignment({
+  it('shows ten sessions per page in a scroll area without a range total', () => {
+    const rows = Array.from({ length: 11 }, (_, index) => assignment({
       assignmentId: `assignment-${index}`,
       sessionId: `session-${index}`,
       session: session(`session-${index}`, `2026-08-${String(index + 1).padStart(2, '0')}T01:00:00Z`, { lessonNumber: index + 1, title: `Buổi số ${index + 1}` }),
     }))
     render(<MemoryRouter><TeacherAssignmentTable assignments={rows} /></MemoryRouter>)
-    expect(document.querySelectorAll('.teacher-assignments__session')).toHaveLength(4)
+    expect(document.querySelectorAll('.teacher-assignments__sessions-scroll .teacher-assignments__session')).toHaveLength(10)
     expect(screen.queryByText('Buổi số 1')).not.toBeInTheDocument()
+    expect(screen.queryByText(/\/ 11 buổi/)).not.toBeInTheDocument()
     fireEvent.click(document.querySelector('.teacher-assignments__pagination .ant-pagination-next')!)
     expect(document.querySelectorAll('.teacher-assignments__session')).toHaveLength(1)
     expect(screen.getByText('Buổi số 1')).toBeInTheDocument()
