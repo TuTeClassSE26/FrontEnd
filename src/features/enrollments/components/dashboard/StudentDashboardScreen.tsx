@@ -9,9 +9,7 @@ import {
   DollarOutlined,
   MinusCircleOutlined,
   PieChartOutlined,
-  RiseOutlined,
   StopOutlined,
-  TeamOutlined,
 } from '@ant-design/icons'
 import { Alert, Button, Pagination, Select, Spin, Table } from 'antd'
 import dayjs from 'dayjs'
@@ -187,22 +185,16 @@ const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; 
 const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const sessionPageSize = 10
 
-/** Stat chips + table of sessions already held (not upcoming, not cancelled), newest first. */
+/** Table of sessions already held (not upcoming, not cancelled), newest first. */
 function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
   const [page, setPage] = useState(1)
   const now = Date.now()
   const past = (row.sessions ?? [])
     .filter(s => s.status !== 'Upcoming' && s.status !== 'Cancelled' && Date.parse(s.endDateTime) <= now)
     .sort((a, b) => Date.parse(b.startDateTime) - Date.parse(a.startDateTime))
-  const rate = attendanceRate(row.presentSessions, row.completedSessions)
   const shown = past.slice((page - 1) * sessionPageSize, page * sessionPageSize)
   return (
     <div className="student-sessions">
-      <div className="student-sessions__stats">
-        <SessionStat tone="present" icon={<TeamOutlined />} value={`${row.presentSessions}/${row.completedSessions}`} label="Có mặt" />
-        <SessionStat tone="absent" icon={<CalendarOutlined />} value={`${row.absentSessions}/${row.totalSessions}`} label="Nghỉ / vắng" />
-        <SessionStat tone="rate" icon={<RiseOutlined />} value={rate == null ? '—' : `${rate}%`} label="Tỉ lệ chuyên cần" />
-      </div>
       {past.length === 0 ? (
         <p className="student-sessions__empty">Chưa có buổi nào đã học trong khoảng thời gian này.</p>
       ) : (
@@ -240,15 +232,6 @@ function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
           )}
         </>
       )}
-    </div>
-  )
-}
-
-function SessionStat({ tone, icon, value, label }: { tone: 'present' | 'absent' | 'rate'; icon: ReactNode; value: string; label: string }) {
-  return (
-    <div className={`student-session-stat is-${tone}`}>
-      <span className="student-session-stat__icon">{icon}</span>
-      <div><strong>{value}</strong><small>{label}</small></div>
     </div>
   )
 }
