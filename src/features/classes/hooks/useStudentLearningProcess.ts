@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { studentAssessmentApi } from "@/features/classes/api/studentAssessment.api";
 import { teacherClassKeys } from "@/features/classes/hooks/teacherClassKeys";
-import { useScheduleCalendar, useScheduleSessionDetail } from "@/features/schedules";
+import { useScheduleSessionDetail } from "@/features/schedules";
 import { createLogger } from "@/services/logger";
-import { getStudentSessionAttendance } from "../api/studentProgress.api";
+import { getStudentProgressSessions } from "../api/studentProgress.api";
 import type {
   StudentLearningProcessController,
   StudentLearningProcessInput,
@@ -23,21 +22,17 @@ function isUngradedError(error: unknown) {
 export function useStudentLearningProcess(
   input: StudentLearningProcessInput,
 ): StudentLearningProcessController {
-  const startDate = dayjs(input.joinedAt).format("YYYY-MM-DD");
-  const endDate = dayjs().format("YYYY-MM-DD");
-  const calendar = useScheduleCalendar(startDate, endDate, input.classId);
+  const sessionsQuery = useQuery({
+    queryKey: teacherClassKeys.studentProgressSessions(input.classId, input.studentId),
+    queryFn: () => getStudentProgressSessions(input.classId, input.studentId),
+  });
   const sessions = useMemo(
-    () => buildProgressSessions(calendar.data?.sessions ?? []),
-    [calendar.data],
+    () => buildProgressSessions(sessionsQuery.data ?? [], input.joinedAt),
+    [sessionsQuery.data, input.joinedAt],
   );
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const sessionDetail = useScheduleSessionDetail(selectedSessionId);
-  const attendanceQuery = useQuery({
-    queryKey: ["classes", "student-session-attendance", selectedSessionId, input.studentId],
-    queryFn: () => getStudentSessionAttendance(selectedSessionId!, input.studentId),
-    enabled: Boolean(selectedSessionId),
-  });
 
   const sessionAssignments = sessionDetail.data?.assignments ?? [];
   const analysisQueries = useQueries({
@@ -117,10 +112,10 @@ export function useStudentLearningProcess(
 
   return {
     sessions,
-    isLoadingSessions: calendar.isLoading,
-    sessionsError: calendar.error instanceof Error ? calendar.error : null,
+    isLoadingSessions: sessionsQuery.isLoading,
+    sessionsError: sessionsQuery.error instanceof Error ? sessionsQuery.error : null,
     retrySessions: () => {
-      void calendar.refetch();
+      void sessionsQuery.refetch();
     },
     attendance: summarizeAttendance(input.attendanceCounts),
     selectedSessionId,
@@ -134,19 +129,14 @@ export function useStudentLearningProcess(
       });
     },
     selectedSession,
-    lessonTitle: sessionDetail.data?.lesson?.title?.trim() || null,
+    lessonTitle: sessionDetail.data?.lesson?.title?.trim() || selectedSession?.lessonTitle || null,
     assignments,
     isLoadingSession: sessionDetail.isLoading,
     sessionError: sessionDetail.error instanceof Error ? sessionDetail.error : null,
     retrySession: () => {
       void sessionDetail.refetch();
     },
-    attendanceStatus: attendanceQuery.data ?? null,
-    isLoadingAttendance: attendanceQuery.isLoading,
-    attendanceError: attendanceQuery.error instanceof Error ? attendanceQuery.error : null,
-    retryAttendance: () => {
-      void attendanceQuery.refetch();
-    },
+    attendanceStatus: selectedSession?.attendanceStatus ?? null,
     selectedAssignmentId: selectedAssignment ? selectedAssignmentId : null,
     selectedAssignment,
     selectAssignment: (assignmentId) => {

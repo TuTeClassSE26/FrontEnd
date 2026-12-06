@@ -7,6 +7,7 @@ import { buildSessionDetailViewModel } from '../../services/sessionDetailMapper'
 import { SessionDetailTopbar } from './SessionDetailTopbar';
 import { SessionDetailMetaRow } from './SessionDetailMetaRow';
 import { SessionDetailMainPanel } from './SessionDetailMainPanel';
+import { SessionTitleHeading } from './SessionTitleHeading';
 import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
@@ -142,7 +143,7 @@ export function ScheduleDetailModal({
             )}
 
             <div className="sd-header">
-              <h1>{viewModel.title}</h1>
+              <SessionTitleHeading viewModel={viewModel} sessionId={session.sessionId} isTeacher={isTeacher} />
               <SessionDetailMetaRow viewModel={viewModel} sessionId={session.sessionId} isTeacher={isTeacher} />
             </div>
 

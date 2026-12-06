@@ -1,28 +1,28 @@
-import type { ScheduleSessionDto } from "@/features/schedules";
 import type { AttendanceCounts } from "../types/classStudent.types";
 import type {
   StudentAttendanceSummary,
   StudentProgressSession,
+  StudentProgressSessionRow,
 } from "../types/studentProgress.types";
 
+/** Started sessions since the student joined (day precision), numbered oldest → newest, newest first. */
 export function buildProgressSessions(
-  sessions: readonly ScheduleSessionDto[],
+  rows: readonly StudentProgressSessionRow[],
+  joinedAt: string,
   now = Date.now(),
 ): StudentProgressSession[] {
-  const started = sessions
-    .filter((session) => {
-      if (session.status === "Cancelled") return false;
-      const start = Date.parse(session.startDateTime);
-      return !Number.isNaN(start) && start <= now;
+  const joined = new Date(joinedAt);
+  joined.setHours(0, 0, 0, 0);
+  const from = Number.isNaN(joined.getTime()) ? Number.NEGATIVE_INFINITY : joined.getTime();
+  const started = rows
+    .filter((row) => {
+      const start = Date.parse(row.startDateTime);
+      return !Number.isNaN(start) && start >= from && start <= now;
     })
     .sort((left, right) => Date.parse(left.startDateTime) - Date.parse(right.startDateTime));
 
   return started
-    .map((session, index) => ({
-      sessionId: session.sessionId,
-      number: index + 1,
-      startDateTime: session.startDateTime,
-    }))
+    .map((row, index) => ({ ...row, number: index + 1 }))
     .reverse();
 }
 
