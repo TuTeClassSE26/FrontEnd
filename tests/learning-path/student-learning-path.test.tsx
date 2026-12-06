@@ -113,21 +113,9 @@ describe('Student Learning Path & Gamification', () => {
       // Fill all blanks via the sample quick-fill button and check results
       fireEvent.click(screen.getByRole('button', { name: /Điền nhanh đáp án mẫu/i }))
       fireEvent.click(screen.getByRole('button', { name: /Kiểm tra kết quả/i }))
-      expect(
-        screen.getByRole('button', { name: /Nhiệm vụ củng cố: Đúng \/ Sai/i }),
-      ).toBeInTheDocument()
-
-      // Proceed to True/False consolidation
-      fireEvent.click(screen.getByRole('button', { name: /Nhiệm vụ củng cố: Đúng \/ Sai/i }))
-      expect(
-        screen.getByText(/Khai triển \(x \+ 2\)³ ta được kết quả là/i),
-      ).toBeInTheDocument()
-
-      // Attempting to check before answering all True/False questions shows warning
-      fireEvent.click(screen.getByRole('button', { name: /Kiểm tra kết quả/i }))
-      expect(
-        screen.getByText(/Còn 3 nhận định chưa chọn Đúng\/Sai/i),
-      ).toBeInTheDocument()
+      expect(screen.getByText(/Kết quả ghi nhận:/i)).toBeInTheDocument()
+      // Đúng / Sai is no longer a game: no consolidation step follows the fill-in.
+      expect(screen.queryByText(/Đúng \/ Sai/i)).not.toBeInTheDocument()
     })
 
     it('launches Bingo game, answers questions, celebrates row bingo, and turns line to star tiles', () => {

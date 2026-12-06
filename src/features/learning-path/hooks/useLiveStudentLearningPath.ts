@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { App } from 'antd'
 import { learningPathApi } from '../api/learningPath.api'
 import type {
@@ -12,17 +12,13 @@ import type { StudentStageTask } from '../types/studentLearningPath.types'
 import type { BingoOptionKey, BingoQuestion } from '../types/studentBingo.types'
 import type { StudentGameKey } from '../components/student/StudentGameSwitcher'
 import {
+  assignLiveGames,
   bingoCheckPayload,
   bingoCorrectKey,
   bingoSubmitPayload,
-  liveGamesFor,
   toBingo,
   toFillBlankExercise,
-  toTrueFalse,
-  trueFalseKey,
-  trueFalsePayload,
   type LiveBingo,
-  type LiveTrueFalse,
 } from '../utils/liveExtraGames'
 import {
   findActivity,
@@ -67,16 +63,12 @@ export interface LiveGameBridge {
   submitMatches: (activityId: string, pairs: Record<string, string>) => Promise<unknown>
   /** Is one pair of the matching board right? Works for MATCHING and for a QUIZ played as matching. Records nothing. */
   checkPair: (activityId: string, leftId: string, rightId: string) => Promise<boolean>
-  /** Games that can play a task (default first); empty for tests, which open in the exam player. */
+  /** The one game of a task (spread evenly over the path); empty for tests, which open in the exam player. */
   gamesFor: (taskId: string) => StudentGameKey[]
   /** Bingo on the open QUIZ activity. */
   bingo: LiveBingo | null
   checkBingo: (question: BingoQuestion, key: BingoOptionKey) => Promise<{ correctKey: BingoOptionKey; explanation: string }>
   finishBingo: (answers: Record<number, { selectedKey: BingoOptionKey }>) => Promise<void>
-  /** Đúng / Sai on the open QUIZ activity. */
-  trueFalse: LiveTrueFalse | null
-  /** Checks every row, records the attempt and returns the right answer of each row. */
-  finishTrueFalse: (picks: Record<string, boolean>) => Promise<Record<string, { correct: boolean; explanation: string }> | null>
   /** Điền ô trống on the open FLASHCARD activity. */
   fillBlankActivityId: string | null
   finishFillBlank: (knownCardIds: string[]) => Promise<void>
@@ -107,12 +99,12 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
   const detailQuery = useMyLearningPath(activePathId)
   const detail = detailQuery.data
   const submitMutation = useSubmitActivity(activePathId ?? 'none')
+  const assignedGames = useMemo(() => assignLiveGames(detail), [detail])
 
   const [quiz, setQuiz] = useState<LiveQuizExercise | null>(null)
   const [exam, setExam] = useState<LearningActivity | null>(null)
   const [result, setResult] = useState<LiveGameBridge['result']>(null)
   const [bingo, setBingo] = useState<LiveBingo | null>(null)
-  const [trueFalse, setTrueFalse] = useState<LiveTrueFalse | null>(null)
   const [fillBlankActivityId, setFillBlankActivityId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -131,13 +123,14 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     // A finished task can be redone as practice: it is graded, but the progress already recorded stays.
     if (activity.status !== 'AVAILABLE' && activity.kind !== 'FLASHCARD')
       void message.info('Em đang làm lại để luyện tập. Kết quả lần này không thay đổi tiến độ đã ghi.')
-    const games = liveGamesFor(activity)
-    if (game && !games.includes(game)) {
+    // Every task has one game: a request for another game opens that one; tests open in the exam player.
+    const games = gamesFor(activity.activityId)
+    if (game && games.length === 0) {
       base.closeTaskPopup()
-      if (games.length === 0) setExam(activity)
-      else void message.info('Nhiệm vụ này không chơi được bằng trò này.')
+      setExam(activity)
       return
     }
+    game = games[0]
     base.closeTaskPopup()
     if (game === 'bingo') {
       const board = toBingo(activity, stage.title)
@@ -146,34 +139,10 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
       base.openBingoExercise(target)
       return
     }
-    const quizDefaultsToTrueFalse = !game && activity.kind === 'QUIZ' && gameFor(activity) !== 'quiz' && games.includes('true-false')
-    if (game === 'true-false' || quizDefaultsToTrueFalse) {
-      const tf = toTrueFalse(activity)
-      setTrueFalse(tf)
-      setFillBlankActivityId(null)
-      replaceState((prev) => ({
-        ...prev,
-        fillBlankExercise: {
-          ...prev.fillBlankExercise,
-          title: activity.title,
-          subtitle: stage.title,
-          topicTitle: activity.title,
-          totalQuestions: tf.questions.length,
-          initialCompletedCount: 0,
-          initialSeconds: activity.estimatedMinutes * 60,
-          rows: [],
-          wordBank: [],
-          trueFalseQuestions: tf.questions,
-        },
-      }))
-      base.openFillBlankExercise(target, 'true-false')
-      return
-    }
     if (game === 'fill-blank') {
       setFillBlankActivityId(activity.activityId)
-      setTrueFalse(null)
       replaceState((prev) => ({ ...prev, fillBlankExercise: toFillBlankExercise(activity, stage.title, prev.fillBlankExercise) }))
-      base.openFillBlankExercise(target, 'fill-blank')
+      base.openFillBlankExercise(target)
       return
     }
     const screen = game === 'quiz' || game === 'flashcard' || game === 'matching' ? game : gameFor(activity)
@@ -242,29 +211,14 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     await submit(bingo.activityId, bingoSubmitPayload(found.activity, bingo, answers))
   }
 
-  async function finishTrueFalse(picks: Record<string, boolean>) {
-    const found = trueFalse ? findActivity(detail, trueFalse.activityId) : undefined
-    if (!trueFalse || !found) return null
-    const payload = trueFalsePayload(found.activity, trueFalse, picks)
-    try {
-      const checked = await learningPathApi.checkActivity(trueFalse.activityId, payload)
-      const key = trueFalseKey(trueFalse, checked)
-      await submit(trueFalse.activityId, payload)
-      return key
-    } catch (error) {
-      void message.error(error instanceof Error ? error.message : 'Không kiểm tra được, em thử lại nhé.')
-      return null
-    }
-  }
-
   async function finishFillBlank(knownCardIds: string[]) {
     if (!fillBlankActivityId) return
     await submit(fillBlankActivityId, { knownCardIds })
   }
 
-  function gamesFor(taskId: string) {
-    const found = findActivity(detail, taskId)
-    return found ? liveGamesFor(found.activity) : []
+  function gamesFor(taskId: string): StudentGameKey[] {
+    const game = assignedGames.get(taskId)
+    return game ? [game] : []
   }
 
   /**
@@ -342,8 +296,6 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     bingo,
     checkBingo,
     finishBingo,
-    trueFalse,
-    finishTrueFalse,
     fillBlankActivityId,
     finishFillBlank,
   }
@@ -356,8 +308,8 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
     openMatchingExercise: (task?: StudentStageTask) => start(task, 'matching'),
     openQuizExercise: (task?: StudentStageTask) => start(task, 'quiz'),
     openBingoExercise: (task?: StudentStageTask) => start(task, 'bingo'),
-    openFillBlankExercise: (task?: StudentStageTask, mode: 'fill-blank' | 'true-false' = 'fill-blank') => start(task, mode),
-    /** Opens the task with its default game (or the exam player for tests). */
+    openFillBlankExercise: (task?: StudentStageTask) => start(task, 'fill-blank'),
+    /** Opens the task with its game (or the exam player for tests). */
     startTask: (task?: StudentStageTask) => start(task),
     /** Real data has nothing to reset: re-map it from the API. */
     resetDemo: () => replaceState((prev) => (detail ? toStudentState(detail, prev, studentName) : prev)),

@@ -136,18 +136,6 @@ export interface StudentFillBlankRow {
   segments: FillBlankSegment[]
 }
 
-export interface StudentTrueFalseQuestion {
-  id: string
-  order: number
-  statement: string
-  formulaHint: string
-  correctAnswer: boolean
-  explanation: string
-  /** Rows of the same source question share a group: its stem is shown once above them. */
-  group?: string
-  groupTitle?: string
-}
-
 export interface StudentFillBlankExercise {
   title: string
   subtitle: string
@@ -160,7 +148,6 @@ export interface StudentFillBlankExercise {
   passingPercent: number
   wordBank: string[]
   rows: StudentFillBlankRow[]
-  trueFalseQuestions: StudentTrueFalseQuestion[]
 }
 
 export interface StudentLearningPathState {

@@ -53,7 +53,6 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
   const [carouselStart, setCarouselStart] = useState<number>(0)
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   /** Which part of the fill-blank game opens first (the true/false review is a part of it). */
-  const [fillBlankStartMode, setFillBlankStartMode] = useState<'fill-blank' | 'true-false'>('fill-blank')
   const [taskPopupOpen, setTaskPopupOpen] = useState<boolean>(false)
 
   // Flashcard state (defaulting to index 2 => Card 3/10 as in mockup)
@@ -126,11 +125,10 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
     setViewMode('matching')
   }
 
-  function openFillBlankExercise(task?: StudentStageTask, mode: 'fill-blank' | 'true-false' = 'fill-blank') {
+  function openFillBlankExercise(task?: StudentStageTask) {
     if (task) {
       setSelectedTaskId(task.id)
     }
-    setFillBlankStartMode(mode)
     setTaskPopupOpen(false)
     setViewMode('fill-blank')
   }
@@ -330,7 +328,6 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
     openMatchingExercise,
     openFillBlankExercise,
     openBingoExercise,
-    fillBlankStartMode,
     openQuizExercise,
     claimQuizRewards,
     awardCorrectAnswers,
