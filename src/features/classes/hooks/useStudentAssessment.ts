@@ -5,6 +5,7 @@ import { teacherClassKeys } from '@/features/classes/hooks/teacherClassKeys';
 import type {
   InsightScope,
   StructuredInsightsResult,
+  StudentReviewResult,
   UpsertStudentClassNoteInput,
 } from '@/features/classes/types/studentAssessment.types';
 import { buildStudentOverviewDateRange } from '@/features/classes/utils/studentAssessmentPresentation';
@@ -43,6 +44,9 @@ export function useStudentOverview(
         : ['student-overview', 'disabled'],
     enabled,
     retry: shouldRetry,
+    // Always refetch when the popup reopens so a review created a moment ago is shown.
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: () =>
       studentAssessmentApi.getOverview(classId!, studentId!, range!.from, range!.to),
   });
@@ -100,6 +104,49 @@ export function useGenerateAssessmentComment(
             ? 'Đã tạo nhận xét AI.'
             : 'Đã tạo nhận xét chi tiết.',
       );
+    },
+    onError: (error: unknown) => {
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Không thể tạo nhận xét AI. Vui lòng thử lại.';
+      message.error(msg);
+    },
+  });
+}
+
+export const NO_NEW_DATA_MESSAGE = 'Chưa có thay đổi mới. Nhận xét hiện tại vẫn còn đúng.';
+
+/**
+ * Single "Nhận xét" button: overview + strengths/weaknesses in one call. The server only
+ * regenerates when the student's data changed; otherwise it returns the saved review.
+ */
+export function useStudentReview(classId: string, studentId: string, joinedAt: string) {
+  const queryClient = useQueryClient();
+  const { message } = App.useApp();
+  const range = buildStudentOverviewDateRange(joinedAt);
+
+  return useMutation<StudentReviewResult, unknown, void>({
+    mutationFn: () =>
+      studentAssessmentApi.review(classId, studentId, { from: range.from, to: range.to }),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({
+        queryKey: teacherClassKeys.studentOverview(classId, studentId, range),
+      });
+      if (!result.changed) {
+        message.info(NO_NEW_DATA_MESSAGE);
+        return;
+      }
+      const failed = [result.overview, result.highlights].find(
+        (item) => item && (item.status === 'FAILED' || item.status === 'STALE'),
+      );
+      if (failed) {
+        message.warning(
+          failed.fallbackReason?.trim() || 'Một phần nhận xét chưa tạo được. Vui lòng thử lại sau.',
+        );
+        return;
+      }
+      message.success('Đã cập nhật nhận xét.');
     },
     onError: (error: unknown) => {
       const msg =

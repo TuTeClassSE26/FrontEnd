@@ -36,6 +36,8 @@ export const classEndpoints = {
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/comment`,
   studentAssessmentInsights: (classId: string, studentId: string) =>
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/insights`,
+  studentAssessmentReview: (classId: string, studentId: string) =>
+    `${classResource(classId)}/students/${encodeURIComponent(studentId)}/assessment/review`,
   studentNotes: (classId: string, studentId: string) =>
     `${classResource(classId)}/students/${encodeURIComponent(studentId)}/notes`,
   studentNote: (classId: string, studentId: string, noteId: string) =>

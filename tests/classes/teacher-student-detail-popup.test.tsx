@@ -8,6 +8,7 @@ import { TeacherStudentDetailModal } from '@/features/classes/components/student
 import {
   useAssignmentAnalysis,
   useGenerateAssessmentComment,
+  useStudentReview,
   useStudentClassNotes,
   useStudentClassNotesMutations,
   useStudentOverview,
@@ -35,6 +36,7 @@ vi.mock('@/features/classes/hooks/useStudentAssessment', () => ({
   useStudentOverview: vi.fn(),
   useAssignmentAnalysis: vi.fn(),
   useGenerateAssessmentComment: vi.fn(),
+  useStudentReview: vi.fn(),
   useStudentClassNotes: vi.fn(),
   useStudentClassNotesMutations: vi.fn(),
 }));
@@ -151,6 +153,10 @@ describe('teacher student detail popup', () => {
       mutate: vi.fn(),
       isPending: false,
     } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+    vi.mocked(useStudentReview).mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as unknown as ReturnType<typeof useStudentReview>);
     vi.mocked(useStudentClassNotes).mockReturnValue({
       data: [],
       isLoading: false,
@@ -206,7 +212,7 @@ describe('teacher student detail popup', () => {
     expect(screen.getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
     expect(screen.getByText('7 buổi vắng')).toBeInTheDocument();
     expect(screen.getByText('Chọn một điểm trên biểu đồ để xem chi tiết bài')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tạo đánh giá' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Nhận xét' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Tạo lại đánh giá' })).not.toBeInTheDocument();
     const dateInputs = screen.getAllByLabelText('Khoảng thời gian đang xem');
     expect(dateInputs).toHaveLength(2);
@@ -292,14 +298,15 @@ describe('overview insight evaluation', () => {
       />,
     );
 
-    expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tạo lại đánh giá tổng quan' })).toHaveClass('is-stale');
+    expect(screen.getByText('Đã có dữ liệu mới. Nhấn Nhận xét để cập nhật.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nhận xét/ })).toHaveClass('is-stale');
     openTopicLists();
     expect(screen.getByText('Giải phương trình bậc nhất')).toBeInTheDocument();
     expect(screen.queryByText('90%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
     expect(screen.queryByText('45%')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Tạo đánh giá' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mạnh\/yếu/ })).not.toBeInTheDocument();
   });
 
   it('shows overview strengths/weaknesses and enables AI evaluation when graded points exist', () => {
@@ -328,10 +335,10 @@ describe('overview insight evaluation', () => {
       error: null,
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof useStudentOverview>);
-    vi.mocked(useGenerateAssessmentComment).mockReturnValue({
+    vi.mocked(useStudentReview).mockReturnValue({
       mutate,
       isPending: false,
-    } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+    } as unknown as ReturnType<typeof useStudentReview>);
 
     renderPopup();
 
@@ -340,7 +347,7 @@ describe('overview insight evaluation', () => {
     expect(screen.queryByText('88%')).not.toBeInTheDocument();
     expect(screen.getByText('Bất đẳng thức')).toBeInTheDocument();
     expect(screen.queryByText('40%')).not.toBeInTheDocument();
-    const createButton = screen.getByRole('button', { name: 'Tạo đánh giá' });
+    const createButton = screen.getByRole('button', { name: 'Nhận xét' });
     expect(createButton).not.toBeDisabled();
     fireEvent.click(createButton);
     expect(mutate).toHaveBeenCalledTimes(1);
@@ -376,16 +383,16 @@ describe('overview insight evaluation', () => {
       error: null,
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof useStudentOverview>);
-    vi.mocked(useGenerateAssessmentComment).mockReturnValue({
+    vi.mocked(useStudentReview).mockReturnValue({
       mutate,
       isPending: false,
-    } as unknown as ReturnType<typeof useGenerateAssessmentComment>);
+    } as unknown as ReturnType<typeof useStudentReview>);
 
     renderPopup();
 
     expect(screen.getByText('Em tiến bộ rõ ở phần căn thức.')).toBeInTheDocument();
-    expect(screen.getByText('Đã có bài mới. Hãy tạo lại đánh giá.')).toBeInTheDocument();
-    const regen = screen.getByRole('button', { name: 'Tạo lại đánh giá tổng quan' });
+    expect(screen.getByText('Đã có dữ liệu mới. Nhấn Nhận xét để cập nhật.')).toBeInTheDocument();
+    const regen = screen.getByRole('button', { name: /Nhận xét/ });
     expect(regen).toHaveClass('is-stale');
     fireEvent.click(regen);
     expect(mutate).toHaveBeenCalledTimes(1);
