@@ -38,7 +38,7 @@ export function ActivityGamePreview({ activity, onClose }: { activity: LearningA
           <b>{LABEL[game]}</b>
         )}
         {activity.kind === 'QUIZ' && (
-          <span className="lp-live-muted">Học sinh còn có thể chọn Bingo hoặc Đúng / Sai với cùng bộ câu.</span>
+          <span className="lp-live-muted">Học sinh chơi nhiệm vụ này bằng một trò (Nối câu, Quiz hoặc Bingo), chia đều theo lộ trình.</span>
         )}
       </div>
       <div className="lp-gp-stage">

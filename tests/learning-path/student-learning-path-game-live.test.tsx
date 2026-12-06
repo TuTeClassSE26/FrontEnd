@@ -75,9 +75,9 @@ describe('student game screen on real data', () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: /Chặng 1: Bài A/ }))
     fireEvent.click(screen.getByRole('button', { name: /Xem thông tin/ }))
-    // A QUIZ task can be played as Quiz (default) or Đúng / Sai; Bingo needs at least 3 cells.
+    // Every task has one game: a one-question quiz is played as Quiz (Bingo needs 3 cells, Đúng / Sai is gone).
     expect(screen.queryByRole('button', { name: /Bingo/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Đúng \/ Sai/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Đúng \/ Sai/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Quiz trắc nghiệm/ }))
 
     expect(await screen.findByText('1 + 1 = ?')).toBeInTheDocument()

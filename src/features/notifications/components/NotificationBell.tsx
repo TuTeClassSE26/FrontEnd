@@ -11,19 +11,22 @@ import '../notifications.css'
 export function NotificationBell({ triggerIcon }: { triggerIcon?: ReactNode }) {
   const state = useNotifications({ page: 1, pageSize: 5 })
   const [visible, setVisible] = useState(false)
+  // Ids that were unread when the bell opened: they stay highlighted for this opening only.
+  const [freshIds, setFreshIds] = useState<Set<string>>(() => new Set())
   return <>
     <Popover open={visible} onOpenChange={open => {
       setVisible(open)
-      if (open) state.onBellOpen()
+      if (open) void state.onBellOpen().then(setFreshIds)
+      else setFreshIds(new Set())
     }} trigger="click" placement="bottomRight" content={
       <div className="notification-popover">
         <div className="notification-popover__header"><strong>Thông báo gần đây</strong></div>
         {state.errorMessage && <p>{state.errorMessage}</p>}
         <div className="notification-popover__list">{state.items.map(item =>
-          <NotificationItem key={item.id} item={item} onOpen={id => { setVisible(false); state.open(id) }} />)}
+          <NotificationItem key={item.id} item={item} unread={!item.readAt || freshIds.has(item.id)} onOpen={id => { setVisible(false); state.open(id) }} />)}
           {!state.ready && <p>Đang tải thông tin tài khoản…</p>}
           {state.ready && !state.items.length && !state.errorMessage && <p>Không có thông báo mới.</p>}</div>
-        <div className="notification-popover__header"><Button type="text" disabled={!state.unread} onClick={state.readAll}>Đánh dấu tất cả đã đọc</Button>
+        <div className="notification-popover__header notification-popover__footer">
           <Link onClick={() => setVisible(false)} to={state.role === 'Student' ? ROUTES.studentNotifications : ROUTES.teacherNotifications}>Xem tất cả</Link></div>
       </div>}>
       <Button type="text" className="notification-bell" aria-label={'Mở thông báo, ' + state.unread + ' chưa đọc'}>

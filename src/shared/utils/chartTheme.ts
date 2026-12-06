@@ -14,6 +14,23 @@ export const chartPalette = {
   track: '#f1f5f9',
 } as const
 
+/**
+ * Màu trạng thái dữ liệu (đã kiểm tra tương phản và mù màu): mỗi màu giữ một nghĩa trên cả trang.
+ * Màu trạng thái luôn đi kèm chữ hoặc biểu tượng, không đứng một mình.
+ */
+export const statusPalette = {
+  /** Đã dạy / Đã thu */
+  done: '#257de0',
+  /** Sắp tới */
+  upcoming: '#00b894',
+  /** Đã hủy / Chưa đến hạn */
+  neutral: '#cbd5e1',
+  /** Chờ xác nhận */
+  pending: '#fbb315',
+  /** Quá hạn: chỉ dùng cho KPI và nhãn quá hạn */
+  critical: '#dc3c3d',
+} as const
+
 export const chartSeriesColors = [
   chartPalette.primary,
   chartPalette.blue,

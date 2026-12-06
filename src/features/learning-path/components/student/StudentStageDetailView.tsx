@@ -767,7 +767,9 @@ export function StudentStageDetailView({
                 <div>
                   <span className="slp-task-popup__badge">
                     {selectedStage.weekLabel} •{' '}
-                    {currentTask.type === 'lesson'
+                    {flow.live
+                      ? liveTaskTitle(flow, currentTask)
+                      : currentTask.type === 'lesson'
                       ? 'Học lý thuyết - Flashcard'
                       : currentTask.type === 'exam'
                         ? 'Trò chơi Nối câu công thức'
@@ -796,7 +798,9 @@ export function StudentStageDetailView({
               <div className="slp-task-popup__info-item">
                 <span>Loại nhiệm vụ</span>
                 <strong>
-                  {currentTask.type === 'lesson'
+                  {flow.live
+                    ? liveTaskLabel(flow, currentTask)
+                    : currentTask.type === 'lesson'
                     ? '📘 Học lý thuyết'
                     : currentTask.type === 'exam'
                       ? '🧩 Nối câu công thức'
@@ -952,35 +956,46 @@ const LIVE_GAME_LABEL: Record<StudentGameKey, string> = {
   matching: '🧩 Nối câu',
   quiz: '🎯 Quiz trắc nghiệm',
   bingo: '🎲 Bingo',
-  'true-false': '✅ Đúng / Sai',
 }
 
-/** Live mode: the default game of the task first, then the other games that can play it (tests: exam player). */
+const LIVE_GAME_TITLE: Record<StudentGameKey, string> = {
+  flashcard: 'Học Flashcard',
+  'fill-blank': 'Điền ô trống',
+  matching: 'Nối câu',
+  quiz: 'Quiz trắc nghiệm',
+  bingo: 'Bingo',
+}
+
+/** Live mode: the game the task is played with (tests have none: they open in the exam player). */
+function liveTaskTitle(flow: StudentLearningPathFlow, task: StudentStageTask) {
+  const game = flow.live?.gamesFor(task.id)[0]
+  return game ? LIVE_GAME_TITLE[game] : 'Bài kiểm tra'
+}
+
+function liveTaskLabel(flow: StudentLearningPathFlow, task: StudentStageTask) {
+  const game = flow.live?.gamesFor(task.id)[0]
+  return game ? LIVE_GAME_LABEL[game] : '📝 Bài kiểm tra'
+}
+
+/** Live mode: the one game of the task (tests: exam player). */
 function LiveTaskButtons({ flow, task }: { flow: StudentLearningPathFlow; task: StudentStageTask }) {
-  const games = flow.live?.gamesFor(task.id) ?? []
-  const open = (game: StudentGameKey) => {
-    if (game === 'flashcard') flow.openFlashcardLesson(task)
-    else if (game === 'matching') flow.openMatchingExercise(task)
-    else if (game === 'quiz') flow.openQuizExercise(task)
-    else if (game === 'bingo') flow.openBingoExercise(task)
-    else flow.openFillBlankExercise(task, game)
-  }
-  if (games.length === 0)
+  const game = flow.live?.gamesFor(task.id)[0]
+  if (!game)
     return (
       <button type="button" className="slp-task-popup__primary-btn" onClick={() => flow.openFlashcardLesson(task)}>
         {task.completed ? 'Làm lại bài kiểm tra (luyện tập) →' : 'Bắt đầu làm bài →'}
       </button>
     )
+  const open = () => {
+    if (game === 'flashcard') flow.openFlashcardLesson(task)
+    else if (game === 'matching') flow.openMatchingExercise(task)
+    else if (game === 'quiz') flow.openQuizExercise(task)
+    else if (game === 'bingo') flow.openBingoExercise(task)
+    else flow.openFillBlankExercise(task)
+  }
   return (
-    <>
-      <button type="button" className="slp-task-popup__primary-btn" onClick={() => open(games[0])}>
-        {LIVE_GAME_LABEL[games[0]]} →
-      </button>
-      {games.slice(1).map((game) => (
-        <button key={game} type="button" className="slp-task-popup__secondary-btn" onClick={() => open(game)}>
-          {LIVE_GAME_LABEL[game]}
-        </button>
-      ))}
-    </>
+    <button type="button" className="slp-task-popup__primary-btn" onClick={open}>
+      {LIVE_GAME_LABEL[game]} →
+    </button>
   )
 }

@@ -91,7 +91,6 @@ const teacherReviewMessages: Record<string, string> = {
   structureAnomaly: 'Cấu trúc câu chưa rõ. Hãy kiểm tra lại nội dung.',
   questionSequenceWarning: 'Thứ tự câu chưa khớp đề gốc.',
   pageBreakAnomaly: 'Câu có thể bị cắt giữa hai trang. Hãy kiểm tra nội dung.',
-  llmVerifierConflict: 'Đáp án generator xung đột với LLM verifier độc lập.',
   llmVerifierUnsure: 'LLM verifier không chắc — cần giáo viên xem lại.',
   noCompatibleChecker: 'Chưa có checker tự động phù hợp cho dạng câu này.',
   modelAnswerDisagrees: 'Đáp án model không khớp khóa đã kiểm tra.',
@@ -119,6 +118,11 @@ function inferReviewIssueCode(message?: string | null) {
   if (text.includes('confidence')) return 'lowConfidence'
   if (text.includes('formula') && text.includes('conflict')) return 'formulaConflict'
   return ''
+}
+
+/** AI already keeps the independent verifier's key when it disagrees with the generator; nothing for the teacher to do. */
+function isVerifierConflict(issue: { code?: string | null; message?: string | null }) {
+  return issue.code === 'llmVerifierConflict' || /xung đột với LLM verifier/i.test(issue.message ?? '')
 }
 
 function isDoThiHamSoFalseAlarm(issue: { code?: string | null; message?: string | null }) {
@@ -177,7 +181,7 @@ export function listTeacherReviewIssues<T extends { issueId: string; questionId:
   const seen = new Set<string>()
   const listed: Array<{ issue: T; message: string }> = []
   for (const issue of issues) {
-    if (!issue.questionId || isDoThiHamSoFalseAlarm(issue) || isStaleLatexWarning(issue, questions)) continue
+    if (!issue.questionId || isVerifierConflict(issue) || isDoThiHamSoFalseAlarm(issue) || isStaleLatexWarning(issue, questions)) continue
     const message = teacherReviewIssueMessage(issue)
     const key = `${issue.questionId}:${message}`
     if (seen.has(key)) continue
