@@ -2,10 +2,15 @@ import type { AttendanceCounts } from "./classStudent.types";
 
 export type SessionAttendanceStatus = "Present" | "Absent" | "Unknown";
 
-export interface StudentProgressSession {
+export interface StudentProgressSessionRow {
   sessionId: string;
-  number: number;
   startDateTime: string;
+  attendanceStatus: SessionAttendanceStatus;
+  lessonTitle: string | null;
+}
+
+export interface StudentProgressSession extends StudentProgressSessionRow {
+  number: number;
 }
 
 export type ProgressGradingStatus = "Graded" | "Ungraded" | "Loading" | "Error";
@@ -42,9 +47,6 @@ export interface StudentLearningProcessController {
   sessionError: Error | null;
   retrySession: () => void;
   attendanceStatus: SessionAttendanceStatus | null;
-  isLoadingAttendance: boolean;
-  attendanceError: Error | null;
-  retryAttendance: () => void;
   selectedAssignmentId: string | null;
   selectedAssignment: StudentProgressAssignment | null;
   selectAssignment: (assignmentId: string) => void;

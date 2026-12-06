@@ -183,6 +183,65 @@
   color: var(--sd-ink);
 }
 
+.sd-title-row,
+.sd-title-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.sd-title-row h1 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sd-title-row h1.sd-title-placeholder {
+  color: #98a2b3;
+  font-weight: 700;
+}
+
+.sd-title-edit .ant-input {
+  max-width: 640px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sd-title-btn {
+  display: inline-grid;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--sd-line);
+  border-radius: 10px;
+  background: #fff;
+  color: #475467;
+  cursor: pointer;
+}
+
+.sd-title-btn:hover:not(:disabled) {
+  border-color: #f97316;
+  color: #ea580c;
+}
+
+.sd-title-btn--save {
+  border-color: #f97316;
+  background: #f97316;
+  color: #fff;
+}
+
+.sd-title-btn--save:hover:not(:disabled) {
+  background: #ea580c;
+  color: #fff;
+}
+
+.sd-title-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* Body grid */
 .sd-body {
   display: grid;

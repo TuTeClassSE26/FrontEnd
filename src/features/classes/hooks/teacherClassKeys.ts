@@ -9,6 +9,8 @@ export const teacherClassKeys = {
   student: (classId: string, studentId: string) => [...teacherClassKeys.all, classId, 'students', studentId] as const,
   studentOverview: (classId: string, studentId: string, range: { from: string; to: string }) =>
     [...teacherClassKeys.all, classId, 'students', studentId, 'overview', range] as const,
+  studentProgressSessions: (classId: string, studentId: string) =>
+    [...teacherClassKeys.all, classId, 'students', studentId, 'progress-sessions'] as const,
   studentAssignmentAnalysis: (classId: string, studentId: string, assignmentId: string) =>
     [...teacherClassKeys.all, classId, 'students', studentId, 'analysis', assignmentId] as const,
   studentClassNotes: (classId: string, studentId: string, q?: string) =>

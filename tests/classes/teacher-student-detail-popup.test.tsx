@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getStudentSessionAttendance } from '@/features/classes/api/studentProgress.api';
+import { getStudentProgressSessions } from '@/features/classes/api/studentProgress.api';
 import { StudentOverviewTab } from '@/features/classes/components/students/StudentOverviewTab';
 import { TeacherStudentDetailModal } from '@/features/classes/components/students/TeacherStudentDetailModal';
 import {
@@ -13,11 +13,10 @@ import {
   useStudentOverview,
 } from '@/features/classes/hooks/useStudentAssessment';
 import type { TeacherStudentDetail } from '@/features/classes/types/classStudent.types';
-import { useScheduleCalendar, useScheduleSessionDetail } from '@/features/schedules';
+import { useScheduleSessionDetail } from '@/features/schedules';
 import type { ScheduleSessionDetailDto } from '@/features/schedules';
 
 vi.mock('@/features/schedules', () => ({
-  useScheduleCalendar: vi.fn(),
   useScheduleSessionDetail: vi.fn(),
 }));
 
@@ -28,7 +27,7 @@ vi.mock('@/features/learning-path', () => ({
 }));
 
 vi.mock('@/features/classes/api/studentProgress.api', () => ({
-  getStudentSessionAttendance: vi.fn(),
+  getStudentProgressSessions: vi.fn(),
 }));
 
 vi.mock('@/features/classes/hooks/useStudentAssessment', () => ({
@@ -159,42 +158,26 @@ describe('teacher student detail popup', () => {
     } as unknown as ReturnType<typeof useStudentClassNotes>);
     vi.mocked(useStudentClassNotesMutations).mockReturnValue(noteMutations);
 
-    vi.mocked(useScheduleCalendar).mockReturnValue({
-      data: {
-        dateRange: { startDate: '2026-08-16', endDate: '2026-11-03' },
-        classes: [],
-        sessions: [
-          {
-            sessionId: 'session-1',
-            classId: 'class-1',
-            className: 'Toán 9A',
-            startDateTime: '2026-10-01T01:00:00Z',
-            endDateTime: '2026-10-01T02:00:00Z',
-            isOnline: false,
-            status: 'Completed',
-          },
-          {
-            sessionId: 'session-2',
-            classId: 'class-1',
-            className: 'Toán 9A',
-            startDateTime: '2026-10-20T01:00:00Z',
-            endDateTime: '2026-10-20T02:00:00Z',
-            isOnline: false,
-            status: 'Completed',
-          },
-        ],
+    vi.mocked(getStudentProgressSessions).mockResolvedValue([
+      {
+        sessionId: 'session-2',
+        startDateTime: '2026-10-20T01:00:00Z',
+        attendanceStatus: 'Absent',
+        lessonTitle: 'Ôn tập',
       },
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useScheduleCalendar>);
+      {
+        sessionId: 'session-1',
+        startDateTime: '2026-10-01T01:00:00Z',
+        attendanceStatus: 'Present',
+        lessonTitle: 'Phương trình bậc nhất',
+      },
+    ]);
     vi.mocked(useScheduleSessionDetail).mockImplementation((sessionId) => ({
       data: sessionId ? sessionDetails[sessionId] : undefined,
       isLoading: false,
       error: null,
       refetch: vi.fn(),
     }) as unknown as ReturnType<typeof useScheduleSessionDetail>);
-    vi.mocked(getStudentSessionAttendance).mockResolvedValue('Present');
   });
 
   it('opens on the overview tab with the student identity and overview KPIs', () => {
@@ -220,13 +203,16 @@ describe('teacher student detail popup', () => {
 
     expect(screen.getByLabelText('Đi học 74%')).toBeInTheDocument();
     expect(screen.getByText('20/27 buổi')).toBeInTheDocument();
-    expect(screen.getByText('Buổi 1')).toBeInTheDocument();
+    expect(await screen.findByText('Buổi 1')).toBeInTheDocument();
     expect(screen.getByText('Chọn một buổi học để xem chi tiết bài tập.')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Bài tập' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Đi học' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Nghỉ' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Buổi 1'));
-    expect(screen.getByText('Nội dung: Phương trình bậc nhất')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Phương trình bậc nhất/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /detoan1trang/ })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('Đi học')).toBeInTheDocument());
+    expect(screen.getAllByText('Đi học').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: /detoan1trang/ }));
     expect(screen.getByRole('heading', { name: /Chi tiết bài tập/ })).toBeInTheDocument();

@@ -1,20 +1,5 @@
-import {
-  Alert,
-  Button,
-  Input,
-  Modal,
-  Pagination,
-  Select,
-  Spin,
-  Tooltip,
-} from "antd";
-import {
-  AppstoreOutlined,
-  SearchOutlined,
-  SortAscendingOutlined,
-  TeamOutlined,
-  UnorderedListOutlined,
-} from "@ant-design/icons";
+import { Alert, Button, Modal, Pagination, Spin } from "antd";
+import { TeamOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import { TuitionDatesModal } from "@/features/tuition";
 import { Link } from "react-router-dom";
@@ -23,28 +8,9 @@ import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
 import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
 import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
-import type {
-  StudentListAcademicFilter,
-  StudentListSort,
-  TeacherStudentListController,
-} from "@/features/classes/types/classStudent.types";
-import { academicLevels } from "@/features/classes/types/studentAssessment.types";
-import { labelAcademicLevel } from "@/features/classes/utils/studentAssessmentPresentation";
+import { StudentListToolbar, type StudentListViewMode } from "./StudentListToolbar";
+import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
 import "./teacherStudentList.css";
-
-const academicLevelOptions: { value: StudentListAcademicFilter; label: string }[] = [
-  { value: "all", label: "Tất cả học lực" },
-  ...academicLevels.map((level) => ({ value: level, label: labelAcademicLevel(level) })),
-  { value: "None", label: "Chưa có điểm" },
-];
-
-const sortOptions: { value: StudentListSort; label: string }[] = [
-  { value: "name-asc", label: "Tên A → Z" },
-  { value: "name-desc", label: "Tên Z → A" },
-  { value: "score-desc", label: "Điểm TB cao → thấp" },
-  { value: "score-asc", label: "Điểm TB thấp → cao" },
-  { value: "joined-desc", label: "Mới vào lớp" },
-];
 
 export function TeacherStudentListScreen({
   flow,
@@ -52,7 +18,7 @@ export function TeacherStudentListScreen({
   flow: TeacherStudentListController;
 }) {
   const [tuitionStudent, setTuitionStudent] = useState<{ studentId: string; studentName: string } | null>(null);
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [viewMode, setViewMode] = useState<StudentListViewMode>("list");
   if (flow.isLoadingClasses)
     return (
       <main className="teacher-student-list teacher-student-list--state">
@@ -116,11 +82,6 @@ export function TeacherStudentListScreen({
         </div>
       </header>
 
-      {flow.isLoading ? (
-        <div className="teacher-student-list__loading">
-          <Spin size="large" />
-        </div>
-      ) : null}
       {flow.error ? (
         <Alert
           type="error"
@@ -136,69 +97,27 @@ export function TeacherStudentListScreen({
         />
       ) : null}
 
-      {data ? (
-        <>
-          <section className="teacher-student-list__card">
-            <div className="teacher-student-list__toolbar">
-              <Input
-                value={flow.searchInput}
-                onChange={(event) => flow.setSearchInput(event.target.value)}
-                prefix={<SearchOutlined />}
-                placeholder="Tìm theo tên hoặc mã học viên..."
-                allowClear
-              />
-              <Select
-                aria-label="Lọc trạng thái"
-                value={flow.status}
-                onChange={flow.setStatus}
-                options={[
-                  { value: "all", label: "Tất cả trạng thái" },
-                  { value: "Active", label: "Đang học" },
-                  { value: "Left", label: "Đã rời lớp" },
-                  { value: "Removed", label: "Đã bị xóa" },
-                ]}
-              />
-              <Select
-                aria-label="Lọc học lực"
-                value={flow.academicLevel}
-                onChange={flow.setAcademicLevel}
-                options={academicLevelOptions}
-              />
-              <Select
-                aria-label="Sắp xếp"
-                prefix={<SortAscendingOutlined />}
-                value={flow.sort}
-                onChange={flow.setSort}
-                options={sortOptions}
-              />
-              <div
-                className="teacher-student-list__view-toggle"
-                role="group"
-                aria-label="Chế độ xem danh sách học viên"
-              >
-                <Tooltip title="Danh sách">
-                  <Button
-                    type="text"
-                    aria-label="Hiển thị dạng danh sách"
-                    aria-pressed={viewMode === "list"}
-                    className={viewMode === "list" ? "is-active" : ""}
-                    icon={<UnorderedListOutlined />}
-                    onClick={() => setViewMode("list")}
-                  />
-                </Tooltip>
-                <Tooltip title="Thẻ">
-                  <Button
-                    type="text"
-                    aria-label="Hiển thị dạng thẻ"
-                    aria-pressed={viewMode === "grid"}
-                    className={viewMode === "grid" ? "is-active" : ""}
-                    icon={<AppstoreOutlined />}
-                    onClick={() => setViewMode("grid")}
-                  />
-                </Tooltip>
-              </div>
-              {flow.isFetching && <Spin size="small" />}
-            </div>
+      <section className="teacher-student-list__card">
+        <StudentListToolbar
+          searchInput={flow.searchInput}
+          status={flow.status}
+          academicLevel={flow.academicLevel}
+          sort={flow.sort}
+          viewMode={viewMode}
+          isFetching={flow.isFetching && !flow.isLoading}
+          onSearchChange={flow.setSearchInput}
+          onStatusChange={flow.setStatus}
+          onAcademicLevelChange={flow.setAcademicLevel}
+          onSortChange={flow.setSort}
+          onViewModeChange={setViewMode}
+        />
+        {flow.isLoading && !data ? (
+          <div className="teacher-student-list__loading">
+            <Spin size="large" />
+          </div>
+        ) : null}
+        {data ? (
+          <>
             {viewMode === "list" ? (
               <StudentTable
                 students={data.items}
@@ -243,9 +162,9 @@ export function TeacherStudentListScreen({
                 disabled={totalPages === 1}
               />
             </footer>
-          </section>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </section>
       <TuitionDatesModal classId={flow.classId} student={tuitionStudent} onClose={() => setTuitionStudent(null)} />
       {flow.isStudentDetailOpen ? (
         <TeacherStudentDetailModal
