@@ -338,6 +338,7 @@
 .lp-kc-card.is-draft { box-shadow: inset 3px 0 0 var(--lp-warn); }
 .lp-kc-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
 .lp-kc-card-body b { color: var(--lp-ink); }
+.lp-kc-inline, .lp-kc-inline .assignment-rich-content__mmd, .lp-kc-inline p { display: inline; margin: 0; }
 .lp-kc-form { display: flex; flex-direction: column; gap: 10px; }
 .lp-kc-form .lp-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .lp-publish-result ul { margin: 4px 0 0; padding-left: 18px; }

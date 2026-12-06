@@ -4,6 +4,7 @@ import { Alert, App, Button, Checkbox, Drawer, Empty, Input, Modal, Popconfirm, 
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useKnowledgeCardEdit, useKnowledgeCards } from '../../hooks/useLearningPathQueries'
 import type { KnowledgeCard, KnowledgeCardPayload } from '../../types/learningPathApi.types'
+import { LearningPathRichText } from '../shared/LearningPathRichText'
 
 export interface CardLessonOption {
   lessonNodeId: string
@@ -225,7 +226,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                     <li key={c.cardId} className={`lp-kc-card${c.isApproved ? '' : ' is-draft'}`}>
                       <div className="lp-kc-card-body">
                         <span className="lp-live-tags">
-                          <b>{c.term}</b>
+                          <LearningPathRichText text={c.term} className="lp-live-strong" />
                           {c.isShared && (
                             <Tooltip title="Thẻ của kho chung, dùng cho mọi giáo viên. Không sửa được; thêm thẻ riêng nếu cần cách diễn đạt khác.">
                               <Tag color="blue">Kho chung</Tag>
@@ -234,10 +235,10 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                           {!c.isApproved && <Tag color="warning">Nháp</Tag>}
                           {c.source === 'AI' && <Tag color="purple">AI</Tag>}
                         </span>
-                        <span>{c.definition}</span>
+                        <LearningPathRichText text={c.definition} />
                         {(c.matchText || c.blankKeyword) && (
                           <span className="lp-live-muted">
-                            {c.matchText && <>Nối: {c.matchText}</>}
+                            {c.matchText && <>Nối: <LearningPathRichText text={c.matchText} className="lp-kc-inline" /></>}
                             {c.matchText && c.blankKeyword && ' · '}
                             {c.blankKeyword && <>Ô trống: {c.blankKeyword}</>}
                           </span>
