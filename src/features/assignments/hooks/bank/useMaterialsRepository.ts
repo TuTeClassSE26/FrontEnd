@@ -33,6 +33,11 @@ export function useMaterialsRepository() {
   const [error, setError] = useState('')
   const busy = useRef(false)
   const [isPending, setPending] = useState(false)
+  // Search and page belong to one folder: reset when it changes, including via the browser's Back button.
+  const [seenFolderId, setSeenFolderId] = useState(selectedFolderId)
+  if (seenFolderId !== selectedFolderId) {
+    setSeenFolderId(selectedFolderId); setSearchQuery(''); setPage(1); setError('')
+  }
 
   const foldersQuery = useMaterialFolders(selectedFolderId)
   const bankQuery = useQuery({

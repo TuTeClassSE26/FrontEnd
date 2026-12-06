@@ -33,7 +33,7 @@
 .material-library-panel h1 { margin: 0 16px; font-size: 26px; color: #153c69; }
 @media(max-width:600px) { .learning-materials__row { flex-wrap: wrap; } .learning-materials__name { flex-basis: 100%; } .material-library-panel { margin: 12px; padding: 10px; } }
 
-.material-library-toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 14px; margin: 0 0 16px 0; }
+.material-library-toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 14px; margin: 0; }
 .material-library-toolbar .ant-input-search { width: 250px; max-width: 100%; }
 .material-library-toolbar .ant-select { width: 115px; }
 .material-library-toolbar .ant-breadcrumb button { border: 0; padding: 2px; background: transparent; color: #17447a; font: inherit; cursor: pointer; }

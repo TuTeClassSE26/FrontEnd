@@ -47,7 +47,9 @@ describe('repository navigation and cache', () => {
   it('reads current folder from breadcrumbs and restores the title after reload', async () => {
     const { Wrapper } = setup('/teacher/materials?folderId=A')
     render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
-    expect(await screen.findByRole('heading', { level: 1, name: 'A' })).toBeInTheDocument()
+    const crumb = await screen.findByRole('navigation', { name: 'Đường dẫn thư mục' })
+    expect(within(crumb).getByText('A').closest('[aria-current="page"]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1, name: 'A' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'X' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tạo thư mục' })).toBeEnabled()
   })
@@ -55,7 +57,8 @@ describe('repository navigation and cache', () => {
     const { Wrapper } = setup()
     render(<MaterialRepositoryContainer />, { wrapper: Wrapper })
     fireEvent.click(await screen.findByRole('heading', { name: 'A' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'A' })).toBeInTheDocument()
+    const crumb = await screen.findByRole('navigation', { name: 'Đường dẫn thư mục' })
+    expect(within(crumb).getByText('A').closest('[aria-current="page"]')).not.toBeNull()
     expect(await screen.findByRole('heading', { name: 'X' })).toBeInTheDocument()
   })
   it('inserts a created child into the listing object immediately, before a delayed refetch', async () => {
