@@ -280,8 +280,7 @@
     box-sizing: border-box;
     height: calc(100dvh - 62px);
     min-height: 560px;
-    /* Collapsed dock: keep room for its handle only, so the list grows down. */
-    padding-bottom: 28px;
+    padding-bottom: 16px;
   }
   /* Open dock: the list shrinks back up so the dock never covers the last rows. */
   .teacher-workspace:has(.workspace-dock-shell:not(.is-collapsed)) .teacher-student-list:not(.teacher-student-list--state) {
