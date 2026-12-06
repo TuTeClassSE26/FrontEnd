@@ -172,8 +172,19 @@ const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; 
 
 const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
+/** Sessions that already happened come first (newest first), then upcoming ones (nearest first). */
+function sortSessionsPastFirst(sessions: NonNullable<StudentDashboardClassAttendance['sessions']>) {
+  const now = Date.now()
+  const isUpcoming = (session: (typeof sessions)[number]) =>
+    session.status === 'Upcoming' || (session.status === 'Cancelled' && dayjs(session.endDateTime).valueOf() > now)
+  const startOf = (session: (typeof sessions)[number]) => dayjs(session.startDateTime).valueOf()
+  const past = sessions.filter(session => !isUpcoming(session)).sort((a, b) => startOf(b) - startOf(a))
+  const upcoming = sessions.filter(isUpcoming).sort((a, b) => startOf(a) - startOf(b))
+  return [...past, ...upcoming]
+}
+
 function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
-  const sessions = row.sessions ?? []
+  const sessions = sortSessionsPastFirst(row.sessions ?? [])
   if (sessions.length === 0) return <p className="student-dashboard-sessions__empty">Không có buổi học trong khoảng thời gian này.</p>
   return (
     <Table
