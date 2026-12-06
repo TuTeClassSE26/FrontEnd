@@ -1,12 +1,19 @@
 import { BarChartOutlined, CheckCircleOutlined, DollarOutlined, PieChartOutlined } from '@ant-design/icons'
-import { Alert, Button, Select, Spin, Table } from 'antd'
+import { Alert, Button, Select, Spin, Table, Tag } from 'antd'
+import dayjs from 'dayjs'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { studentAttemptResultPath } from '@/shared/constants/routes'
 import { StudentTuitionOverview } from '@/features/tuition'
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { StudentDashboard, StudentDashboardRange, StudentDashboardSection } from '../../types/studentDashboard.types'
+import type {
+  StudentDashboard,
+  StudentDashboardClassAttendance,
+  StudentDashboardRange,
+  StudentDashboardSection,
+  StudentDashboardSessionStatus,
+} from '../../types/studentDashboard.types'
 import {
   attendanceColors,
   barCursor,
@@ -128,23 +135,21 @@ function Overview({ data, classId, range, onClass, onRange }: {
 }
 
 function Attendance({ data }: { data: StudentDashboard }) {
-  const selectedClass = data.classes.find(item => item.classId === data.classId)?.className
+  const rows = data.classId ? data.attendanceByClass.filter(row => row.classId === data.classId) : data.attendanceByClass
   return (
     <section className="student-dashboard-attendance">
-      <AttendanceDonut
-        legend
-        title={selectedClass ? `Điểm danh ${selectedClass}` : 'Điểm danh tất cả lớp'}
-        present={data.attendance.presentSessions}
-        absent={data.attendance.absentSessions}
-        completed={data.attendance.completedSessions}
-      />
       <section className="student-dashboard-table student-dashboard-attendance__list">
         <h2>Điểm danh theo lớp</h2>
+        <p className="student-dashboard-score-note">Bấm vào một lớp để xem từng buổi.</p>
         <Table
           rowKey="classId"
           pagination={listPagination}
-          dataSource={data.attendanceByClass}
+          dataSource={rows}
           locale={{ emptyText: 'Chưa có lớp' }}
+          expandable={{
+            expandRowByClick: true,
+            expandedRowRender: row => <SessionList row={row} />,
+          }}
           columns={[
             { title: 'Lớp', dataIndex: 'className' },
             { title: 'Có mặt / đã học', align: 'center', render: (_, row) => `${row.presentSessions}/${row.completedSessions}` },
@@ -154,6 +159,54 @@ function Attendance({ data }: { data: StudentDashboard }) {
         />
       </section>
     </section>
+  )
+}
+
+const sessionStatusView: Record<StudentDashboardSessionStatus, { label: string; color: string }> = {
+  Present: { label: 'Có mặt', color: 'blue' },
+  Absent: { label: 'Vắng', color: 'red' },
+  Upcoming: { label: 'Sắp tới', color: 'cyan' },
+  Unmarked: { label: 'Chưa điểm danh', color: 'default' },
+  Cancelled: { label: 'Đã hủy', color: 'default' },
+}
+
+const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+
+function SessionList({ row }: { row: StudentDashboardClassAttendance }) {
+  const sessions = row.sessions ?? []
+  if (sessions.length === 0) return <p className="student-dashboard-sessions__empty">Không có buổi học trong khoảng thời gian này.</p>
+  return (
+    <Table
+      className="student-dashboard-sessions"
+      size="small"
+      rowKey="sessionId"
+      dataSource={sessions}
+      pagination={sessions.length > 10 ? { pageSize: 10, size: 'small', showSizeChanger: false } : false}
+      rowClassName={session => (session.status === 'Cancelled' ? 'is-muted' : '')}
+      columns={[
+        {
+          title: 'Ngày',
+          render: (_, session) => {
+            const start = dayjs(session.startDateTime)
+            return `${weekdays[start.day()]}, ${start.format('DD/MM/YYYY')}`
+          },
+        },
+        {
+          title: 'Giờ',
+          align: 'center',
+          render: (_, session) => `${dayjs(session.startDateTime).format('HH:mm')} – ${dayjs(session.endDateTime).format('HH:mm')}`,
+        },
+        { title: 'Bài học', render: (_, session) => session.lessonTitle || '—' },
+        {
+          title: 'Điểm danh',
+          align: 'center',
+          render: (_, session) => {
+            const view = sessionStatusView[session.status] ?? sessionStatusView.Unmarked
+            return <Tag color={view.color}>{view.label}</Tag>
+          },
+        },
+      ]}
+    />
   )
 }
 
@@ -356,8 +409,7 @@ function AssignmentScoreChart({ rows, classes, separateClasses, filters }: {
     const title = repeated ? `${row.title} (${index})` : row.title
     return { ...row, axisLabel: separateClasses ? `${title} · ${row.className}` : title }
   })
-  const longestLabel = bars.reduce((longest, bar) => Math.max(longest, bar.axisLabel.length), 0)
-  const axisHeight = Math.min(160, Math.max(88, Math.ceil(longestLabel * 3.6) + 12))
+  const chartHeight = Math.max(160, bars.length * 34 + 40)
   return (
     <section className="student-dashboard-panel student-dashboard-score-bars">
       <div className="student-dashboard-panel__head">
@@ -373,13 +425,13 @@ function AssignmentScoreChart({ rows, classes, separateClasses, filters }: {
               ? classNames.map(name => ({ label: name, color: colorOf(name) }))
               : scoreBands.map(band => ({ label: band.label, color: band.color }))}
           />
-          <ResponsiveContainer width="100%" height={220 + axisHeight}>
-            <BarChart data={bars} margin={{ top: 8, right: 12, left: 28, bottom: 8 }}>
-              <CartesianGrid vertical={false} strokeDasharray="4 4" />
-              <XAxis dataKey="axisLabel" interval={0} angle={-30} textAnchor="end" height={axisHeight} tickLine={false} />
-              <YAxis domain={[0, 10]} width={36} tickLine={false} axisLine={false} />
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <BarChart data={bars} layout="vertical" margin={{ top: 4, right: 40, left: 8, bottom: 4 }}>
+              <CartesianGrid horizontal={false} strokeDasharray="4 4" />
+              <XAxis type="number" domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tickLine={false} />
+              <YAxis type="category" dataKey="axisLabel" width={scoreLabelWidth} interval={0} tickLine={false} axisLine={false} tick={<ScoreLabelTick />} />
               <Tooltip {...chartTooltipStyle} cursor={barCursor} formatter={(value, _name, item) => [Number(value).toLocaleString('vi-VN'), separateClasses ? item.payload.className : 'Điểm']} />
-              <Bar dataKey="score" name="Điểm" radius={[6, 6, 0, 0]} maxBarSize={48}>
+              <Bar dataKey="score" name="Điểm" radius={[0, 6, 6, 0]} maxBarSize={22} label={{ position: 'right', fontSize: 12, fontWeight: 600, fill: '#475569', formatter: (value: unknown) => Number(value).toLocaleString('vi-VN') }}>
                 {bars.map((bar, index) => (
                   <Cell key={`${bar.axisLabel}-${index}`} fill={colorByClass ? colorOf(bar.className) : scoreBandColor(bar.score)} />
                 ))}
@@ -389,6 +441,21 @@ function AssignmentScoreChart({ rows, classes, separateClasses, filters }: {
         </>
       )}
     </section>
+  )
+}
+
+const scoreLabelWidth = 260
+const scoreLabelMaxChars = 38
+
+/** Y-axis label of the score chart: cut to fit the axis, full title on hover. */
+function ScoreLabelTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: string } }) {
+  const full = payload?.value ?? ''
+  const short = full.length > scoreLabelMaxChars ? `${full.slice(0, scoreLabelMaxChars - 1).trimEnd()}…` : full
+  return (
+    <text x={x} y={y} dy={4} textAnchor="end" className="recharts-cartesian-axis-tick-value">
+      <title>{full}</title>
+      {short}
+    </text>
   )
 }
 

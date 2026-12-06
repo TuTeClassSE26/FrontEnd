@@ -28,9 +28,12 @@
 .student-dashboard-cards .is-up { color: #18a66a; font-weight: 700; }
 .student-dashboard-cards .is-down { color: var(--tc-primary-600); font-weight: 700; }
 .student-dashboard-charts { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-.student-dashboard-attendance { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.student-dashboard-attendance { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.student-dashboard-sessions { margin: 4px 0; }
+.student-dashboard-sessions .ant-table-tbody > tr.is-muted > td { color: var(--tc-muted); }
+.student-dashboard-sessions__empty { margin: 4px 0; color: var(--tc-muted); }
 .student-dashboard-attendance .student-dashboard-donut { position: sticky; top: 74px; }
-.student-dashboard-attendance__list { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); margin-top: 0; overflow: auto; }
+.student-dashboard-attendance__list { display: flex; flex-direction: column; margin-top: 0; }
 .student-dashboard-donut__chart { position: relative; min-height: 220px; }
 .student-dashboard-donut__chart strong { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px; line-height: 1.1; pointer-events: none; }
 .student-dashboard-donut__chart strong small { color: var(--tc-muted); font-size: 13px; font-weight: 600; }
