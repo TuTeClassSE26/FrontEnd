@@ -12,8 +12,6 @@ import {
   prettyFormatTypedMath,
   ROW_THEME_STYLES,
 } from '../../utils/studentFillBlank.utils'
-import { trueFalsePages } from '../../utils/liveExtraGames'
-import { BingoRichText } from './bingo/BingoMath'
 
 interface StudentFillBlankViewProps {
   flow: StudentLearningPathFlow
@@ -29,15 +27,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   const exercise = state.fillBlankExercise
   const live = flow.live
   const liveFill = Boolean(live?.fillBlankActivityId)
-  const liveTf = Boolean(live?.trueFalse)
-  /** Live Đúng / Sai: the right answers arrive from `/check` after the student checks. */
-  const [tfKey, setTfKey] = useState<Record<string, { correct: boolean; explanation: string }> | null>(null)
   const [busy, setBusy] = useState(false)
-  const tfRight = (q: { id: string; correctAnswer: boolean }) => (tfKey ? tfKey[q.id]?.correct ?? false : q.correctAnswer)
-  /** Đúng / Sai is shown a few questions at a time (≤ 8 rows, a question is never split). */
-  const tfPages = useMemo(() => trueFalsePages(exercise.trueFalseQuestions), [exercise.trueFalseQuestions])
-  const [tfPage, setTfPage] = useState(0)
-  const tfPageIndex = Math.min(tfPage, Math.max(0, tfPages.length - 1))
 
   // Collect all blank segments in order
   const allBlanks = useMemo(() => {
@@ -64,9 +54,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
     return list
   }, [exercise.rows])
 
-  // Mode: 'fill-blank' (default 100% matching Image 2) or 'true-false' (consolidation step)
-  const [subMode, setSubMode] = useState<'fill-blank' | 'true-false'>(flow.fillBlankStartMode)
-
   // Values of each blank: { [blankId]: string }
   const [values, setValues] = useState<Record<string, string>>({})
   const [activeBlankId, setActiveBlankId] = useState<string | null>(
@@ -75,11 +62,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   const [dragOverBlankId, setDragOverBlankId] = useState<string | null>(null)
   const [isChecked, setIsChecked] = useState<boolean>(false)
   const [validationWarning, setValidationWarning] = useState<string | null>(null)
-
-  // True/False consolidation answers: { [questionId]: boolean }
-  const [tfAnswers, setTfAnswers] = useState<Record<string, boolean>>({})
-  const [isTfChecked, setIsTfChecked] = useState<boolean>(false)
-  const [tfWarning, setTfWarning] = useState<string | null>(null)
 
   // Countdown timer (04:32)
   const [remainingSeconds, setRemainingSeconds] = useState<number>(
@@ -102,18 +84,15 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
     ).length
   }, [exercise.rows, values])
 
-  const answeredTfCount = Object.keys(tfAnswers).length
-
   // Progress bar display ("4 / 8 câu" by default as in Image 2, or dynamic as student completes)
   const displayedProgressCount = useMemo(() => {
-    const totalAnswered = completedFormulaRowsCount + answeredTfCount
+    const totalAnswered = completedFormulaRowsCount
     if (totalAnswered === 0) {
       return exercise.initialCompletedCount // 4 / 8 câu matching reference screenshot
     }
     return Math.min(exercise.totalQuestions, Math.max(exercise.initialCompletedCount, totalAnswered))
   }, [
     completedFormulaRowsCount,
-    answeredTfCount,
     exercise.initialCompletedCount,
     exercise.totalQuestions,
   ])
@@ -168,13 +147,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
 
   // Reset all blanks ("Làm lại")
   function handleReset() {
-    if (subMode === 'true-false') {
-      if (tfKey) return // live: the attempt is already recorded
-      setTfAnswers({})
-      setIsTfChecked(false)
-      setTfWarning(null)
-      return
-    }
     setValues({})
     setIsChecked(false)
     setValidationWarning(null)
@@ -184,38 +156,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
   // Check results ("Kiểm tra kết quả")
   async function handleCheckResults() {
     if (busy) return
-    if (subMode === 'true-false') {
-      const unansweredTf = exercise.trueFalseQuestions.filter(
-        (q) => tfAnswers[q.id] === undefined,
-      )
-      if (unansweredTf.length > 0) {
-        setTfWarning(
-          `Học sinh phải trả lời tất cả câu hỏi, không được bỏ qua câu! (Còn ${unansweredTf.length} nhận định chưa chọn Đúng/Sai)`,
-        )
-        // Open the first page that still has an unanswered row.
-        const firstMissing = tfPages.findIndex((page) => page.some((q) => tfAnswers[q.id] === undefined))
-        if (firstMissing >= 0) setTfPage(firstMissing)
-        return
-      }
-      setTfWarning(null)
-      let key = tfKey
-      if (liveTf && live && !key) {
-        setBusy(true)
-        key = await live.finishTrueFalse(tfAnswers)
-        setBusy(false)
-        if (!key) return
-        setTfKey(key)
-      }
-      const right = (q: { id: string; correctAnswer: boolean }) => (key ? key[q.id]?.correct ?? false : q.correctAnswer)
-      setIsTfChecked(true)
-      awardCorrectAnswers(
-        exercise.trueFalseQuestions
-          .filter((q) => tfAnswers[q.id] === right(q))
-          .map((q) => `fb-tf:${q.id}`),
-      )
-      return
-    }
-
     const emptyBlanks = allBlanks.filter((b) => !values[b.id]?.trim())
     if (emptyBlanks.length > 0) {
       setActiveBlankId(emptyBlanks[0].id)
@@ -259,13 +199,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
       ),
     ).length
   }, [exercise.rows, values])
-
-  const correctTfCount = useMemo(() => {
-    return exercise.trueFalseQuestions.filter(
-      (q) => tfAnswers[q.id] === tfRight(q),
-    ).length
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exercise.trueFalseQuestions, tfAnswers, tfKey])
 
   const scoreOutOfTen = useMemo(() => {
     if (allBlanks.length === 0) return '0,0'
@@ -390,19 +323,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
             </svg>
           </button>
 
-          <StudentGameSwitcher
-            flow={flow}
-            current={subMode}
-            onSelectOverride={(key) => {
-              // Live: fill-blank (flashcards) and Đúng / Sai (quiz) belong to different tasks.
-              if (live) return false
-              if (key === 'fill-blank' || key === 'true-false') {
-                setSubMode(key)
-                return true
-              }
-              return false
-            }}
-          />
+          <StudentGameSwitcher flow={flow} current="fill-blank" />
         </div>
 
         {/* Top-Center: Lesson Progress Pill ("Tiến độ bài học 4 / 8 câu") */}
@@ -487,14 +408,10 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
           />
           <div className="slp-fb-wood-banner__content">
             <h1>
-              {subMode === 'fill-blank'
-                ? exercise.title
-                : 'Củng cố: Đúng hay Sai'}
+              {exercise.title}
             </h1>
             <p>
-              {subMode === 'fill-blank'
-                ? exercise.subtitle
-                : 'Xác định mỗi nhận định toán học dưới đây là Đúng hay Sai.'}
+              {exercise.subtitle}
             </p>
           </div>
         </div>
@@ -515,7 +432,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
 
       {/* 3. MAIN BOARD AREA */}
       <div className="slp-fb-board-wrap">
-        {subMode === 'fill-blank' ? (
           <div className="slp-fb-board">
             {/* Upper White Card: 5 Formula Rows */}
             <div className="slp-fb-rows-card">
@@ -592,135 +508,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
               </div>
             </div>
           </div>
-        ) : (
-          /* Consolidation Sub-Mode: True / False ("Đúng / Sai") */
-          <div className="slp-fb-board">
-            <div className="slp-fb-rows-card slp-fb-tf-card">
-              <div className="slp-fb-tf-card__header">
-                <strong>
-                  {live
-                    ? `Xác định ${exercise.trueFalseQuestions.length} nhận định Đúng hay Sai`
-                    : 'Nhiệm vụ củng cố: Xác định nhận định Đúng hay Sai (Câu 6 – 8)'}
-                </strong>
-                <span>
-                  Điều kiện hoàn thành: Trả lời tất cả câu hỏi, không được bỏ qua câu
-                </span>
-              </div>
-
-              <div className="slp-fb-tf-list">
-              {(tfPages[tfPageIndex] ?? []).map((q, rowIndex, pageRows) => {
-                const selected = tfAnswers[q.id]
-                const startsGroup = Boolean(q.groupTitle) && pageRows[rowIndex - 1]?.group !== q.group
-                const isCorrect = isTfChecked && selected === tfRight(q)
-                const isWrong =
-                  isTfChecked && selected !== undefined && selected !== tfRight(q)
-
-                return (
-                  <div key={q.id} className="slp-fb-tf-item">
-                  {startsGroup && (
-                    <div className="slp-fb-tf-group">
-                      <BingoRichText text={q.groupTitle!} />
-                    </div>
-                  )}
-                  <div
-                    className={[
-                      'slp-fb-tf-row',
-                      isCorrect ? 'slp-fb-tf-row--correct' : '',
-                      isWrong ? 'slp-fb-tf-row--wrong' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <div className="slp-fb-tf-row__main">
-                      <span className="slp-fb-row__num" style={{ backgroundColor: '#2563eb' }}>
-                        {q.order}
-                      </span>
-                      <div className="slp-fb-tf-row__text">
-                        <strong><BingoRichText text={q.statement} /></strong>
-                        <small>{q.formulaHint}</small>
-                      </div>
-
-                      <div className="slp-fb-tf-row__actions">
-                        <button
-                          type="button"
-                          className={[
-                            'slp-fb-tf-btn',
-                            selected === true ? 'slp-fb-tf-btn--true-active' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          disabled={Boolean(tfKey)}
-                          onClick={() => {
-                            setTfAnswers((prev) => ({ ...prev, [q.id]: true }))
-                            setIsTfChecked(false)
-                            setTfWarning(null)
-                          }}
-                        >
-                          ✓ Đúng
-                        </button>
-                        <button
-                          type="button"
-                          className={[
-                            'slp-fb-tf-btn',
-                            selected === false ? 'slp-fb-tf-btn--false-active' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          disabled={Boolean(tfKey)}
-                          onClick={() => {
-                            setTfAnswers((prev) => ({ ...prev, [q.id]: false }))
-                            setIsTfChecked(false)
-                            setTfWarning(null)
-                          }}
-                        >
-                          ✗ Sai
-                        </button>
-                      </div>
-                    </div>
-
-                    {isTfChecked && (
-                      <div
-                        className={`slp-fb-tf-row__feedback ${
-                          isCorrect
-                            ? 'slp-fb-tf-row__feedback--ok'
-                            : 'slp-fb-tf-row__feedback--err'
-                        }`}
-                      >
-                        <BingoRichText
-                          text={
-                            (tfKey?.[q.id]?.explanation || q.explanation) ||
-                            (tfRight(q) ? 'Nhận định này đúng.' : 'Nhận định này sai.')
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
-                  </div>
-                )
-              })}
-              </div>
-              {tfPages.length > 1 && (
-                <div className="slp-fb-tf-pager">
-                  <button type="button" disabled={tfPageIndex === 0} onClick={() => setTfPage(tfPageIndex - 1)}>
-                    ← Trang trước
-                  </button>
-                  <span>
-                    Trang {tfPageIndex + 1}/{tfPages.length} · đã chọn{' '}
-                    {exercise.trueFalseQuestions.filter((q) => tfAnswers[q.id] !== undefined).length}/
-                    {exercise.trueFalseQuestions.length}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={tfPageIndex >= tfPages.length - 1}
-                    onClick={() => setTfPage(tfPageIndex + 1)}
-                  >
-                    Trang sau →
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* 4. BOTTOM-LEFT BOY SITTING ON BENCH HOLDING BOOK + SPEECH BUBBLE */}
@@ -739,13 +526,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
             </>
           ) : (
             <>
-              {subMode === 'true-false' ? (
-                <>
-                  <span>Đọc kỹ từng nhận định</span>
-                  <span>rồi chọn</span>
-                  <strong>Đúng hoặc Sai nhé!</strong>
-                </>
-              ) : live ? (
+              {live ? (
                 <>
                   <span>Kéo hoặc bấm từ gợi ý</span>
                   <span>vào ô trống cạnh</span>
@@ -770,10 +551,10 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
       </div>
 
       {/* Validation or Score Feedback Banner */}
-      {(validationWarning || tfWarning) && (
+      {validationWarning && (
         <div className="slp-fb-alert slp-fb-alert--warn" role="alert">
-          <span>⚠️ {validationWarning ?? tfWarning}</span>
-          {subMode === 'fill-blank' && !live && (
+          <span>⚠️ {validationWarning}</span>
+          {!live && (
             <button
               type="button"
               className="slp-fb-alert__quick-btn"
@@ -785,7 +566,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
         </div>
       )}
 
-      {subMode === 'fill-blank' && isChecked && (
+      {isChecked && (
         <div className="slp-fb-alert slp-fb-alert--result" role="status">
           <span>
             🎯 <strong>Kết quả ghi nhận:</strong> Điểm số <strong>{scoreOutOfTen}/10</strong> • Số câu đúng:{' '}
@@ -794,34 +575,6 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
               {allBlanks.length} ô trống)
             </strong>
           </span>
-          {!live && <button
-            type="button"
-            className="slp-fb-alert__next-btn"
-            onClick={() => setSubMode('true-false')}
-          >
-            Nhiệm vụ củng cố: Đúng / Sai (Câu 6–8) →
-          </button>}
-        </div>
-      )}
-
-      {subMode === 'true-false' && isTfChecked && (
-        <div className="slp-fb-alert slp-fb-alert--result" role="status">
-          <span>
-            🏆 <strong>Hoàn thành củng cố:</strong> Đúng{' '}
-            <strong>
-              {correctTfCount}/{exercise.trueFalseQuestions.length} nhận định
-            </strong>{' '}
-            • Đã ghi nhận điểm theo tiêu chí giáo viên!
-          </span>
-          {!live && (
-            <button
-              type="button"
-              className="slp-fb-alert__next-btn"
-              onClick={() => setSubMode('fill-blank')}
-            >
-              ← Quay lại Điền vào ô trống
-            </button>
-          )}
         </div>
       )}
 
@@ -844,7 +597,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
         <button
           type="button"
           className="slp-fb-check-btn"
-          disabled={busy || (subMode === 'true-false' && Boolean(tfKey))}
+          disabled={busy}
           onClick={() => void handleCheckResults()}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

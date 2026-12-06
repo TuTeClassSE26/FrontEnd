@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Alert, Modal } from 'antd'
+import { Modal } from 'antd'
 import type { LiveGameBridge } from '../../../hooks/useLiveStudentLearningPath'
 import type { QuizAnswers } from '../../../utils/learningPathPresentation'
 import { findActivity } from '../../../utils/liveStudentGame'
 import { ExamPlayer, ExamResult } from '../../shared/ExamPlayer'
 import { StudentActivityPlayer, StudentActivityResult } from './StudentActivityPlayers'
+import { StudentPathEmptyState } from './StudentPathEmptyState'
 
 /** Above the full-screen game stages (z-index up to 3000), so the exam and the result are never hidden. */
 const GAME_OVERLAY_Z = 3100
@@ -94,16 +95,6 @@ export function LiveGameOverlays({ live, onResultClosed }: { live: LiveGameBridg
 }
 
 /** Shown instead of the map while there is no real path to play. */
-export function LiveGameEmptyState({ live }: { live: LiveGameBridge }) {
-  if (live.loading) return <Alert type="info" showIcon message="Đang tải lộ trình của em…" />
-  if (live.error)
-    return (
-      <Alert
-        type="error"
-        showIcon
-        message="Không tải được lộ trình"
-        description={live.error instanceof Error ? live.error.message : 'Em thử tải lại trang nhé.'}
-      />
-    )
-  return <Alert type="info" showIcon message="Thầy/cô chưa giao lộ trình nào cho em ở lớp này." />
+export function LiveGameEmptyState({ live, classId }: { live: LiveGameBridge; classId?: string }) {
+  return <StudentPathEmptyState classId={classId} loading={live.loading} error={live.error} />
 }

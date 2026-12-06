@@ -1,24 +1,24 @@
 /**
- * Adapters for the three extra game screens on real API data:
- * - Bingo and Đúng / Sai play a QUIZ activity (answers checked with `/check`, recorded with `/submit`);
+ * Adapters for the extra game screens on real API data:
+ * - Bingo plays a QUIZ activity (answers checked with `/check`, recorded with `/submit`);
  * - Điền ô trống plays a FLASHCARD activity (concept ↔ definition; the cards filled right are sent as known cards).
  */
 import type { StudentGameKey } from '../components/student/StudentGameSwitcher'
-import type { CheckedItem, FlashcardCard, LearningActivity, QuizQuestionView, SubmitActivityPayload } from '../types/learningPathApi.types'
+import type { CheckedItem, FlashcardCard, LearningActivity, LearningPathDetail, QuizQuestionView, SubmitActivityPayload } from '../types/learningPathApi.types'
 import type { BingoOptionKey, BingoQuestion, StudentBingoExercise } from '../types/studentBingo.types'
 import type {
   FillBlankRowTheme,
   FillBlankSegment,
   StudentFillBlankExercise,
-  StudentTrueFalseQuestion,
 } from '../types/studentLearningPath.types'
+import { stageActivities } from './liveStudentGame'
 
 const OPTION_KEYS: BingoOptionKey[] = ['A', 'B', 'C', 'D']
 const ROW_THEMES: FillBlankRowTheme[] = ['orange', 'blue', 'green', 'purple', 'red']
 
 const isTrueFalse = (q: QuizQuestionView) => q.type.toUpperCase() === 'TRUE_FALSE'
 
-/** Games that can play an activity, the default first. Tests (checkpoint / pre / final) use the exam player only. */
+/** Games that could play an activity. Tests (checkpoint / pre / final) use the exam player only. */
 export function liveGamesFor(activity: LearningActivity): StudentGameKey[] {
   if (activity.kind === 'FLASHCARD') return (activity.content.cards ?? []).length > 0 ? ['flashcard', 'fill-blank'] : ['flashcard']
   if (activity.kind === 'MATCHING') return ['matching']
@@ -30,8 +30,40 @@ export function liveGamesFor(activity: LearningActivity): StudentGameKey[] {
   if ((activity.content.left ?? []).length >= 2) games.push('matching')
   if (questions.every((q) => !isTrueFalse(q))) games.push('quiz')
   if (bingoCells(questions) !== null) games.push('bingo')
-  games.push('true-false')
   return games
+}
+
+/** Tie-break order when two games have been played equally often. */
+const GAME_ROTATION: StudentGameKey[] = ['flashcard', 'matching', 'fill-blank', 'quiz', 'bingo']
+
+/**
+ * The one game of every task of a path (activity id → game), spread over the whole path: walking the tasks in order,
+ * each takes the game it can be played with that is not the previous task's game, then the least played so far, then
+ * the least recently played. Tests get no game (exam player). The result only depends on the path, so it is stable.
+ */
+export function assignLiveGames(detail: LearningPathDetail | undefined): Map<string, StudentGameKey> {
+  const assigned = new Map<string, StudentGameKey>()
+  if (!detail) return assigned
+  const played = new Map<StudentGameKey, number>()
+  const lastAt = new Map<StudentGameKey, number>()
+  let previous: StudentGameKey | null = null
+  const stages = detail.stages.slice().sort((a, b) => a.orderIndex - b.orderIndex)
+  for (const activity of stages.flatMap(stageActivities)) {
+    const games = liveGamesFor(activity)
+    if (games.length === 0) continue
+    const score = (g: StudentGameKey) => [g === previous ? 1 : 0, played.get(g) ?? 0, lastAt.get(g) ?? -1, GAME_ROTATION.indexOf(g)]
+    const pick = games.reduce((best, g) => {
+      const a = score(g)
+      const b = score(best)
+      const i = a.findIndex((v, k) => v !== b[k])
+      return i >= 0 && a[i] < b[i] ? g : best
+    })
+    assigned.set(activity.activityId, pick)
+    played.set(pick, (played.get(pick) ?? 0) + 1)
+    lastAt.set(pick, assigned.size)
+    previous = pick
+  }
+  return assigned
 }
 
 // ── Bingo ────────────────────────────────────────────────────────────────
@@ -200,95 +232,6 @@ export function bingoSubmitPayload(
   }
 }
 
-// ── Đúng / Sai ───────────────────────────────────────────────────────────
-
-/** One Đúng / Sai row: a statement of a TRUE_FALSE question, or "this option is right" for an MCQ option. */
-export interface LiveTrueFalseItem {
-  id: string
-  questionId: string
-  optionId: string
-  mcq: boolean
-}
-
-export interface LiveTrueFalse {
-  activityId: string
-  items: LiveTrueFalseItem[]
-  questions: StudentTrueFalseQuestion[]
-}
-
-export function toTrueFalse(activity: LearningActivity): LiveTrueFalse {
-  const items: LiveTrueFalseItem[] = []
-  const rows: StudentTrueFalseQuestion[] = []
-  for (const q of activity.content.questions ?? []) {
-    const mcq = !isTrueFalse(q)
-    q.options.forEach((o, i) => {
-      const id = `${q.id}:${o.id}`
-      items.push({ id, questionId: q.id, optionId: o.id, mcq })
-      rows.push({
-        id,
-        order: rows.length + 1,
-        // The stem is shown once above its rows (group title); each row is one option / statement to judge.
-        statement: o.content,
-        formulaHint: mcq ? `Phương án ${OPTION_KEYS[i] ?? i + 1}` : `Ý ${String.fromCharCode(97 + i)})`,
-        correctAnswer: true,
-        explanation: '',
-        group: q.id,
-        groupTitle: q.content,
-      })
-    })
-  }
-  return { activityId: activity.activityId, items, questions: rows }
-}
-
-export const TRUE_FALSE_ROWS_PER_PAGE = 8
-
-/**
- * Pages of the Đúng / Sai board: whole question groups (never split) packed into pages of at most 8 rows; a group
- * bigger than that gets a page of its own. Rows without a group count as a group of one.
- */
-export function trueFalsePages<T extends { id: string; group?: string }>(rows: T[]): T[][] {
-  const groups: T[][] = []
-  for (const row of rows) {
-    const last = groups[groups.length - 1]
-    if (row.group && last?.[0]?.group === row.group) last.push(row)
-    else groups.push([row])
-  }
-  const pages: T[][] = []
-  for (const group of groups) {
-    const page = pages[pages.length - 1]
-    if (page && page.length + group.length <= TRUE_FALSE_ROWS_PER_PAGE) page.push(...group)
-    else pages.push([...group])
-  }
-  return pages
-}
-
-/** MCQ: the options marked "Đúng" are the selection; TRUE_FALSE: the statements map. */
-export function trueFalsePayload(activity: LearningActivity, tf: LiveTrueFalse, picks: Record<string, boolean>): SubmitActivityPayload {
-  return {
-    answers: (activity.content.questions ?? []).map((q) => {
-      const own = tf.items.filter((item) => item.questionId === q.id)
-      if (isTrueFalse(q))
-        return {
-          questionId: q.id,
-          statements: Object.fromEntries(own.filter((i) => picks[i.id] !== undefined).map((i) => [i.optionId, picks[i.id]])),
-        }
-      return { questionId: q.id, selectedOptionIds: own.filter((i) => picks[i.id] === true).map((i) => i.optionId) }
-    }),
-  }
-}
-
-/** Right answer of every row, from the `/check` items. */
-export function trueFalseKey(tf: LiveTrueFalse, checked: CheckedItem[]): Record<string, { correct: boolean; explanation: string }> {
-  const byQuestion = new Map(checked.map((c) => [c.itemId, c]))
-  return Object.fromEntries(
-    tf.items.map((item) => {
-      const c = byQuestion.get(item.questionId)
-      const correct = item.mcq ? Boolean(c?.correctOptionIds.includes(item.optionId)) : c?.correctStatements?.[item.optionId] === true
-      return [item.id, { correct, explanation: c?.explanation ?? '' }]
-    }),
-  )
-}
-
 // ── Điền ô trống ─────────────────────────────────────────────────────────
 
 /**
@@ -329,7 +272,6 @@ export function toFillBlankExercise(activity: LearningActivity, stageTitle: stri
         segments,
       }
     }),
-    trueFalseQuestions: [],
   }
 }
 

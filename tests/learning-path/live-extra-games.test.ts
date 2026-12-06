@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  assignLiveGames,
   bingoCheckPayload,
   bingoCorrectKey,
   bingoLayout,
@@ -7,14 +8,11 @@ import {
   liveGamesFor,
   toBingo,
   toFillBlankExercise,
-  toTrueFalse,
-  trueFalseKey,
-  trueFalsePayload,
 } from '@/features/learning-path/utils/liveExtraGames'
 import { getBingoLines, getCompletedLines } from '@/features/learning-path/utils/studentBingo.utils'
 import { initialStudentLearningPathState } from '@/features/learning-path/data/studentLearningPathData'
 import type { QuizQuestionView } from '@/features/learning-path/types/learningPathApi.types'
-import { activity } from './fixtures'
+import { activity, detail, stage } from './fixtures'
 
 const mcq = (id: string, n = 4): QuizQuestionView => ({
   id,
@@ -36,13 +34,47 @@ const quiz = (questions: QuizQuestionView[]) => activity({ activityId: 'quiz', k
 
 describe('liveGamesFor', () => {
   it('offers the games that fit each activity kind', () => {
-    expect(liveGamesFor(quiz([mcq('q1'), mcq('q2'), mcq('q3')]))).toEqual(['quiz', 'bingo', 'true-false'])
-    expect(liveGamesFor(quiz([mcq('q1')]))).toEqual(['quiz', 'true-false'])
-    expect(liveGamesFor(quiz([mcq('q1'), tf('t1')]))).toEqual(['bingo', 'true-false'])
+    expect(liveGamesFor(quiz([mcq('q1'), mcq('q2'), mcq('q3')]))).toEqual(['quiz', 'bingo'])
+    expect(liveGamesFor(quiz([mcq('q1')]))).toEqual(['quiz'])
+    expect(liveGamesFor(quiz([mcq('q1'), tf('t1')]))).toEqual(['bingo'])
+    // Đúng / Sai is not a game any more: a quiz of one TRUE_FALSE question opens in the exam player.
+    expect(liveGamesFor(quiz([tf('t1')]))).toEqual([])
     expect(liveGamesFor(quiz([]))).toEqual([])
     expect(liveGamesFor(activity({ kind: 'FLASHCARD', content: { cards: [{ id: 'c', knowledgeNodeId: null, front: 'f', back: 'b' }] } }))).toEqual(['flashcard', 'fill-blank'])
     expect(liveGamesFor(activity({ kind: 'MATCHING' }))).toEqual(['matching'])
     expect(liveGamesFor(activity({ kind: 'CHECKPOINT' }))).toEqual([])
+  })
+})
+
+describe('assignLiveGames', () => {
+  const card = { id: 'c', knowledgeNodeId: null, front: 'f', back: 'b' }
+  const flash = (id: string, orderIndex: number) => activity({ activityId: id, orderIndex, kind: 'FLASHCARD', content: { cards: [card] } })
+  const practice = (id: string, orderIndex: number) =>
+    activity({ activityId: id, orderIndex, kind: 'QUIZ', content: { questions: [mcq(`${id}1`), mcq(`${id}2`), mcq(`${id}3`)], left: [{ id: 'l1', text: 'a' }, { id: 'l2', text: 'b' }] } })
+
+  it('gives every task one game, spread over the whole path and never the same twice in a row when it can help', () => {
+    const path = detail([
+      stage({ stageId: 's1', orderIndex: 1, activities: [flash('f1', 1), practice('p1', 2), practice('p2', 3)] }),
+      stage({ stageId: 's2', orderIndex: 2, activities: [flash('f2', 1), practice('p3', 2), practice('p4', 3), activity({ activityId: 'cp', orderIndex: 4, kind: 'CHECKPOINT' })] }),
+    ])
+    const games = assignLiveGames(path)
+    expect([...games.entries()]).toEqual([
+      ['f1', 'flashcard'],
+      ['p1', 'matching'],
+      ['p2', 'quiz'],
+      ['f2', 'fill-blank'],
+      ['p3', 'bingo'],
+      ['p4', 'matching'],
+    ])
+    // Tests have no game: they open in the exam player.
+    expect(games.has('cp')).toBe(false)
+  })
+
+  it('keeps a task whose only game is the previous one on that game', () => {
+    const matching = (id: string, orderIndex: number) => activity({ activityId: id, orderIndex, kind: 'MATCHING' })
+    const games = assignLiveGames(detail([stage({ activities: [matching('m1', 1), matching('m2', 2)] })]))
+    expect([...games.values()]).toEqual(['matching', 'matching'])
+    expect(assignLiveGames(undefined).size).toBe(0)
   })
 })
 
@@ -89,32 +121,6 @@ describe('bingo on a quiz', () => {
   })
 })
 
-describe('Đúng / Sai on a quiz', () => {
-  it('turns MCQ options and TRUE_FALSE statements into rows and grades them from /check', () => {
-    const act = quiz([mcq('q1', 2), tf('t1')])
-    const game = toTrueFalse(act)
-    expect(game.questions).toHaveLength(4)
-    const picks = { 'q1:q1-o0': true, 'q1:q1-o1': false, 't1:t1-a': true, 't1:t1-b': true }
-    expect(trueFalsePayload(act, game, picks)).toEqual({
-      answers: [
-        { questionId: 'q1', selectedOptionIds: ['q1-o0'] },
-        { questionId: 't1', statements: { 't1-a': true, 't1-b': true } },
-      ],
-    })
-    const key = trueFalseKey(game, [
-      { itemId: 'q1', correct: false, correctOptionIds: ['q1-o1'], correctStatements: null, correctRightId: null, explanation: 'Vì vậy' },
-      { itemId: 't1', correct: false, correctStatements: { 't1-a': true, 't1-b': false }, correctOptionIds: [], correctRightId: null, explanation: null },
-    ])
-    expect(Object.fromEntries(Object.entries(key).map(([id, v]) => [id, v.correct]))).toEqual({
-      'q1:q1-o0': false,
-      'q1:q1-o1': true,
-      't1:t1-a': true,
-      't1:t1-b': false,
-    })
-    expect(key['q1:q1-o0'].explanation).toBe('Vì vậy')
-  })
-})
-
 describe('Điền ô trống on flashcards', () => {
   it('puts each definition in a blank next to its concept, with every definition in the word bank', () => {
     const act = activity({
@@ -131,6 +137,5 @@ describe('Điền ô trống on flashcards', () => {
     expect(game.rows[0].segments[0]).toMatchObject({ type: 'blank', id: 'c1', width: 'lg' })
     expect(game.rows[1].segments[0]).toMatchObject({ type: 'blank', id: 'c2', width: 'md' })
     expect([...game.wordBank].sort()).toEqual(['A(x)·B(x) = 0 ⇔ A(x) = 0 hoặc B(x) = 0', 'Mẫu khác 0'].sort())
-    expect(game.trueFalseQuestions).toEqual([])
   })
 })

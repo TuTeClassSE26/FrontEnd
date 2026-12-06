@@ -495,32 +495,6 @@ export const initialStudentLearningPathState: StudentLearningPathState = {
         ],
       },
     ],
-    trueFalseQuestions: [
-      {
-        id: 'tf-6',
-        order: 6,
-        statement: 'Bình phương của một hiệu (a – b)² luôn bằng (b – a)² với mọi số thực a, b.',
-        formulaHint: '(a – b)² = a² – 2ab + b² = (b – a)²',
-        correctAnswer: true,
-        explanation: 'Đúng! Vì (a – b)² = [–(b – a)]² = (b – a)².',
-      },
-      {
-        id: 'tf-7',
-        order: 7,
-        statement: 'Hiệu hai bình phương a² – b² bằng bình phương của một hiệu (a – b)².',
-        formulaHint: 'a² – b² = (a – b)(a + b) ≠ a² – 2ab + b²',
-        correctAnswer: false,
-        explanation: 'Sai! a² – b² = (a – b)(a + b), còn (a – b)² = a² – 2ab + b².',
-      },
-      {
-        id: 'tf-8',
-        order: 8,
-        statement: 'Khai triển (x + 2)³ ta được kết quả là x³ + 6x² + 12x + 8.',
-        formulaHint: '(x + 2)³ = x³ + 3·x²·2 + 3·x·2² + 2³',
-        correctAnswer: true,
-        explanation: 'Đúng! Áp dụng (a + b)³ = a³ + 3a²b + 3ab² + b³ với a = x, b = 2.',
-      },
-    ],
   },
   stages: [
     {

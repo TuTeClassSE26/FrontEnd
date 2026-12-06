@@ -3,7 +3,6 @@ import {
   AimOutlined,
   AppstoreOutlined,
   CheckOutlined,
-  CheckSquareOutlined,
   DownOutlined,
   EditOutlined,
   LinkOutlined,
@@ -11,7 +10,7 @@ import {
 } from '@ant-design/icons'
 import type { StudentLearningPathFlow } from '../../hooks/useStudentLearningPath'
 
-export type StudentGameKey = 'flashcard' | 'matching' | 'fill-blank' | 'true-false' | 'quiz' | 'bingo'
+export type StudentGameKey = 'flashcard' | 'matching' | 'fill-blank' | 'quiz' | 'bingo'
 
 interface GameItem {
   key: StudentGameKey
@@ -24,7 +23,6 @@ const GAMES: GameItem[] = [
   { key: 'flashcard', icon: <ReadOutlined />, title: 'Flashcard' },
   { key: 'matching', icon: <LinkOutlined />, title: 'Nối câu' },
   { key: 'fill-blank', icon: <EditOutlined />, title: 'Điền ô trống' },
-  { key: 'true-false', icon: <CheckSquareOutlined />, title: 'Đúng / Sai' },
   { key: 'quiz', icon: <AimOutlined />, title: 'Quiz' },
   { key: 'bingo', icon: <AppstoreOutlined />, title: 'Bingo' },
 ]
@@ -32,15 +30,12 @@ const GAMES: GameItem[] = [
 interface StudentGameSwitcherProps {
   flow: StudentLearningPathFlow
   current: StudentGameKey
-  /** Lets a game handle its own entries (e.g. fill-blank switches to true/false without leaving). Return true when handled. */
-  onSelectOverride?: (key: StudentGameKey) => boolean
 }
 
 /** Topic pill in the header with a dropdown to jump between the games of the topic. */
 export function StudentGameSwitcher({
   flow,
   current,
-  onSelectOverride,
 }: StudentGameSwitcherProps) {
   const [open, setOpen] = useState(false)
   // The pill names the task being done (main) and its week (subtitle); the games sit in the dropdown.
@@ -69,11 +64,9 @@ export function StudentGameSwitcher({
   function select(key: StudentGameKey) {
     setOpen(false)
     if (key === current) return
-    if (onSelectOverride?.(key)) return
     if (key === 'flashcard') flow.openFlashcardLesson()
     else if (key === 'matching') flow.openMatchingExercise()
-    else if (key === 'fill-blank') flow.openFillBlankExercise(undefined, 'fill-blank')
-    else if (key === 'true-false') flow.openFillBlankExercise(undefined, 'true-false')
+    else if (key === 'fill-blank') flow.openFillBlankExercise()
     else if (key === 'bingo') flow.openBingoExercise()
     else flow.openQuizExercise()
   }

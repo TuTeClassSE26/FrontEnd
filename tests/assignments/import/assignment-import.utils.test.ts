@@ -146,6 +146,9 @@ describe('assignment validation and Backend mapping', () => {
       [{ issueId: 'latex-1', questionId: 'q-2', code: 'invalidLatex', message: 'Invalid LaTeX syntax or unbalanced delimiters/environments in choice A' }],
       [{ questionId: 'q-2', content: 'Tập xác định', options: [{ label: 'A', content: '$D=(-\\infty ; 1]$.' }] }],
     )).toEqual([])
+    expect(listTeacherReviewIssues([
+      { issueId: 'conflict-1', questionId: 'q-5', code: 'llmVerifierConflict', message: 'Đáp án generator xung đột với LLM verifier độc lập.' },
+    ])).toEqual([])
     expect(isAssignmentQuestionValid(response.questions[0])).toBe(false)
   })
 
