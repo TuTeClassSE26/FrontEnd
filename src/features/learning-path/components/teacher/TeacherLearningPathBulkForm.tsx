@@ -12,7 +12,7 @@ import { learningPathKeys, useClassSuggestions } from '../../hooks/useLearningPa
 import type { LearningPathGoal, LearningPathSuggestion } from '../../types/learningPathApi.types'
 import { bulkSkipLabel, planBulk, type BulkLessonMode } from '../../utils/bulkLearningPath'
 import type { PickIntent } from './TeacherLearningPathStudentPicker'
-import { tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -61,7 +61,7 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
   const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
   const [weeks, setWeeks] = useState(4)
   const [weekdays, setWeekdays] = useState<number[]>([2, 4, 6])
-  const [minutes, setMinutes] = useState(45)
+  const [minutes, setMinutes] = useState(DEFAULT_SESSION_MINUTES)
   const [includePreTest, setIncludePreTest] = useState(true)
   const [run, setRun] = useState<Record<string, RunState> | null>(null)
   const [phase, setPhase] = useState<'setup' | 'creating' | 'created' | 'publishing' | 'published'>('setup')
@@ -313,7 +313,7 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
           </label>
           <label className="lp-live-field" htmlFor="lp-bulk-minutes">
             <span>Phút mỗi buổi</span>
-            <InputNumber id="lp-bulk-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? 45)} />
+            <InputNumber id="lp-bulk-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? DEFAULT_SESSION_MINUTES)} />
           </label>
         </div>
         <div className="lp-live-field">

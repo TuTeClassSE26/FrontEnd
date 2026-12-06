@@ -136,7 +136,8 @@ describe('teacher learning path tab', () => {
         startDate: tomorrowIso(),
         weeks: 4,
         weekdays: [2, 4, 6],
-        sessionMinutes: 45,
+        // A new path starts at 15 minutes per study day.
+        sessionMinutes: 15,
         includePreTest: true,
       }),
     )

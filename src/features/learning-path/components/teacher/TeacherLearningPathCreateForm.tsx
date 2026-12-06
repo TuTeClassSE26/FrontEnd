@@ -7,7 +7,7 @@ import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useCreateLearningPath, useLearningPathSuggestion } from '../../hooks/useLearningPathQueries'
 import type { LearningPathGoal, LessonSuggestion } from '../../types/learningPathApi.types'
-import { formatPercent, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, formatPercent, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -51,7 +51,7 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
   const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
   const [weeks, setWeeks] = useState(4)
   const [weekdays, setWeekdays] = useState<number[]>([2, 4, 6])
-  const [minutes, setMinutes] = useState(45)
+  const [minutes, setMinutes] = useState(DEFAULT_SESSION_MINUTES)
   const [includePreTest, setIncludePreTest] = useState(true)
   const create = useCreateLearningPath(classId, studentId)
 
@@ -295,7 +295,7 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
           </label>
           <label className="lp-live-field" htmlFor="lp-minutes">
             <span>Phút mỗi buổi</span>
-            <InputNumber id="lp-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? 45)} />
+            <InputNumber id="lp-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? DEFAULT_SESSION_MINUTES)} />
           </label>
         </div>
         <div className="lp-live-field">
