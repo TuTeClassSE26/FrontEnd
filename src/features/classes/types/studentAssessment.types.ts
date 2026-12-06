@@ -108,6 +108,20 @@ export interface StructuredInsightsResult {
   fallbackReason: string | null;
 }
 
+export interface StudentReviewResponseDto {
+  readonly changed?: boolean;
+  readonly overview?: StructuredInsightsResponseDto | null;
+  readonly highlights?: StructuredInsightsResponseDto | null;
+}
+
+/** Result of the single "Nhận xét" button (overview + strengths/weaknesses). */
+export interface StudentReviewResult {
+  /** false: no new data since the saved review, nothing was regenerated. */
+  changed: boolean;
+  overview: StructuredInsightsResult | null;
+  highlights: StructuredInsightsResult | null;
+}
+
 export interface GenerateInsightsParams {
   scope?: InsightScope;
   targetRef?: string;
