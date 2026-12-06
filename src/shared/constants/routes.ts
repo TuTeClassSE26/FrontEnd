@@ -28,6 +28,7 @@ export const ROUTES = {
   teacherClassSchedules: (classId: string) => `/classes/${encodeURIComponent(classId)}/schedules`,
   studentClasses: '/student/classes',
   studentDashboard: '/student/dashboard',
+  studentMaterials: '/student/materials',
   studentSchedules: '/student/schedules',
   studentAssignments: '/student/assignments',
   studentLearningPath: '/student/learning-path',

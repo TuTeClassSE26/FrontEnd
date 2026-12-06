@@ -1,4 +1,4 @@
-import { BarChartOutlined, CheckCircleOutlined, DollarOutlined, PieChartOutlined, ReadOutlined } from '@ant-design/icons'
+import { BarChartOutlined, CheckCircleOutlined, DollarOutlined, PieChartOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Spin, Table } from 'antd'
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -18,14 +18,12 @@ import {
   studentChartPalette,
 } from '../../utils/studentChartTheme'
 import { ChartLegend } from './ChartLegend'
-import { StudentLibrary } from './StudentLibrary'
 import './student-dashboard.css'
 
 const sections: { id: StudentDashboardSection; label: string; icon: ReactNode }[] = [
   { id: 'overview', label: 'Tổng quan', icon: <PieChartOutlined /> },
   { id: 'attendance', label: 'Điểm danh', icon: <CheckCircleOutlined /> },
   { id: 'scores', label: 'Điểm', icon: <BarChartOutlined /> },
-  { id: 'materials', label: 'Tài liệu', icon: <ReadOutlined /> },
   { id: 'tuition', label: 'Học phí', icon: <DollarOutlined /> },
 ]
 const ranges: { value: StudentDashboardRange; label: string }[] = [
@@ -60,9 +58,9 @@ export function StudentDashboardScreen({ section, classId, range, query, onSecti
       <div className="student-dashboard-content">
         <header>
           <div>
-            <h1>{section === 'materials' ? 'Tài liệu' : section === 'tuition' ? 'Học phí' : 'Thống kê học tập'}</h1>
+            <h1>{section === 'tuition' ? 'Học phí' : 'Thống kê học tập'}</h1>
           </div>
-          {section !== 'scores' && section !== 'materials' && section !== 'tuition' && (
+          {section !== 'scores' && section !== 'tuition' && (
             <DashboardFilters
               classId={classId}
               range={range}
@@ -82,10 +80,9 @@ export function StudentDashboardScreen({ section, classId, range, query, onSecti
             </div>
           )}
         </header>
-        {section === 'materials' && <StudentLibrary classes={data?.classes ?? []} />}
         {section === 'tuition' && <StudentTuitionOverview classId={classId} />}
-        {section !== 'materials' && section !== 'tuition' && query.isLoading && <div className="student-dashboard-state"><Spin size="large" /><span>Đang tải thống kê...</span></div>}
-        {section !== 'materials' && section !== 'tuition' && query.isError && <Alert type="error" showIcon message="Không tải được thống kê" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />}
+        {section !== 'tuition' && query.isLoading && <div className="student-dashboard-state"><Spin size="large" /><span>Đang tải thống kê...</span></div>}
+        {section !== 'tuition' && query.isError && <Alert type="error" showIcon message="Không tải được thống kê" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} />}
         {data && section === 'overview' && (
           <Overview data={data} classId={classId} range={range} onClass={onClass} onRange={onRange} />
         )}

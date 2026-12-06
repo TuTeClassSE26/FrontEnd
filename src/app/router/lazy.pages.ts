@@ -35,6 +35,7 @@ export const AssignmentWorkflowPage = lazy(() => import('@/features/assignments/
 export const TeacherMaterialRepositoryPage = lazy(() => import('@/features/assignments/pages/teacher/TeacherAssignmentBankPage'))
 export const StudentClassesPage = lazy(() => import('@/features/enrollments/pages/StudentClassesPage'))
 export const StudentDashboardPage = lazy(() => import('@/features/enrollments/pages/StudentDashboardPage'))
+export const StudentMaterialsPage = lazy(() => import('@/features/materials/pages/StudentMaterialsPage'))
 export const StudentSchedulePage = lazy(() => import('@/features/schedules/pages/StudentSchedulePage'))
 export const StudentAssignmentListPage = lazy(() => import('@/features/assignments/pages/student/StudentAssignmentListPage'))
 export const StudentLearningPathPage = lazy(() => import('@/features/learning-path/pages/StudentLearningPathPage'))

@@ -42,7 +42,7 @@ export function StudentLayout() {
           <StudentNavItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={learningPath} />
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
-          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={`${ROUTES.studentDashboard}?section=materials`} current={location.pathname === ROUTES.studentDashboard && new URLSearchParams(location.search).get('section') === 'materials'} />
+          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.studentMaterials} />
         </nav>
         <div className="student-workspace__actions">
           <StreakFireBadge days={streakDays} onClick={() => navigate(learningPath)} />

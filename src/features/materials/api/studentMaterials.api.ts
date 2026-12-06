@@ -9,6 +9,7 @@ export interface StudentSharedMaterial {
   classId: string
   className: string
   link: string | null
+  fileSize: number
 }
 
 export async function getStudentMaterials(classId?: string): Promise<StudentSharedMaterial[]> {

@@ -222,7 +222,7 @@ describe('notification target path', () => {
   it('opens the student materials page for a new session material', () => {
     expect(notificationTargetPath('Student', {
       ...base, role: 'Student', group: 'material', relatedEntityType: 'LearningMaterial', relatedEntityId: 'mat-1',
-    })).toBe('/student/dashboard?section=materials&classId=class-1')
+    })).toBe('/student/materials?classId=class-1')
     expect(notificationTargetPath('Teacher', {
       ...base, role: 'Teacher', group: 'material', relatedEntityType: 'LearningMaterial', relatedEntityId: 'mat-1',
     })).toBeNull()
