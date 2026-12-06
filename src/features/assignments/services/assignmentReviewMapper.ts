@@ -57,7 +57,7 @@ export function mapAssignmentImportJobResponse(value: unknown, metadata?: Partia
   return {
     jobId: requireString(raw.jobId, 'jobId'), status, progress,
     currentStage: mapStage(raw.currentStage, status, progress),
-    examName: metadata?.examName?.trim() || 'Đề đang xử lý', classId: metadata?.classId?.trim() || '',
+    examName: metadata?.examName?.trim() || 'Đề đang xử lý', classId: (typeof raw.classId === 'string' ? raw.classId.trim() : '') || metadata?.classId?.trim() || '',
     errorCode: raw.error?.code ?? null, errorMessage: raw.error?.message ?? null,
   }
 }
