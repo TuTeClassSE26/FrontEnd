@@ -125,10 +125,30 @@ const GOAL_TEXT: Record<string, string> = {
 }
 
 /** Keeps the local game extras (streak, badges, claimed rewards) of `base`, replaces everything about the path. */
+/** Time left until the path's end date (inclusive), from `today` (YYYY-MM-DD, local). */
+export function remainingTimeLabel(endDate: string | null | undefined, weeks: number, today: string): string {
+  if (!endDate) return `${weeks} tuần`
+  const day = 24 * 60 * 60 * 1000
+  const end = Date.UTC(+endDate.slice(0, 4), +endDate.slice(5, 7) - 1, +endDate.slice(8, 10))
+  const now = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))
+  const days = Math.round((end - now) / day) + 1
+  if (Number.isNaN(days)) return `${weeks} tuần`
+  if (days <= 0) return 'Đã hết hạn'
+  if (days < 14) return `${days} ngày`
+  return `${Math.round(days / 7)} tuần`
+}
+
+function localToday(): string {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
 export function toStudentState(
   detail: LearningPathDetail,
   base: StudentLearningPathState,
   studentName: string,
+  today: string = localToday(),
 ): StudentLearningPathState {
   const { summary } = detail
   const stages = detail.stages
@@ -158,7 +178,7 @@ export function toStudentState(
     targetScoreProgressText: average === null ? 'Chưa có điểm' : `Hiện tại ${average.toFixed(1).replace('.', ',')}`,
     targetSummary: GOAL_TEXT[summary.goal] ?? GOAL_TEXT.AUTO,
     targetDescription: detail.rationale ?? detail.description ?? '',
-    remainingWeeksLabel: `${summary.weeks} tuần`,
+    remainingWeeksLabel: remainingTimeLabel(summary.endDate, summary.weeks, today),
     remainingDateRange: range,
     fullDateRange: range,
     averageScore: average === null ? '—' : `${average.toFixed(1).replace('.', ',')} / 10`,

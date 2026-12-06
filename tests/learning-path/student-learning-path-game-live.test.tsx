@@ -12,6 +12,7 @@ import {
   toMatchingExercise,
   toQuizExercise,
   toStudentState,
+  remainingTimeLabel,
 } from '@/features/learning-path/utils/liveStudentGame'
 import { initialStudentLearningPathState } from '@/features/learning-path/data/studentLearningPathData'
 import { activity, detail, stage, summary } from './fixtures'
@@ -110,6 +111,15 @@ describe('live adapter', () => {
     const exercise = toQuizExercise(quiz, 'Bài A')
     expect(exercise.questions[0]).toMatchObject({ prompt: '1 + 1 = ?', options: ['2', '3'], correctIndex: -1 })
     expect(exercise.optionIds.q1).toEqual(['o1', 'o2'])
+  })
+
+  it('counts the time left until the end date, not the whole length', () => {
+    // A 4-week path ending 15/12 has 9 days left on 7/12 (both days counted).
+    expect(remainingTimeLabel('2026-12-15', 4, '2026-12-07')).toBe('9 ngày')
+    expect(remainingTimeLabel('2026-12-15', 4, '2026-12-15')).toBe('1 ngày')
+    expect(remainingTimeLabel('2026-12-15', 4, '2026-12-16')).toBe('Đã hết hạn')
+    expect(remainingTimeLabel('2026-12-31', 4, '2026-12-03')).toBe('4 tuần')
+    expect(remainingTimeLabel(null, 4, '2026-12-03')).toBe('4 tuần')
   })
 
   it('chooses the screen by kind and pages matching items', () => {
