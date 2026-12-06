@@ -104,7 +104,7 @@
 .material-thumb__badge { position: absolute; left: 10px; bottom: 10px; padding: 2px 8px; border-radius: 6px; background: rgb(23 68 122 / 0.88); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
 
 /* Student materials page: more filters, so the toolbar starts on the left and selects are wider. */
-.student-material-toolbar { justify-content: flex-start; }
+.student-material-toolbar { justify-content: flex-end; }
 .student-material-toolbar .ant-select { width: 160px; }
 .student-material-toolbar .ant-picker { width: 190px; }
 .student-material-library .material-files-section { margin-top: 4px; }
