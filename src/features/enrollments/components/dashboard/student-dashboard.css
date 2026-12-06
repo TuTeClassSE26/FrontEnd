@@ -12,11 +12,6 @@
 .student-dashboard h1, .student-dashboard h2 { margin: 0; }
 .student-dashboard h1 { margin-top: 4px; }
 .student-dashboard-filters { display: flex; gap: 10px; }
-.student-library-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-.student-library-filters .ant-input-affix-wrapper { width: 220px; }
-.student-library-filters .ant-select { width: 170px; }
-.student-library .ant-table-row { cursor: pointer; }
-.student-library .ant-alert { margin-bottom: 12px; }
 .student-dashboard-filters .ant-select { width: 180px; }
 .student-dashboard-state { display: grid; justify-items: center; gap: 12px; padding: 48px 0; }
 .student-dashboard-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -59,20 +54,12 @@
 .student-dashboard-attendance__list.student-dashboard-table { margin-top: 0; }
 .student-dashboard-table h2, .student-dashboard-panel h2 { margin-bottom: 12px; color: var(--tc-primary-600); font-size: 18px; }
 .student-dashboard-table .ant-table,
-.student-dashboard-table .ant-table-container,
-.student-library .ant-table,
-.student-library .ant-table-container { background: transparent; border: 0; }
-.student-dashboard-table .ant-table-thead > tr > th,
-.student-library .ant-table-thead > tr > th { padding: 12px 14px; border-bottom: 1px solid var(--tc-border); background: transparent; color: var(--tc-primary-600); font-weight: 700; text-align: center; }
-.student-dashboard-table .ant-table-thead > tr > th::before,
-.student-library .ant-table-thead > tr > th::before { display: none; }
-.student-dashboard-table .ant-table-tbody > tr > td,
-.student-library .ant-table-tbody > tr > td { padding: 14px; border-bottom: 1px solid #f6ead8; background: transparent; vertical-align: middle; }
-.student-library .ant-table-tbody > tr > td { text-align: center; }
-.student-dashboard-table .ant-table-tbody > tr:last-child > td,
-.student-library .ant-table-tbody > tr:last-child > td { border-bottom: 0; }
-.student-dashboard-table .ant-table-tbody > tr:hover > td,
-.student-library .ant-table-tbody > tr:hover > td { background: var(--tc-primary-50); }
+.student-dashboard-table .ant-table-container { background: transparent; border: 0; }
+.student-dashboard-table .ant-table-thead > tr > th { padding: 12px 14px; border-bottom: 1px solid var(--tc-border); background: transparent; color: var(--tc-primary-600); font-weight: 700; text-align: center; }
+.student-dashboard-table .ant-table-thead > tr > th::before { display: none; }
+.student-dashboard-table .ant-table-tbody > tr > td { padding: 14px; border-bottom: 1px solid #f6ead8; background: transparent; vertical-align: middle; }
+.student-dashboard-table .ant-table-tbody > tr:last-child > td { border-bottom: 0; }
+.student-dashboard-table .ant-table-tbody > tr:hover > td { background: var(--tc-primary-50); }
 .student-dashboard-rate { font-variant-numeric: tabular-nums; }
 .student-dashboard-rate.is-high { color: #18a66a; }
 .student-dashboard-rate.is-mid { color: var(--tc-primary-600); }

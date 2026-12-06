@@ -1,5 +1,5 @@
-import { Alert, Button, Modal, Pagination, Spin } from "antd";
-import { TeamOutlined } from "@ant-design/icons";
+import { Alert, Button, Modal, Pagination, Spin, Tooltip } from "antd";
+import { CommentOutlined, TeamOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import { TuitionDatesModal } from "@/features/tuition";
 import { Link } from "react-router-dom";
@@ -10,6 +10,7 @@ import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
 import { StudentListToolbar, type StudentListViewMode } from "./StudentListToolbar";
 import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
+import { useClassReview } from "@/features/classes/hooks/useStudentAssessment";
 import "./teacherStudentList.css";
 
 export function TeacherStudentListScreen({
@@ -19,6 +20,7 @@ export function TeacherStudentListScreen({
 }) {
   const [tuitionStudent, setTuitionStudent] = useState<{ studentId: string; studentName: string } | null>(null);
   const [viewMode, setViewMode] = useState<StudentListViewMode>("list");
+  const classReview = useClassReview(flow.classId || undefined);
   if (flow.isLoadingClasses)
     return (
       <main className="teacher-student-list teacher-student-list--state">
@@ -79,6 +81,18 @@ export function TeacherStudentListScreen({
               onSelect={flow.selectClass}
             />
           </div>
+        </div>
+        <div className="teacher-student-list__header-actions">
+          <Tooltip title="Nhận xét AI cho học sinh có dữ liệu mới. Không có gì mới thì không tạo lại.">
+            <Button
+              type="primary"
+              icon={<CommentOutlined />}
+              loading={classReview.isPending}
+              onClick={() => classReview.mutate()}
+            >
+              Nhận xét cả lớp
+            </Button>
+          </Tooltip>
         </div>
       </header>
 

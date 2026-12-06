@@ -1,9 +1,10 @@
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
+import { ROUTES } from '@/shared/constants/routes'
 import { StudentDashboardScreen } from '../components/dashboard/StudentDashboardScreen'
 import { useStudentDashboard } from '../hooks/useStudentDashboard'
 import type { StudentDashboardRange, StudentDashboardSection } from '../types/studentDashboard.types'
 
-const sections: StudentDashboardSection[] = ['overview', 'attendance', 'scores', 'materials', 'tuition']
+const sections: StudentDashboardSection[] = ['overview', 'attendance', 'scores', 'tuition']
 const ranges: StudentDashboardRange[] = ['30d', '90d', 'all']
 
 function readSection(params: URLSearchParams): StudentDashboardSection {
@@ -32,6 +33,11 @@ export default function StudentDashboardPage() {
     if (nextClass) search.set('classId', nextClass)
     if (nextRange !== '30d') search.set('range', nextRange)
     setParams(search, { replace: true })
+  }
+
+  // Materials moved to their own page; keep old links (e.g. notifications) working.
+  if (params.get('section') === 'materials') {
+    return <Navigate to={`${ROUTES.studentMaterials}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`} replace />
   }
 
   return (

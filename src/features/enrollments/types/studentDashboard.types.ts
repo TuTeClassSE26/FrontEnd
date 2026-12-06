@@ -1,4 +1,4 @@
-export type StudentDashboardSection = 'overview' | 'attendance' | 'scores' | 'materials' | 'tuition'
+export type StudentDashboardSection = 'overview' | 'attendance' | 'scores' | 'tuition'
 export type StudentDashboardRange = '30d' | '90d' | 'all'
 
 export interface StudentDashboardClassOption {

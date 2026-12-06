@@ -77,7 +77,7 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
       if (isTeacher) return classId ? ROUTES.teacherClassSchedules(classId) : null
       return studentSchedulePath(classId)
     case 'LearningMaterial':
-      return !isTeacher && classId ? withParam(`${ROUTES.studentDashboard}?section=materials`, 'classId', classId) : null
+      return !isTeacher && classId ? withParam(ROUTES.studentMaterials, 'classId', classId) : null
     case 'Assignment':
       if (!entityId) return null
       return isTeacher
