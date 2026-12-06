@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Avatar, Button, Drawer, Empty, Input, Modal, Progress, Segmented, Select, Table, Tag, Tooltip } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, Avatar, Button, Drawer, Empty, Input, Modal, Progress, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useTeacherClasses } from '@/features/classes'
+import { TeacherClassSelector, useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useTeacherLearningPathList } from '../../hooks/useLearningPathQueries'
@@ -10,7 +11,6 @@ import type { LearningPathStatus, LearningPathTracking } from '../../types/learn
 import {
   formatPercent,
   formatShortDate,
-  kindLabel,
   pathStatusColor,
   pathStatusLabel,
   timeAgo,
@@ -22,15 +22,6 @@ import { TeacherLearningPathDetail } from './TeacherLearningPathDetail'
 import '../../pages/learning-path-live.css'
 
 type StatusFilter = 'ALL' | 'ATTENTION' | LearningPathStatus
-
-const statusFilters: { label: string; value: StatusFilter }[] = [
-  { label: 'Tất cả', value: 'ALL' },
-  { label: 'Cần chú ý', value: 'ATTENTION' },
-  { label: 'Đang học', value: 'PUBLISHED' },
-  { label: 'Nháp', value: 'DRAFT' },
-  { label: 'Hoàn thành', value: 'COMPLETED' },
-  { label: 'Lưu trữ', value: 'ARCHIVED' },
-]
 
 interface Opened {
   pathId: string
@@ -75,15 +66,38 @@ function initial(name: string) {
   return name.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? 'H'
 }
 
-/** /teacher/learning-path — every path the teacher created, where each student is, and who fell behind. */
+/**
+ * /teacher/learning-path — the paths of one class (chosen with the class switcher, like the other teacher pages, and
+ * kept in ?classId=), how far each student got, and who fell behind. The stat cards are the status filter.
+ */
 export function TeacherLearningPathManager() {
   const classes = useTeacherClasses()
-  const [classId, setClassId] = useState<string | undefined>()
+  const classFilter = useTeacherClassFilter()
+  const [params, setParams] = useSearchParams()
+  const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
+  const requestedClassId = params.get('classId')
+  const classId = classes.data?.some((c) => c.classId === requestedClassId)
+    ? (requestedClassId ?? undefined)
+    : classes.data?.[0]?.classId
+  const selectedClass = classes.data?.find((c) => c.classId === classId) ?? null
+  const selectClass = (next: string, replace = false) =>
+    setParams(
+      (current) => {
+        const copy = new URLSearchParams(current)
+        copy.set('classId', next)
+        return copy
+      },
+      { replace },
+    )
+  useEffect(() => {
+    if (classId && requestedClassId !== classId) selectClass(classId, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [classId, requestedClassId])
   const [status, setStatus] = useState<StatusFilter>('ALL')
   const [search, setSearch] = useState('')
   const [opened, setOpened] = useState<Opened | null>(null)
   const [create, setCreate] = useState<CreateTarget | null>(null)
-  const list = useTeacherLearningPathList({ classId })
+  const list = useTeacherLearningPathList({ classId }, { enabled: Boolean(classId) })
 
   const rows = useMemo(() => list.data ?? [], [list.data])
   const stats = useMemo(
@@ -93,6 +107,7 @@ export function TeacherLearningPathManager() {
       attention: rows.filter((r) => r.needsAttention).length,
       completed: rows.filter((r) => r.summary.status === 'COMPLETED').length,
       drafts: rows.filter((r) => r.summary.status === 'DRAFT').length,
+      archived: rows.filter((r) => r.summary.status === 'ARCHIVED').length,
     }),
     [rows],
   )
@@ -107,7 +122,6 @@ export function TeacherLearningPathManager() {
     )
   }, [rows, status, search])
 
-  const classOptions = (classes.data ?? []).map((c) => ({ value: c.classId, label: c.className }))
   const open = (row: LearningPathTracking) =>
     setOpened({ pathId: row.summary.learningPathId, classId: row.summary.classId, studentId: row.summary.studentId })
 
@@ -122,10 +136,7 @@ export function TeacherLearningPathManager() {
           <Avatar size={32} src={resolveAvatarUrl(row.studentAvatarUrl) ?? undefined}>
             {initial(row.studentName)}
           </Avatar>
-          <span className="lp-mgr-stack">
-            <b>{row.studentName}</b>
-            <span className="lp-live-muted">{row.className}</span>
-          </span>
+          <b>{row.studentName}</b>
         </span>
       ),
     },
@@ -157,23 +168,6 @@ export function TeacherLearningPathManager() {
           </span>
         </span>
       ),
-    },
-    {
-      title: 'Đang ở',
-      key: 'current',
-      render: (_, row) =>
-        row.currentActivityTitle ? (
-          <span className="lp-mgr-stack">
-            <span>{row.currentStageTitle}</span>
-            <span className="lp-live-muted">
-              {row.currentActivityKind ? `${kindLabel[row.currentActivityKind]}: ` : ''}
-              {row.currentActivityTitle}
-              {row.currentSessionDate ? ` · buổi ${formatShortDate(row.currentSessionDate)}` : ''}
-            </span>
-          </span>
-        ) : (
-          <span className="lp-live-muted">{row.summary.status === 'DRAFT' ? 'Chưa gửi cho học sinh' : '—'}</span>
-        ),
     },
     {
       title: 'Lịch / kết quả',
@@ -210,24 +204,37 @@ export function TeacherLearningPathManager() {
     { key: 'ATTENTION', label: 'Cần chú ý', value: stats.attention, warn: stats.attention > 0 },
     { key: 'COMPLETED', label: 'Hoàn thành', value: stats.completed },
     { key: 'DRAFT', label: 'Nháp chưa gửi', value: stats.drafts },
+    { key: 'ARCHIVED', label: 'Lưu trữ', value: stats.archived },
   ]
 
   return (
-    <div className="lp-live lp-live-page lp-mgr">
+    <div className={`lp-live lp-live-page lp-mgr${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <header className="lp-live-list-head">
         <div>
-          <span className="lp-live-eyebrow">Lộ trình học riêng</span>
-          <h2>Quản lý lộ trình</h2>
-          <p className="lp-live-muted">Theo dõi học sinh đang ở đâu trong lộ trình, ai chậm lịch và ai cần hỗ trợ.</p>
+          <TeacherClassSelector
+            heading="Lộ trình"
+            subtitle="Lộ trình học riêng của từng học sinh: tiến độ, ai chậm lịch và ai cần hỗ trợ."
+            selectedClass={selectedClass}
+            classes={classes.data ?? []}
+            filter={classFilter}
+            variant="push"
+            isOpen={isClassDrawerOpen}
+            onOpen={() => setIsClassDrawerOpen(true)}
+            onClose={() => setIsClassDrawerOpen(false)}
+            onSelect={(next) => {
+              selectClass(next)
+              setIsClassDrawerOpen(false)
+            }}
+          />
         </div>
-        <span className="lp-live-actions">
-          <Button icon={<ReloadOutlined />} loading={list.isFetching && !list.isLoading} onClick={() => void list.refetch()}>
-            Làm mới
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreate({ classId, studentIds: [], names: {}, step: 'pick' })}>
-            Tạo lộ trình
-          </Button>
-        </span>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          disabled={!classId}
+          onClick={() => setCreate({ classId, studentIds: [], names: {}, step: 'pick' })}
+        >
+          Tạo lộ trình
+        </Button>
       </header>
 
       <div className="lp-mgr-stats">
@@ -246,16 +253,6 @@ export function TeacherLearningPathManager() {
       </div>
 
       <div className="lp-mgr-filters">
-        <Select
-          allowClear
-          placeholder="Tất cả lớp"
-          aria-label="Lọc theo lớp"
-          className="lp-mgr-class"
-          loading={classes.isLoading}
-          options={classOptions}
-          value={classId}
-          onChange={(value: string | undefined) => setClassId(value)}
-        />
         <Input
           allowClear
           prefix={<SearchOutlined />}
@@ -265,18 +262,19 @@ export function TeacherLearningPathManager() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Segmented options={statusFilters} value={status} onChange={(value) => setStatus(value as StatusFilter)} />
       </div>
 
-      {list.isError ? (
+      {!classes.isLoading && !classId ? (
+        <Empty description="Bạn chưa có lớp nào." />
+      ) : list.isError ? (
         <Alert type="error" showIcon message={getApiErrorMessage(list.error, 'Không tải được danh sách lộ trình.')} />
       ) : (
         <Table<LearningPathTracking>
           rowKey={(row) => row.summary.learningPathId}
           columns={columns}
           dataSource={visible}
-          loading={list.isLoading}
-          scroll={{ x: 1100 }}
+          loading={classes.isLoading || list.isLoading}
+          scroll={{ x: 900 }}
           pagination={{ pageSize: 20, hideOnSinglePage: true }}
           rowClassName={(row) => (row.needsAttention ? 'lp-mgr-row is-attention' : 'lp-mgr-row')}
           onRow={(row) => ({
@@ -350,19 +348,9 @@ export function TeacherLearningPathManager() {
         {create?.step === 'pick' && (
           <div className="lp-live-form-section">
             <p className="lp-live-muted">
-              Mỗi lộ trình dành riêng cho một học sinh, dựa trên điểm các bài đã chấm của em đó. Chọn nhiều em để tạo cùng lúc với một
-              lịch học chung.
+              Học sinh lớp <b>{selectedClass?.className}</b>. Mỗi lộ trình dành riêng cho một học sinh, dựa trên điểm các bài đã chấm
+              của em đó. Chọn nhiều em để tạo cùng lúc với một lịch học chung.
             </p>
-            <label className="lp-live-field" htmlFor="lp-mgr-create-class">
-              <span>Lớp</span>
-              <Select
-                id="lp-mgr-create-class"
-                placeholder="Chọn lớp"
-                options={classOptions}
-                value={create.classId}
-                onChange={(value: string) => setCreate({ classId: value, studentIds: [], names: {}, step: 'pick' })}
-              />
-            </label>
             {create.classId && (
               <TeacherLearningPathStudentPicker
                 classId={create.classId}
