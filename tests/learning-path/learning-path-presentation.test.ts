@@ -59,8 +59,8 @@ describe('learning path presentation helpers', () => {
     expect(formatPercent(66.666)).toBe('66.7%')
     expect(lessonEvidence(85.71, 14)).toBe('đúng 85.7% · 14 câu')
     // Under 3 questions the planner goes by the student's overall level, so no rate is shown.
-    expect(lessonEvidence(100, 1)).toBe('mới 1 câu · theo học lực chung')
-    expect(lessonEvidence(null, 0)).toBe('chưa làm câu nào · theo học lực chung')
+    expect(lessonEvidence(100, 1)).toBe('mới làm 1 câu')
+    expect(lessonEvidence(null, 0)).toBe('chưa làm câu nào')
     expect(formatDelta(12.34)).toBe('+12.3 điểm %')
     expect(formatDelta(-5)).toBe('-5 điểm %')
     expect(formatShortDate('2026-11-16')).toBe('16/11')
