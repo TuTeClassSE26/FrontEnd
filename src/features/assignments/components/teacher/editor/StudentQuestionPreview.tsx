@@ -145,7 +145,9 @@ export function StudentQuestionPreview({
               teacherReferenceContext={teacherReferenceContext}
               prepareTeacherReferenceContext={prepareTeacherReferenceContext}
               onGenerationStateChange={onRubricGeneratingChange}
-              assignmentId={jobId || ''}
+              // jobId is the import job, not an assignment: the rubric is persisted with the question draft
+              // (same as QuestionEditor), never through SaveRubric, which would 404 on the job id.
+              assignmentId=""
               questionId={draft.questionId}
               questionContent={draft.content}
               maxScore={draft.score}

@@ -9,6 +9,7 @@ import {
 import { Alert, Button, Splitter } from 'antd'
 import { type ReactNode } from 'react'
 import { useAssignmentEditorNavigation } from '../../../hooks/teacher/useAssignmentEditorNavigation'
+import { useStableSignedUrl } from '../../../hooks/teacher/useStableSignedUrl'
 import type { AssignmentEditorScreenProps } from '../../../types/assignmentEditor.types'
 import { ASSIGNMENT_MAX_SCORED_QUESTIONS } from '../../../utils/assignmentScoreDistribution'
 import '@/shared/components/question-content/rich-editor/assignment-source-editor.css'
@@ -121,6 +122,8 @@ export function AssignmentEditorScreen({
     onRegisterSaveAll,
   })
 
+  const previewPdfUrl = useStableSignedUrl(review.previewPdfUrl)
+
   if (!draftFlow.drafts.length)
     return (
       <div className="teacher-exam-import__review-layout">
@@ -128,7 +131,7 @@ export function AssignmentEditorScreen({
       </div>
     )
 
-  const hasOriginalPreview = Boolean(review.previewPdfUrl)
+  const hasOriginalPreview = Boolean(previewPdfUrl)
 
   if (sourceEditing) {
     const content = (
@@ -143,7 +146,7 @@ export function AssignmentEditorScreen({
       >
         {hasOriginalPreview ? (
           <AssignmentSourceDocument
-            url={review.previewPdfUrl}
+            url={previewPdfUrl}
             collapsed={sourceCollapsed}
             onToggle={() => setSourceCollapsed((current) => !current)}
           />
@@ -269,7 +272,7 @@ export function AssignmentEditorScreen({
   const sourcePane = hasOriginalPreview ? (
     <OriginalExamPreview
       fileName={review.originalFileName}
-      previewUrl={review.previewPdfUrl}
+      previewUrl={previewPdfUrl}
       pageNumber={activeQuestion?.pageNumber}
       collapsed={sourceCollapsed}
       onToggleCollapsed={() => setSourceCollapsed((current) => !current)}
