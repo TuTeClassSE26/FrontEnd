@@ -6,6 +6,12 @@ import { TeacherTuitionPanel } from '@/features/tuition/components/TeacherTuitio
 import type { TuitionInvoice } from '@/features/tuition/types/tuition.types'
 import { tuitionApi } from '@/features/tuition/api/tuition.api'
 
+// antd's static toasts close on a 3 s timer outside the rendered tree, so `cleanup()` leaves them open; the timer then
+// fires after this file's jsdom is torn down ("window is not defined") when CI reuses the worker. No test reads them.
+vi.mock('antd', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('antd')>()),
+  message: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), loading: vi.fn(), open: vi.fn(), destroy: vi.fn() },
+}))
 vi.mock('@/features/tuition/api/tuition.api', () => ({ tuitionApi: { list: vi.fn(), checkout: vi.fn(), action: vi.fn(), dates: vi.fn(), previewDates: vi.fn(), saveDates: vi.fn() } }))
 vi.mock('@/features/classes/hooks/useClassSettingsQueries', () => ({ useClassSettingsQuery: () => ({ data: { feeType: 'Monthly', feeAmount: 500000, settings: { tuitionCycleMonths: 1 } } }) }))
 vi.mock('@/services/realtime/appHubConnection', () => ({ subscribeTuitionChanged: () => () => {}, subscribeAppHubStarted: () => () => {} }))
