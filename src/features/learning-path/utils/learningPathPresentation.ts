@@ -98,10 +98,10 @@ export const lessonLevelLabel: Partial<Record<StageStrategy, string>> = {
 /** Below this many graded questions the planner ignores the lesson's own rate and uses the student's overall tier. */
 export const MIN_QUESTIONS_FOR_LESSON_LEVEL = 3
 
-/** "đúng 85.7% · 14 câu", or why there is no rate yet ("mới 1 câu · theo học lực chung"). */
+/** "đúng 85.7% · 14 câu", or only the count when there are too few questions for a rate ("mới làm 1 câu"). */
 export function lessonEvidence(percent: number | null, questionCount: number): string {
   if (questionCount < MIN_QUESTIONS_FOR_LESSON_LEVEL || percent === null)
-    return `${questionCount === 0 ? 'chưa làm câu nào' : `mới ${questionCount} câu`} · theo học lực chung`
+    return questionCount === 0 ? 'chưa làm câu nào' : `mới làm ${questionCount} câu`
   return `đúng ${formatPercent(percent)} · ${questionCount} câu`
 }
 
