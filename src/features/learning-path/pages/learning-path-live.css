@@ -81,6 +81,8 @@
 }
 .lp-live-tree { max-height: 320px; overflow: auto; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); padding: 8px; background: var(--lp-surface); }
 .lp-live-tree-lesson { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lp-live-tree-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.lp-live-tree-hint .ant-tag { margin-inline-end: 0; }
 
 /* ── Detail / plan ── */
 .lp-live-detail { display: flex; flex-direction: column; gap: 14px; }

@@ -88,6 +88,23 @@ export const weekdayOptions = [
   { value: 7, label: 'CN' },
 ] as const
 
+/** How well the student knows a lesson, from the strategy the planner picked for it (weak → remediate, …). */
+export const lessonLevelLabel: Partial<Record<StageStrategy, string>> = {
+  REMEDIATE: 'Cần củng cố',
+  CONSOLIDATE: 'Khá',
+  EXTEND: 'Tốt',
+}
+
+/** Below this many graded questions the planner ignores the lesson's own rate and uses the student's overall tier. */
+export const MIN_QUESTIONS_FOR_LESSON_LEVEL = 3
+
+/** "đúng 85.7% · 14 câu", or why there is no rate yet ("mới 1 câu · theo học lực chung"). */
+export function lessonEvidence(percent: number | null, questionCount: number): string {
+  if (questionCount < MIN_QUESTIONS_FOR_LESSON_LEVEL || percent === null)
+    return `${questionCount === 0 ? 'chưa làm câu nào' : `mới ${questionCount} câu`} · theo học lực chung`
+  return `đúng ${formatPercent(percent)} · ${questionCount} câu`
+}
+
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined) return '—'
   return `${Math.round(value * 10) / 10}%`
