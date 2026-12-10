@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useConvertToRecurringMutation,
+  usePatternUpdatePreview,
   useScheduleCalendar,
   useSchedulePattern,
   useUpdatePatternMutation,
@@ -10,6 +11,7 @@ import {
 import type {
   ConvertToRecurringPayload,
   ConvertToRecurringResultDto,
+  PatternPreviewSlotDto,
   PatternRepeatType,
   ScheduleDayOfWeekValue,
   ScheduleSessionDetailDto,
@@ -47,6 +49,31 @@ import {
   getScheduleEditApiErrorMessage,
   PAST_SCHEDULE_ERROR,
 } from '../utils/scheduleError.utils';
+
+function toCalendarPreviewSlot(slot: PatternPreviewSlotDto) {
+  const start = parseUtcToScheduleDayjs(slot.startDateTime);
+  const end = parseUtcToScheduleDayjs(slot.endDateTime);
+  return {
+    dateIso: start.format('YYYY-MM-DD'),
+    startMinutes: start.hour() * 60 + start.minute(),
+    endMinutes: end.hour() * 60 + end.minute(),
+  };
+}
+
+function buildAffectedSummary(
+  patternId: string | null,
+  preview: { slots: unknown[]; createdCount: number; deletedCount: number } | undefined,
+  fallbackCount: number,
+) {
+  if (!patternId) return `Dự kiến ảnh hưởng ${fallbackCount} buổi`;
+  if (!preview) return 'Đang tính các buổi bị ảnh hưởng';
+  const details = [
+    preview.createdCount > 0 ? `thêm ${preview.createdCount} buổi` : null,
+    preview.deletedCount > 0 ? `xóa ${preview.deletedCount} buổi` : null,
+  ].filter(Boolean);
+  const total = preview.slots.length + preview.deletedCount;
+  return `Dự kiến ảnh hưởng ${total} buổi${details.length ? ` (${details.join(', ')})` : ''}`;
+}
 
 const weekdayNumberByName: Record<string, number> = {
   Sunday: 0,
@@ -180,15 +207,71 @@ export function useEditSession(options: UseEditSessionOptions) {
       seriesStartDate,
     ],
   );
+  // Sửa lịch lặp đã có: hỏi BE chạy thử để preview và số buổi khớp đúng kết quả khi lưu.
+  const seriesPreviewPayload = useMemo<UpdatePatternPayload | null>(() => {
+    if (
+      !open ||
+      !isRecurring ||
+      !patternId ||
+      !patternQuery.data ||
+      selectedDays.length < 1 ||
+      seriesEndTime.diff(seriesStartTime, 'minute') <= 0 ||
+      (repeatUntilType !== 'UntilDate' &&
+        (!occurrences || occurrences < 1 || occurrences > 50)) ||
+      (repeatUntilType === 'UntilDate' && !seriesEndDate)
+    ) {
+      return null;
+    }
+    return {
+      daysOfWeek: selectedDays.slice().sort((a, b) => a - b),
+      startTime: seriesStartTime.format('HH:mm'),
+      endTime: seriesEndTime.format('HH:mm'),
+      repeatType: repeatUntilType,
+      occurrences: repeatUntilType !== 'UntilDate' ? occurrences : null,
+      endDate:
+        repeatUntilType === 'UntilDate' && seriesEndDate
+          ? seriesEndDate.format('YYYY-MM-DD')
+          : null,
+      ...venuePayload(venue),
+      startDate: seriesStartDate.format('YYYY-MM-DD'),
+      effectiveFrom: startDayjs.format('YYYY-MM-DD'),
+    };
+  }, [
+    isRecurring,
+    occurrences,
+    open,
+    patternId,
+    patternQuery.data,
+    repeatUntilType,
+    selectedDays,
+    seriesEndDate,
+    seriesEndTime,
+    seriesStartDate,
+    seriesStartTime,
+    startDayjs,
+    venue,
+  ]);
+  const patternPreviewQuery = usePatternUpdatePreview(
+    patternId,
+    seriesPreviewPayload,
+  );
+  const patternPreview = seriesPreviewPayload
+    ? patternPreviewQuery.data
+    : undefined;
   const affectedDates = useMemo(() => {
     if (!isRecurring) return date ? [date.startOf('day')] : [];
+    if (patternId) {
+      return (patternPreview?.slots ?? []).map((slot) =>
+        parseUtcToScheduleDayjs(slot.startDateTime).startOf('day'),
+      );
+    }
     const dates = getAffectedOccurrenceDates(occurrenceDates, startDayjs);
     // Khi chuyển thành lịch lặp, backend sinh tổng cộng `occurrences` buổi
     // (buổi gốc là một trong số đó), không phải `occurrences` buổi cho mỗi thứ.
     return !patternId && repeatUntilType !== 'UntilDate'
       ? dates.slice(0, Math.max(occurrences, 1))
       : dates;
-  }, [date, isRecurring, occurrenceDates, occurrences, patternId, repeatUntilType, startDayjs]);
+  }, [date, isRecurring, occurrenceDates, occurrences, patternId, patternPreview, repeatUntilType, startDayjs]);
   // Buổi gốc không rơi vào thứ đã chọn thì sẽ được dời sang buổi lặp đầu tiên.
   const sourceMoveTargetOnConvert =
     isConvertingToRecurring &&
@@ -226,12 +309,16 @@ export function useEditSession(options: UseEditSessionOptions) {
               patternId,
               effectiveFrom: startDayjs,
             },
+          ).filter(
+            (candidate) =>
+              !patternPreview?.affectedSessionIds.includes(candidate.sessionId),
           ),
     [
       affectedDates,
       endTime,
       isRecurring,
       patternId,
+      patternPreview,
       previewQuery.data?.sessions,
       seriesEndTime,
       seriesStartTime,
@@ -390,6 +477,14 @@ export function useEditSession(options: UseEditSessionOptions) {
       onCalendarDraftChange?.(null);
       return;
     }
+    if (isRecurring && patternId) {
+      onCalendarDraftChange?.({
+        scope: 'pattern',
+        slots: (patternPreview?.slots ?? []).map(toCalendarPreviewSlot),
+        sourceSessionIds: patternPreview?.affectedSessionIds ?? [],
+      });
+      return;
+    }
     if (isRecurring) {
       onCalendarDraftChange?.({
         scope: 'pattern',
@@ -413,6 +508,8 @@ export function useEditSession(options: UseEditSessionOptions) {
     isRecurring,
     onCalendarDraftChange,
     open,
+    patternId,
+    patternPreview,
     seriesEndTime,
     seriesStartTime,
     session,
@@ -792,6 +889,15 @@ export function useEditSession(options: UseEditSessionOptions) {
     durationMinutes,
     nowSchedule,
     affectedDates,
+    affectedSummary: buildAffectedSummary(
+      patternId,
+      patternPreview,
+      affectedDates.length,
+    ),
+    affectedCount: patternPreview
+      ? patternPreview.slots.length + patternPreview.deletedCount
+      : affectedDates.length,
+    patternPreviewConflict: patternPreview?.conflictMessage ?? null,
     previewQuery,
     previewConflicts,
     isConvertingToRecurring,

@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { schedulesApi } from '../api/schedules.api';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
 import type {
@@ -73,6 +79,21 @@ export function useSchedulePattern(patternId?: string | null, enabled = true) {
     queryKey: scheduleQueryKeys.patternDetail(patternId ?? ''),
     queryFn: () => schedulesApi.getPattern(patternId!),
     enabled: Boolean(patternId) && enabled,
+  });
+}
+
+/** Chạy thử sửa lịch lặp ở BE để preview trên lịch khớp đúng kết quả sẽ lưu. */
+export function usePatternUpdatePreview(
+  patternId: string | null,
+  payload: UpdatePatternPayload | null,
+) {
+  return useQuery({
+    queryKey: scheduleQueryKeys.patternPreview(patternId ?? '', payload),
+    queryFn: () => schedulesApi.previewPatternUpdate(patternId!, payload!),
+    enabled: Boolean(patternId) && Boolean(payload),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    retry: false,
   });
 }
 

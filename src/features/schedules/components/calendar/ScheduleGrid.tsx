@@ -33,6 +33,8 @@ interface ScheduleGridProps {
   moveEffectiveFrom?: string | null;
   moveScope?: 'single' | 'pattern' | null;
   movePreviews?: CalendarPreviewSlot[];
+  /** Nếu có, chỉ làm mờ đúng các buổi BE báo sẽ bị dời/xóa. */
+  moveSourceSessionIds?: string[] | null;
   onEditSession?: (sessionId: string, patternId?: string | null) => void;
   onDeleteSession?: (sessionId: string) => void;
   onMarkSessionCancelled?: (sessionId: string) => void;
@@ -69,6 +71,7 @@ export function ScheduleGrid({
   moveEffectiveFrom,
   moveScope,
   movePreviews = [],
+  moveSourceSessionIds = null,
   onEditSession,
   onDeleteSession,
   onMarkSessionCancelled,
@@ -344,7 +347,9 @@ export function ScheduleGrid({
 
                     const isCompleted = session.status === 'Completed';
                     const isCancelled = session.status === 'Cancelled';
-                    const isMovingPatternSource = moveScope === 'pattern'
+                    const isMovingPatternSource = moveScope === 'pattern' && moveSourceSessionIds
+                      ? moveSourceSessionIds.includes(session.sessionId)
+                      : moveScope === 'pattern'
                       && Boolean(movingPatternId)
                       && session.patternId === movingPatternId
                       && !isCompleted
