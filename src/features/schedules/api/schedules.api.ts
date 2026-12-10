@@ -15,6 +15,7 @@ import type {
   TeacherSessionStatsDto,
   UpdatePatternPayload,
   UpdatePatternResultDto,
+  PatternUpdatePreviewDto,
   UpdateSessionLessonPayload,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
@@ -146,6 +147,17 @@ export const schedulesApi = {
   ): Promise<UpdatePatternResultDto> => {
     const response = await apiClient.put<UpdatePatternResultDto>(
       scheduleEndpoints.updatePattern(patternId),
+      payload
+    );
+    return response.data;
+  },
+
+  previewPatternUpdate: async (
+    patternId: string,
+    payload: UpdatePatternPayload
+  ): Promise<PatternUpdatePreviewDto> => {
+    const response = await apiClient.post<PatternUpdatePreviewDto>(
+      scheduleEndpoints.previewPattern(patternId),
       payload
     );
     return response.data;

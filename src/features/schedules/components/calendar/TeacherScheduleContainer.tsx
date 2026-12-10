@@ -397,6 +397,7 @@ export function TeacherScheduleScreen({
           }
           moveScope={editPreview?.scope ?? null}
           movePreviews={editPreview?.slots}
+          moveSourceSessionIds={editPreview?.sourceSessionIds ?? null}
           onEditSession={handleOpenEditFlow}
           onDeleteSession={handleDeleteSession}
           onMarkSessionCancelled={(sessionId) =>
