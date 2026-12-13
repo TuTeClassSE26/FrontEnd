@@ -1,3 +1,8 @@
+/** Lớp mặc định khi chưa chọn lớp: ưu tiên lớp đang hoạt động, hết lớp hoạt động mới lấy lớp đầu tiên. */
+export function pickDefaultTeacherClass<T extends { status?: string | null }>(classes: readonly T[] | null | undefined): T | undefined {
+  return classes?.find((item) => item.status === 'Active') ?? classes?.[0]
+}
+
 export function formatClassDateTime(isoString: string) {
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return isoString

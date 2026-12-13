@@ -17,7 +17,7 @@ export function useStudentClassSelection() {
     placeholderData: (previous) => previous,
   })
   const classes = useMemo(() => query.data?.classes ?? [], [query.data?.classes])
-  const firstId = classes.find((item) => item.classId === query.data?.selectedClassId)?.classId ?? classes[0]?.classId
+  const firstId = (classes.find((item) => getStudentClassStatus(item) === 'Active') ?? classes[0])?.classId
   const selectedClassId = classes.some((item) => item.classId === requestedClassId) ? requestedClassId : firstId ?? null
   const selectedClass = classes.find((item) => item.classId === selectedClassId) ?? null
   const filteredClasses = filter === 'All' ? classes : classes.filter((item) => getStudentClassStatus(item) === filter)
