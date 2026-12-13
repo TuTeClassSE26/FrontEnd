@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { getStudentClassStatus, type StudentClassFilter } from '@/features/enrollments';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
@@ -21,6 +23,8 @@ interface StudentScheduleHeaderProps {
 }
 
 const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
+const filterLabels: Record<StudentClassFilter, string> = { All: 'Tất cả', Active: 'Đang học', Completed: 'Hoàn thành' };
+const nextFilter: Record<StudentClassFilter, StudentClassFilter> = { All: 'Active', Active: 'Completed', Completed: 'All' };
 
 export function StudentScheduleHeader({
   selectedClassId,
@@ -40,6 +44,8 @@ export function StudentScheduleHeader({
 }: StudentScheduleHeaderProps) {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
   const selectedName = selectedClass ? selectedClass.className : 'Tất cả lớp';
+  const [filter, setFilter] = useState<StudentClassFilter>('All');
+  const visibleClasses = filter === 'All' ? classes : classes.filter((item) => getStudentClassStatus(item) === filter);
 
   const switcherItems = [
     {
@@ -50,14 +56,14 @@ export function StudentScheduleHeader({
       status: 'active' as const,
       statusLabel: 'Chung',
     },
-    ...classes.map((item, index) => ({
+    ...visibleClasses.map((item) => ({
       id: item.classId,
       name: item.className,
       meta: item.subjectName || undefined,
       imageUrl: item.imageUrl || undefined,
-      tone: item.tone || defaultTones[index % defaultTones.length],
-      status: 'active' as const,
-      statusLabel: 'Đang học',
+      tone: item.tone || defaultTones[classes.indexOf(item) % defaultTones.length],
+      status: getStudentClassStatus(item) === 'Completed' ? ('completed' as const) : ('active' as const),
+      statusLabel: getStudentClassStatus(item) === 'Completed' ? 'Hoàn thành' : 'Đang học',
     })),
   ];
 
@@ -78,6 +84,7 @@ export function StudentScheduleHeader({
             variant="push"
             triggerPosition="left"
             subtitle="Theo dõi thời khóa biểu các lớp học của bạn"
+            filter={{ label: filterLabels[filter], onCycle: () => setFilter((current) => nextFilter[current]) }}
             action={{ label: 'Đóng', onClick: onCloseDrawer }}
             onOpen={onOpenDrawer}
             onClose={onCloseDrawer}

@@ -8,6 +8,7 @@ export interface MyScheduleClassDto {
   studentCount?: number;
   imageUrl?: string | null;
   tone?: ClassSwitcherTone;
+  classStatus?: string | null;
 }
 
 export type ScheduleSessionStatus = 'Scheduled' | 'Completed' | 'Cancelled';

@@ -12,6 +12,7 @@ export interface EnrolledClass {
   gradeLevel?: string
   teacherDisplayName?: string
   enrollmentStatus?: string
+  classStatus?: string
   imageUrl?: string | null
 }
 
