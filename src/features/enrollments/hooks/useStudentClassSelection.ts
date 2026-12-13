@@ -8,7 +8,7 @@ import { getStudentClassStatus } from '../utils/studentClassStatus'
 export function useStudentClassSelection() {
   const [params, setParams] = useSearchParams()
   const requestedClassId = params.get('classId')?.trim() || null
-  const [filter, setFilter] = useState<StudentClassFilter>('All')
+  const [filter, setFilter] = useState<StudentClassFilter>('Active')
   const [isClassDrawerOpen, setClassDrawerOpen] = useState(false)
   const query = useQuery({
     queryKey: ['student', 'overview', requestedClassId],

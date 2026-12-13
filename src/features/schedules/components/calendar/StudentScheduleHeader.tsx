@@ -44,7 +44,7 @@ export function StudentScheduleHeader({
 }: StudentScheduleHeaderProps) {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
   const selectedName = selectedClass ? selectedClass.className : 'Tất cả lớp';
-  const [filter, setFilter] = useState<StudentClassFilter>('All');
+  const [filter, setFilter] = useState<StudentClassFilter>('Active');
   const visibleClasses = filter === 'All' ? classes : classes.filter((item) => getStudentClassStatus(item) === filter);
 
   const switcherItems = [
