@@ -5,9 +5,9 @@ import {
   SwapOutlined,
   UserDeleteOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown, Popconfirm, Tooltip } from "antd";
+import { Button, Dropdown, Tooltip } from "antd";
 import { resolveAvatarUrl } from "@/shared/utils/avatar";
-import type { PendingStudentActionHandlers, TeacherStudentRow } from "@/features/classes/types/classStudent.types";
+import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
 import {
   academicLevelCssModifier,
   formatAssessmentScore,
@@ -118,45 +118,6 @@ export function StudentIdentity({ student }: { student: TeacherStudentRow }) {
   );
 }
 
-export function PendingStudentActions({
-  student,
-  actions,
-}: {
-  student: TeacherStudentRow;
-  actions: PendingStudentActionHandlers;
-}) {
-  const isProcessing = actions.processingStudentIds.has(student.studentId);
-  return (
-    <div
-      className="teacher-student-list__pending-actions"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <span className="teacher-student-list__pending-hint">Đang chờ bạn duyệt vào lớp</span>
-      <Popconfirm
-        title={`Từ chối yêu cầu của ${student.fullName}?`}
-        okText="Từ chối"
-        cancelText="Hủy"
-        okButtonProps={{ danger: true }}
-        onConfirm={() => actions.onReject(student)}
-        disabled={isProcessing}
-      >
-        <Button size="small" danger disabled={isProcessing}>
-          Từ chối
-        </Button>
-      </Popconfirm>
-      <Button
-        size="small"
-        type="primary"
-        loading={isProcessing}
-        onClick={() => actions.onApprove(student)}
-      >
-        Duyệt
-      </Button>
-    </div>
-  );
-}
-
 interface StudentActionsProps {
   student: TeacherStudentRow;
   onOpenChangeClass: (student: TeacherStudentRow) => void;
@@ -224,7 +185,6 @@ export function StudentRowActions({
 interface StudentCardProps extends StudentActionsProps {
   onOpen: (studentId: string) => void;
   onOpenNotes?: (studentId: string) => void;
-  pendingActions?: PendingStudentActionHandlers;
 }
 
 export function StudentCard({
@@ -234,21 +194,7 @@ export function StudentCard({
   onOpenChangeClass,
   onOpenRemoveStudent,
   onOpenTuitionDates,
-  pendingActions,
 }: StudentCardProps) {
-  if (student.enrollmentStatus === "Pending" && pendingActions) {
-    return (
-      <div className="teacher-student-list__grid-card-wrap">
-        <div className="teacher-student-list__grid-card teacher-student-list__grid-card--pending">
-          <StudentIdentity student={student} />
-          <div className="teacher-student-list__grid-meta">
-            <StudentStatus student={student} />
-          </div>
-          <PendingStudentActions student={student} actions={pendingActions} />
-        </div>
-      </div>
-    );
-  }
   return (
     <div className="teacher-student-list__grid-card-wrap">
       <button

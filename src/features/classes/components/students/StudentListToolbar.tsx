@@ -16,7 +16,6 @@ import { labelAcademicLevel } from "@/features/classes/utils/studentAssessmentPr
 const statusOptions: { value: StudentListStatusFilter; label: string }[] = [
   { value: "all", label: "Tất cả trạng thái" },
   { value: "Active", label: "Đang học" },
-  { value: "Pending", label: "Chờ duyệt" },
   { value: "Left", label: "Đã rời lớp" },
   { value: "Removed", label: "Đã bị xóa" },
 ];

@@ -3,12 +3,11 @@ import {
   StudentAttentionReasons,
   StudentAverageScore,
   StudentIdentity,
-  PendingStudentActions,
   StudentNoteIndicator,
   StudentRowActions,
   StudentStatus,
 } from "@/features/classes/components/students/StudentCard";
-import type { PendingStudentActionHandlers, TeacherStudentRow } from "@/features/classes/types/classStudent.types";
+import type { TeacherStudentRow } from "@/features/classes/types/classStudent.types";
 
 interface StudentTableProps {
   students: TeacherStudentRow[];
@@ -17,7 +16,6 @@ interface StudentTableProps {
   onOpenChangeClass: (student: TeacherStudentRow) => void;
   onOpenRemoveStudent: (student: TeacherStudentRow) => void;
   onOpenTuitionDates?: (student: TeacherStudentRow) => void;
-  pendingActions?: PendingStudentActionHandlers;
 }
 
 export function StudentTable({
@@ -27,7 +25,6 @@ export function StudentTable({
   onOpenChangeClass,
   onOpenRemoveStudent,
   onOpenTuitionDates,
-  pendingActions,
 }: StudentTableProps) {
   const openOnKeyboard = (
     event: React.KeyboardEvent<HTMLTableRowElement>,
@@ -71,12 +68,6 @@ export function StudentTable({
               <td className="teacher-student-list__metric-column">
                 <StudentStatus student={student} />
               </td>
-              {student.enrollmentStatus === "Pending" && pendingActions ? (
-                <td colSpan={5} className="teacher-student-list__pending-cell">
-                  <PendingStudentActions student={student} actions={pendingActions} />
-                </td>
-              ) : (
-              <>
               <td className="teacher-student-list__metric-column">
                 <StudentAcademicLevel student={student} />
               </td>
@@ -97,8 +88,6 @@ export function StudentTable({
                   onOpenTuitionDates={onOpenTuitionDates}
                 />
               </td>
-              </>
-              )}
             </tr>
           ))}
           {students.length === 0 && (

@@ -106,7 +106,6 @@ function initials(fullName: string) {
 
 function enrollmentLabel(status: EnrollmentStatus) {
   if (status === 'Active') return 'Đang học';
-  if (status === 'Pending') return 'Chờ duyệt';
   if (status === 'Left') return 'Đã rời lớp';
   return 'Đã bị xóa';
 }
@@ -154,15 +153,14 @@ export function normalizeTeacherStudentList(responseDto: ClassStudentsListRespon
       avgAttendance: mapUnavailableMetric(summary.avgAttendance, 'summary.avgAttendance'),
       avgScore: mapUnavailableMetric(summary.avgScore, 'summary.avgScore'),
     },
-    // Hàng có trạng thái lạ bị bỏ qua thay vì làm hỏng cả trang; học sinh chờ duyệt xếp lên đầu.
+    // Hàng có trạng thái lạ bị bỏ qua thay vì làm hỏng cả trang.
     items: responseDto.items
       .filter((item) => {
         if (isEnrollmentStatus(item.enrollmentStatus)) return true;
         logger.warn('list.unknown_status_skipped', { status: String(item.enrollmentStatus) });
         return false;
       })
-      .map(mapStudent)
-      .sort((a, b) => Number(b.enrollmentStatus === 'Pending') - Number(a.enrollmentStatus === 'Pending')),
+      .map(mapStudent),
     page: requiredNumber(responseDto.page, 'page'),
     pageSize: requiredNumber(responseDto.pageSize, 'pageSize'),
     totalCount: requiredNumber(responseDto.totalCount, 'totalCount'),
