@@ -9,7 +9,7 @@ import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
 import { StudentCard } from "./StudentCard";
 import { StudentTable } from "./StudentTable";
 import { StudentListToolbar, type StudentListViewMode } from "./StudentListToolbar";
-import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
+import type { PendingStudentActionHandlers, TeacherStudentListController } from "@/features/classes/types/classStudent.types";
 import { useClassReview } from "@/features/classes/hooks/useStudentAssessment";
 import "./teacherStudentList.css";
 
@@ -55,6 +55,11 @@ export function TeacherStudentListScreen({
   }
 
   const data = flow.data;
+  const pendingActions: PendingStudentActionHandlers = {
+    processingStudentIds: flow.processingPendingStudentIds,
+    onApprove: (student) => void flow.approvePendingStudent(student),
+    onReject: (student) => void flow.rejectPendingStudent(student),
+  };
   const totalPages = data
     ? Math.max(1, Math.ceil(data.totalCount / data.pageSize))
     : 1;
@@ -140,6 +145,7 @@ export function TeacherStudentListScreen({
                 onOpenChangeClass={flow.openChangeClassModal}
                 onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
+                pendingActions={pendingActions}
               />
             ) : (
               <div
@@ -156,6 +162,7 @@ export function TeacherStudentListScreen({
                     onOpenChangeClass={flow.openChangeClassModal}
                     onOpenRemoveStudent={flow.openRemoveStudentModal}
                 onOpenTuitionDates={student => setTuitionStudent({ studentId: student.studentId, studentName: student.fullName })}
+                    pendingActions={pendingActions}
                   />
                 ))}
                 {data.items.length === 0 && (

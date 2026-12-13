@@ -7,6 +7,7 @@ import { useTeacherClasses } from "./useTeacherClasses";
 import { useTeacherClassFilter } from "./useTeacherClassFilter";
 import { pickDefaultTeacherClass } from "../utils/class.utils";
 import { teacherStudentListApi } from "../api/classStudents.api";
+import { useApproveJoinRequestMutation, useRejectJoinRequestMutation } from "./useClassApprovalsQueries";
 import { studentListSorts } from "../types/classStudent.types";
 import type {
   StudentListAcademicFilter,
@@ -26,7 +27,7 @@ function readPage(value: string | null) {
 }
 
 function readStatus(value: string | null): StudentListStatusFilter {
-  return value === "Active" || value === "Left" || value === "Removed"
+  return value === "Active" || value === "Pending" || value === "Left" || value === "Removed"
     ? value
     : "all";
 }
@@ -295,6 +296,33 @@ export function useClassStudents(): TeacherStudentListController {
     }
   };
 
+  const approveMutation = useApproveJoinRequestMutation();
+  const rejectMutation = useRejectJoinRequestMutation();
+  const [processingPendingStudentIds, setProcessingPendingStudentIds] = useState<ReadonlySet<string>>(new Set());
+  const resolvePendingStudent = async (student: TeacherStudentRow, approve: boolean) => {
+    if (!selectedClass || processingPendingStudentIds.has(student.studentId)) return;
+    const variables = { classId: selectedClass.classId, studentId: student.studentId };
+    setProcessingPendingStudentIds((prev) => new Set(prev).add(student.studentId));
+    try {
+      if (approve) {
+        await approveMutation.mutateAsync(variables);
+        message.success(`Đã duyệt học sinh ${student.fullName} vào lớp.`);
+      } else {
+        await rejectMutation.mutateAsync(variables);
+        message.info(`Đã từ chối yêu cầu tham gia của học sinh ${student.fullName}.`);
+      }
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Không thể xử lý yêu cầu tham gia.");
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: ["teacher-class-students", selectedClass.classId] });
+      setProcessingPendingStudentIds((prev) => {
+        const next = new Set(prev);
+        next.delete(student.studentId);
+        return next;
+      });
+    }
+  };
+
   return {
     classId: requestedClassId,
     isClassIdValid: Boolean(selectedClass),
@@ -384,6 +412,8 @@ export function useClassStudents(): TeacherStudentListController {
       setSelectedStudentId(null);
     },
     openStudentDetail: (studentId, initialTab = 'overview') => {
+      // Học sinh chờ duyệt chưa có dữ liệu học tập để xem.
+      if (query.data?.items.some((item) => item.studentId === studentId && item.enrollmentStatus === "Pending")) return;
       setStudentDetailInitialTab(initialTab);
       setSelectedStudentId(studentId);
     },
@@ -414,5 +444,8 @@ export function useClassStudents(): TeacherStudentListController {
       removeStudentMutation.reset();
     },
     removeStudent,
+    processingPendingStudentIds,
+    approvePendingStudent: (student) => resolvePendingStudent(student, true),
+    rejectPendingStudent: (student) => resolvePendingStudent(student, false),
   };
 }

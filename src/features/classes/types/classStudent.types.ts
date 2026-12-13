@@ -94,7 +94,7 @@ export interface RemoveStudentResponseDto {
   readonly updatedAt?: string | null;
 }
 
-export const enrollmentStatuses = ['Active', 'Left', 'Removed'] as const;
+export const enrollmentStatuses = ['Active', 'Pending', 'Left', 'Removed'] as const;
 export type EnrollmentStatus = (typeof enrollmentStatuses)[number];
 export type StudentListStatusFilter = EnrollmentStatus | 'all';
 
@@ -257,4 +257,13 @@ export interface TeacherStudentListController {
   openRemoveStudentModal: (student: TeacherStudentRow) => void;
   closeRemoveStudentModal: () => void;
   removeStudent: (student: TeacherStudentRow) => Promise<void>;
+  processingPendingStudentIds: ReadonlySet<string>;
+  approvePendingStudent: (student: TeacherStudentRow) => Promise<void>;
+  rejectPendingStudent: (student: TeacherStudentRow) => Promise<void>;
+}
+
+export interface PendingStudentActionHandlers {
+  processingStudentIds: ReadonlySet<string>;
+  onApprove: (student: TeacherStudentRow) => void;
+  onReject: (student: TeacherStudentRow) => void;
 }

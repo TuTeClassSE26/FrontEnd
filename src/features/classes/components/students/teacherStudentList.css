@@ -219,6 +219,10 @@
 .teacher-student-list__status--active { color: #13a06a; background: #e3f7ec; }
 .teacher-student-list__status--left { color: #c4740b; background: #fff2dc; }
 .teacher-student-list__status--removed { color: #d14c69; background: #ffe3ec; }
+.teacher-student-list__status--pending { color: #2563eb; background: #e3edff; }
+.teacher-student-list__pending-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.teacher-student-list__pending-hint { margin-right: auto; color: #58718f; font-size: 13px; font-weight: 600; }
+.teacher-student-list__grid-card--pending { cursor: default; }
 .teacher-student-list__actions-column { width: 58px; text-align: center !important; }
 .teacher-student-list__row-action { width: 32px; height: 32px; border-radius: 8px; color: #58718f; }
 .teacher-student-list__row-action:hover,
