@@ -73,6 +73,8 @@ export function notificationTargetPath(roleName: string, item: AppNotification):
       if (!entityId) return null
       return withParam(studentSchedulePath(classId), 'sessionId', entityId)
     case 'Class':
+      // Lớp đã kết thúc: học sinh mở trang tổng quan của lớp đó.
+      if (item.group === 'membership') return !isTeacher && classId ? withParam(ROUTES.studentClasses, 'classId', classId) : null
       if (item.group !== 'schedule') return null
       if (isTeacher) return classId ? ROUTES.teacherClassSchedules(classId) : null
       return studentSchedulePath(classId)
