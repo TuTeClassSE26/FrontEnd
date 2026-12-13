@@ -70,7 +70,9 @@ describe('ClassMembersModal', () => {
     expect(screen.getByText('GH')).toBeInTheDocument()
 
     expect(screen.getByText(/Tổng: 3 học sinh/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Thêm học sinh/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Thêm học sinh/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Thao tác')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Thao tác với/ })).not.toBeInTheDocument()
   })
 
   it('filters student list by search input', async () => {
@@ -87,16 +89,6 @@ describe('ClassMembersModal', () => {
 
     fireEvent.change(searchInput, { target: { value: 'Không có ai' } })
     expect(screen.getByText('Không tìm thấy học sinh phù hợp với từ khóa.')).toBeInTheDocument()
-  })
-
-  it('calls onAddStudent when provided or opens invite dialog', async () => {
-    vi.mocked(getClassMembers).mockResolvedValue(mockData)
-    const onAddStudent = vi.fn()
-    renderModal({ onAddStudent })
-
-    const addBtn = await screen.findByRole('button', { name: /Thêm học sinh/ })
-    fireEvent.click(addBtn)
-    expect(onAddStudent).toHaveBeenCalledOnce()
   })
 })
 

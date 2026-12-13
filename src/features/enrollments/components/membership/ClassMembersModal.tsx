@@ -1,15 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Alert, Dropdown, Input, Modal, Spin, message } from 'antd'
+import { Alert, Input, Modal, Spin } from 'antd'
 import {
   CalendarOutlined,
   CloseOutlined,
-  CopyOutlined,
-  EllipsisOutlined,
-  MessageOutlined,
   SearchOutlined,
   TeamOutlined,
-  UserAddOutlined,
-  UserOutlined,
 } from '@ant-design/icons'
 import { useProfileDetails } from '@/features/profile'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
@@ -20,7 +15,6 @@ interface ClassMembersModalProps {
   classId: string | null
   open: boolean
   onClose: () => void
-  onAddStudent?: () => void
 }
 
 const AVATAR_PALETTES = [
@@ -69,11 +63,10 @@ function TeacherBookStack() {
   )
 }
 
-export function ClassMembersModal({ classId, open, onClose, onAddStudent }: ClassMembersModalProps) {
+export function ClassMembersModal({ classId, open, onClose }: ClassMembersModalProps) {
   const query = useClassMembers(classId, open)
   const profile = useProfileDetails()
   const [searchQuery, setSearchQuery] = useState('')
-  const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [teacherImgFailed, setTeacherImgFailed] = useState(false)
   const [failedStudentImages, setFailedStudentImages] = useState<Set<string>>(new Set())
 
@@ -93,35 +86,6 @@ export function ClassMembersModal({ classId, open, onClose, onAddStudent }: Clas
     const q = searchQuery.trim().toLowerCase()
     return students.filter((s) => s.fullName.toLowerCase().includes(q))
   }, [students, searchQuery])
-
-  const handleAddStudent = () => {
-    if (onAddStudent) {
-      onAddStudent()
-      return
-    }
-    setInviteModalOpen(true)
-  }
-
-  const renderStudentActions = (student: { userId: string; fullName: string }) => ({
-    items: [
-      {
-        key: 'view',
-        icon: <UserOutlined />,
-        label: 'Xem thông tin',
-        onClick: () => {
-          message.info(`Học sinh: ${student.fullName}`)
-        },
-      },
-      {
-        key: 'chat',
-        icon: <MessageOutlined />,
-        label: 'Nhắn tin',
-        onClick: () => {
-          message.info(`Đang mở hộp thoại với ${student.fullName}...`)
-        },
-      },
-    ],
-  })
 
   return (
     <>
@@ -228,7 +192,6 @@ export function ClassMembersModal({ classId, open, onClose, onAddStudent }: Clas
                 <div className="class-members-modal__col-stt">STT</div>
                 <div className="class-members-modal__col-student">Học sinh</div>
                 <div className="class-members-modal__col-date">Ngày tham gia</div>
-                <div className="class-members-modal__col-actions">Thao tác</div>
               </div>
 
               <div className="class-members-modal__table-body">
@@ -288,23 +251,6 @@ export function ClassMembersModal({ classId, open, onClose, onAddStudent }: Clas
                             <span>{formatJoinedDate(student.joinedAt)}</span>
                           </div>
                         </div>
-
-                        <div className="class-members-modal__col-actions">
-                          <Dropdown
-                            menu={renderStudentActions(student)}
-                            trigger={['click']}
-                            placement="bottomRight"
-                          >
-                            <button
-                              type="button"
-                              className="class-members-modal__more-btn"
-                              title="Thao tác"
-                              aria-label={`Thao tác với ${student.fullName}`}
-                            >
-                              <EllipsisOutlined />
-                            </button>
-                          </Dropdown>
-                        </div>
                       </div>
                     )
                   })
@@ -318,51 +264,9 @@ export function ClassMembersModal({ classId, open, onClose, onAddStudent }: Clas
                 <TeamOutlined className="class-members-modal__total-icon" />
                 <span>Tổng: {query.data.totalStudents ?? students.length} học sinh</span>
               </div>
-              <button
-                type="button"
-                className="class-members-modal__add-btn"
-                onClick={handleAddStudent}
-              >
-                <UserAddOutlined />
-                <span>Thêm học sinh</span>
-              </button>
             </div>
           </>
         )}
-      </Modal>
-
-      {/* Invite Modal for Adding Students */}
-      <Modal
-        open={inviteModalOpen}
-        onCancel={() => setInviteModalOpen(false)}
-        title="Thêm học sinh vào lớp"
-        footer={null}
-        centered
-        width={440}
-        className="class-members-invite-modal"
-      >
-        <div className="class-members-invite-content">
-          <p className="class-members-invite-desc">
-            Chia sẻ mã lớp dưới đây để học sinh có thể tham gia vào lớp học:
-          </p>
-          <div className="class-members-invite-code-box">
-            <span className="class-members-invite-code">{classId ?? query.data?.classId ?? '—'}</span>
-            <button
-              type="button"
-              className="class-members-invite-copy-btn"
-              onClick={() => {
-                const targetCode = classId ?? query.data?.classId
-                if (targetCode && navigator.clipboard) {
-                  void navigator.clipboard.writeText(targetCode)
-                  void message.success('Đã sao chép mã lớp vào bộ nhớ tạm!')
-                }
-              }}
-            >
-              <CopyOutlined />
-              <span>Sao chép</span>
-            </button>
-          </div>
-        </div>
       </Modal>
     </>
   )
