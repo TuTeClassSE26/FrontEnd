@@ -35,4 +35,19 @@ export interface VisualReview {
     visualRole?: string | null
     figureSource?: string | null
   } | null
+  /**
+   * The figure shown was drawn for an earlier version of the question: 'wording' = the edits since then do not
+   * touch the figure, 'figure' = it no longer matches (reasons say why).
+   */
+  figureEdit?: {
+    level: 'wording' | 'figure'
+    reasons: string[]
+    drawnForQuestionVersion: number
+  } | null
+  rawQuestion?: {
+    stem?: string | null
+    figureSource?: string | null
+    /** The item written without its figure, prepared by the AI generator. */
+    textFallbackStem?: string | null
+  } | null
 }

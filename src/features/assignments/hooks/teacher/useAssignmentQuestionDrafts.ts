@@ -1,31 +1,28 @@
-import axios from 'axios'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { markRubricReconciled } from '@/features/grading'
 import type {
   AssignmentQuestion,
   AssignmentQuestionDraft,
-  AssignmentQuestionDraftOption,
+  AssignmentQuestionDraftRecord as DraftRecord,
   UpdateAssignmentQuestionInput,
 } from '../../types/assignmentQuestion.types'
 import { isAssignmentQuestionValid } from '../../utils/assignmentValidation'
+import { redistributeAssignmentScores } from '../../utils/assignmentScoreDistribution'
 import {
-  isAssignmentScoreDistributionValid,
-  normalizeAssignmentScores,
-  redistributeAssignmentScores,
-} from '../../utils/assignmentScoreDistribution'
+  REVISION_CONFLICT_MESSAGE,
+  assignmentDraftToUpdateInput,
+  assignmentQuestionToDraft,
+  mergeSavedDraft,
+  recordFromQuestion,
+  recordsFromQuestions,
+  restoreCachedRecords,
+  revisionConflictOf,
+  serializeDraft,
+  withBaselineScore,
+} from '../../utils/assignmentQuestionDraft'
 
 export const ASSIGNMENT_QUESTION_AUTOSAVE_MS = 700
-
-interface DraftRecord {
-  draft: AssignmentQuestionDraft
-  baseline: string
-  dirty: boolean
-  saving: boolean
-  error: string | null
-  /** The server holds a newer version of this question; autosave is paused until the teacher chooses. */
-  conflict?: { contentRevision?: string } | null
-}
 
 interface UseAssignmentQuestionDraftsOptions {
   questions: AssignmentQuestion[]
@@ -41,107 +38,6 @@ interface UseAssignmentQuestionDraftsOptions {
   autosave?: boolean
 }
 
-let clientOptionSequence = 0
-const optionWithClientKey = (option: AssignmentQuestion['options'][number]): AssignmentQuestionDraftOption => ({
-  ...option,
-  clientKey: option.optionId || `new-option-${++clientOptionSequence}`,
-})
-
-export function assignmentQuestionToDraft(question: AssignmentQuestion): AssignmentQuestionDraft {
-  const type = question.type ?? 'MULTIPLE_CHOICE'
-  const options = question.options.map(optionWithClientKey)
-  const explanation = question.explanation ?? ''
-  return {
-    ...question,
-    type,
-    selectionMode: question.selectionMode ?? (options.filter((option) => option.isCorrect).length > 1 ? 'MULTIPLE' : 'SINGLE'),
-    score: question.score ?? 0,
-    orderIndex: question.orderIndex ?? 0,
-    options: type === 'ESSAY' ? [] : options,
-    explanation,
-    rubric: question.rubric ?? null,
-    preservedMcqOptions: type === 'ESSAY' ? [] : options,
-    preservedMcqExplanation: type === 'ESSAY' ? '' : explanation,
-    preservedEssayExplanation: type === 'ESSAY' ? explanation : '',
-  }
-}
-
-export function assignmentDraftToUpdateInput(draft: AssignmentQuestionDraft): UpdateAssignmentQuestionInput {
-  const questionType = draft.type === 'ESSAY' ? 'ESSAY' : draft.type === 'TRUE_FALSE' ? 'TRUE_FALSE' : 'MCQ'
-  return {
-    questionType,
-    expectedQuestionVersion: draft.questionVersion,
-    expectedSnapshotHash: draft.snapshotHash,
-    expectedContentRevision: draft.contentRevision,
-    selectionMode: draft.type === 'MULTIPLE_CHOICE' ? draft.selectionMode : undefined,
-    orderIndex: draft.orderIndex,
-    content: draft.content.trim(),
-    score: draft.score,
-    options: draft.type === 'ESSAY' ? [] : draft.type === 'MULTIPLE_CHOICE' || draft.type === 'TRUE_FALSE'
-      ? draft.options.map((option, index) => ({
-        optionId: option.optionId || null,
-        content: option.content.trim(),
-        label: option.label,
-        isCorrect: Boolean(option.isCorrect),
-        orderIndex: index + 1,
-      }))
-      : [],
-    explanation: draft.explanation.trim() || null,
-    rubric: draft.rubric ?? null,
-    updateTags: true,
-    curriculumNodeId: draft.curriculumNodeId ?? null,
-    cognitiveLevel: draft.cognitiveLevel ?? null,
-    tagConfirmed: draft.tagConfirmed === true,
-  }
-}
-
-const serializeDraft = (draft: AssignmentQuestionDraft) => JSON.stringify(assignmentDraftToUpdateInput(draft))
-const withBaselineScore = (baseline: string, score: number) => JSON.stringify({ ...(JSON.parse(baseline) as UpdateAssignmentQuestionInput), score })
-const recordFromQuestion = (question: AssignmentQuestion): DraftRecord => {
-  const draft = assignmentQuestionToDraft(question)
-  return { draft, baseline: serializeDraft(draft), dirty: false, saving: false, error: null }
-}
-
-const recordsFromQuestions = (questions: AssignmentQuestion[]): Record<string, DraftRecord> => {
-  const records = Object.fromEntries(questions.map((question) => [question.questionId, recordFromQuestion(question)]))
-  const scoreItems = questions.map((question) => ({
-    questionId: question.questionId,
-    orderIndex: question.orderIndex ?? 0,
-    score: question.score ?? 0,
-  }))
-  if (isAssignmentScoreDistributionValid(scoreItems)) return records
-
-  const normalized = normalizeAssignmentScores(scoreItems)
-  if (!normalized) return records
-  const normalizedScores = new Map(normalized.map((item) => [item.questionId, item.score]))
-  return Object.fromEntries(Object.entries(records).map(([questionId, record]) => {
-    const draft = { ...record.draft, score: normalizedScores.get(questionId) ?? record.draft.score }
-    return [questionId, { ...record, draft, dirty: serializeDraft(draft) !== record.baseline }]
-  }))
-}
-
-const mergeSavedDraft = (saved: AssignmentQuestion, current: AssignmentQuestionDraft): AssignmentQuestionDraft => {
-  const fresh = assignmentQuestionToDraft(saved)
-  return {
-    ...fresh,
-    explanation: fresh.explanation || current.explanation,
-    rubric: current.rubric || fresh.rubric || null,
-    preservedMcqOptions: current.preservedMcqOptions,
-    preservedMcqExplanation: current.preservedMcqExplanation,
-    preservedEssayExplanation: current.preservedEssayExplanation || current.explanation,
-  }
-}
-
-const REVISION_CONFLICT = 'QUESTION_REVISION_CONFLICT'
-const REVISION_CONFLICT_MESSAGE = 'Câu hỏi này vừa được cập nhật ở nơi khác (tab hoặc thiết bị khác). Chỉnh sửa của bạn chưa được lưu để tránh ghi đè.'
-
-/** The revision the server holds now, when a save was rejected because the copy being edited is outdated. */
-function revisionConflictOf(error: unknown): { contentRevision?: string } | null {
-  if (!axios.isAxiosError(error) || error.response?.status !== 409) return null
-  const data = error.response.data as { code?: string; currentBindings?: { contentRevision?: string } } | undefined
-  return data?.code === REVISION_CONFLICT ? { contentRevision: data.currentBindings?.contentRevision } : null
-}
-
 export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, onSave, onSaveScores, onRefresh, autosave = true }: UseAssignmentQuestionDraftsOptions & { jobId?: string }) {
   const localStorageKey = jobId ? `tuteclass_assignment_draft_${jobId}` : null
   const autosaveRef = useRef(autosave)
@@ -154,50 +50,7 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
     try {
       const saved = localStorage.getItem(localStorageKey)
       if (!saved) return initialRecords
-      const parsed = JSON.parse(saved) as Record<string, DraftRecord>
-      
-      // Merge saved drafts with incoming questions structure
-      return Object.fromEntries(questions.map((q) => {
-        const defaultRecord = initialRecords[q.questionId]
-        const savedRecord = parsed[q.questionId]
-        // A clean cache is an old backend snapshot, not an unsaved teacher edit.
-        // Restoring it over a newer HTTP rubric would make stale content dirty
-        // and prevent subsequent reconciliation (or autosave it back).
-        if (!savedRecord?.draft || !savedRecord.dirty) return [q.questionId, defaultRecord]
-        const cachedBaseline = savedRecord.baseline ? JSON.parse(savedRecord.baseline) as UpdateAssignmentQuestionInput : null
-        const cachedInput = assignmentDraftToUpdateInput(savedRecord.draft)
-        const mergedDraft = {
-          ...defaultRecord.draft,
-          ...savedRecord.draft,
-          // The version/hash the server holds now: a cached copy carries the ones seen before the reload,
-          // and sending those back would be rejected as a visual conflict on every autosave.
-          questionVersion: defaultRecord.draft.questionVersion,
-          snapshotHash: defaultRecord.draft.snapshotHash,
-          score: savedRecord.draft.score ?? defaultRecord.draft.score,
-          rubric: cachedBaseline && JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
-            ? defaultRecord.draft.rubric : savedRecord.draft.rubric ?? defaultRecord.draft.rubric,
-          explanation: cachedBaseline && cachedInput.explanation === cachedBaseline.explanation
-            ? defaultRecord.draft.explanation : savedRecord.draft.explanation ?? defaultRecord.draft.explanation,
-        }
-        const isDirty = serializeDraft(mergedDraft) !== defaultRecord.baseline
-        return [
-          q.questionId,
-          {
-            ...defaultRecord,
-            draft: mergedDraft,
-            baseline: cachedBaseline ? JSON.stringify({
-              ...cachedBaseline,
-              expectedQuestionVersion: defaultRecord.draft.questionVersion,
-              expectedSnapshotHash: defaultRecord.draft.snapshotHash,
-              rubric: JSON.stringify(cachedInput.rubric) === JSON.stringify(cachedBaseline.rubric)
-                ? defaultRecord.draft.rubric : cachedBaseline.rubric,
-              explanation: cachedInput.explanation === cachedBaseline.explanation
-                ? assignmentDraftToUpdateInput(defaultRecord.draft).explanation : cachedBaseline.explanation,
-            }) : defaultRecord.baseline,
-            dirty: isDirty,
-          },
-        ]
-      }))
+      return restoreCachedRecords(questions, initialRecords, JSON.parse(saved) as Record<string, DraftRecord>)
     } catch {
       return initialRecords
     }
@@ -239,10 +92,8 @@ export function useAssignmentQuestionDrafts({ questions, jobId, onDirtyChange, o
       if ((localRubricEdited || existing.saving || editedAfterQueueRef.current.has(question.questionId))
         && JSON.stringify(question.rubric ?? null) !== JSON.stringify(baseline.rubric ?? null)) conflicts[question.questionId] = question
     }
-    if (Object.keys(conflicts).length) {
-      console.info('[Rubric sync] Backend rubric retained as conflict to protect local edits', { questionIds: Object.keys(conflicts) })
-      setBackendConflicts(current => ({ ...current, ...conflicts }))
-    }
+    // A backend rubric that would overwrite local edits is kept aside as a conflict.
+    if (Object.keys(conflicts).length) setBackendConflicts(current => ({ ...current, ...conflicts }))
     if (discards.size) setBackendConflicts(current => Object.fromEntries(Object.entries(current).filter(([id]) => !discards.has(id))))
     setRecords((current) => Object.fromEntries(questions.map((question) => {
       const existing = current[question.questionId]

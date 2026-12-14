@@ -36,7 +36,7 @@ export async function saveRubricApi(payload: {
   questionId?: string|null
   isOfficial: boolean
   sessionInfo?: Record<string, unknown>|null
-  steps: Array<{ stepNumber: number; description: string; maxScore: number; solutionKey?: string; criteria?: string }>
+  steps: Array<{ stepNumber: number; description: string; maxScore: number; solutionKey?: string; criteria?: string; isMandatory?: boolean }>
   methods?: RubricMethod[]
   finalAnswer?: string
   finalAnswerSource?: 'AI'|'TEACHER'
@@ -44,6 +44,7 @@ export async function saveRubricApi(payload: {
   coreConcept?: string
   strategySteps?: string[]
   commonPitfalls?: string[]
+  reviewWarnings?: string[]
 }): Promise<Rubric> {
   const isPersistedRubricId=Boolean(
     payload.rubricId&&

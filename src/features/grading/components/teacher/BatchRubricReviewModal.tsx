@@ -103,6 +103,7 @@ export function BatchRubricReviewModal({ open, assignmentId, questions, onConfir
             coreConcept: rubric.coreConcept,
             strategySteps: rubric.strategySteps,
             commonPitfalls: rubric.commonPitfalls,
+            reviewWarnings: rubric.reviewWarnings ?? [],
           })
           rubricId = saved.rubricId
           official = false

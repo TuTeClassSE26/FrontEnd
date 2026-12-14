@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { assignmentDraftToUpdateInput, assignmentQuestionToDraft, useAssignmentQuestionDrafts } from '@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts'
+import { useAssignmentQuestionDrafts } from '@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts'
+import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '@/features/assignments/utils/assignmentQuestionDraft'
 import type { AssignmentQuestion } from '@/features/assignments/types/assignmentQuestion.types'
 
 const question: AssignmentQuestion = {

@@ -118,4 +118,17 @@ describe('backend receiver feedback compatibility', () => {
     expect(normalizeAiResult(JSON.stringify([{ stepIndex: 2, deduction: 0, feedback: 'Legacy' }]), 10)?.stepResults[0])
       .toMatchObject({ stepNumber: 2, deduction: 0, awardedScore: null, maxScore: null })
   })
+
+  it('distinguishes passed, partial, and zero-award failed steps by allocated points', () => {
+    const result = normalizeAiResult({
+      suggestedScore: 0.75,
+      stepEvaluations: [
+        { stepIndex: 1, status: 'CORRECT', maxScore: 0.25, awardedScore: 0.25, deduction: 0 },
+        { stepIndex: 2, status: 'CALCULATION_ERROR', maxScore: 0.5, awardedScore: 0.25, deduction: 0.25 },
+        { stepIndex: 3, status: 'PARTIAL_CORRECT', maxScore: 0.5, awardedScore: 0.25, deduction: 0.25 },
+        { stepIndex: 4, status: 'CALCULATION_ERROR', maxScore: 0.25, awardedScore: 0, deduction: 0.25 },
+      ],
+    }, 1.5)
+    expect(result?.stepResults.map(s => s.status)).toEqual(['passed', 'partial', 'partial', 'failed'])
+  })
 })

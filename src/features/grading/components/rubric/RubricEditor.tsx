@@ -6,19 +6,22 @@ BulbOutlined,
 CheckCircleOutlined,
 DeleteOutlined,
 EditOutlined,
-ExclamationCircleOutlined,
 PlusOutlined,
 StarOutlined
 } from '@ant-design/icons'
 import { useEffect,useState } from 'react'
-import { Alert,Button,Collapse,InputNumber,message,Segmented,Space,Spin,Switch,Tag } from 'antd'
+import { Alert,Button,Collapse,InputNumber,message,Segmented,Space,Spin,Switch,Tag,Tooltip } from 'antd'
 import { useRubricEditor } from '../../hooks/useRubricEditor'
 import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
 import { attachRubricReference } from '../../services/rubricTeacherReference'
 import type { RubricEditorProps } from '../../types/rubricEditor.types'
 import './rubric-editor.css'
+import { CommonPitfallsPanel } from './CommonPitfallsPanel'
+import { RubricReviewWarnings } from './RubricReviewWarnings'
 import { RubricEditorDialogs } from './RubricEditorDialogs'
 export { getRubricCacheKey } from '../../utils/rubricEditor'
+
+const OPTIONAL_STEP_HINT='Tắt khi đây là bước trình bày phụ: học sinh bỏ qua bước này nhưng làm đúng các bước sau vẫn được tính điểm bước này.'
 
 function RubricEditorView(props: RubricEditorProps) {
   const {
@@ -45,6 +48,7 @@ function RubricEditorView(props: RubricEditorProps) {
     setIsRegradeModalOpen,
     pendingRubricToSave,
     commonPitfalls,
+    reviewWarnings,
     finalAnswer,
     finalAnswerSource,
     isFeedbackModalOpen,
@@ -215,34 +219,8 @@ function RubricEditorView(props: RubricEditorProps) {
                       </div>
                     )}
 
-                    {commonPitfalls.length>0&&(
-                      <div className="rubric-ai-insights-inline" style={{ marginTop: 4 }}>
-                        <Collapse
-                          ghost
-                          size="small"
-                          items={[
-                            {
-                              key: 'pitfalls',
-                              label: (
-                                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#d97706' }}>
-                                  <ExclamationCircleOutlined style={{ marginRight: 6 }} />
-                                  Lỗi sai phổ biến của học sinh ({commonPitfalls.length})
-                                </span>
-                              ),
-                              children: (
-                                <ul style={{ margin: '0 0 4px 0', paddingLeft: 18, fontSize: 12.5, color: '#92400e' }}>
-                                  {commonPitfalls.map((pitfall, pIdx) => (
-                                    <li key={pIdx} style={{ marginBottom: 4 }}>
-                                      <AssignmentRichContent content={pitfall} />
-                                    </li>
-                                  ))}
-                                </ul>
-                              ),
-                            },
-                          ]}
-                        />
-                      </div>
-                    )}
+                    {!isOfficial&&<RubricReviewWarnings warnings={reviewWarnings} />}
+                    <CommonPitfallsPanel pitfalls={commonPitfalls} />
                   </div>
 
                   {/* Unified Method Selector & Description Header */}
@@ -408,7 +386,7 @@ function RubricEditorView(props: RubricEditorProps) {
                                     <InputNumber
                                       min={0.01}
                                       max={maxScore}
-                                      step={0.01}
+                                      step={0.25}
                                       value={step.maxScore}
                                       onChange={(val) => handleUpdateStep(idx, { maxScore: val===null? 0:Number(val) })}
                                       style={{ width: 85 }}
@@ -417,6 +395,23 @@ function RubricEditorView(props: RubricEditorProps) {
                                     <Tag color="blue" style={{ fontWeight: 600, margin: 0, padding: '4px 8px', fontSize: 13 }}>
                                       {step.maxScore} điểm
                                     </Tag>
+                                  )}
+                                  {isEditing? (
+                                    <Tooltip title={OPTIONAL_STEP_HINT}>
+                                      <span className="rubric-step-mandatory">
+                                        <Switch
+                                          size="small"
+                                          checked={step.isMandatory!==false}
+                                          onChange={(checked) => handleUpdateStep(idx, { isMandatory: checked })}
+                                          aria-label={`Bước ${stepNum} bắt buộc`}
+                                        />
+                                        Bắt buộc
+                                      </span>
+                                    </Tooltip>
+                                  ):step.isMandatory===false&&(
+                                    <Tooltip title={OPTIONAL_STEP_HINT}>
+                                      <Tag className="rubric-step-optional-tag">Không bắt buộc</Tag>
+                                    </Tooltip>
                                   )}
                                 </div>
                                 {isEditing&&(

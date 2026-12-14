@@ -1,12 +1,11 @@
-import { Alert, Button, Input, Select, Spin, Splitter, Tree } from 'antd'
-import { ArrowLeftOutlined, RobotOutlined } from '@ant-design/icons'
+import { Button, Input, Select, Spin, Splitter, Tree } from 'antd'
+import { ArrowLeftOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import type { Key } from 'react'
 import type { ClassSettingsDetail, TeacherOwnedClass } from '@/features/classes'
 import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import type { ScheduleSessionDto } from '@/features/schedules'
-import { AiCreditEstimate, useAiCreditEstimate } from '@/features/subscriptions'
+import { useAiCreditEstimate } from '@/features/subscriptions'
 import type { CreateAssignmentAiGenerateInput } from '../../../types/assignmentImport.types'
 import {
   AssignmentMatrixTable,
@@ -18,6 +17,9 @@ import {
 } from './AssignmentMatrixTable'
 import { allocateLessons, assignedQuestionLevel, requirementLevelMatches, spreadLessonCounts, type AllocationRatios } from './allocateLessonMatrix'
 import { ShareSlider, TripleShareSlider } from './TripleShareSlider'
+import { AssignmentAiGenerateSettings } from './AssignmentAiGenerateSettings'
+import { checkedKeysOf, filterCurriculumTree, joinedRequirement, requirementText, selectionSignature } from '../../../utils/curriculumSelection'
+import { useNarrowLayout } from '../../../hooks/teacher/useNarrowLayout'
 import '../assignment-workflow.css'
 
 const DEFAULT_TOTAL_SCORE = 10
@@ -41,64 +43,6 @@ export interface AssignmentAiGenerateFormProps {
   onClassChange: (classId: string) => void
   onSubmit: (input: CreateAssignmentAiGenerateInput) => Promise<void>
   onBack: () => void
-}
-
-function useNarrowLayout() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 920px)').matches)
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 920px)')
-    const apply = () => setNarrow(query.matches)
-    apply()
-    query.addEventListener('change', apply)
-    return () => query.removeEventListener('change', apply)
-  }, [])
-  return narrow
-}
-
-function requirementText(lessonName: string, item: { name: string; requirement: string | null }) {
-  const requirement = item.requirement?.trim()
-  if (requirement) return requirement
-  const name = item.name.trim()
-  if (!name || name === lessonName.trim()) return null
-  return name
-}
-
-function joinedRequirement(lines: Array<string | null>) {
-  const text = lines.map((line) => line?.trim() ?? '').filter(Boolean)
-  return text.length > 0 ? text.join('\n') : null
-}
-
-function selectionSignature(lessons: Array<{ lessonId: string; knowledgeNodeIds: string[] }>) {
-  return lessons.map((lesson) => `${lesson.lessonId}:${lesson.knowledgeNodeIds.join(',')}`).join('|')
-}
-
-function checkedKeysOf(keys: Key[] | { checked: Key[]; halfChecked: Key[] }) {
-  const list = Array.isArray(keys) ? keys : keys.checked
-  return list.map(String)
-}
-
-interface CurriculumTreeNode {
-  key: string
-  title: string
-  children?: CurriculumTreeNode[]
-}
-
-function filterCurriculumTree(nodes: CurriculumTreeNode[], query: string) {
-  const normalized = query.trim().toLocaleLowerCase('vi')
-  if (!normalized) return { nodes, expandedKeys: [] as string[] }
-  const expandedKeys: string[] = []
-  const visit = (items: CurriculumTreeNode[]): CurriculumTreeNode[] => {
-    const next: CurriculumTreeNode[] = []
-    for (const node of items) {
-      const children = node.children ? visit(node.children) : []
-      const selfMatch = node.title.toLocaleLowerCase('vi').includes(normalized)
-      if (!selfMatch && children.length === 0) continue
-      if (!selfMatch && children.length > 0) expandedKeys.push(node.key)
-      next.push(selfMatch ? node : { ...node, children })
-    }
-    return next
-  }
-  return { nodes: visit(nodes), expandedKeys }
 }
 
 export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
@@ -502,69 +446,16 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
             <small className="teacher-exam-import__matrix-error">Tổng số câu không được quá {MAX_QUESTIONS}.</small>
           )}
         </section>
-        <section className="teacher-exam-import__settings-card">
-          <header><span>2</span><div><h2>Thông tin bài tập</h2><p>Thông tin môn và khối được lấy theo lớp đã chọn.</p></div></header>
-          <label>Tên bài tập
-            <Input value={examName} maxLength={255} placeholder="Ví dụ: Kiểm tra chương 1" onChange={(event) => setExamName(event.target.value)} />
-          </label>
-          <label>Lớp áp dụng
-            <Select
-              loading={props.isLoadingClasses}
-              value={props.selectedClassId ?? undefined}
-              placeholder="Chọn lớp học"
-              options={props.classes.map((item) => ({ value: item.classId, label: item.className }))}
-              onChange={props.onClassChange}
-            />
-          </label>
-          <label>Buổi học
-            <Select
-              loading={props.isLoadingSessions}
-              value={sessionId ?? undefined}
-              placeholder={props.selectedClassId ? 'Chọn buổi học tương lai' : 'Chọn lớp trước'}
-              disabled={!props.selectedClassId || props.isLoadingSessions}
-              options={props.sessions.map((session) => ({
-                value: session.sessionId,
-                label: `${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(session.startDateTime))} · ${session.subjectName ?? session.className}`,
-              }))}
-              onChange={setSessionId}
-            />
-          </label>
-          {props.sessionErrorMessage && <small className="teacher-exam-import__field-error">{props.sessionErrorMessage}</small>}
-          {props.selectedClassId && !props.isLoadingSessions && props.sessions.length === 0 && (
-            <small className="teacher-exam-import__field-note">Lớp này chưa có buổi học tương lai để tạo đề.</small>
-          )}
-          <div className="teacher-exam-import__readonly-grid">
-            <label>Môn học
-              <Input value={props.classDetail?.subject.subjectName ?? ''} readOnly placeholder={props.isLoadingClassDetail ? 'Đang tải...' : 'Chọn lớp trước'} />
-            </label>
-            <label>Khối
-              <Input
-                value={props.gradeLevelLabel}
-                readOnly
-                status={props.gradeLevelError ? 'error' : undefined}
-                placeholder={props.isLoadingClassDetail || props.isLoadingGradeLevels
-                  ? 'Đang tải...'
-                  : props.selectedClassId
-                    ? 'Không xác định khối lớp'
-                    : 'Chọn lớp trước'}
-              />
-              {props.gradeLevelError && <small className="teacher-exam-import__field-error">{props.gradeLevelError}</small>}
-            </label>
-          </div>
-          {props.errorMessage && (
-            <Alert type="error" showIcon message="Không thể tạo đề bằng AI" description={props.errorMessage} />
-          )}
-          <AiCreditEstimate estimate={creditEstimate.estimate} />
-          <Button
-            type="primary"
-            size="large"
-            icon={props.isSubmitting ? <Spin size="small" /> : <RobotOutlined />}
-            disabled={!canSubmit || creditEstimate.insufficient}
-            onClick={() => void submit()}
-          >
-            {props.isSubmitting ? 'Đang gửi yêu cầu...' : 'Tạo đề bằng AI'}
-          </Button>
-        </section>
+        <AssignmentAiGenerateSettings
+          form={props}
+          examName={examName}
+          onExamNameChange={setExamName}
+          sessionId={sessionId}
+          onSessionChange={setSessionId}
+          creditEstimate={creditEstimate}
+          canSubmit={canSubmit}
+          onSubmit={() => void submit()}
+        />
         </div>
         </Splitter.Panel>
       </Splitter>

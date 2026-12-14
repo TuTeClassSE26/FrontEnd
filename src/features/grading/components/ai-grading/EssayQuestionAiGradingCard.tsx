@@ -110,6 +110,9 @@ function EssayQuestionAiGradingCardView({
   const passedStepsCount=effectiveAiResult?.stepResults?.filter(
     (s) => s.status==='passed',
   ).length??0
+  const partialStepsCount=effectiveAiResult?.stepResults?.filter(
+    (s) => s.status==='partial',
+  ).length??0
 
   return (
     <Spin className="essay-ai-question" spinning={isLoading} description={`AI đang chấm Câu ${questionIndex+1}...`}>
@@ -153,10 +156,12 @@ function EssayQuestionAiGradingCardView({
               </Button>
             </Tooltip>
 
-            {answer.score!==null&&(
-              <em className="is-correct">
-                {answer.score} điểm
+            {answer.score!=null? (
+              <em className={answer.score<=0? 'is-wrong':answer.score>=question.score? 'is-correct':'is-partial'}>
+                {formatAiPoint(answer.score)}/{formatAiPoint(question.score)} điểm
               </em>
+            ):(
+              <em className="is-empty">Chưa chấm</em>
             )}
           </div>
         </div>
@@ -184,13 +189,10 @@ function EssayQuestionAiGradingCardView({
               <strong style={{ color: '#0f172a' }}>Bài làm của học sinh</strong>
               {answer.attachments?.length? (
                 <Tag style={{ marginLeft: 8, fontSize: 11, border: 'none', background: '#f1f5f9', color: '#475569' }}>
-                  📎 {answer.attachments.length} tệp
+                  {answer.attachments.length} tệp
                 </Tag>
               ):null}
             </div>
-            <span className="checklist-toggle-hint">
-              {isStudentAnswerExpanded? 'Thu gọn ▲':'Xem chi tiết ▼'}
-            </span>
           </button>
 
           {isStudentAnswerExpanded&&(
@@ -282,15 +284,17 @@ function EssayQuestionAiGradingCardView({
                 <Tag style={{ marginLeft: 6, fontSize: 11, lineHeight: '18px', border: 'none', background: '#dcfce7', color: '#15803d', fontWeight: 600 }}>
                   {passedStepsCount}/{effectiveAiResult.stepResults.length} bước đạt
                 </Tag>
+                {partialStepsCount>0&&(
+                  <Tag style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px', border: 'none', background: '#fef3c7', color: '#b45309', fontWeight: 600 }}>
+                    {partialStepsCount} đạt một phần
+                  </Tag>
+                )}
                 {effectiveAiResult.detectedAlternativeMethod&&(
                   <Tag className="tag-alt-method" style={{ marginLeft: 0, fontSize: 11, lineHeight: '18px', border: 'none', background: '#eef2ff', color: '#4338ca', fontWeight: 600 }}>
                     Cách giải sáng tạo
                   </Tag>
                 )}
               </div>
-              <span className="checklist-toggle-hint">
-                {isDetailsExpanded? 'Thu gọn ▲':'Xem chi tiết Barem ▼'}
-              </span>
             </button>
 
             {isDetailsExpanded&&(
@@ -300,6 +304,7 @@ function EssayQuestionAiGradingCardView({
                     const isPassed=step.status==='passed'
                     const isPartial=step.status==='partial'
                     const stepTitle=`Bước ${step.stepNumber}${step.stepName? `: ${step.stepName}`:''}`
+                    const stepTone=isPassed? 'is-passed':isPartial? 'is-partial':'is-failed'
 
                     return {
                       dot: isPassed? (
@@ -310,7 +315,7 @@ function EssayQuestionAiGradingCardView({
                         <CloseCircleFilled style={{ color: '#ef4444', fontSize: 16 }} />
                       ),
                       children: (
-                        <div className="step-info" style={{ paddingBottom: 12 }}>
+                        <div className="step-info">
                           <div className="step-info-top" style={{ alignItems: 'flex-start' }}>
                             <div style={{ flex: 1, marginRight: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
                               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -415,7 +420,7 @@ function EssayQuestionAiGradingCardView({
                               )}
                             </div>
                             {step.awardedScore!=null&&step.maxScore!=null? (
-                              <span className="step-score">
+                              <span className={`step-score ${step.maxScore===0? '':stepTone}`}>
                                 {step.maxScore===0? 'Không tính điểm':`${formatAiPoint(step.awardedScore)}/${formatAiPoint(step.maxScore)} đ`}
                               </span>
                             ):step.deduction!=null&&(
@@ -426,10 +431,17 @@ function EssayQuestionAiGradingCardView({
                           </div>
                           {(step.feedback||step.evidence)&&(
                             <div className="step-feedback ai-step-rich-text">
-                              <AssignmentRichContent content={prepareAiFeedbackMarkdown([
-                                step.feedback,
-                                step.evidence,
-                              ].filter(Boolean).join('\n\n'))} />
+                              {step.feedback? (
+                                <section className={`step-feedback__row is-comment ${stepTone}`} aria-label="Nhận xét">
+                                  <AssignmentRichContent content={prepareAiFeedbackMarkdown(step.feedback)} />
+                                </section>
+                              ):null}
+                              {step.evidence? (
+                                <section className="step-feedback__row is-evidence" aria-label="Bằng chứng trong bài làm">
+                                  <span className="step-feedback__tag" title="Bằng chứng trích từ bài làm của học sinh">Bài làm</span>
+                                  <AssignmentRichContent content={prepareAiFeedbackMarkdown(step.evidence)} />
+                                </section>
+                              ):null}
                             </div>
                           )}
                           {/* {step.confidence != null && <small>Độ tin cậy: {formatAiPoint(step.confidence * 100)}%</small>} */}

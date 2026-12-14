@@ -41,7 +41,7 @@ export function normalizeSingleRubricStep(
   }
 
   const stepNumber =
-    s.stepNumber ?? s.step_number ?? s.step_order ?? s.stepIndex ?? idx + 1
+    s.stepNumber ?? s.step_number ?? s.stepOrder ?? s.step_order ?? s.stepIndex ?? idx + 1
   const parseScoreValue = (val: unknown): number => {
     if (typeof val === 'number' && !isNaN(val) && val >= 0) return val
     if (typeof val === 'string' && val.trim()) {
@@ -61,7 +61,12 @@ export function normalizeSingleRubricStep(
     s.description ?? s.name ?? s.content ?? s.text ?? '',
   ).trim()
   const rawKey = String(
-    s.solutionKey ?? s.solution_key ?? s.expected_outcome ?? s.criteria ?? '',
+    s.solutionKey ??
+      s.solution_key ??
+      s.expectedOutcome ??
+      s.expected_outcome ??
+      s.criteria ??
+      '',
   ).trim()
   const rawCriteria = String(s.criteria ?? '').trim()
 
@@ -90,12 +95,15 @@ export function normalizeSingleRubricStep(
     criteria = ''
   }
 
+  const isMandatory = (s.isMandatory ?? s.is_mandatory) !== false
+
   return {
     stepNumber: Number(stepNumber) || idx + 1,
     description,
     maxScore,
     solutionKey,
     criteria,
+    ...(isMandatory ? {} : { isMandatory: false }),
   }
 }
 
@@ -116,6 +124,7 @@ export function normalizeRubricPayload(input: unknown): Rubric {
       solutionMethodName: '',
       strategySteps: [],
       commonPitfalls: [],
+      reviewWarnings: [],
       totalScore: 0,
       updatedAt: new Date().toISOString(),
     }
@@ -210,6 +219,12 @@ export function normalizeRubricPayload(input: unknown): Rubric {
       ? data.common_pitfalls
       : []
 
+  const reviewWarnings = Array.isArray(data.reviewWarnings)
+    ? data.reviewWarnings
+    : Array.isArray(data.review_warnings)
+      ? data.review_warnings
+      : []
+
   return {
     rubricId: String(
       data.rubricId ?? data.RubricId ?? data.rubric_id ?? data.id ?? '',
@@ -230,7 +245,8 @@ export function normalizeRubricPayload(input: unknown): Rubric {
     coreConcept: text(coreConcept),
     solutionMethodName: text(solutionMethodName),
     strategySteps: strategySteps.map(text),
-    commonPitfalls: commonPitfalls.map(text),
+    commonPitfalls: commonPitfalls.map(text).filter(pitfall => pitfall.trim() !== ''),
+    reviewWarnings: reviewWarnings.map(text).filter(warning => warning.trim() !== ''),
     totalScore: finalTotalScore,
     updatedAt:
       text(data.updatedAt ?? data.updated_at) || new Date().toISOString(),

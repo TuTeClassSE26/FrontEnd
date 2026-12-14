@@ -370,6 +370,8 @@ export function renderMathpixHtml(model: MathpixMarkdownModelApi, content: strin
     centerTables: true,
     enableCodeBlockRuleForLatexCommands: true,
     openLinkInNewWindow: true,
+    // Typographer turns (p) into §, (c) into ©: "mặt phẳng (P)" written outside $...$ must stay (P).
+    typographer: false,
   }))
 }
 
