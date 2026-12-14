@@ -202,10 +202,10 @@ describe('AssignmentGradingContainer', () => {
     expect(screen.getAllByText('Ảnh bài làm từ điện thoại').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Ảnh 1').length).toBeGreaterThan(0)
     expect(screen.getByText('Answerdocx.pdf')).toBeInTheDocument()
-    expect(screen.getAllByText('Sai')).toHaveLength(2)
+    expect(screen.getAllByText('0/1 điểm')).toHaveLength(2)
     fireEvent.click(screen.getByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' }))
-    expect(screen.getAllByText('1 điểm').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('2.5 điểm').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('1/1 điểm')).toHaveLength(2)
+    expect(screen.getAllByText('2.5/3 điểm').length).toBeGreaterThan(0)
     fireEvent.click(screen.getByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' }))
     const refreshed = toApi(createMockTeacherAssignmentGrading('published-1'))
     refreshed.students[0].status = 'Graded'
@@ -226,6 +226,59 @@ describe('AssignmentGradingContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cần chấm' }))
     expect(screen.queryByText('Trần Bảo Lan', { selector: '.assignment-grading__student-list strong' })).not.toBeInTheDocument()
     expect(screen.getByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })).toBeInTheDocument()
+  })
+
+  it('moves between students with the arrow keys but not while typing', async () => {
+    renderGrading()
+
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    const heading = () => document.querySelector('.assignment-grading__work h2')?.textContent
+    expect(heading()).toBe('Nguyễn Minh Anh')
+    expect(screen.getByText(/^1\/\d+ ·/)).toBeInTheDocument()
+
+    fireEvent.keyDown(screen.getByPlaceholderText('Nhận xét cho học sinh...'), { key: 'ArrowRight' })
+    expect(heading()).toBe('Nguyễn Minh Anh')
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', ctrlKey: true })
+    expect(heading()).toBe('Nguyễn Minh Anh')
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    await waitFor(() => expect(heading()).toBe('Trần Bảo Lan'))
+    expect(screen.getByText(/^2\/\d+ ·/)).toBeInTheDocument()
+
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    await waitFor(() => expect(heading()).toBe('Nguyễn Minh Anh'))
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(heading()).toBe('Nguyễn Minh Anh')
+  }, 30_000)
+
+  it('shows grading progress and a clear empty search result', async () => {
+    renderGrading()
+
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    const studentCount = document.querySelectorAll('.assignment-grading__student-list > button').length
+    const progress = screen.getByRole('progressbar', { name: 'Tiến độ chấm bài' })
+    expect(progress).toHaveAttribute('aria-valuemax', String(studentCount))
+    const graded = Number(progress.getAttribute('aria-valuenow'))
+    expect(graded).toBeGreaterThanOrEqual(0)
+    expect(graded).toBeLessThan(studentCount)
+    expect(within(progress).getByText(`${graded}/${studentCount}`)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tất cả' }).querySelector('small')).toBeNull()
+    expect(screen.getByText(/đã có điểm$/)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('Tìm học sinh...'), { target: { value: 'không có ai' } })
+    expect(screen.getByText('Không tìm thấy học sinh phù hợp')).toBeInTheDocument()
+  })
+
+  it('marks the multiple-choice key on the option instead of a separate answer row', async () => {
+    renderGrading()
+
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    expect(screen.queryByText(/Đáp án đúng:/)).not.toBeInTheDocument()
+    const keyTags = document.querySelectorAll('.assignment-grading__options .assignment-grading__key-tag')
+    expect(keyTags).toHaveLength(2)
+    keyTags.forEach((tag) => expect(tag.closest('.assignment-grading__options > div')).toHaveClass('is-key'))
+    expect(screen.queryByRole('button', { name: 'Xem chi tiết vi phạm' })).not.toBeInTheDocument()
   })
 
   it('uses and saves AI scores by default, including zero, without an approval action', async () => {
@@ -504,27 +557,12 @@ describe('AssignmentGradingContainer', () => {
     expect(Number.parseInt(confirmWrap.style.zIndex || '0', 10)).toBeGreaterThanOrEqual(2200)
   })
 
-  it('unpublishes a published exam back to the import editor', async () => {
-    const onUnpublishToEditor = vi.fn()
-    unpublish.mockResolvedValue({
-      assignmentId: 'published-1',
-      jobId: 'job-1',
-      classId: 'class-9',
-      assignmentStatus: 'Draft',
-      jobStatus: 'REVIEW_REQUIRED',
-    })
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
-    render(
-      <QueryClientProvider client={client}>
-        <AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={onUnpublishToEditor} />
-      </QueryClientProvider>,
-    )
+  it('has no settings menu in the grading header', async () => {
+    renderGrading()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cài đặt bài tập' }))
-    fireEvent.click(await screen.findByText('Chỉnh sửa lại đề'))
-
-    await waitFor(() => expect(unpublish).toHaveBeenCalledWith('published-1'))
-    expect(onUnpublishToEditor).toHaveBeenCalledWith('job-1', 'class-9')
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    expect(screen.queryByRole('button', { name: 'Cài đặt bài tập' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Chỉnh sửa lại đề')).not.toBeInTheDocument()
   })
 
   it('shows the published exam in the middle column when nobody has submitted', async () => {

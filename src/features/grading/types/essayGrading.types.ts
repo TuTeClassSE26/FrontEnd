@@ -4,6 +4,8 @@ export interface RubricStep {
   maxScore: number
   solutionKey?: string
   criteria?: string
+  /** false = supporting step: a student who skips it but gets the later steps right still earns it. Absent means mandatory. */
+  isMandatory?: boolean
 }
 
 export interface SessionInfo {
@@ -36,6 +38,8 @@ export interface Rubric {
   solutionMethodName?: string
   strategySteps?: string[]
   commonPitfalls?: string[]
+  /** Doubts the AI self-check still had about a generated draft; dropped once the teacher confirms. */
+  reviewWarnings?: string[]
   totalScore: number
   updatedAt: string
 }

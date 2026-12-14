@@ -11,7 +11,7 @@ import { StudentQuestionPreview } from '@/features/assignments/components/teache
 import { QuestionEditor } from '@/features/assignments/components/teacher/editor/QuestionEditor'
 import { AssignmentEditorScreen, type SaveAllAssignmentDrafts } from '@/features/assignments/components/teacher/editor/AssignmentEditorScreen'
 import { AssignmentEditorMediaProvider } from '@/features/assignments/components/teacher/editor/assignmentEditorMedia'
-import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts'
+import { assignmentDraftToUpdateInput, assignmentQuestionToDraft } from '@/features/assignments/utils/assignmentQuestionDraft'
 import { AssignmentSettingsBackAction, AssignmentSettingsPublishAction, AssignmentSettingsScreen } from '@/features/assignments/components/teacher/settings/AssignmentSettingsScreen'
 import { AssignmentRow } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
 import { AttemptQuestionView } from '@/features/submissions/components/student/attempt/AttemptQuestionView'

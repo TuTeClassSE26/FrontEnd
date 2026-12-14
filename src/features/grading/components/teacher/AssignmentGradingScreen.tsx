@@ -1,25 +1,20 @@
 import { AttemptViolationDetailModal } from '@/features/submissions'
-import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
-import { StemVisualFigure } from '@/shared/components/question-content/StemVisualFigure'
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
-  DeleteOutlined,
   LeftOutlined,
   RightOutlined,
-  SettingOutlined,
   SyncOutlined,
   ThunderboltOutlined,
-  UndoOutlined,
   WarningOutlined,
 } from '@ant-design/icons'
-import { Button, Dropdown, type MenuProps } from 'antd'
+import { Button } from 'antd'
 import { BatchAiStatusNotice } from './BatchAiStatusNotice'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useBatchAiGrading } from '../../hooks/useBatchAiGrading'
 import type { AssignmentGradingScreenProps } from '../../types/assignmentGradingScreen.types'
 import type { SubmissionAttachment } from '../../types/submissionAnnotation.types'
-import { formatDeadline, formatPoints } from '../../utils/teacherGradingDisplay'
+import { formatDeadline } from '../../utils/teacherGradingDisplay'
 import {
   EssayQuestionAiGradingCard,
   normalizeAiResult,
@@ -28,6 +23,7 @@ import { SubmissionAnnotationWorkspace } from '../annotation/SubmissionAnnotatio
 import { GradingScorePanel } from './GradingScorePanel'
 import { PendingRubricReviewButton } from './PendingRubricReviewButton'
 import { GradingStudentList } from './GradingStudentList'
+import { MultipleChoiceQuestionReview, TrueFalseQuestionReview } from './ObjectiveQuestionReview'
 import { ResizableGradingLayout } from './ResizableGradingLayout'
 
 import { BatchAiGradingModal } from './BatchAiGradingModal'
@@ -80,7 +76,39 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
     setOpenedAttachment(null)
     setOpenedDocx(null)
     setIsViolationModalOpen(false)
+    // A new student starts reading from question 1, not where the previous one was left.
+    questionsRef.current?.scrollTo?.({ top: 0 })
   }, [selectedStudent?.studentId])
+
+  const overlayOpen =
+    openedAttachment !== null ||
+    openedDocx !== null ||
+    isViolationModalOpen ||
+    isBatchModalOpen
+  const { hasPrevious, hasNext, onNavigateStudent } = props
+  useEffect(() => {
+    if (overlayOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (isKeyboardInteractiveTarget(event.target) || isAnyDialogOpen()) return
+      if (event.key === 'ArrowLeft' && hasPrevious) {
+        event.preventDefault()
+        onNavigateStudent(-1)
+      } else if (event.key === 'ArrowRight' && hasNext) {
+        event.preventDefault()
+        onNavigateStudent(1)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [overlayOpen, hasPrevious, hasNext, onNavigateStudent])
+
+  const studentPosition = selectedStudent
+    ? props.data.students.findIndex(
+        (student) => student.studentId === selectedStudent.studentId,
+      ) + 1
+    : 0
 
   const answerByQuestionId = new Map(
     (selectedStudent?.answers ?? []).map((answer) => [
@@ -110,22 +138,6 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
         })),
     )
 
-  const settingsItems: MenuProps['items'] = [
-    {
-      key: 'unpublish',
-      icon: <UndoOutlined />,
-      label: 'Chỉnh sửa lại đề',
-      onClick: props.onUnpublish,
-    },
-    {
-      key: props.isSoftDeleted ? 'restore' : 'delete',
-      icon: props.isSoftDeleted ? <UndoOutlined /> : <DeleteOutlined />,
-      danger: !props.isSoftDeleted,
-      disabled: props.isSoftDeleted ? !props.onRestore : !props.onSoftDelete,
-      label: props.isSoftDeleted ? 'Khôi phục' : 'Xóa',
-      onClick: props.isSoftDeleted ? props.onRestore : props.onSoftDelete,
-    },
-  ]
 
   return (
     <main className="assignment-grading">
@@ -195,15 +207,6 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                 </Button>
               )
             })()}
-          <Dropdown trigger={['click']} menu={{ items: settingsItems }}>
-            <button
-              type="button"
-              className="assignment-grading__settings"
-              aria-label="Cài đặt bài tập"
-            >
-              <SettingOutlined />
-            </button>
-          </Dropdown>
         </div>
       </header>
 
@@ -218,6 +221,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
               disabled={!props.hasPrevious}
               onClick={() => props.onNavigateStudent(-1)}
               aria-label="Học sinh trước"
+              title="Học sinh trước (phím ←)"
             >
               <LeftOutlined />
             </button>
@@ -233,6 +237,11 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                 <p>
                   {selectedStudent ? (
                     <>
+                      {studentPosition > 0 ? (
+                        <span className="assignment-grading__student-position">
+                          {studentPosition}/{props.data.students.length} ·{' '}
+                        </span>
+                      ) : null}
                       Nộp: {selectedStudent.submittedAt}
                       {selectedStudent.status === 'late' && <b>Nộp muộn</b>}
                     </>
@@ -241,7 +250,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                   )}
                 </p>
               </div>
-              {selectedStudent ? (
+              {selectedStudent && currentViolationCount > 0 ? (
                 <button
                   type="button"
                   className="assignment-grading__violation-button"
@@ -249,10 +258,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
                   onClick={() => setIsViolationModalOpen(true)}
                   aria-label="Xem chi tiết vi phạm"
                 >
-                  <WarningOutlined aria-hidden /> Vi phạm:{' '}
-                  {currentViolationCount > 0
-                    ? `${currentViolationCount} lần`
-                    : 0}
+                  <WarningOutlined aria-hidden /> Vi phạm: {currentViolationCount} lần
                 </button>
               ) : null}
             </div>
@@ -262,6 +268,7 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
               disabled={!props.hasNext}
               onClick={() => props.onNavigateStudent(1)}
               aria-label="Học sinh sau"
+              title="Học sinh sau (phím →)"
             >
               <RightOutlined />
             </button>
@@ -271,59 +278,19 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
               const answer = answerByQuestionId.get(question.questionId)
               const qType = String(question.type || '').toLowerCase()
 
+              const reviewProps = {
+                question,
+                answer,
+                index,
+                hasStudent: Boolean(selectedStudent),
+                figureUrls: props.data.figureUrls,
+                figurePreviewUrls: props.data.figurePreviewUrls,
+              }
+              if (qType === 'true_false') {
+                return <TrueFalseQuestionReview key={question.questionId} {...reviewProps} />
+              }
               if (qType === 'multiple_choice') {
-                const hasSelection = Boolean(answer?.selectedOptionLabel)
-                const correct =
-                  hasSelection &&
-                  answer?.selectedOptionLabel === question.correctOptionLabel
-                return (
-                  <article key={question.questionId}>
-                    <div className="assignment-grading__question-head">
-                      <div>
-                        <strong>Câu {index + 1}</strong>
-                        <span>Trắc nghiệm</span>
-                      </div>
-                      {hasSelection ? (
-                        <em className={correct ? 'is-correct' : 'is-wrong'}>
-                          {correct
-                            ? `${formatPoints(question.score)} điểm`
-                            : 'Sai'}
-                        </em>
-                      ) : null}
-                    </div>
-                    <AssignmentRichContent
-                      content={question.content}
-                      figureUrls={props.data.figureUrls}
-                      figurePreviewUrls={props.data.figurePreviewUrls}
-                    />
-                    <StemVisualFigure visual={question.visual} />
-                    <div className="assignment-grading__options">
-                      {question.options?.map((option) => (
-                        <div
-                          key={option.label}
-                          className={
-                            hasSelection &&
-                            answer?.selectedOptionLabel === option.label
-                              ? correct
-                                ? 'is-correct'
-                                : 'is-wrong'
-                              : ''
-                          }
-                        >
-                          <b>{option.label}</b>
-                          <AssignmentRichContent
-                            content={option.content}
-                            figureUrls={props.data.figureUrls}
-                            figurePreviewUrls={props.data.figurePreviewUrls}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    <p className="assignment-grading__correct-answer">
-                      Đáp án đúng: <b>{question.correctOptionLabel}</b>
-                    </p>
-                  </article>
-                )
+                return <MultipleChoiceQuestionReview key={question.questionId} {...reviewProps} />
               }
 
               // Essay question — render with AI grading card
@@ -497,4 +464,19 @@ export function AssignmentGradingScreen(props: AssignmentGradingScreenProps) {
       />
     </main>
   )
+}
+
+function isKeyboardInteractiveTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  if (target.closest('input, textarea, select, [role="slider"], [role="separator"], [role="dialog"], .ant-select, .ant-dropdown'))
+    return true
+  return false
+}
+
+// Modals opened by child components (rubric review, confirm dialogs…) also own the arrow keys.
+function isAnyDialogOpen() {
+  return Array.from(
+    document.querySelectorAll('.ant-modal-wrap, .ant-drawer-open, .ant-image-preview-wrap, .ant-image-preview, [role="dialog"][aria-modal="true"]'),
+  ).some((element) => element.getClientRects().length > 0)
 }

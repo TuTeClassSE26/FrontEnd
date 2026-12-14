@@ -39,7 +39,7 @@ export function GradingScorePanel({
   const mcScore =
     selectedStudent?.mcqEarned ??
     props.data.questions
-      .filter((question) => question.type === 'multiple_choice')
+      .filter((question) => question.type === 'multiple_choice' || question.type === 'true_false')
       .reduce(
         (sum, question) =>
           sum + (answerByQuestionId.get(question.questionId)?.score ?? 0),
@@ -56,7 +56,7 @@ export function GradingScorePanel({
   const mcMax =
     selectedStudent?.mcqMax ||
     props.data.questions
-      .filter((question) => question.type === 'multiple_choice')
+      .filter((question) => question.type === 'multiple_choice' || question.type === 'true_false')
       .reduce((sum, question) => sum + question.score, 0)
   const essayMax =
     selectedStudent?.essayMax ||
@@ -70,6 +70,20 @@ export function GradingScorePanel({
     question,
     index,
   }))
+  const scoredQuestionCount = props.data.questions.filter(
+    (question) => answerByQuestionId.get(question.questionId)?.score != null,
+  ).length
+  const canPublish = props.data.students.some(
+    (student) =>
+      student.status === 'graded' ||
+      (student.attemptId &&
+        essayQuestions.every(
+          (question) =>
+            student.answers.find(
+              (answer) => answer.questionId === question.questionId,
+            )?.score != null,
+        )),
+  )
   const visibleQuestions =
     isLargeMap && !isMapExpanded
       ? indexedQuestions.slice(0, QUESTION_MAP_PREVIEW_COUNT)
@@ -88,7 +102,14 @@ export function GradingScorePanel({
         className="assignment-grading__question-map"
         aria-label="Đi đến câu hỏi"
       >
-        <strong>Câu hỏi</strong>
+        <strong>
+          Câu hỏi
+          {selectedStudent ? (
+            <small>
+              {scoredQuestionCount}/{props.data.questions.length} đã có điểm
+            </small>
+          ) : null}
+        </strong>
         <div className={isMapExpanded ? 'is-expanded' : undefined}>
           {visibleQuestions.map(({ question, index }) => {
             const answer = answerByQuestionId.get(question.questionId)
@@ -165,6 +186,7 @@ export function GradingScorePanel({
         <span>{formatPoints(displayedTotal)}</span>
         <small>/ {formatPoints(props.data.totalScore)} điểm</small>
       </div>
+
       <dl>
         {mcMax > 0 && (
           <div>
@@ -199,26 +221,17 @@ export function GradingScorePanel({
         <Button
           loading={props.gradingBusy}
           icon={allPublished ? <CheckCircleOutlined /> : undefined}
-          disabled={
-            props.gradingBusy ||
-            allPublished ||
-            !props.data.students.some(
-              (student) =>
-                student.status === 'graded' ||
-                (student.attemptId &&
-                  essayQuestions.every(
-                    (question) =>
-                      student.answers.find(
-                        (answer) => answer.questionId === question.questionId,
-                      )?.score != null,
-                  )),
-            )
-          }
+          disabled={props.gradingBusy || allPublished || !canPublish}
           onClick={props.onPublishGrades}
         >
           {allPublished ? 'Đã công bố điểm' : 'Công bố điểm'}
         </Button>
       )}
+      {props.onPublishGrades && !allPublished && !canPublish && !props.gradingBusy ? (
+        <p className="assignment-grading__publish-hint">
+          Chấm xong ít nhất một bài để công bố điểm.
+        </p>
+      ) : null}
     </aside>
   )
 }

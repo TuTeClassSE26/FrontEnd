@@ -4,7 +4,6 @@ import {
   EditOutlined,
   LeftOutlined,
   RightOutlined,
-  StarOutlined,
 } from '@ant-design/icons'
 import { Alert, Button, Splitter } from 'antd'
 import { type ReactNode } from 'react'
@@ -16,7 +15,9 @@ import '@/shared/components/question-content/rich-editor/assignment-source-edito
 import { AssignmentEditorBatchControls } from './AssignmentEditorBatchControls'
 import { AssignmentEditorMediaProvider } from './assignmentEditorMedia'
 import { AssignmentSourceDocument } from './AssignmentSourceDocument'
+import { BatchRubricButton } from './BatchRubricButton'
 import { EditorSaveIndicator } from './EditorSaveIndicator'
+import { EssayBatchGuard } from './EssayBatchGuard'
 import { OriginalExamPreview } from './OriginalExamPreview'
 import { QuestionEditor } from './QuestionEditor'
 import {
@@ -27,21 +28,14 @@ import { StudentQuestionPreview } from './StudentQuestionPreview'
 
 export type { SaveAllAssignmentDrafts } from '../../../types/assignmentEditor.types'
 
-function EssayBatchGuard({
-  locked,
-  children,
-}: {
-  locked: boolean
-  children: ReactNode
-}) {
+function ScoreBoundsAlert({ questionCount }: { questionCount: number }) {
   return (
-    <div
-      className="assignment-essay-batch-guard"
-      inert={locked || undefined}
-      aria-busy={locked}
-    >
-      {children}
-    </div>
+    <Alert
+      type="error"
+      showIcon
+      message={`Không thể phân bổ tổng 10 điểm cho ${questionCount} câu hỏi.`}
+      description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`}
+    />
   )
 }
 
@@ -78,12 +72,6 @@ export function AssignmentEditorScreen({
     finishingEdit,
     effectiveJobId,
     effectiveAssignmentId,
-    isBatchGenerating,
-    batchProgress,
-    setBatchModalOpen,
-    setBatchMode,
-    batchTargetCount,
-    isBatchSynchronizing,
     draftFlow,
     prepareReferenceContext,
     scoreBounds,
@@ -93,10 +81,6 @@ export function AssignmentEditorScreen({
     singleGenerating,
     updateSingleGenerating,
     isEssayLocked,
-    essayCount,
-    missingRubricDrafts,
-    completedRubricCount,
-    isAllRubricsCompleted,
   } = flow
 
   const records = Object.values(draftFlow.records)
@@ -172,12 +156,7 @@ export function AssignmentEditorScreen({
           </nav>
           {reconciliationAlert}
           {!scoreBounds && (
-            <Alert
-              type="error"
-              showIcon
-              message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`}
-              description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`}
-            />
+            <ScoreBoundsAlert questionCount={review.questions.length} />
           )}
           <div
             ref={containerRef}
@@ -206,6 +185,7 @@ export function AssignmentEditorScreen({
                         updateSingleGenerating(question.questionId, generating)
                       }
                       onAiRubricApplied={() => draftFlow.requestSave(question.questionId)}
+                      onAiProposalApplied={() => draftFlow.requestSave(question.questionId)}
                       showSaveIndicator
                       jobId={review.job.jobId}
                       visualDirty={record?.dirty || record?.saving}
@@ -290,58 +270,7 @@ export function AssignmentEditorScreen({
           {activeQuestion ? (
             <ReviewQuestionStatus question={activeQuestion} />
           ) : null}
-          {essayCount > 0 ? (
-            <Button
-              type="dashed"
-              size="small"
-              icon={
-                isAllRubricsCompleted ? (
-                  <CheckOutlined style={{ color: '#059669' }} />
-                ) : (
-                  <StarOutlined style={{ color: '#6366f1' }} />
-                )
-              }
-              loading={isBatchGenerating || isBatchSynchronizing}
-              disabled={singleGenerating.size > 0}
-              onClick={() => {
-                setBatchMode(missingRubricDrafts.length ? 'missing' : 'all')
-                setBatchModalOpen(true)
-              }}
-              className={`teacher-exam-import__batch-rubric-btn${isBatchGenerating ? ' is-generating' : ''}${isAllRubricsCompleted ? ' is-completed' : ''}`}
-              title={
-                isAllRubricsCompleted
-                  ? `Đã tạo Barem AI cho tất cả ${essayCount} câu tự luận. Click để tạo lại hàng loạt.`
-                  : `Tạo tự động Barem AI cho tất cả ${essayCount} câu tự luận trong đề`
-              }
-            >
-              <span className="teacher-exam-import__batch-rubric-label">
-                {isBatchSynchronizing ? (
-                  <span className="teacher-exam-import__batch-rubric-text">Đang đồng bộ Barem...</span>
-                ) : isBatchGenerating ? (
-                  <>
-                    <span className="teacher-exam-import__batch-rubric-text">Đang tạo</span>{' '}
-                    <span className="teacher-exam-import__batch-rubric-count">{`(${batchProgress}/${batchTargetCount || essayCount})`}</span>
-                  </>
-                ) : isAllRubricsCompleted ? (
-                  <>
-                    <span className="teacher-exam-import__batch-rubric-text">Đã tạo Barem</span>{' '}
-                    <span className="teacher-exam-import__batch-rubric-count">{`(${essayCount}/${essayCount})`}</span>
-                  </>
-                ) : completedRubricCount > 0 ? (
-                  <>
-                    <span className="teacher-exam-import__batch-rubric-text">Đã tạo</span>{' '}
-                    <span className="teacher-exam-import__batch-rubric-count">{`${completedRubricCount}/${essayCount}`}</span>{' '}
-                    <span className="teacher-exam-import__batch-rubric-text">Barem</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="teacher-exam-import__batch-rubric-text">Tạo Barem AI</span>{' '}
-                    <span className="teacher-exam-import__batch-rubric-count">{`(${essayCount})`}</span>
-                  </>
-                )}
-              </span>
-            </Button>
-          ) : null}
+          <BatchRubricButton flow={flow} />
         </div>
         <div className="teacher-exam-import__workspace-nav">
           <Button
@@ -391,12 +320,7 @@ export function AssignmentEditorScreen({
         </div>
       </header>
       {!scoreBounds && (
-        <Alert
-          type="error"
-          showIcon
-          message={`Không thể phân bổ tổng 10 điểm cho ${review.questions.length} câu hỏi.`}
-          description={`Mỗi câu cần ít nhất 0,10 điểm; đề chỉ hỗ trợ tối đa ${ASSIGNMENT_MAX_SCORED_QUESTIONS} câu.`}
-        />
+        <ScoreBoundsAlert questionCount={review.questions.length} />
       )}
       {draftFlow.drafts
         .filter(
@@ -473,6 +397,7 @@ export function AssignmentEditorScreen({
                           )
                         }
                         onAiRubricApplied={() => draftFlow.requestSave(question.questionId)}
+                        onAiProposalApplied={() => draftFlow.requestSave(question.questionId)}
                         showAiAssist
                         jobId={effectiveJobId}
                         visualDirty={draftFlow.records[question.questionId]?.dirty || draftFlow.records[question.questionId]?.saving}

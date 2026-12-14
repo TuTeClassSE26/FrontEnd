@@ -5,7 +5,7 @@ import { AssignmentRichContent } from '@/shared/components/question-content/Assi
 import { StemVisualReviewContainer } from './StemVisualReviewContainer'
 import { Radio } from 'antd'
 import { useMemo, type RefObject } from 'react'
-import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { assignmentQuestionToDraft } from '../../../utils/assignmentQuestionDraft'
 import type {
   AssignmentQuestion,
   AssignmentQuestionDraft,

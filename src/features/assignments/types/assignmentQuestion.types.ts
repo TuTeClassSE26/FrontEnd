@@ -1,6 +1,12 @@
 import type { Rubric } from '@/features/grading'
 
 export type AssignmentQuestionType = 'MULTIPLE_CHOICE' | 'TRUE_FALSE' | 'ESSAY'
+
+/** The barem written for an AI proposal of an essay, before the teacher applies the proposal. */
+export interface ProposalRubricState {
+  status: 'idle' | 'loading' | 'ready' | 'failed'
+  rubric: Rubric | null
+}
 export type AssignmentQuestionSelectionMode = 'SINGLE' | 'MULTIPLE'
 
 export interface AssignmentQuestionOption {
@@ -16,6 +22,10 @@ export interface AssignmentQuestionDraftOption extends AssignmentQuestionOption 
 }
 
 export interface AssignmentQuestionDraft extends Omit<AssignmentQuestion, 'type' | 'selectionMode' | 'score' | 'orderIndex' | 'options' | 'explanation'> {
+  /** Publish this figure-data question as text: the content now states the figure data itself. */
+  dropFigure?: boolean
+  /** Figure construction from an applied AI edit: the next figure is drawn from it. */
+  figureSource?: string
   type: AssignmentQuestionType
   selectionMode: AssignmentQuestionSelectionMode
   score: number
@@ -80,4 +90,18 @@ export interface UpdateAssignmentQuestionInput {
   curriculumNodeId?: string | null
   cognitiveLevel?: 'Recognize' | 'Understand' | 'Apply' | 'ApplyHigh' | null
   tagConfirmed?: boolean
+  dropFigure?: boolean
+  figureSource?: string
+}
+
+/** One question being edited: the draft, the last saved copy it is compared with, and its save state. */
+export interface AssignmentQuestionDraftRecord {
+  draft: AssignmentQuestionDraft
+  /** Serialized update input of the last copy the server holds. */
+  baseline: string
+  dirty: boolean
+  saving: boolean
+  error: string | null
+  /** The server holds a newer version of this question; autosave is paused until the teacher chooses. */
+  conflict?: { contentRevision?: string } | null
 }

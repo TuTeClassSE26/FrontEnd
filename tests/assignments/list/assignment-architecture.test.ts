@@ -60,12 +60,14 @@ describe('assignment feature architecture', () => {
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('teacher-exam-import__sample-answer')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).toContain('teacher-exam-import__sample-answer-placeholder')
     expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).toContain('Đáp án mẫu / gợi ý chấm')
-    expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).toContain('autoSize')
+    // The AI prompt box (auto-sized) lives in the AI assist panel of the question editor.
+    expect(readFileSync(resolve(editor, 'QuestionAiAssistPanel.tsx'), 'utf8')).toContain('autoSize')
     expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).not.toContain('Lưu câu')
     expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).not.toContain('Điền đủ nội dung')
     expect(readFileSync(resolve(editor, 'StudentQuestionPreview.tsx'), 'utf8')).not.toContain('Điền đủ nội dung')
-    expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).toContain('Sửa bằng AI')
-    expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).toContain('Gửi cho AI')
+    expect(readFileSync(resolve(editor, 'QuestionEditor.tsx'), 'utf8')).toContain('QuestionAiAssistPanel')
+    expect(readFileSync(resolve(editor, 'QuestionAiAssistPanel.tsx'), 'utf8')).toContain('Sửa bằng AI')
+    expect(readFileSync(resolve(editor, 'QuestionAiAssistPanel.tsx'), 'utf8')).toContain('Gửi cho AI')
     expect(readFileSync(resolve(editor, 'AssignmentEditorScreen.tsx'), 'utf8')).toContain('EditorSaveIndicator')
   })
 

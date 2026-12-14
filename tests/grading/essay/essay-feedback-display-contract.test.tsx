@@ -104,6 +104,14 @@ it('renders feedback and evidence formulas together as math rather than raw LaTe
   expect(block).not.toHaveTextContent('\\Rightarrow')
   expect(block).toHaveTextContent('Dãy bên trái:')
   expect(container.querySelectorAll('.step-info > .step-feedback')).toHaveLength(1)
+  const comment = block?.querySelector('.step-feedback__row.is-comment')
+  const evidence = block?.querySelector('.step-feedback__row.is-evidence')
+  expect(comment).toHaveAttribute('aria-label', 'Nhận xét')
+  expect(comment).toHaveTextContent('đúng.')
+  expect(comment).not.toHaveTextContent('Dãy bên trái:')
+  expect(evidence).toHaveAttribute('aria-label', 'Bằng chứng trong bài làm')
+  expect(evidence?.querySelector('.step-feedback__tag')).toHaveTextContent('Bài làm')
+  expect(evidence).toHaveTextContent('Dãy bên trái:')
 })
 
 it('repairs bare and escaped math while preserving delimited math and prose', () => {
