@@ -128,6 +128,8 @@ export interface RequestQuestionAiEditInput {
   /** Curriculum tags: a harder figure only uses this chapter and the chapters before it. */
   chapterName?: string | null
   lessonName?: string | null
+  /** The learning requirement ("Yêu cầu cần đạt"): the edit keeps testing it. */
+  knowledgeName?: string | null
   cognitiveLevel?: string | null
 }
 

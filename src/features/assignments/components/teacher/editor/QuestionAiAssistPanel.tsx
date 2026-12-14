@@ -12,8 +12,8 @@ const AI_CHIPS = [
   // Figure chips: their wording triggers the AI edit's figure handling (draw / redraw / remove).
   { label: 'Thêm hình', prompt: 'Thêm hình minh họa cho câu này; đề nêu đủ tên điểm và số đo để dựng hình.' },
   // The AI keeps the question type and only uses this chapter's knowledge and earlier chapters'.
-  { label: 'Đổi thành bài hình', prompt: 'Đổi thành bài hình học kèm hình vẽ, cùng kiến thức, cùng loại câu và mức độ: thêm bước dựng thuộc kiến thức của chương này và các chương trước, đề nêu đủ dữ kiện để dựng hình.' },
-  { label: 'Hình khó hơn', prompt: 'Tăng độ khó bài hình, giữ loại câu: thêm 1-2 bước dựng thuộc kiến thức của chương này và các chương trước, câu hỏi cần nhiều bước suy luận; vẽ hình mới theo đề mới.' },
+  { label: 'Đổi thành bài hình', prompt: 'Đổi thành bài hình kèm hình vẽ, cùng kiến thức của bài này, cùng loại câu và mức độ: thêm yếu tố hình thuộc kiến thức của chương này và các chương trước, đề nêu đủ dữ kiện để vẽ hình.' },
+  { label: 'Hình khó hơn', prompt: 'Tăng độ khó bài hình, giữ loại câu và loại hình của bài này: thêm 1-2 bước suy luận/dữ kiện thuộc kiến thức của chương này và các chương trước, câu hỏi cần nhiều bước suy luận; vẽ hình mới theo đề mới.' },
   { label: 'Bỏ hình', prompt: 'Bỏ hình, viết đủ dữ kiện của hình vào đề.' },
 ]
 
