@@ -13,4 +13,6 @@ export const scheduleQueryKeys = {
     [...scheduleQueryKeys.all, 'sessionDetail', sessionId] as const,
   patternDetail: (patternId: string) =>
     [...scheduleQueryKeys.all, 'patternDetail', patternId] as const,
+  patternPreview: (patternId: string, payload: unknown) =>
+    [...scheduleQueryKeys.all, 'patternPreview', patternId, payload] as const,
 };

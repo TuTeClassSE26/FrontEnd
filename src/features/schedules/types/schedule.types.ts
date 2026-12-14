@@ -186,6 +186,24 @@ export interface UpdatePatternResultDto {
   message: string;
 }
 
+export interface PatternPreviewSlotDto {
+  /** null nghĩa là buổi sẽ được tạo mới. */
+  sessionId: string | null;
+  startDateTime: string;
+  endDateTime: string;
+}
+
+/** Kết quả chạy thử sửa lịch lặp do BE tính, khớp với kết quả khi lưu thật. */
+export interface PatternUpdatePreviewDto {
+  slots: PatternPreviewSlotDto[];
+  affectedSessionIds: string[];
+  keptCount: number;
+  updatedCount: number;
+  createdCount: number;
+  deletedCount: number;
+  conflictMessage?: string | null;
+}
+
 export interface ConvertToRecurringPayload {
   daysOfWeek: number[];
   startTime: string;

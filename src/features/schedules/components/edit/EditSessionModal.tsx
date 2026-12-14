@@ -74,7 +74,7 @@ export function EditSessionModal(props: EditSessionModalProps) {
     void confirmDialog({
       type: 'primary',
       title: 'Xác nhận sửa lịch lặp',
-      content: `Thay đổi sẽ áp dụng từ ${editor.startDayjs.format('DD/MM/YYYY')} cho ${editor.affectedDates.length} buổi dự kiến. Các buổi trước đó và buổi đã hoàn thành sẽ được giữ nguyên. Bạn có chắc muốn tiếp tục?`,
+      content: `Thay đổi sẽ áp dụng từ ${editor.startDayjs.format('DD/MM/YYYY')} cho ${editor.affectedCount} buổi dự kiến. Các buổi trước đó và buổi đã hoàn thành sẽ được giữ nguyên. Bạn có chắc muốn tiếp tục?`,
       confirmText: 'Xác nhận lưu',
       cancelText: 'Hủy',
       confirmIcon: <ReloadOutlined />,
@@ -190,8 +190,7 @@ export function EditSessionModal(props: EditSessionModalProps) {
                   Áp dụng từ {editor.startDayjs.format('DD/MM/YYYY')}
                 </strong>
                 <br />
-                {editor.repeatSummary}. Dự kiến ảnh hưởng{' '}
-                {editor.affectedDates.length} buổi. Buổi trước ngày hiệu lực và
+                {editor.repeatSummary}. {editor.affectedSummary}. Buổi trước ngày hiệu lực và
                 buổi đã hoàn thành được giữ nguyên.
               </>
             }
@@ -208,6 +207,14 @@ export function EditSessionModal(props: EditSessionModalProps) {
           <div className="teacher-create-panel__note">
             Đang kiểm tra xung đột lịch...
           </div>
+        )}
+        {editor.patternPreviewConflict && (
+          <Alert
+            type="error"
+            showIcon
+            className="edit-session-panel__conflicts"
+            message={editor.patternPreviewConflict}
+          />
         )}
         {editor.previewConflicts.length > 0 && (
           <Alert
