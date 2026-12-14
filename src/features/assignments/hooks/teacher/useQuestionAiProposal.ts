@@ -259,6 +259,7 @@ export function useQuestionAiProposal({ question, jobId, onChange, onAiProposalA
       ...(figure ? { figure } : {}),
       chapterName: current.chapterName ?? null,
       lessonName: current.lessonName ?? null,
+      knowledgeName: current.knowledgeName ?? null,
       cognitiveLevel: current.cognitiveLevel ?? null,
       prompt: aiPrompt.trim(),
       content: snapshot.content,
