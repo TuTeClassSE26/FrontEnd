@@ -6,6 +6,7 @@ import { assignmentQueryKeys, assignmentsApi } from '@/features/assignments';
 import { getUpcomingScheduleRange, selectUpcomingWeekSessions, useScheduleCalendar, useTeacherSessionStats } from '@/features/schedules';
 import { useTeacherClasses } from './useTeacherClasses';
 import { useTeacherClassFilter } from './useTeacherClassFilter';
+import { pickDefaultTeacherClass } from '../utils/class.utils';
 import { useClassSettingsQuery } from './useClassSettingsQueries';
 import type { TeacherOwnedClass } from '../types/class.types';
 import { useTeacherClassInvitation } from './useTeacherClassInvitation';
@@ -102,7 +103,7 @@ export function useTeacherOverview(): TeacherOverviewFlowController {
 
   useEffect(() => {
     if (!teacherClasses.data || requestedClassId) return;
-    const firstClassId = teacherClasses.data[0]?.classId;
+    const firstClassId = pickDefaultTeacherClass(teacherClasses.data)?.classId;
     if (!firstClassId) return;
     setSearchParams((current) => {
       const next = new URLSearchParams(current);

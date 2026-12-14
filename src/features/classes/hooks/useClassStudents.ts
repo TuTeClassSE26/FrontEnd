@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { createLogger } from "@/services/logger";
 import { useTeacherClasses } from "./useTeacherClasses";
 import { useTeacherClassFilter } from "./useTeacherClassFilter";
+import { pickDefaultTeacherClass } from "../utils/class.utils";
 import { teacherStudentListApi } from "../api/classStudents.api";
 import { studentListSorts } from "../types/classStudent.types";
 import type {
@@ -111,7 +112,7 @@ export function useClassStudents(): TeacherStudentListController {
   }, [searchInput, setSearchParams]);
   useEffect(() => {
     if (!teacherClasses.data || requestedClassId) return;
-    const firstClassId = classes[0]?.classId;
+    const firstClassId = pickDefaultTeacherClass(classes)?.classId;
     if (!firstClassId) return;
     setSearchParams((current) => {
       const next = new URLSearchParams(current);

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, Avatar, Button, Drawer, Empty, Input, Modal, Progress, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { TeacherClassSelector, useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
+import { pickDefaultTeacherClass, TeacherClassSelector, useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useTeacherLearningPathList } from '../../hooks/useLearningPathQueries'
@@ -78,7 +78,7 @@ export function TeacherLearningPathManager() {
   const requestedClassId = params.get('classId')
   const classId = classes.data?.some((c) => c.classId === requestedClassId)
     ? (requestedClassId ?? undefined)
-    : classes.data?.[0]?.classId
+    : pickDefaultTeacherClass(classes.data)?.classId
   const selectedClass = classes.data?.find((c) => c.classId === classId) ?? null
   const selectClass = (next: string, replace = false) =>
     setParams(

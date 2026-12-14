@@ -28,6 +28,7 @@ vi.mock('@/features/classes', () => ({
     </h1>
   ),
   useTeacherClassFilter: () => ({ status: 'All', cycleStatus: () => undefined }),
+  pickDefaultTeacherClass: (classes?: { status?: string }[]) => classes?.find((item) => item.status === 'Active') ?? classes?.[0],
   useTeacherClasses: () => ({
     data: [{ classId: 'class-1', className: '10A1', studentCount: 2, imageUrl: null, status: 'Active', tone: 'blue' }],
     isLoading: false,

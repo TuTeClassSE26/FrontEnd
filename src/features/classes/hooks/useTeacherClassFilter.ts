@@ -9,7 +9,7 @@ function nextClassStatus(current: ClassStatusFilter): ClassStatusFilter {
 }
 
 export function useTeacherClassFilter(): TeacherClassFilterController {
-  const [status, setStatus] = useState<ClassStatusFilter>('All')
+  const [status, setStatus] = useState<ClassStatusFilter>('Active')
   const query = useTeacherClasses(status)
 
   return {

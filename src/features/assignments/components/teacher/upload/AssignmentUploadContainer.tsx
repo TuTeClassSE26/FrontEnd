@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
-import { useClassSettingsQuery, useCreateClassOptions, useTeacherClasses } from '@/features/classes'
+import { useClassSettingsQuery, useCreateClassOptions, useTeacherClasses, pickDefaultTeacherClass } from '@/features/classes'
 import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import { useScheduleCalendar } from '@/features/schedules'
 import { useQuery } from '@tanstack/react-query'
@@ -24,7 +24,7 @@ export function AssignmentUploadContainer(props: AssignmentUploadContainerProps)
   const classesQuery = useTeacherClasses()
   const selectedClassId = classesQuery.data?.some((item) => item.classId === props.requestedClassId)
     ? props.requestedClassId
-    : classesQuery.data?.[0]?.classId ?? null
+    : pickDefaultTeacherClass(classesQuery.data)?.classId ?? null
   const classDetailQuery = useClassSettingsQuery(selectedClassId ?? undefined)
   const classOptionsQuery = useCreateClassOptions(Boolean(selectedClassId))
   const gradeLevelLabel = useMemo(() => {
