@@ -3,6 +3,7 @@ import { PlusOutlined } from '@ant-design/icons'
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher'
 import type { EnrolledClass } from '../../types/studentOverview.types'
 import type { StudentClassFilter } from '../../types/studentClass.types'
+import { getStudentClassStatus } from '../../utils/studentClassStatus'
 
 interface Props {
   heading?: string
@@ -20,7 +21,11 @@ interface Props {
   onJoin?: () => void
 }
 
-const filterLabels = { All: 'Tất cả', Active: 'Đang học', Pending: 'Chờ duyệt' } as const
+const filterLabels = { All: 'Tất cả', Active: 'Đang học', Completed: 'Hoàn thành' } as const
+const statusViews = {
+  Active: { status: 'active', label: 'Đang học' },
+  Completed: { status: 'completed', label: 'Hoàn thành' },
+} as const
 const tones = ['amber', 'blue', 'rose', 'violet'] as const
 
 export function StudentClassSwitcher({ heading = 'Tổng quan lớp', subtitle, selectedName, classes, selected, selectedId, filter, isOpen, onOpen, onClose, onSelect, onCycleFilter, onJoin }: Props) {
@@ -36,8 +41,8 @@ export function StudentClassSwitcher({ heading = 'Tổng quan lớp', subtitle, 
         description: item.subjectName,
         meta: item.teacherDisplayName,
         imageUrl: item.imageUrl,
-        status: item.enrollmentStatus?.toLowerCase() === 'pending' ? 'pending' : 'active',
-        statusLabel: item.enrollmentStatus?.toLowerCase() === 'pending' ? 'Chờ duyệt' : 'Đang học',
+        status: statusViews[getStudentClassStatus(item)].status,
+        statusLabel: statusViews[getStudentClassStatus(item)].label,
         tone: tones[index % tones.length],
       }))}
       isOpen={isOpen}

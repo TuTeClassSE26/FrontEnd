@@ -205,6 +205,9 @@ describe('notification target path', () => {
     expect(notificationTargetPath('Student', {
       ...base, role: 'Student', group: 'schedule', relatedEntityType: 'Class', relatedEntityId: 'class-1',
     })).toBe('/student/schedules?classId=class-1')
+    expect(notificationTargetPath('Student', {
+      ...base, role: 'Student', group: 'membership', relatedEntityType: 'Class', relatedEntityId: 'class-1',
+    })).toBe('/student/classes?classId=class-1')
     expect(notificationTargetPath('Teacher', {
       ...base, role: 'Teacher', group: 'schedule', relatedEntityType: 'ClassSession', relatedEntityId: 'session-1',
     })).toBe('/classes/class-1/schedules?sessionId=session-1')

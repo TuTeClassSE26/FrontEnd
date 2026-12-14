@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useTeacherClassFilter, useTeacherClasses } from '@/features/classes'
+import { pickDefaultTeacherClass, useTeacherClassFilter, useTeacherClasses } from '@/features/classes'
 import { useProfileDetails } from '@/features/profile'
 import { useClassChat } from './useClassChat'
 
@@ -26,7 +26,7 @@ export function useTeacherChat({
   const [isClassDrawerOpen, setClassDrawerOpen] = useState(false)
 
   const selectedClass = classesQuery.data?.find(item => item.classId === requestedClassId)
-    ?? classesQuery.data?.[0]
+    ?? pickDefaultTeacherClass(classesQuery.data)
     ?? null
 
   useEffect(() => {

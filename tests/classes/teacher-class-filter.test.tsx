@@ -20,16 +20,17 @@ describe('useTeacherClassFilter', () => {
     } as unknown as ReturnType<typeof useTeacherClasses>)
   })
 
-  it('cycles All, Active, Completed and back to All', () => {
+  it('starts at Active, then cycles Completed, All and back to Active', () => {
     const { result } = renderHook(() => useTeacherClassFilter())
 
-    expect(result.current.status).toBe('All')
-    act(() => result.current.cycleStatus())
     expect(result.current.status).toBe('Active')
+    expect(useTeacherClassesMock).toHaveBeenLastCalledWith('Active')
     act(() => result.current.cycleStatus())
     expect(result.current.status).toBe('Completed')
     act(() => result.current.cycleStatus())
     expect(result.current.status).toBe('All')
     expect(useTeacherClassesMock).toHaveBeenLastCalledWith('All')
+    act(() => result.current.cycleStatus())
+    expect(result.current.status).toBe('Active')
   })
 })
