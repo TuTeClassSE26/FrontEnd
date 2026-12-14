@@ -27,41 +27,15 @@ const classStatusLabels: Record<string, string> = {
   Completed: "Đã hoàn thành",
 };
 
-function extractSubjectAndGrade(className: string) {
-  const normalized = className.trim();
-  const subjects = [
-    "Toán",
-    "Anh",
-    "Văn",
-    "Lý",
-    "Vật Lý",
-    "Hóa",
-    "Hóa Học",
-    "Sinh",
-    "Sinh Học",
-    "Sử",
-    "Lịch Sử",
-    "Địa",
-    "Địa Lý",
-    "Tin",
-    "Tin Học",
-    "Tiếng Anh",
-  ];
-  const matchedSubject =
-    subjects.find((s) => new RegExp(`\\b${s}\\b`, "i").test(normalized)) ||
-    normalized.split(/\s+/)[0] ||
-    "";
-  const gradeMatch = normalized.match(/(?:grade\s*|khối\s*|lớp\s*)?(\d{1,2})/i);
-  const matchedGrade = gradeMatch ? gradeMatch[1] : "";
-
-  return { subject: matchedSubject.toLowerCase(), grade: matchedGrade };
-}
-
-function isSameSubjectAndGrade(nameA: string, nameB: string) {
-  const metaA = extractSubjectAndGrade(nameA);
-  const metaB = extractSubjectAndGrade(nameB);
-  if (!metaA.subject || !metaB.subject) return true;
-  return metaA.subject === metaB.subject && metaA.grade === metaB.grade;
+function isSameSubjectAndGrade(
+  source: TeacherOwnedClass | undefined,
+  target: TeacherOwnedClass,
+) {
+  // Thiếu dữ liệu môn/khối thì để backend quyết định.
+  if (!source?.subjectId || !target.subjectId) return true;
+  if (source.subjectId !== target.subjectId) return false;
+  if (!source.gradeLevel || !target.gradeLevel) return true;
+  return source.gradeLevel === target.gradeLevel;
 }
 
 export function ChangeStudentClassModal({
@@ -78,8 +52,9 @@ export function ChangeStudentClassModal({
   const availableTargetClasses = classes.filter(
     (item) => item.classId !== currentClassId,
   );
+  const currentClass = classes.find((item) => item.classId === currentClassId);
   const compatibleClasses = availableTargetClasses.filter((item) =>
-    isSameSubjectAndGrade(currentClassName, item.className),
+    isSameSubjectAndGrade(currentClass, item),
   );
 
   const [selectedTargetClassId, setSelectedTargetClassId] = useState<
@@ -97,7 +72,7 @@ export function ChangeStudentClassModal({
       (item) => item.classId === selectedTargetClassId,
     ) ?? null;
   const isSelectedCompatible = selectedTargetClass
-    ? isSameSubjectAndGrade(currentClassName, selectedTargetClass.className)
+    ? isSameSubjectAndGrade(currentClass, selectedTargetClass)
     : false;
 
   const handleConfirm = () => {
@@ -209,10 +184,7 @@ export function ChangeStudentClassModal({
           >
             {availableTargetClasses.map((item) => {
               const isSelected = selectedTargetClassId === item.classId;
-              const isCompatible = isSameSubjectAndGrade(
-                currentClassName,
-                item.className,
-              );
+              const isCompatible = isSameSubjectAndGrade(currentClass, item);
               const tone = item.tone || "blue";
               return (
                 <button

@@ -19,8 +19,17 @@ export interface TuitionCheckout {
 }
 export interface TuitionSettingsInput { feeType: string; feeAmount: number; cycleSessions: number }
 export interface TuitionSettingsPreviewRow { studentName: string; before: number; after: number; units: number; status: string }
-export interface TuitionDates { startDate: string; endDate: string | null }
-export interface TuitionDatesInput extends TuitionDates { reason: string }
+export interface TuitionDateRange { startDate: string; endDate: string | null }
+export interface TuitionDates extends TuitionDateRange {
+  /** First day of the student's current billing cycle (shown as the start date). */
+  cycleStartDate: string
+  /** Earliest last-study date that does not cut into an already published invoice. */
+  minEndDate: string
+  cycleNumber: number
+  editable: boolean
+  lockedReason: string | null
+}
+export interface TuitionDatesInput extends TuitionDateRange { reason: string }
 export interface TuitionDatesSaveInput extends TuitionDatesInput { expectedFingerprint: string }
 export interface TuitionDatesPreview {
   fingerprint: string;
