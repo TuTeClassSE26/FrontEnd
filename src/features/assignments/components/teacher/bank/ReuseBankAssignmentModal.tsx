@@ -72,10 +72,12 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
   // The preset only counts when the server lists that class and session for this assignment (same subject and grade).
   const presetClass = classes.find((c) => c.classId === presetClassId) ?? null
   const presetSession = presetClass?.sessions.find((x) => x.sessionId === presetSessionId) ?? null
-  // Class: the preset, or the only one there is. Session: the preset. Deadline: the end of the session, like the other ways to create.
+  // Class: the preset, or the only one there is. Session: the preset, else the next one of the class. Deadline: the end of
+  // the session, like the other ways to create. Everything stays editable.
   const classId = pickedClassId ?? presetClass?.classId ?? (classes.length === 1 ? classes[0].classId : null)
-  const sessionId = pickedSessionId ?? (pickedClassId ? null : (presetSession?.sessionId ?? null))
   const chosenClass = classes.find((c) => c.classId === classId) ?? null
+  const nextSession = [...(chosenClass?.sessions ?? [])].sort((a, b) => a.startDateTime.localeCompare(b.startDateTime))[0] ?? null
+  const sessionId = pickedSessionId ?? (pickedClassId ? null : (presetSession?.sessionId ?? nextSession?.sessionId ?? null))
   const durationValue = duration === undefined ? (detail.data?.durationMinutes ?? null) : duration
   const titleValue = title ?? file?.title ?? ''
 

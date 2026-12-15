@@ -104,6 +104,8 @@ describe('assignment bank: view, give again, remove', () => {
     vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
       { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false,
         sessions: [{ sessionId: 's1', startDateTime: '2026-12-10T01:00:00Z', endDateTime: '2026-12-10T02:00:00Z', lessonTitle: 'Bài 1' }] },
+      // Two classes, so none is chosen for the teacher.
+      { classId: 'class-9c', className: 'Toán 9C', isOriginalClass: false, sessions: [] },
     ])
     renderBank()
     await openMenu('Giao lại')
@@ -149,5 +151,20 @@ describe('assignment bank: view, give again, remove', () => {
       { assignmentId: 'a-1', sessionId: 's1', title: 'Kiểm tra chương 1' })
     expect(materialsApi.reuse).not.toHaveBeenCalled()
     expect(materialsApi.reuse).not.toHaveBeenCalled()
+  })
+  it('opened from the assignment list of a class: the next session of that class is chosen, with its end as the deadline', async () => {
+    vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
+      { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false, sessions: [
+        { sessionId: 's2', startDateTime: '2099-12-17T01:00:00Z', endDateTime: '2099-12-17T02:00:00Z', lessonTitle: 'Bài 2' },
+        { sessionId: 's1', startDateTime: '2099-12-10T01:00:00Z', endDateTime: '2099-12-10T02:00:00Z', lessonTitle: 'Bài 1' },
+      ] },
+    ])
+    renderBank('/teacher/materials?classId=class-9b')
+    await openMenu('Giao lại')
+    const dialog = (await screen.findByText('Giao lại: Kiểm tra chương 1', undefined, SLOW)).closest('.ant-modal') as HTMLElement
+    expect(await within(dialog).findByText(/Bài 1/, undefined, SLOW)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Bài 2/)).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
+    expect(await within(dialog).findByText('Xem lại trước khi công bố', undefined, SLOW)).toBeInTheDocument()
   })
 })
