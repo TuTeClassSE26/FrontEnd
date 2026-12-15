@@ -67,6 +67,7 @@ const listScreenProps = {
   classFilter,
   isAssignmentsLoading: false,
   error: null,
+  bankPath: '/teacher/materials?classId=class-1',
   importPath: '/teacher/classes/class-1/assignments/import',
   onClassChange: vi.fn(),
   onRetry: vi.fn(),

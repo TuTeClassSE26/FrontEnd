@@ -93,6 +93,15 @@ export function teacherAssignmentImportPath(classId?: string, sessionId?: string
   return query ? `${ROUTES.teacherAssignmentImport}?${query}` : ROUTES.teacherAssignmentImport
 }
 
+/** The assignment bank, opened to pick an assignment to give to one session (the "Từ ngân hàng đề" way of creating one). */
+export function teacherAssignmentBankPath(classId?: string, sessionId?: string) {
+  const params = new URLSearchParams()
+  if (classId) params.set('classId', classId)
+  if (sessionId) params.set('sessionId', sessionId)
+  const query = params.toString()
+  return query ? `${ROUTES.teacherMaterials}?${query}` : ROUTES.teacherMaterials
+}
+
 export function teacherAssignmentAiGeneratePath(classId?: string, sessionId?: string) {
   const params = new URLSearchParams()
   if (classId) params.set('classId', classId)
