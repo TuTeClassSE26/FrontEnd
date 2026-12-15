@@ -37,5 +37,7 @@ export function mapTeacherClasses(response: readonly TeacherClassMineDto[]): Tea
     pendingApprovalCount: typeof item.pendingApprovalCount === 'number' && item.pendingApprovalCount >= 0
       ? item.pendingApprovalCount
       : 0,
+    subjectId: item.subjectId,
+    gradeLevel: item.gradeLevel,
   }))
 }
