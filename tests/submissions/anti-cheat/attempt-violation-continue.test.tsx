@@ -22,20 +22,26 @@ it('allows answering after dismissing a violation warning while its request is s
   vi.mocked(reportStudentViolation).mockImplementation(() => new Promise(() => {}))
   vi.mocked(saveStudentAnswer).mockResolvedValue({ message: 'saved' })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
-  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/attempts/attempt']}>
+  const { unmount } = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/attempts/attempt']}>
     <Routes><Route path="/attempts/:attemptId" element={<StudentAttemptContainer />} /></Routes>
   </MemoryRouter></QueryClientProvider>)
-  await screen.findByText('Choose an answer')
-  fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  act(() => window.dispatchEvent(new Event('blur')))
-  expect(document.querySelector('[inert]')).not.toBeNull()
-  const confirm = await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true })
-  fireEvent.click(confirm)
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  const answer = screen.getByText('Answer A').closest('button')!
-  expect(answer).not.toBeDisabled()
-  fireEvent.click(answer)
-  await waitFor(() => expect(saveStudentAnswer).toHaveBeenCalledWith('attempt', 'q1', { selectedOptionId: 'option-a', answerText: null }))
-  expect(reportStudentViolation).toHaveBeenCalledTimes(1)
+  try {
+    await screen.findByText('Choose an answer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    act(() => window.dispatchEvent(new Event('blur')))
+    expect(document.querySelector('[inert]')).not.toBeNull()
+    const confirm = await screen.findByRole('button', { name: 'Tiếp tục làm bài', exact: true })
+    fireEvent.click(confirm)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const answer = screen.getByText('Answer A').closest('button')!
+    expect(answer).not.toBeDisabled()
+    fireEvent.click(answer)
+    await waitFor(() => expect(saveStudentAnswer).toHaveBeenCalledWith('attempt', 'q1', { selectedOptionId: 'option-a', answerText: null }))
+    expect(reportStudentViolation).toHaveBeenCalledTimes(1)
+  } finally {
+    // Leave nothing scheduled behind: React DOM's scheduler must not fire after jsdom is torn down (CI: "window is not defined").
+    unmount()
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+  }
 })

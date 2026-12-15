@@ -1,6 +1,6 @@
 ﻿import { apiClient } from '@/services/api/apiClient'
 import { materialEndpoints } from './assignmentBankEndpoints'
-import type { AssignmentBankPageResponse, AssignmentFolderListing, BankAssignmentDetail, BankReuseTarget, CreateFolderInput,
+import type { AssignmentBankPageResponse, AssignmentFolderListing, BankAssignmentDetail, BankDraft, BankReuseTarget, CreateBankDraftInput, CreateFolderInput,
   FolderSummary, MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput, ReusedAssignment,
   ReuseBankAssignmentInput } from '../types/assignmentBank.types'
 
@@ -10,9 +10,9 @@ export const materialsApi = {
       params: { parentFolderId: parentFolderId ?? undefined }, signal,
     })).data
   },
-  async getBankMaterials(folderId: string | null = null, search = '', page = 1, pageSize = 20, signal?: AbortSignal): Promise<AssignmentBankPageResponse> {
+  async getBankMaterials(folderId: string | null = null, search = '', page = 1, pageSize = 20, signal?: AbortSignal, forClassId?: string | null): Promise<AssignmentBankPageResponse> {
     return (await apiClient.get<AssignmentBankPageResponse>(materialEndpoints.bank, {
-      params: { folderId: folderId ?? undefined, search: search || undefined, page, pageSize }, signal,
+      params: { folderId: folderId ?? undefined, search: search || undefined, page, pageSize, ...(forClassId ? { forClassId } : {}) }, signal,
     })).data
   },
   async createFolder(input: CreateFolderInput): Promise<FolderSummary> {
@@ -44,6 +44,11 @@ export const materialsApi = {
   async reuse(input: ReuseBankAssignmentInput): Promise<ReusedAssignment> {
     return (await apiClient.post<ReusedAssignment>(materialEndpoints.reuse(input.assignmentId), {
       sessionId: input.sessionId, deadline: input.deadline, durationMinutes: input.durationMinutes, title: input.title,
+    })).data
+  },
+  async createDraft(input: CreateBankDraftInput): Promise<BankDraft> {
+    return (await apiClient.post<BankDraft>(materialEndpoints.bankDraft(input.assignmentId), {
+      sessionId: input.sessionId, title: input.title,
     })).data
   },
   async removeFromBank(assignmentId: string, expectedVersion: string): Promise<MaterialFile> {

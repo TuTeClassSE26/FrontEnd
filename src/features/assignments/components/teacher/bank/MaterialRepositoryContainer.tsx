@@ -64,7 +64,9 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
       actionsFooter={repo.selectedFolderId ? <div className="material-library-toolbar">
         <Input.Search key={repo.selectedFolderId} aria-label="Tìm bài tập" placeholder="Tìm bài tập trong thư mục…" allowClear onSearch={repo.setSearchQuery} />
       </div> : undefined} />
-    {presetSessionId && <Alert type="info" showIcon message="Chọn một đề trong Kho rồi bấm “Giao lại” để giao cho buổi học bạn vừa mở. Bạn sẽ xem lại đề trước khi công bố." />}
+    {presetClassId && <Alert type="info" showIcon message={presetSessionId
+      ? 'Chỉ hiện đề cùng khối, cùng môn với lớp này. Chọn một đề rồi bấm “Giao lại”: lớp, buổi học và hạn làm bài được điền sẵn, bạn xem lại đề trước khi công bố.'
+      : 'Chỉ hiện đề cùng khối, cùng môn với lớp này.'} />}
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">

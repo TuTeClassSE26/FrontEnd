@@ -6,6 +6,7 @@ export const materialEndpoints = {
   materialFolder: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/folder`,
   bankItem: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/bank`,
   reuseTargets: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/reuse-targets`,
+  bankDraft: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/bank-draft`,
   reuse: (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/reuse`,
   upload: '/api/exam-imports',
 } as const
