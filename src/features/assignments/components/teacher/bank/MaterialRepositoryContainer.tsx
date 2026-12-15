@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Input, Modal, Pagination } from 'antd'
+import { useSearchParams } from 'react-router-dom'
 import { BankAssignmentDetailDrawer } from './BankAssignmentDetailDrawer'
 import { CreateFolderModal } from './CreateFolderModal'
 import { ReuseBankAssignmentModal } from './ReuseBankAssignmentModal'
@@ -18,6 +19,10 @@ interface MaterialRepositoryContainerProps {
 
 export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabChange }: MaterialRepositoryContainerProps = {}) {
   const repo = useMaterialsRepository()
+  // Opened from a session ("Từ ngân hàng đề"): the class and session are already chosen.
+  const [pickParams] = useSearchParams()
+  const presetClassId = pickParams.get('classId')
+  const presetSessionId = pickParams.get('sessionId')
   const drag = useRepositoryDragDrop(repo.moveItem, repo.isPending)
   const [moveTarget, setMoveTarget] = useState<BankDragItem | null>(null)
   const [destination, setDestination] = useState<FolderSummary | null>(null)
@@ -59,6 +64,7 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
       actionsFooter={repo.selectedFolderId ? <div className="material-library-toolbar">
         <Input.Search key={repo.selectedFolderId} aria-label="Tìm bài tập" placeholder="Tìm bài tập trong thư mục…" allowClear onSearch={repo.setSearchQuery} />
       </div> : undefined} />
+    {presetSessionId && <Alert type="info" showIcon message="Chọn một đề trong Kho rồi bấm “Giao lại” để giao cho buổi học bạn vừa mở. Bạn sẽ xem lại đề trước khi công bố." />}
     {repo.error && <Alert type="error" showIcon title={repo.error}
       action={<Button onClick={() => void repo.refresh()}>Tải lại dữ liệu</Button>} />}
     <div className="material-bank-layout">
@@ -124,6 +130,7 @@ export function MaterialRepositoryContainer({ activeTab = 'assignments', onTabCh
     <BankAssignmentDetailDrawer file={repo.previewFile} onClose={() => repo.setPreviewFile(null)}
       onReuse={repo.setReuseTarget} onRemove={repo.setRemoveTarget} />
     <ReuseBankAssignmentModal key={repo.reuseTarget?.assignmentId ?? 'none'} file={repo.reuseTarget}
+      presetClassId={presetClassId} presetSessionId={presetSessionId}
       onClose={() => repo.setReuseTarget(null)} />
     <Modal centered title={`Gỡ "${repo.removeTarget?.title ?? ''}" khỏi Kho?`} open={!!repo.removeTarget}
       onCancel={() => { if (!repo.isPending) repo.setRemoveTarget(null) }} closable={!repo.isPending}

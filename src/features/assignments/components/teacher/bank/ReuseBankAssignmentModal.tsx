@@ -4,6 +4,7 @@ import { Alert, App, DatePicker, Empty, Input, InputNumber, Modal, Select, Skele
 import dayjs from 'dayjs'
 import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
 import { teacherAssignmentsPath } from '@/shared/constants/routes'
 import { materialsApi } from '../../../api/assignmentBank.api'
 import { materialsQueryKeys } from '../../../hooks/bank/materialQueryKeys'
@@ -28,16 +29,21 @@ export function reuseFormError(form: { sessionId: string | null; deadline: strin
   return null
 }
 
+const TYPE_LABEL: Record<string, string> = { MCQ: 'Trắc nghiệm', TRUE_FALSE: 'Đúng / Sai', ESSAY: 'Tự luận' }
+
 interface Props {
   file: MaterialFile | null
   onClose: () => void
+  /** Opened from a session's "Từ ngân hàng đề": the class and session to give it to (used when they fit this assignment). */
+  presetClassId?: string | null
+  presetSessionId?: string | null
 }
 
 /**
  * "Giao lại": gives a bank assignment again to a session of a class with the same subject and grade. The server makes
  * an independent copy (own attempts and grades) and notifies the students; the original stays untouched.
  */
-export function ReuseBankAssignmentModal({ file, onClose }: Props) {
+export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, presetSessionId = null }: Props) {
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const assignmentId = file?.assignmentId ?? 'none'
@@ -51,8 +57,10 @@ export function ReuseBankAssignmentModal({ file, onClose }: Props) {
     queryFn: ({ signal }) => materialsApi.getBankDetail(assignmentId, signal),
     enabled: Boolean(file),
   })
-  const [classId, setClassId] = useState<string | null>(null)
-  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [pickedClassId, setClassId] = useState<string | null>(null)
+  const [pickedSessionId, setSessionId] = useState<string | null>(null)
+  /** "form" asks for the class, session and deadline; "review" shows the whole assignment before it is published. */
+  const [step, setStep] = useState<'form' | 'review'>('form')
   const [deadline, setDeadline] = useState<string | null>(null)
   const [duration, setDuration] = useState<number | null | undefined>(undefined)
   const [title, setTitle] = useState<string | undefined>(undefined)
@@ -60,17 +68,35 @@ export function ReuseBankAssignmentModal({ file, onClose }: Props) {
   const [done, setDone] = useState<ReusedAssignment | null>(null)
 
   const classes = targets.data ?? []
+  // The preset only counts when the server lists that class and session for this assignment (same subject and grade).
+  const presetClass = classes.find((c) => c.classId === presetClassId) ?? null
+  const presetSession = presetClass?.sessions.find((x) => x.sessionId === presetSessionId) ?? null
+  const classId = pickedClassId ?? presetClass?.classId ?? null
+  const sessionId = pickedSessionId ?? (pickedClassId ? null : (presetSession?.sessionId ?? null))
   const chosenClass = classes.find((c) => c.classId === classId) ?? null
   const durationValue = duration === undefined ? (detail.data?.durationMinutes ?? null) : duration
   const titleValue = title ?? file?.title ?? ''
 
   const reuse = useMutation({ mutationFn: materialsApi.reuse })
 
+  const chosenSession = chosenClass?.sessions.find((x) => x.sessionId === sessionId) ?? null
+
+  function goReview() {
+    const problem = reuseFormError({ sessionId, deadline })
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setError('')
+    setStep('review')
+  }
+
   async function submit() {
     if (!file) return
     const problem = reuseFormError({ sessionId, deadline })
     if (problem) {
       setError(problem)
+      setStep('form')
       return
     }
     setError('')
@@ -94,12 +120,13 @@ export function ReuseBankAssignmentModal({ file, onClose }: Props) {
     <Modal
       open={Boolean(file)}
       title={`Giao lại: ${file?.title ?? ''}`}
-      okText={done ? 'Đóng' : 'Giao bài'}
-      cancelText="Huỷ"
+      okText={done ? 'Đóng' : step === 'review' ? 'Công bố cho học sinh' : 'Xem lại đề'}
+      cancelText={step === 'review' && !done ? 'Quay lại chỉnh' : 'Huỷ'}
       cancelButtonProps={done ? { style: { display: 'none' } } : undefined}
       confirmLoading={reuse.isPending}
-      onOk={() => (done ? onClose() : void submit())}
-      onCancel={onClose}
+      width={step === 'review' ? 760 : undefined}
+      onOk={() => (done ? onClose() : step === 'review' ? void submit() : goReview())}
+      onCancel={() => (step === 'review' && !done && !reuse.isPending ? setStep('form') : onClose())}
       destroyOnHidden
       centered
     >
@@ -120,6 +147,56 @@ export function ReuseBankAssignmentModal({ file, onClose }: Props) {
         <Alert type="error" showIcon message={getApiErrorMessage(targets.error, 'Không tải được danh sách lớp.')} />
       ) : classes.length === 0 ? (
         <Empty description="Bạn chưa có lớp nào cùng khối, cùng môn với bài này." />
+      ) : step === 'review' ? (
+        <div className="bank-reuse">
+          <Alert
+            type="warning"
+            showIcon
+            message="Xem lại trước khi công bố"
+            description="Khi bấm “Công bố cho học sinh”, bài được giao ngay và học sinh nhận thông báo."
+          />
+          <p className="bank-detail__meta">
+            <span>Lớp: <b>{chosenClass?.className}</b></span>
+            {chosenSession && <span>Buổi: <b>{sessionLabel(chosenSession)}</b></span>}
+            <span>Hạn: <b>{dayjs(deadline).format('DD/MM/YYYY HH:mm')}</b></span>
+            <span>Thời lượng: <b>{durationValue ? `${durationValue} phút` : 'Không giới hạn'}</b></span>
+          </p>
+          <h3>{titleValue.trim() || file?.title}</h3>
+          {detail.isLoading ? (
+            <Skeleton active />
+          ) : detail.isError ? (
+            <Alert type="error" showIcon message={getApiErrorMessage(detail.error, 'Không tải được nội dung đề.')} />
+          ) : (
+            <>
+              <p className="bank-detail__muted">
+                {detail.data?.questions.length ?? 0} câu{detail.data?.totalScore != null ? ` · ${detail.data.totalScore} điểm` : ''}
+              </p>
+              <ol className="bank-detail__questions" style={{ maxHeight: '50vh', overflow: 'auto' }}>
+                {(detail.data?.questions ?? []).map((q) => (
+                  <li key={q.questionId} className="bank-detail__question">
+                    <div className="bank-detail__question-head">
+                      <Tag>{TYPE_LABEL[q.questionType] ?? q.questionType}</Tag>
+                      <span className="bank-detail__muted">{q.score} điểm</span>
+                    </div>
+                    <AssignmentRichContent content={q.content} />
+                    {q.options.length > 0 && (
+                      <ul className="bank-detail__options">
+                        {q.options.map((o, i) => (
+                          <li key={i} className={o.isCorrect ? 'is-correct' : undefined}>
+                            <b>{q.questionType === 'TRUE_FALSE' ? `${String.fromCharCode(97 + i)})` : `${String.fromCharCode(65 + i)}.`}</b>
+                            <AssignmentRichContent content={o.content} />
+                            {o.isCorrect && <Tag color="green">{q.questionType === 'TRUE_FALSE' ? 'Đúng' : 'Đáp án'}</Tag>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          {error && <Alert type="error" showIcon message={error} />}
+        </div>
       ) : (
         <div className="bank-reuse">
           <p className="bank-detail__muted">

@@ -12,7 +12,7 @@ import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
 import { AssignmentSourceChooserModal } from '@/features/assignments/components/teacher/list/AssignmentSourceChooserModal';
-import { teacherAssignmentAiGeneratePath, teacherAssignmentImportPath } from '@/shared/constants/routes';
+import { teacherAssignmentAiGeneratePath, teacherAssignmentBankPath, teacherAssignmentImportPath } from '@/shared/constants/routes';
 
 interface ScheduleDetailModalProps {
   sessionId: string | null;
@@ -167,6 +167,7 @@ export function ScheduleDetailModal({
       {session && (
         <AssignmentSourceChooserModal
           open={isAssignmentChooserOpen}
+          bankPath={teacherAssignmentBankPath(session.classId, session.sessionId)}
           importPath={teacherAssignmentImportPath(session.classId, session.sessionId)}
           aiGeneratePath={teacherAssignmentAiGeneratePath(session.classId, session.sessionId)}
           onClose={() => setIsAssignmentChooserOpen(false)}
