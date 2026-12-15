@@ -115,6 +115,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
       for (const lesson of chapter.lessons) {
         lessons.push({
           lessonId: lesson.nodeId,
+          chapterId: chapter.nodeId,
           name: lesson.name,
           knowledge: lesson.knowledge.map((item) => ({
             nodeId: item.nodeId,
@@ -134,6 +135,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
       if (knowledge.length === 0) return []
       return [{
         lessonId: lesson.lessonId,
+        chapterId: lesson.chapterId,
         name: lesson.name,
         knowledgeNodeIds: knowledge.map((item) => item.nodeId),
         requirement: joinedRequirement(knowledge.map((item) => item.requirement)),
@@ -220,6 +222,7 @@ export function AssignmentAiGenerateForm(props: AssignmentAiGenerateFormProps) {
     const result = allocateLessons(
       selectedLessons.map((lesson) => ({
         lessonId: lesson.lessonId,
+        chapterId: lesson.chapterId,
         knowledgeNodeIds: lesson.knowledgeNodeIds,
         requirementLevels: lesson.knowledgeNodeIds.map((id) => levelByNode.get(id) ?? null),
       })),
