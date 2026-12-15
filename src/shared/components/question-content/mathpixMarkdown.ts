@@ -358,7 +358,13 @@ export function compactAssignmentMathDelimiters(value: string) {
   return result
 }
 
+/** "10." alone is an empty numbered-list item in Markdown (renders blank): keep the dot as text. */
+function escapeLoneListMarker(content: string) {
+  return content.replace(/^(\s*\d+)([.)])(\s*)$/, '$1\\$2$3')
+}
+
 export function prepareAssignmentMarkdown(content: string) {
+  content = escapeLoneListMarker(content || '')
   const repaired = looksLikeEscapedMathlive(content || '') ? repairAssignmentLatex(content || '') : (content || '')
   return compactAssignmentMathDelimiters(repaired)
 }
