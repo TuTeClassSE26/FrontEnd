@@ -358,13 +358,18 @@ export function compactAssignmentMathDelimiters(value: string) {
   return result
 }
 
-/** "10." alone is an empty numbered-list item in Markdown (renders blank): keep the dot as text. */
-function escapeLoneListMarker(content: string) {
+/**
+ * An answer that is only a number must stay text. Markdown reads "10." as an empty numbered-list item and "- 1." / "- 2"
+ * (a minus written with a space, as in imported exams) as a bullet, so the number or its sign disappears.
+ */
+function escapeLoneNumber(content: string) {
+  const negative = content.match(/^\s*[-\u2212]\s*(\d+(?:[.,]\d+)?)([.)])?\s*$/)
+  if (negative) return `\\-${negative[1]}${negative[2] ? `\\${negative[2]}` : ''}`
   return content.replace(/^(\s*\d+)([.)])(\s*)$/, '$1\\$2$3')
 }
 
 export function prepareAssignmentMarkdown(content: string) {
-  content = escapeLoneListMarker(content || '')
+  content = escapeLoneNumber(content || '')
   const repaired = looksLikeEscapedMathlive(content || '') ? repairAssignmentLatex(content || '') : (content || '')
   return compactAssignmentMathDelimiters(repaired)
 }
