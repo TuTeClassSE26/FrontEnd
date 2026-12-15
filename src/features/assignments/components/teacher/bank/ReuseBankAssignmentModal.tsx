@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, DatePicker, Empty, Input, InputNumber, Modal, Select, Skeleton, Tag } from 'antd'
+import { Alert, App, Button, DatePicker, Empty, Input, InputNumber, Modal, Select, Skeleton, Tag } from 'antd'
 import dayjs from 'dayjs'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { AssignmentRichContent } from '@/shared/components/question-content/AssignmentRichContent'
-import { teacherAssignmentsPath } from '@/shared/constants/routes'
+import { teacherAssignmentsPath, teacherAssignmentWorkflowPath } from '@/shared/constants/routes'
+import { trackAssignmentImportJob } from '../../../services/assignmentImportJobStorage'
 import { materialsApi } from '../../../api/assignmentBank.api'
 import { materialsQueryKeys } from '../../../hooks/bank/materialQueryKeys'
-import type { BankReuseSession, MaterialFile, ReusedAssignment } from '../../../types/assignmentBank.types'
+import type { BankDraft, BankReuseSession, MaterialFile, ReusedAssignment } from '../../../types/assignmentBank.types'
 
 const errorMessages = {
   SESSION_CLASS_MISMATCH: 'Chỉ giao lại được cho lớp cùng khối, cùng môn với bài gốc.',
@@ -78,6 +79,34 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
   const titleValue = title ?? file?.title ?? ''
 
   const reuse = useMutation({ mutationFn: materialsApi.reuse })
+  const draftMutation = useMutation({ mutationFn: materialsApi.createDraft })
+  const navigate = useNavigate()
+
+  /** A draft the teacher can edit in the exam editor; nothing reaches students until it is published from there. */
+  async function createDraft() {
+    if (!file) return
+    if (!sessionId) {
+      setError('Chọn buổi học.')
+      return
+    }
+    setError('')
+    try {
+      const draft: BankDraft = await draftMutation.mutateAsync({
+        assignmentId: file.assignmentId, sessionId, title: titleValue.trim() || null,
+      })
+      trackAssignmentImportJob({
+        jobId: draft.jobId, examName: draft.title, classId: draft.classId, sessionId: draft.sessionId,
+        subjectId: draft.subjectId, gradeId: draft.gradeId, originalFileName: 'bank', createdAt: new Date().toISOString(),
+      })
+      await queryClient.invalidateQueries({ queryKey: materialsQueryKeys.all })
+      if (draft.visualCount > 0)
+        void message.warning(`${draft.visualCount} câu có hình minh hoạ AI chưa được sao chép, bạn thêm lại trong trình soạn nếu cần.`)
+      onClose()
+      navigate(teacherAssignmentWorkflowPath(draft.jobId, draft.classId))
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, 'Không tạo được bản nháp.', errorMessages))
+    }
+  }
 
   const chosenSession = chosenClass?.sessions.find((x) => x.sessionId === sessionId) ?? null
 
@@ -120,12 +149,25 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
     <Modal
       open={Boolean(file)}
       title={`Giao lại: ${file?.title ?? ''}`}
-      okText={done ? 'Đóng' : step === 'review' ? 'Công bố cho học sinh' : 'Xem lại đề'}
-      cancelText={step === 'review' && !done ? 'Quay lại chỉnh' : 'Huỷ'}
-      cancelButtonProps={done ? { style: { display: 'none' } } : undefined}
-      confirmLoading={reuse.isPending}
       width={step === 'review' ? 760 : undefined}
-      onOk={() => (done ? onClose() : step === 'review' ? void submit() : goReview())}
+      footer={
+        done ? (
+          <Button type="primary" onClick={onClose}>Đóng</Button>
+        ) : step === 'review' ? (
+          <>
+            <Button disabled={reuse.isPending} onClick={() => setStep('form')}>Quay lại chỉnh</Button>
+            <Button type="primary" loading={reuse.isPending} onClick={() => void submit()}>Công bố cho học sinh</Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={onClose}>Huỷ</Button>
+            <Button disabled={draftMutation.isPending} onClick={goReview}>Xem lại đề</Button>
+            <Button type="primary" loading={draftMutation.isPending} onClick={() => void createDraft()}>
+              Tạo bản nháp để chỉnh sửa
+            </Button>
+          </>
+        )
+      }
       onCancel={() => (step === 'review' && !done && !reuse.isPending ? setStep('form') : onClose())}
       destroyOnHidden
       centered
@@ -200,8 +242,11 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
       ) : (
         <div className="bank-reuse">
           <p className="bank-detail__muted">
-            Hệ thống tạo một bản riêng cho buổi học được chọn (bài làm và điểm tách biệt), bài gốc giữ nguyên. Chỉ hiện lớp
-            cùng khối, cùng môn.
+            Bài gốc luôn giữ nguyên, bài giao có bài làm và điểm riêng. Chỉ hiện lớp cùng khối, cùng môn.
+            <br />
+            <b>Tạo bản nháp</b>: mở đề trong trình soạn để sửa câu hỏi, đặt hạn và công bố sau.
+            <br />
+            <b>Xem lại đề</b>: giữ nguyên đề, đặt hạn rồi công bố ngay.
           </p>
           <label className="bank-reuse__field">
             <span>Lớp</span>

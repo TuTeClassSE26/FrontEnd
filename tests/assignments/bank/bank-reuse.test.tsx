@@ -16,7 +16,7 @@ import type { BankAssignmentDetail, MaterialFile } from '@/features/assignments/
 
 vi.mock('@/features/assignments/api/assignmentBank.api', () => ({ materialsApi: {
   getFolders: vi.fn(), getBankMaterials: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), moveFolder: vi.fn(), moveMaterial: vi.fn(),
-  deleteFolder: vi.fn(), getBankDetail: vi.fn(), getReuseTargets: vi.fn(), reuse: vi.fn(), removeFromBank: vi.fn(),
+  deleteFolder: vi.fn(), getBankDetail: vi.fn(), getReuseTargets: vi.fn(), reuse: vi.fn(), createDraft: vi.fn(), removeFromBank: vi.fn(),
 } }))
 vi.mock('@/shared/components/question-content/AssignmentRichContent', () => ({
   AssignmentRichContent: ({ content }: { content: string }) => <span>{content}</span>,
@@ -133,6 +133,18 @@ describe('assignment bank: view, give again, remove', () => {
     // Class and session are set, so the first thing missing is the deadline (nothing is published from this step).
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
     expect(await within(dialog).findByText('Chọn hạn làm bài.', undefined, SLOW)).toBeInTheDocument()
+    expect(materialsApi.reuse).not.toHaveBeenCalled()
+
+    // Or make a draft to edit: needs only the session, and publishes nothing.
+    vi.mocked(materialsApi.createDraft).mockResolvedValue({
+      jobId: 'job-1', classId: 'class-9b', sessionId: 's1', subjectId: 'sub', gradeId: 'Grade9', title: 'Kiểm tra chương 1',
+      questionCount: 2, visualCount: 0,
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo bản nháp để chỉnh sửa' }))
+    await waitFor(() => expect(materialsApi.createDraft).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(materialsApi.createDraft).mock.calls[0][0]).toEqual(
+      { assignmentId: 'a-1', sessionId: 's1', title: 'Kiểm tra chương 1' })
+    expect(materialsApi.reuse).not.toHaveBeenCalled()
     expect(materialsApi.reuse).not.toHaveBeenCalled()
   })
 })

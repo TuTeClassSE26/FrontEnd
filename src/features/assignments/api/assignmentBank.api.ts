@@ -1,6 +1,6 @@
 ﻿import { apiClient } from '@/services/api/apiClient'
 import { materialEndpoints } from './assignmentBankEndpoints'
-import type { AssignmentBankPageResponse, AssignmentFolderListing, BankAssignmentDetail, BankReuseTarget, CreateFolderInput,
+import type { AssignmentBankPageResponse, AssignmentFolderListing, BankAssignmentDetail, BankDraft, BankReuseTarget, CreateBankDraftInput, CreateFolderInput,
   FolderSummary, MaterialFile, MoveFolderInput, MoveMaterialInput, RenameFolderInput, DeleteFolderInput, ReusedAssignment,
   ReuseBankAssignmentInput } from '../types/assignmentBank.types'
 
@@ -44,6 +44,11 @@ export const materialsApi = {
   async reuse(input: ReuseBankAssignmentInput): Promise<ReusedAssignment> {
     return (await apiClient.post<ReusedAssignment>(materialEndpoints.reuse(input.assignmentId), {
       sessionId: input.sessionId, deadline: input.deadline, durationMinutes: input.durationMinutes, title: input.title,
+    })).data
+  },
+  async createDraft(input: CreateBankDraftInput): Promise<BankDraft> {
+    return (await apiClient.post<BankDraft>(materialEndpoints.bankDraft(input.assignmentId), {
+      sessionId: input.sessionId, title: input.title,
     })).data
   },
   async removeFromBank(assignmentId: string, expectedVersion: string): Promise<MaterialFile> {
