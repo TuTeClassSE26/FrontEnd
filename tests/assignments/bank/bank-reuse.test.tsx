@@ -122,18 +122,21 @@ describe('assignment bank: view, give again, remove', () => {
   it('opened from a session: the class and session are already chosen, the deadline comes next, then the review', async () => {
     vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
       { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false,
-        sessions: [{ sessionId: 's1', startDateTime: '2026-12-10T01:00:00Z', endDateTime: '2026-12-10T02:00:00Z', lessonTitle: 'Bài 1' }] },
+        sessions: [{ sessionId: 's1', startDateTime: '2099-12-10T01:00:00Z', endDateTime: '2099-12-10T02:00:00Z', lessonTitle: 'Bài 1' }] },
     ])
     renderBank('/teacher/materials?classId=class-9b&sessionId=s1')
-    expect(await screen.findByText(/Bạn sẽ xem lại đề trước khi công bố/, undefined, SLOW)).toBeInTheDocument()
+    expect(await screen.findByText(/Chỉ hiện đề cùng khối, cùng môn/, undefined, SLOW)).toBeInTheDocument()
+    expect(vi.mocked(materialsApi.getBankMaterials).mock.calls[0][5]).toBe('class-9b')
     await openMenu('Giao lại')
     const dialog = (await screen.findByText('Giao lại: Kiểm tra chương 1', undefined, SLOW)).closest('.ant-modal') as HTMLElement
     expect(await within(dialog).findByText('Toán 9B', undefined, SLOW)).toBeInTheDocument()
     expect(within(dialog).getByText(/Bài 1/)).toBeInTheDocument()
-    // Class and session are set, so the first thing missing is the deadline (nothing is published from this step).
+    // Class, session and the deadline (end of the session) are all filled in, so the review opens straight away.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
-    expect(await within(dialog).findByText('Chọn hạn làm bài.', undefined, SLOW)).toBeInTheDocument()
+    expect(await within(dialog).findByText('Xem lại trước khi công bố', undefined, SLOW)).toBeInTheDocument()
+    expect(within(dialog).getByText('Công bố cho học sinh')).toBeInTheDocument()
     expect(materialsApi.reuse).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Quay lại chỉnh' }))
 
     // Or make a draft to edit: needs only the session, and publishes nothing.
     vi.mocked(materialsApi.createDraft).mockResolvedValue({

@@ -10,9 +10,9 @@ export const materialsApi = {
       params: { parentFolderId: parentFolderId ?? undefined }, signal,
     })).data
   },
-  async getBankMaterials(folderId: string | null = null, search = '', page = 1, pageSize = 20, signal?: AbortSignal): Promise<AssignmentBankPageResponse> {
+  async getBankMaterials(folderId: string | null = null, search = '', page = 1, pageSize = 20, signal?: AbortSignal, forClassId?: string | null): Promise<AssignmentBankPageResponse> {
     return (await apiClient.get<AssignmentBankPageResponse>(materialEndpoints.bank, {
-      params: { folderId: folderId ?? undefined, search: search || undefined, page, pageSize }, signal,
+      params: { folderId: folderId ?? undefined, search: search || undefined, page, pageSize, ...(forClassId ? { forClassId } : {}) }, signal,
     })).data
   },
   async createFolder(input: CreateFolderInput): Promise<FolderSummary> {

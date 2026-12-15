@@ -62,7 +62,7 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
   const [pickedSessionId, setSessionId] = useState<string | null>(null)
   /** "form" asks for the class, session and deadline; "review" shows the whole assignment before it is published. */
   const [step, setStep] = useState<'form' | 'review'>('form')
-  const [deadline, setDeadline] = useState<string | null>(null)
+  const [pickedDeadline, setDeadline] = useState<string | null>(null)
   const [duration, setDuration] = useState<number | null | undefined>(undefined)
   const [title, setTitle] = useState<string | undefined>(undefined)
   const [error, setError] = useState('')
@@ -72,7 +72,8 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
   // The preset only counts when the server lists that class and session for this assignment (same subject and grade).
   const presetClass = classes.find((c) => c.classId === presetClassId) ?? null
   const presetSession = presetClass?.sessions.find((x) => x.sessionId === presetSessionId) ?? null
-  const classId = pickedClassId ?? presetClass?.classId ?? null
+  // Class: the preset, or the only one there is. Session: the preset. Deadline: the end of the session, like the other ways to create.
+  const classId = pickedClassId ?? presetClass?.classId ?? (classes.length === 1 ? classes[0].classId : null)
   const sessionId = pickedSessionId ?? (pickedClassId ? null : (presetSession?.sessionId ?? null))
   const chosenClass = classes.find((c) => c.classId === classId) ?? null
   const durationValue = duration === undefined ? (detail.data?.durationMinutes ?? null) : duration
@@ -109,6 +110,7 @@ export function ReuseBankAssignmentModal({ file, onClose, presetClassId = null, 
   }
 
   const chosenSession = chosenClass?.sessions.find((x) => x.sessionId === sessionId) ?? null
+  const deadline = pickedDeadline ?? chosenSession?.endDateTime ?? null
 
   function goReview() {
     const problem = reuseFormError({ sessionId, deadline })
