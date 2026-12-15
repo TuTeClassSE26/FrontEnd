@@ -248,7 +248,7 @@ function mapChangeClassError(error: unknown) {
   if (code === 'Class.NotActive' || rawMsg.toLowerCase().includes('target class')) {
     return new TeacherStudentListApiError('Lớp đích không ở trạng thái hoạt động.', status);
   }
-  if (code === 'ClassStudent.DifferentSubject' || rawMsg.toLowerCase().includes('same subject') || rawMsg.toLowerCase().includes('different subject')) {
+  if (code === 'ClassStudent.DifferentSubject' || code === 'ClassStudent.DifferentGradeLevel' || rawMsg.toLowerCase().includes('same subject') || rawMsg.toLowerCase().includes('different subject')) {
     return new TeacherStudentListApiError('Chỉ có thể chuyển học viên giữa các lớp cùng môn học và cùng khối lớp.', status);
   }
   if (code === 'ClassStudent.AlreadyJoined' || rawMsg.toLowerCase().includes('already')) {
