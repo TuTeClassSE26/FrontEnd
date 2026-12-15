@@ -13,6 +13,8 @@ export interface AllocationRatios {
 
 export interface LessonAllocationTarget {
   lessonId: string
+  /** Chapter of the lesson; when lessons span several chapters the chapters are weighted by their ticked knowledge. */
+  chapterId?: string
   knowledgeNodeIds: string[]
   requirementLevels?: Array<string | null>
 }
@@ -56,6 +58,82 @@ export function splitAcrossLessons(total: number, lessonCount: number) {
   const base = Math.floor(total / lessonCount)
   const extra = total % lessonCount
   return Array.from({ length: lessonCount }, (_, index) => base + (index < extra ? 1 : 0))
+}
+
+/**
+ * Share of each chapter. Chapters are weighted by the knowledge ticked in them, every chapter keeps at least
+ * one question (while the paper has enough), and none takes more than one and a half times an equal share, so a long
+ * chapter gets more questions without taking over the paper.
+ */
+export function splitAcrossChapters(total: number, weights: number[]) {
+  const count = weights.length
+  if (count === 0 || total <= 0) return weights.map(() => 0)
+  if (total <= count) {
+    // Not enough questions for every chapter: the heaviest chapters get one each.
+    const quotas = weights.map(() => 0)
+    weights
+      .map((weight, index) => ({ weight, index }))
+      .sort((left, right) => right.weight - left.weight || left.index - right.index)
+      .slice(0, total)
+      .forEach((item) => { quotas[item.index] = 1 })
+    return quotas
+  }
+
+  const cap = Math.ceil((1.5 * total) / count)
+  const quotas = weights.map(() => 1)
+  const open = new Set(weights.map((_, index) => index))
+  let rest = total - count
+  while (rest > 0 && open.size > 0) {
+    const ids = [...open]
+    const shares = largestRemainder(rest, ids.map((id) => Math.max(weights[id], 1)))
+    let capped = false
+    ids.forEach((id, position) => {
+      const room = cap - quotas[id]
+      if (shares[position] >= room) {
+        quotas[id] += room
+        rest -= room
+        open.delete(id)
+        capped = true
+      }
+    })
+    if (!capped) {
+      ids.forEach((id, position) => { quotas[id] += shares[position] })
+      rest = 0
+    }
+  }
+  return quotas
+}
+
+/**
+ * Quota per lesson. One chapter (or no chapter info): even split over its lessons.
+ * Several chapters: split over the chapters first (see splitAcrossChapters), then evenly over each chapter's
+ * lessons, so a small paper does not drop the last chapters.
+ */
+export function splitQuotas(total: number, lessons: Array<{ chapterId?: string; weight?: number }>) {
+  const chapterOrder: string[] = []
+  const lessonsOf = new Map<string, number[]>()
+  lessons.forEach((lesson, index) => {
+    const key = lesson.chapterId ?? ''
+    if (!lessonsOf.has(key)) {
+      lessonsOf.set(key, [])
+      chapterOrder.push(key)
+    }
+    lessonsOf.get(key)?.push(index)
+  })
+  if (chapterOrder.length <= 1) return splitAcrossLessons(total, lessons.length)
+
+  const quotas = lessons.map(() => 0)
+  const chapterQuotas = splitAcrossChapters(
+    total,
+    chapterOrder.map((key) => (lessonsOf.get(key) ?? []).reduce((sum, index) => sum + (lessons[index].weight ?? 1), 0)),
+  )
+  chapterOrder.forEach((key, chapterIndex) => {
+    const indexes = lessonsOf.get(key) ?? []
+    splitAcrossLessons(chapterQuotas[chapterIndex], indexes.length).forEach((quota, position) => {
+      quotas[indexes[position]] = quota
+    })
+  })
+  return quotas
 }
 
 function levelWeights(ratios: AllocationRatios) {
@@ -177,12 +255,22 @@ function assignQuotaToAvailableLevels(
   remaining: Record<Slot['level'], number>,
 ) {
   const counts = { recognize: 0, understand: 0, apply: 0, applyHigh: 0 }
-  const pool = [...available].sort((left, right) =>
-    remaining[right] - remaining[left] || LEVEL_ORDER.indexOf(left) - LEVEL_ORDER.indexOf(right))
+  // Vận dụng cao shares the Vận dụng requirement, so both count as one level to cover.
+  const group = (level: Slot['level']) => (level === 'applyHigh' ? 'apply' : level)
+  const used: Record<string, number> = {}
   for (let index = 0; index < quota; index += 1) {
-    const level = pool[index % pool.length]
-    counts[level] += 1
-    if (remaining[level] > 0) remaining[level] -= 1
+    // Cover each requirement level of the lesson once, then take the level the whole paper still
+    // needs most, so the paper keeps its ratio.
+    let best = available[0]
+    for (const level of available) {
+      const levelUse = used[group(level)] ?? 0
+      const bestUse = used[group(best)] ?? 0
+      const better = levelUse !== bestUse ? levelUse < bestUse : remaining[level] > remaining[best]
+      if (better) best = level
+    }
+    counts[best] += 1
+    used[group(best)] = (used[group(best)] ?? 0) + 1
+    if (remaining[best] > 0) remaining[best] -= 1
   }
   return counts
 }
@@ -216,7 +304,10 @@ export function allocateLessons(
   total: number,
   ratios: AllocationRatios,
 ): LessonAllocation[] {
-  const quotas = splitAcrossLessons(total, lessons.length)
+  const quotas = splitQuotas(
+    total,
+    lessons.map((lesson) => ({ chapterId: lesson.chapterId, weight: lesson.knowledgeNodeIds.length })),
+  )
   const [recognize, understand, apply, applyHigh] = largestRemainder(total, levelWeights(ratios))
   const [mcq, trueFalse, essay] = largestRemainder(total, [ratios.mcq, ratios.trueFalse, ratios.essay])
   const levelChoices = lessons.map((lesson) => lessonLevelChoices(lesson.requirementLevels))
