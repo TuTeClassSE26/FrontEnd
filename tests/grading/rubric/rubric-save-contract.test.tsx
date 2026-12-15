@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RubricEditor } from '@/features/grading/components/rubric/RubricEditor'
@@ -6,6 +6,9 @@ import { apiClient } from '@/services/api/apiClient'
 import { getRubricApi } from '@/features/grading/api/essayGrading.api'
 import { markRubricReconciled, withRubricSource } from '@/features/grading/services/rubricProvenance'
 import type { Rubric } from '@/features/grading/types/essayGrading.types'
+
+// Role queries over the whole editor are slow on a loaded CI runner: the 1s default is not enough for findBy/waitFor.
+configure({ asyncUtilTimeout: 8000 })
 
 vi.mock('@/features/grading/services/rubricTeacherReference', () => ({
   attachRubricReference: vi.fn(),
