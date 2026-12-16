@@ -29,7 +29,6 @@ export function CommonPitfallsPanel({ pitfalls }: CommonPitfallsPanelProps) {
           ),
           children: (
             <div className="rubric-pitfalls-body">
-              <div className="rubric-pitfalls-hint">AI soi kỹ các lỗi này khi chấm và nêu tên lỗi trong nhận xét.</div>
               <ul className="rubric-pitfalls-list">
                 {visiblePitfalls.map((pitfall, index) => <li key={index}><AssignmentRichContent content={pitfall} /></li>)}
               </ul>
