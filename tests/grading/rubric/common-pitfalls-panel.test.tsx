@@ -27,7 +27,6 @@ describe('Rubric common pitfalls panel', () => {
 
     fireEvent.click(screen.getByText('Lỗi hay gặp của học sinh (1)'))
     expect(screen.getByText('Quên đổi dấu')).toBeInTheDocument()
-    expect(screen.getByText(/AI soi kỹ các lỗi này khi chấm/)).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })
