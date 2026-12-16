@@ -31,14 +31,16 @@ export function RubricConfirmBody({ items, batch, loading, onConfirm, onCancel }
       <div className="rubric-dialog__warning">
         <InfoCircleOutlined />
         <div>
-          <strong>{answered ? 'Barem sẽ được tạo theo đáp án chuẩn' : `${batch ? 'Các câu này' : 'Câu này'} chưa có đáp án chuẩn`}</strong>
+          <strong>{answered ? 'Barem sẽ được tạo theo đáp án chuẩn' : batch ? 'Các câu này chưa có đáp án chuẩn' : 'Câu này chưa có đáp án chuẩn'}</strong>
           {answered
             ? 'Để barem chính xác nhất, thầy/cô vui lòng xem lại đề bài, hình vẽ (nếu có) và đáp án chuẩn trước khi tạo nhé.'
-            : 'AI sẽ gợi ý đáp án và barem. Thầy/cô vui lòng xem lại đề bài, hình vẽ (nếu có) trước khi tạo, và kiểm tra kết quả sau khi tạo nhé.'}
+            : batch
+              ? 'AI sẽ gợi ý đáp án và barem cho từng câu. Thầy/cô vui lòng xem lại đề bài, hình vẽ (nếu có) trước khi tạo, và kiểm tra từng kết quả sau khi tạo nhé.'
+              : 'AI sẽ gợi ý đáp án và barem. Thầy/cô vui lòng xem lại đề bài, hình vẽ (nếu có) trước khi tạo, và kiểm tra kết quả sau khi tạo nhé.'}
         </div>
       </div>
       {batch && answered && <div className="rubric-dialog__list"><strong>Có đáp án chuẩn:</strong> {names(withAnswer)}</div>}
-      {batch && withoutAnswer.length > 0 && <div className="rubric-dialog__list"><strong>Chưa có đáp án chuẩn:</strong> {names(withoutAnswer)}</div>}
+      {batch && answered && withoutAnswer.length > 0 && <div className="rubric-dialog__list"><strong>Chưa có đáp án chuẩn:</strong> {names(withoutAnswer)}</div>}
       <div className="rubric-dialog__footer">
         <Button icon={<ArrowLeftOutlined />} disabled={loading} onClick={onCancel}>Quay lại</Button>
         <Button type="primary" className="rubric-dialog__create" loading={loading} icon={<span aria-hidden="true">✦</span>} onClick={onConfirm}>Tạo barem</Button>
