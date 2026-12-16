@@ -1,0 +1,42 @@
+/* Popup palette and type from READMEv1, section 1. */
+.rubric-dialog.ant-modal .ant-modal-container { border: 1px solid #efd8b6; border-radius: 20px; background: #fffdfb; box-shadow: 0 20px 50px rgba(7, 61, 123, 0.16); }
+.rubric-dialog.ant-modal .ant-modal-header { background: transparent !important; border-bottom: 1px solid #efd8b6 !important; margin-bottom: 14px !important; }
+.rubric-dialog.ant-modal .ant-modal-title { color: #073d7b !important; }
+.rubric-dialog.ant-modal .ant-btn { border-radius: 10px; font-weight: 600; }
+.rubric-dialog__title { font-family: var(--tc-font-heading); font-size: 20px; font-weight: 800; color: #073d7b; }
+.rubric-dialog__subtitle { font-size: 14px; font-weight: 400; color: #475569; }
+
+.rubric-dialog__steps { display: flex; align-items: center; gap: 10px; margin: 14px 0; padding: 0; list-style: none; font-size: 13px; color: #64748b; }
+.rubric-dialog__steps li { display: flex; align-items: center; gap: 6px; }
+.rubric-dialog__steps li + li { flex: 1; }
+.rubric-dialog__steps li + li::before { content: ''; flex: 1; height: 2px; margin-right: 4px; background: #e2e8f0; }
+.rubric-dialog__steps--done li + li::before { background: #073d7b; }
+.rubric-dialog__steps span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e2e8f0; font-size: 12px; font-weight: 700; }
+.rubric-dialog__steps li.is-active { color: #0f172a; font-weight: 600; }
+.rubric-dialog__steps li.is-active span { background: #073d7b; color: #fff; }
+
+.rubric-dialog__warning { display: flex; gap: 10px; margin-top: 14px; padding: 12px 14px; border: 1px solid #efd8b6; border-radius: 10px; background: #fff7ed; font-size: 13px; line-height: 1.55; color: #1e293b; }
+.rubric-dialog__warning > .anticon { align-self: flex-start; margin-top: 3px; font-size: 16px; color: #b45309; }
+.rubric-dialog__warning strong { display: block; font-size: 14px; }
+
+.rubric-dialog__list { margin-top: 12px; font-size: 13px; color: #1e293b; }
+
+.rubric-dialog__options.ant-radio-group { display: grid; gap: 10px; width: 100%; }
+.rubric-dialog__options .ant-radio-wrapper { margin: 0; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; font-weight: 600; }
+.rubric-dialog__options .ant-radio-wrapper-checked { border-color: #073d7b; background: #f1f6fd; }
+
+.rubric-dialog__note { margin: 10px 0 0; font-size: 12px; color: #64748b; }
+
+.rubric-dialog__footer { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid #efd8b6; }
+.rubric-dialog__footer--end { justify-content: flex-end; }
+.rubric-dialog__create.ant-btn-primary:not(:disabled) { background: #ea580c; }
+.rubric-dialog__create.ant-btn-primary:not(:disabled):hover { background: #c2410c; }
+
+/* Slide from left to right instead of antd's zoom. */
+.rubric-dialog.ant-modal .ant-modal-container { animation: rubric-dialog-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rubric-dialog__page { animation: rubric-page-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes rubric-dialog-in { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes rubric-page-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .rubric-dialog.ant-modal .ant-modal-container, .rubric-dialog__page { animation: none; }
+}

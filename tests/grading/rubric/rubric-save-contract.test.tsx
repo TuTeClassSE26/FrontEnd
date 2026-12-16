@@ -352,4 +352,15 @@ describe('rubric HTTP and editor contract', () => {
     expect(onRubricChange).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Đáp án chuẩn')).toHaveValue('Other answer')
   })
+
+  it('generates at once outside authoring, and only after the reminder while authoring', async () => {
+    const view = render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} confirmGeneration="Câu 2" />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    expect(await screen.findByText('Barem sẽ được tạo theo đáp án chuẩn')).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo barem$/ }))
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    view.unmount()
+  })
 })

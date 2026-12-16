@@ -1,6 +1,7 @@
-import { ExclamationCircleFilled, FileTextOutlined } from '@ant-design/icons'
-import { useEffect } from 'react'
-import { Alert, Button, ConfigProvider, message, Modal, Radio } from 'antd'
+import { ArrowRightOutlined } from '@ant-design/icons'
+import { useState } from 'react'
+import { Alert, Button, Radio } from 'antd'
+import { RubricConfirmBody, RubricDialog } from '@/features/grading/rubric.contract'
 import type { useAssignmentEditorFlow } from '../../../hooks/teacher/useAssignmentEditorFlow'
 
 export function AssignmentEditorBatchControls({
@@ -18,131 +19,77 @@ export function AssignmentEditorBatchControls({
     isBatchSynchronizing,
     batchSyncError,
     retryBatchRefreshRef,
-    draftFlow,
     essayCount,
     missingRubricDrafts,
     selectedBatchDrafts,
     handleBatchGenerateRubrics,
+    batchAnswerChecks,
   } = flow
-  const hasBackendConflict = Object.keys(draftFlow.backendConflicts).length > 0
-  useEffect(() => {
-    if (hasBackendConflict) {
-      message.info({ key: 'batch-rubric-backend-conflict', content: 'Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại.' })
-    }
-  }, [hasBackendConflict])
+  const [checkingAnswers, setCheckingAnswers] = useState(false)
+  if (!batchModalOpen && checkingAnswers) setCheckingAnswers(false)
   return (
     <>
-      <ConfigProvider
-        theme={{ token: { colorPrimary: '#0f766e', colorInfo: '#0f766e' } }}
-      >
-        <Modal
-          open={batchModalOpen}
-          centered
-          width={480}
-          title={
-            <div style={{ textAlign: 'center', color: '#115e59' }}>
-              <FileTextOutlined style={{ marginRight: 8 }} />
-              Tạo Barem AI cho đề
-            </div>
-          }
+      {batchModalOpen && (
+        <RubricDialog
+          step={checkingAnswers ? 2 : 1}
+          subtitle={checkingAnswers ? 'Xem lại trước khi tạo' : 'Chọn câu tự luận cần tạo'}
           onCancel={() => setBatchModalOpen(false)}
           closable={!batchSubmitting}
           mask={{ closable: !batchSubmitting }}
-          footer={
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
+          footer={null}
+        >
+          {checkingAnswers ? (
+            <RubricConfirmBody
+              batch
+              items={batchAnswerChecks}
+              loading={batchSubmitting}
+              onCancel={() => setCheckingAnswers(false)}
+              onConfirm={() => void handleBatchGenerateRubrics()}
+            />
+          ) : (
+            <>
+            <Radio.Group
+              className="rubric-dialog__options"
+              value={batchMode}
+              disabled={batchSubmitting}
+              onChange={(event) => setBatchMode(event.target.value)}
+            >
+              <Radio value="missing">
+                Câu chưa có barem ({missingRubricDrafts.length})
+              </Radio>
+              <Radio value="all">Tạo lại tất cả ({essayCount})</Radio>
+            </Radio.Group>
+            <p className="rubric-dialog__note">
+              Câu tự luận tạm khóa khi AI xử lý.
+              <br />
+              {batchMode === 'missing'
+                ? 'Chỉ tạo cho câu chưa có barem.'
+                : 'Barem hiện có sẽ được thay thế.'}
+            </p>
+            {!selectedBatchDrafts.length && (
+              <p className="rubric-dialog__note">
+                Tất cả câu tự luận đã có Barem. Tạo lại tất cả nếu cần.
+              </p>
+            )}
+            <div className="rubric-dialog__footer rubric-dialog__footer--end">
               <Button
                 type="primary"
-                icon={<FileTextOutlined />}
-                loading={batchSubmitting}
+                icon={<ArrowRightOutlined />}
+                iconPosition="end"
                 disabled={
                   !selectedBatchDrafts.length ||
                   isBatchGenerating ||
                   isBatchSynchronizing
                 }
-                onClick={() => void handleBatchGenerateRubrics()}
-                style={{ padding: '0 24px' }}
+                onClick={() => setCheckingAnswers(true)}
               >
-                Bắt đầu
+                Tiếp tục
               </Button>
             </div>
-          }
-        >
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              margin: '20px 0',
-              padding: 16,
-              borderRadius: 10,
-              background: '#f0fdfa',
-              border: '1px solid #99f6e4',
-              textAlign: 'center',
-              color: '#475569',
-            }}
-          >
-            <div>
-              <div>Câu tự luận</div>
-              <strong style={{ color: '#334155', fontSize: 20 }}>
-                {essayCount} câu
-              </strong>
-            </div>
-            <div style={{ borderLeft: '1px solid #99f6e4' }}>
-              <div>Sẽ tạo Barem</div>
-              <strong style={{ color: '#0f766e', fontSize: 20 }}>
-                {selectedBatchDrafts.length} câu
-              </strong>
-            </div>
-          </div>
-          <Radio.Group
-            value={batchMode}
-            disabled={batchSubmitting}
-            onChange={(event) => setBatchMode(event.target.value)}
-            style={{ display: 'grid', gap: 16 }}
-          >
-            <Radio
-              value="missing"
-              style={{
-                margin: 0,
-                padding: 12,
-                borderRadius: 10,
-                border: `1px solid ${batchMode === 'missing' ? '#5eead4' : '#e2e8f0'}`,
-                background: batchMode === 'missing' ? '#f0fdfa' : '#ffffff',
-              }}
-            >
-              <strong>Câu chưa có Barem ({missingRubricDrafts.length})</strong>
-            </Radio>
-            <Radio
-              value="all"
-              style={{
-                margin: 0,
-                padding: 12,
-                borderRadius: 10,
-                border: `1px solid ${batchMode === 'all' ? '#5eead4' : '#e2e8f0'}`,
-                background: batchMode === 'all' ? '#f0fdfa' : '#ffffff',
-              }}
-            >
-              <strong>Tạo lại tất cả ({essayCount})</strong>
-            </Radio>
-          </Radio.Group>
-          <p style={{ color: '#6b7280', fontSize: 13, marginTop: 16 }}>
-            Câu tự luận tạm khóa khi AI xử lý.
-          </p>
-          {!selectedBatchDrafts.length && (
-            <Alert
-              type="info"
-              showIcon
-              icon={<ExclamationCircleFilled style={{ color: '#eab308' }} />}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                color: '#475569',
-              }}
-              message="Tất cả câu tự luận đã có Barem. Tạo lại tất cả nếu cần."
-            />
+            </>
           )}
-        </Modal>
-      </ConfigProvider>
+        </RubricDialog>
+      )}
       {batchSyncError && (
         <Alert
           type="error"

@@ -142,6 +142,7 @@ export function StudentQuestionPreview({
         {draft.type === 'ESSAY' ? (
           <aside className="teacher-exam-import__sample-answer">
             <RubricEditor
+              confirmGeneration={`Câu ${getAssignmentQuestionNumber(draft)}`}
               teacherReferenceContext={teacherReferenceContext}
               prepareTeacherReferenceContext={prepareTeacherReferenceContext}
               onGenerationStateChange={onRubricGeneratingChange}
