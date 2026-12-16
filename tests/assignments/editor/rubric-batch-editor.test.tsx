@@ -130,6 +130,17 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     expect(mocks.generate).not.toHaveBeenCalled()
   })
 
+  it('lists nothing when no selected question has an answer in its box', async () => {
+    // The explanation is not shown in the answer box once the question has a rubric.
+    const question = { ...review.questions[0], explanation: 'Hidden explanation', rubric: { rubricId: 'r', isOfficial: false, totalScore: 10, steps: [], finalAnswer: '' } }
+    const two = { ...review, questions: [question, { ...question, questionId: 'other' }] }
+    render(<AssignmentEditorScreen jobId="import-id" review={two} onRefreshReview={vi.fn(async () => undefined)} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục/ }))
+    expect(await screen.findByText('Các câu này chưa có đáp án chuẩn')).toBeInTheDocument()
+    expect(screen.queryByText(/ó đáp án chuẩn:/)).not.toBeInTheDocument()
+  })
+
   it('freezes the essay card during batch generation and unlocks after reconciliation', async () => {
     markBatchRubricPending('import-id')
     const refresh = vi.fn(async () => undefined)

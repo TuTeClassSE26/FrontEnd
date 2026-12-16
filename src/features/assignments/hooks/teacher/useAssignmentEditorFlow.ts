@@ -14,6 +14,7 @@ import {
 import { withAttachmentText } from '@/features/assignments/utils/rubricReferenceText'
 import type { TeacherReferenceContext } from '@/features/grading/rubric.contract'
 import {
+  answerText,
   getRubricReferenceDraft,
   hasLocalRubricReference,
   normalizeRubricPayload,
@@ -258,14 +259,20 @@ export function useAssignmentEditorFlow({
     )
   }, [effectiveAssignmentId, effectiveJobId, review.questions])
 
+  // The same source as the "Đáp án" box: the explanation only stands in while there is no rubric.
   const answerToCheck = (question: (typeof essayDrafts)[number]) =>
-    question.rubric?.finalAnswer || question.explanation || ''
-  const batchAnswerChecks = selectedBatchDrafts.map((question) => ({
-    label: `Câu ${questionIds.indexOf(question.questionId) + 1}`,
-    answer: [answerToCheck(question), getRubricReferenceDraft(question.questionId)]
-      .filter(Boolean)
-      .join('\n\n'),
-  }))
+    question.rubric
+      ? normalizeRubricPayload(question.rubric).finalAnswer || ''
+      : question.explanation || ''
+  const batchAnswerChecks = selectedBatchDrafts.map((question) => {
+    const answer = answerToCheck(question)
+    const files = getRubricReferenceDraft(question.questionId)
+    return {
+      label: `Câu ${questionIds.indexOf(question.questionId) + 1}`,
+      // Once the attachments were edited they replace the ones stored in the answer, even when emptied.
+      answer: files === undefined ? answer : [answerText(answer), files].filter(Boolean).join('\n\n'),
+    }
+  })
 
   const handleBatchGenerateRubrics = async () => {
     if (

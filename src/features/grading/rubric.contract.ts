@@ -13,3 +13,4 @@ export {
 } from './services/rubricTeacherReference'
 export type { TeacherReferenceContext } from './types/teacherReference.types'
 export { normalizeRubricPayload } from './utils/normalizeRubricPayload'
+export { answerText } from './utils/rubricEditor'
