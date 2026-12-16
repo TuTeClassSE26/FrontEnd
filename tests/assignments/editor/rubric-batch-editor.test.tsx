@@ -43,6 +43,12 @@ beforeEach(() => {
   mocks.prepareTeacher.mockReset().mockImplementation(async ({ answer }: { answer: string }) => ({ answer, rawSolution: answer }))
 })
 
+// Step 1 picks the questions, step 2 is the reminder to check question and answer.
+async function startBatch() {
+  fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /^(?:star )?Tạo barem$/ }))
+}
+
 describe('rubric batch editor HTTP/realtime contract', () => {
   it('resolves canonical context automatically without adding draft/OCR buttons', async () => {
     const saveDraft = vi.fn(async () => ({ jobId: 'import-id', assignmentId: 'canonical-assignment', status: 'draft', savedAt: '',
@@ -59,7 +65,7 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     render(<AssignmentEditorScreen jobId="import-id" review={review} onSaveReferenceDraft={saveDraft}
       onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu/ }))
+    await startBatch()
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledWith({ jobId: 'import-id', assignmentId: null, questionIds: ['q'] }))
     expect(mocks.prepareTeacher).toHaveBeenCalledWith(expect.objectContaining({ context: { assignmentId: 'canonical-assignment', questionId: 'canonical-question' } }))
     expect(mocks.prepareTeacher.mock.invocationCallOrder[0]).toBeLessThan(mocks.generate.mock.invocationCallOrder[0])
@@ -72,7 +78,7 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     ] } as unknown as AssignmentReview
     render(<AssignmentEditorScreen jobId="count-import" review={normalizedReview} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Đã tạo 2\/3 Barem/ }))
-    expect(screen.getByText('Câu chưa có Barem (1)')).toBeInTheDocument()
+    expect(screen.getByText('Câu chưa có barem (1)')).toBeInTheDocument()
   })
 
   it('keeps the originating question mounted while navigating during single generation', () => {
@@ -108,9 +114,22 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     render(<AssignmentEditorScreen jobId="import-id" review={mixed} onRefreshReview={vi.fn(async () => undefined)} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Đã tạo 1\/3 Barem/ }))
     if (mode === 'all') fireEvent.click(await screen.findByRole('radio', { name: /Tạo lại tất cả/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu/ }))
+    await startBatch()
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledWith({ jobId: 'import-id', assignmentId: null, questionIds: mode === 'all' ? ['q', 'manual', 'existing'] : ['q', 'manual'] }))
   })
+  it('reminds which questions have an answer before sending the batch, and can go back', async () => {
+    const question = { ...review.questions[0], explanation: 'Stored answer' }
+    const two = { ...review, questions: [question, { ...question, questionId: 'other', explanation: '' }] }
+    render(<AssignmentEditorScreen jobId="import-id" review={two} onRefreshReview={vi.fn(async () => undefined)} onDirtyChange={vi.fn()} onSave={vi.fn()} onRegisterSaveAll={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục/ }))
+    expect(await screen.findByText(/Có đáp án chuẩn:/)).toBeInTheDocument()
+    expect(screen.getByText(/Chưa có đáp án chuẩn:/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại$/ }))
+    expect(await screen.findByRole('button', { name: /Tiếp tục/ })).toBeInTheDocument()
+    expect(mocks.generate).not.toHaveBeenCalled()
+  })
+
   it('freezes the essay card during batch generation and unlocks after reconciliation', async () => {
     markBatchRubricPending('import-id')
     const refresh = vi.fn(async () => undefined)
@@ -131,7 +150,7 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     const refresh = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
     render(editor(refresh))
     fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI \(1\)$/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu/ }))
+    await startBatch()
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(1))
     expect(mocks.generate).toHaveBeenCalledWith({ jobId: 'import-id', assignmentId: null, questionIds: ['q'] })
     act(() => { mocks.listener?.({ jobId: ' IMPORT-ID ', batchJobId: 'BATCH-ID', status: 'COMPLETED', rubrics: [{ questionId: 'q', steps: [{ description: 'Untrusted raw step' }] }] }) })
@@ -160,7 +179,7 @@ describe('rubric batch editor HTTP/realtime contract', () => {
     mocks.generate.mockRejectedValue({ response: { status: 403 } })
     render(editor(vi.fn(async () => undefined)))
     fireEvent.click(screen.getByRole('button', { name: /Tạo Barem AI \(1\)$/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Bắt đầu/ }))
+    await startBatch()
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(isBatchRubricPending('import-id')).toBe(false))
     expect(mocks.updateDraft).not.toHaveBeenCalled()

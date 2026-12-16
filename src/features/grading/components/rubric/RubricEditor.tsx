@@ -9,8 +9,9 @@ EditOutlined,
 PlusOutlined,
 StarOutlined
 } from '@ant-design/icons'
-import { useEffect,useState } from 'react'
-import { Alert,Button,Collapse,InputNumber,message,Segmented,Space,Spin,Switch,Tag,Tooltip } from 'antd'
+import { useState } from 'react'
+import { RubricAnswerConfirmModal } from './RubricAnswerConfirmModal'
+import { Alert,Button,Collapse,InputNumber,Segmented,Space,Spin,Switch,Tag,Tooltip } from 'antd'
 import { useRubricEditor } from '../../hooks/useRubricEditor'
 import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
 import { attachRubricReference } from '../../services/rubricTeacherReference'
@@ -75,6 +76,12 @@ function RubricEditorView(props: RubricEditorProps) {
     hasExistingSteps,
   }=useRubricEditor(props)
   const [methodCardOpen, setMethodCardOpen]=useState(false)
+  // While authoring, a generation waits for the teacher to confirm the question and answer. Grading is not affected.
+  const [pendingGeneration, setPendingGeneration]=useState<{ feedback?: string }|null>(null)
+  const requestGeneration=(feedback?: string) => {
+    if(props.confirmGeneration) setPendingGeneration({ feedback })
+    else void handleTriggerAiGeneration(feedback)
+  }
   const showMethodCard=methods.length>0&&(props.autosave
     ? methods.length>1||Boolean(methods[0]?.methodName)||methodCardOpen
     : isEditing||methods.some((m) => m.steps.length>0||Boolean(m.methodName)))
@@ -84,11 +91,6 @@ function RubricEditorView(props: RubricEditorProps) {
   const figuresFor = (text?: string) => Object.fromEntries(
     (text?.match(/teacher-reference-(?:[0-9a-f-]{36}|local-[0-9a-f-]{36})\.[a-z0-9]+/gi) ?? [])
       .flatMap(src => { const url = resolveReferencePreview(src); return url ? [[src, url]] : [] }))
-  // Authoring (autosave) keeps local edits automatically: a compact toast replaces the inline banner.
-  const conflictToast=Boolean(props.autosave)&&hasBackendConflict
-  useEffect(() => {
-    if(conflictToast) message.info({ key: 'rubric-backend-conflict', content: 'Có Barem mới từ máy chủ. Các chỉnh sửa của bạn được giữ lại.' })
-  }, [conflictToast])
   return (
     <Spin spinning={isGenerating} description="Đang xử lý lời giải và tạo Barem..." size="large">
       <div className="rubric-editor-container" inert={isGenerating || undefined} aria-busy={isGenerating}>
@@ -336,7 +338,7 @@ function RubricEditorView(props: RubricEditorProps) {
                           disabled={isSaving}
                           onClick={() => {
                             if(!isEditing) setIsEditing(true)
-                            void handleTriggerAiGeneration()
+                            requestGeneration()
                           }}
                         >
                           Tạo barem bằng AI
@@ -474,7 +476,15 @@ function RubricEditorView(props: RubricEditorProps) {
         />
 
       </div>
-      <RubricEditorDialogs {...{ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }} />
+      <RubricEditorDialogs {...{ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration: requestGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }} />
+      {pendingGeneration&&<RubricAnswerConfirmModal
+        items={[{ label: props.confirmGeneration ?? '', answer: [finalAnswer, referenceContent ?? ''].filter(Boolean).join('\n\n') }]}
+        onCancel={() => setPendingGeneration(null)}
+        onConfirm={() => {
+          setPendingGeneration(null)
+          void handleTriggerAiGeneration(pendingGeneration.feedback)
+        }}
+      />}
     </Spin>
   )
 }

@@ -258,6 +258,15 @@ export function useAssignmentEditorFlow({
     )
   }, [effectiveAssignmentId, effectiveJobId, review.questions])
 
+  const answerToCheck = (question: (typeof essayDrafts)[number]) =>
+    question.rubric?.finalAnswer || question.explanation || ''
+  const batchAnswerChecks = selectedBatchDrafts.map((question) => ({
+    label: `Câu ${questionIds.indexOf(question.questionId) + 1}`,
+    answer: [answerToCheck(question), getRubricReferenceDraft(question.questionId)]
+      .filter(Boolean)
+      .join('\n\n'),
+  }))
+
   const handleBatchGenerateRubrics = async () => {
     if (
       !selectedBatchDrafts.length ||
@@ -308,8 +317,7 @@ export function useAssignmentEditorFlow({
           continue
         }
         const referenceInput = getRubricReferenceDraft(question.questionId)
-        const answer =
-          question.rubric?.finalAnswer || question.explanation || ''
+        const answer = answerToCheck(question)
         const prepared = await prepareRubricTeacherReference({
           context,
           answer: [answer, referenceInput].filter(Boolean).join('\n\n'),
@@ -413,6 +421,7 @@ export function useAssignmentEditorFlow({
     batchProgress,
     batchModalOpen,
     setBatchModalOpen,
+    batchAnswerChecks,
     batchMode,
     setBatchMode,
     batchSubmitting,

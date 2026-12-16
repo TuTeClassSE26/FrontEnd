@@ -338,6 +338,7 @@ export function QuestionEditor({
       ) : (
         <div className="teacher-exam-import__rubric-section">
           <RubricEditor
+            confirmGeneration={`Câu ${question.orderIndex}`}
             teacherReferenceContext={teacherReferenceContext}
             prepareTeacherReferenceContext={prepareTeacherReferenceContext}
             onGenerationStateChange={onRubricGeneratingChange}
