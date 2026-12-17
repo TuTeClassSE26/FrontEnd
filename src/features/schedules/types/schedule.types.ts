@@ -224,7 +224,7 @@ export interface ConvertToRecurringResultDto {
 }
 
 /** Phạm vi xóa khi buổi thuộc lịch lặp (khớp enum DeleteSessionScope của BE). */
-export type DeleteSessionScope = 'Single' | 'Following' | 'All';
+export type DeleteSessionScope = 'Single' | 'Following' | 'All' | 'SameWeekdayFollowing';
 
 export interface DeleteSessionResultDto {
   sessionId: string;
@@ -246,6 +246,8 @@ export interface DeleteSessionPreviewDto {
   singleBlockedReason?: string | null;
   following?: DeleteScopePreviewDto | null;
   all?: DeleteScopePreviewDto | null;
+  /** Chỉ có khi lịch lặp có từ hai thứ trong tuần trở lên. */
+  sameWeekday?: DeleteScopePreviewDto | null;
 }
 
 

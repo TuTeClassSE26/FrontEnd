@@ -79,6 +79,43 @@ describe('DeleteSessionDialog', () => {
     expect(screen.getByRole('radio', { name: /Buổi này và các buổi sau/ })).toBeDisabled()
     expect(screen.getByRole('radio', { name: /Tất cả các buổi/ })).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('hides the same-weekday scope when the pattern has a single weekday', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { ...preview, sameWeekday: null } })
+    renderDialog()
+
+    await screen.findByRole('radio', { name: /Chỉ buổi này/ })
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    expect(screen.queryByRole('radio', { name: /từ buổi này trở đi/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the same-weekday scope after "Chỉ buổi này" and confirms with SameWeekdayFollowing', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { ...preview, sameWeekday: { deleteCount: 4, keptCount: 1 } },
+    })
+    const onConfirm = renderDialog()
+
+    const option = await screen.findByRole('radio', { name: /Các buổi Thứ 4 từ buổi này trở đi/ })
+    expect(option).toHaveTextContent('Xóa 4 buổi Thứ 4')
+    expect(screen.getAllByRole('radio')[1]).toBe(option)
+
+    fireEvent.click(option)
+    expect(screen.getByText('Giữ lại 1 buổi đã diễn ra, đã điểm danh hoặc có bài tập.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Xóa 4 buổi/ }))
+
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith('SameWeekdayFollowing'))
+  })
+
+  it('disables the same-weekday scope when nothing on that weekday can be deleted', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: { ...preview, sameWeekday: { deleteCount: 0, keptCount: 2 } },
+    })
+    renderDialog()
+
+    const option = await screen.findByRole('radio', { name: /Các buổi Thứ 4 từ buổi này trở đi/ })
+    expect(option).toBeDisabled()
+    expect(option).toHaveTextContent('Không có buổi nào có thể xóa')
+  })
 })
 
 describe('schedulesApi.deleteSession', () => {

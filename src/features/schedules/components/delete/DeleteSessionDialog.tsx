@@ -56,6 +56,20 @@ function buildScopeOptions(
   const following = preview.following ?? { deleteCount: 0, keptCount: 0 };
   const all = preview.all ?? { deleteCount: 0, keptCount: 0 };
   const fromDate = startDateTime ? dayjs(startDateTime).format('DD/MM') : null;
+  const weekday = startDateTime ? WEEKDAY_LABELS[dayjs(startDateTime).day()] : null;
+  const sameWeekday = preview.sameWeekday;
+  const sameWeekdayOptions: ScopeOption[] = sameWeekday && weekday
+    ? [{
+        scope: 'SameWeekdayFollowing',
+        label: `Các buổi ${weekday} từ buổi này trở đi`,
+        description: sameWeekday.deleteCount > 0
+          ? `Xóa ${sameWeekday.deleteCount} buổi ${weekday}`
+          : 'Không có buổi nào có thể xóa',
+        disabled: sameWeekday.deleteCount === 0,
+        deleteCount: sameWeekday.deleteCount,
+        keptCount: sameWeekday.keptCount,
+      }]
+    : [];
 
   return [
     {
@@ -68,6 +82,7 @@ function buildScopeOptions(
       deleteCount: preview.canDeleteSingle ? 1 : 0,
       keptCount: 0,
     },
+    ...sameWeekdayOptions,
     {
       scope: 'Following',
       label: 'Buổi này và các buổi sau',
