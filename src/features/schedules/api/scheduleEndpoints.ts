@@ -16,6 +16,8 @@ export const scheduleEndpoints = {
   convertToRecurring: (sessionId: string) =>
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/convert-to-recurring`,
   deleteSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
+  deleteSessionPreview: (sessionId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/delete-preview`,
   sessionLesson: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/lesson`,
   sessionComments: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments`,
   sessionComment: (sessionId: string, commentId: string) =>

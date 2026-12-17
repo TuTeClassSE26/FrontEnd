@@ -10,6 +10,7 @@ import { SessionDetailMainPanel } from './SessionDetailMainPanel';
 import { SessionTitleHeading } from './SessionTitleHeading';
 import { SessionDetailSidebar } from './SessionDetailSidebar';
 import type { SessionStatusDialogMode } from '../../types/sessionDetail.types';
+import type { DeleteSessionScope } from '../../types/schedule.types';
 import { SessionStatusDialog } from './SessionStatusDialog';
 import { AssignmentSourceChooserModal } from '@/features/assignments/components/teacher/list/AssignmentSourceChooserModal';
 import { teacherAssignmentAiGeneratePath, teacherAssignmentBankPath, teacherAssignmentImportPath } from '@/shared/constants/routes';
@@ -19,7 +20,7 @@ interface ScheduleDetailModalProps {
   onClose: () => void;
   isTeacher: boolean;
   onEditSession?: (sessionId: string) => void;
-  onDeleteSession?: (sessionId: string) => Promise<void>;
+  onDeleteSession?: (sessionId: string, scope: DeleteSessionScope) => Promise<void>;
   /** Students: opens an assignment; resolves true once they have left for another page. */
   onOpenAssignment?: (classId: string, assignmentId: string) => Promise<boolean>;
   openingAssignmentId?: string | null;
@@ -125,12 +126,18 @@ export function ScheduleDetailModal({
               }
               onDeleteSession={
                 isScheduled && onDeleteSession
-                  ? async () => {
-                      await onDeleteSession(session.sessionId);
+                  ? async (scope) => {
+                      await onDeleteSession(session.sessionId, scope);
                       onClose();
                     }
                   : undefined
               }
+              deleteTarget={{
+                sessionId: session.sessionId,
+                patternId: session.patternId ?? null,
+                startDateTime: session.startDateTime,
+                endDateTime: session.endDateTime,
+              }}
             />
 
             {viewModel.isCancelled && (
