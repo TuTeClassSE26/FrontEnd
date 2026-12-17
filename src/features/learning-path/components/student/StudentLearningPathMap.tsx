@@ -1,7 +1,10 @@
+import { useEffect, useState } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import type { StudentLearningStage } from '../../types/studentLearningPath.types'
-import { IslandRoute, MAX_NODES, nodesFor, STOPS } from '../LearningPathMapRoute'
+import { clampPage, pageCount, pageOfIndex, pageSlice } from '../../utils/pagination'
+import { IslandRoute, nodesFor, STOPS } from '../LearningPathMapRoute'
 import { MapStage } from '../LearningPathMapStage'
+import { StudentPager } from './StudentPager'
 
 interface StudentLearningPathMapProps {
   stages: StudentLearningStage[]
@@ -13,7 +16,8 @@ interface StudentLearningPathMapProps {
 
 /**
  * The student's overview map. It is the island, road, route, chest and pin layout of the teacher's plan map
- * (`LearningPathMapView`): up to four pins along the road.
+ * (`LearningPathMapView`): up to four pins along the road per page. A path with more stages is split into
+ * pages of four ("islands"); the treasure chest sits on the last page.
  * The stops are the same `MapStage` as the weeks of the plan map.
  */
 export function StudentLearningPathMap({
@@ -23,11 +27,24 @@ export function StudentLearningPathMap({
   onSelectStage,
   onOpenChest,
 }: StudentLearningPathMapProps) {
-  const onMap = stages.slice(0, MAX_NODES)
+  const pages = pageCount(stages.length)
+  const selectedIndex = stages.findIndex((stage) => stage.id === selectedStageId)
+  const [pickedPage, setPickedPage] = useState(() => pageOfIndex(selectedIndex, stages.length))
+
+  // Follow the selected stage (picked in the detail view or the carousel) to its page.
+  useEffect(() => {
+    setPickedPage(pageOfIndex(selectedIndex, stages.length))
+  }, [selectedIndex, stages.length])
+
+  const page = clampPage(pickedPage, stages.length)
+  const isLastPage = page === pages - 1
+  const onMap = pageSlice(stages, page)
   const shown = Math.max(1, onMap.length)
   const nodes = nodesFor(shown).slice(0, onMap.length)
   const allDone = stages.every((stage) => stage.variant === 'completed')
-  const done = onMap.map((stage, index) => (index < onMap.length - 1 ? stage.variant === 'completed' : allDone))
+  const done = onMap.map((stage, index) =>
+    index < onMap.length - 1 || !isLastPage ? stage.variant === 'completed' : allDone,
+  )
 
   return (
     <div className="lpm lpm--solo slp-lpm">
@@ -63,16 +80,38 @@ export function StudentLearningPathMap({
           )
         })}
 
-        <button
-          type="button"
-          className={`lpm-chest ${chestUnlocked ? 'is-set' : 'is-empty'}`}
-          aria-label={chestUnlocked ? 'Rương báu đã mở khóa' : 'Rương báu chưa mở khóa'}
-          onClick={onOpenChest}
-        >
-          <img src={GAMIFICATION_ASSETS.rewardChestGlow} alt="" draggable={false} />
-          {!chestUnlocked && <img className="lpm-chest-gray" src={GAMIFICATION_ASSETS.rewardChestGray} alt="" draggable={false} />}
-        </button>
+        {isLastPage && (
+          <button
+            type="button"
+            className={`lpm-chest ${chestUnlocked ? 'is-set' : 'is-empty'}`}
+            aria-label={chestUnlocked ? 'Rương báu đã mở khóa' : 'Rương báu chưa mở khóa'}
+            onClick={onOpenChest}
+          >
+            <img src={GAMIFICATION_ASSETS.rewardChestGlow} alt="" draggable={false} />
+            {!chestUnlocked && <img className="lpm-chest-gray" src={GAMIFICATION_ASSETS.rewardChestGray} alt="" draggable={false} />}
+          </button>
+        )}
+
+        {!isLastPage && (
+          <button
+            type="button"
+            className="slp-next-island"
+            onClick={() => setPickedPage(page + 1)}
+            aria-label="Sang đảo tiếp theo"
+          >
+            Đảo tiếp theo ›
+          </button>
+        )}
       </section>
+
+      <StudentPager
+        className="slp-pager--map"
+        total={stages.length}
+        page={page}
+        pages={pages}
+        noun="Chặng"
+        onChange={(next) => setPickedPage(clampPage(next, stages.length))}
+      />
     </div>
   )
 }

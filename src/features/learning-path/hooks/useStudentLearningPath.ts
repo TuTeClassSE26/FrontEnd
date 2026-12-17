@@ -13,6 +13,7 @@ import type {
   StudentLearningStage,
   StudentStageTask,
 } from '../types/studentLearningPath.types'
+import { PAGE_SIZE } from '../utils/pagination'
 
 export type StudentLearningPathViewMode =
   | 'overview'
@@ -88,7 +89,7 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
       selectedStageId: stage.id,
     })
     setSelectedTaskId(nextActive?.id ?? null)
-    const targetStart = Math.max(0, Math.min(state.stages.length - 4, stage.id - 1))
+    const targetStart = Math.max(0, Math.min(state.stages.length - PAGE_SIZE, stage.id - 1))
     setCarouselStart(targetStart)
     setViewMode('stage-detail')
   }
@@ -229,7 +230,7 @@ export function useStudentLearningPath(options: StudentLearningPathOptions = {})
   function shiftCarousel(direction: 'prev' | 'next') {
     setCarouselStart((prev) => {
       if (direction === 'prev') return Math.max(0, prev - 1)
-      return Math.min(Math.max(0, state.stages.length - 4), prev + 1)
+      return Math.min(Math.max(0, state.stages.length - PAGE_SIZE), prev + 1)
     })
   }
 

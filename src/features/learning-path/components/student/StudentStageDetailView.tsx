@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   GAMIFICATION_ASSETS,
   GamificationIcon,
@@ -8,7 +9,9 @@ import {
   type StudentLearningPathFlow,
 } from '../../hooks/useStudentLearningPath'
 import type { StudentStageTask } from '../../types/studentLearningPath.types'
+import { clampPage, PAGE_SIZE, pageCount, pageOfIndex, pageSlice } from '../../utils/pagination'
 import type { StudentGameKey } from './StudentGameSwitcher'
+import { StudentPager } from './StudentPager'
 
 interface StudentStageDetailViewProps {
   flow: StudentLearningPathFlow
@@ -47,7 +50,19 @@ export function StudentStageDetailView({
     setActiveModal,
   } = flow
 
-  const visibleStages = state.stages.slice(carouselStart, carouselStart + 4)
+  const visibleStages = state.stages.slice(carouselStart, carouselStart + PAGE_SIZE)
+
+  // Tasks beyond the 4 spots of the trail go to the next pages; follow the current task when it changes.
+  const taskPages = pageCount(selectedStage.tasks.length)
+  const currentTaskIndex = selectedStage.tasks.findIndex((task) => task.id === currentTask.id)
+  const [pickedTaskPage, setPickedTaskPage] = useState(() =>
+    pageOfIndex(currentTaskIndex, selectedStage.tasks.length),
+  )
+  useEffect(() => {
+    setPickedTaskPage(pageOfIndex(currentTaskIndex, selectedStage.tasks.length))
+  }, [selectedStage.id, currentTaskIndex, selectedStage.tasks.length])
+  const taskPage = clampPage(pickedTaskPage, selectedStage.tasks.length)
+  const taskPageStart = taskPage * PAGE_SIZE
   const isStageCompleted = selectedStage.completedCount >= selectedStage.totalCount
   const isStageActiveOrDone =
     selectedStage.id === 1 || selectedStage.completedCount > 0 || isStageCompleted
@@ -231,7 +246,7 @@ export function StudentStageDetailView({
           type="button"
           className="slp-stage-carousel__arrow"
           onClick={() => shiftCarousel('next')}
-          disabled={carouselStart >= state.stages.length - 4}
+          disabled={carouselStart >= state.stages.length - PAGE_SIZE}
           aria-label="Tuần tiếp theo"
         >
           ›
@@ -296,7 +311,7 @@ export function StudentStageDetailView({
               title={
                 isStageCompleted
                   ? 'Đã hoàn thành tuần học! Nhấn để xem phần thưởng'
-                  : 'Hoàn thành cả 4 nhiệm vụ trong tuần để nhận phần thưởng'
+                  : `Hoàn thành cả ${selectedStage.totalCount} nhiệm vụ trong tuần để nhận phần thưởng`
               }
             >
               <div className="slp-trail-cliff-sign">
@@ -314,10 +329,11 @@ export function StudentStageDetailView({
               </div>
             </button>
 
-            {/* 4 Task Pedestal Nodes along the Meadow Path */}
-            {selectedStage.tasks.slice(0, 4).map((task, index) => {
+            {/* Up to 4 Task Pedestal Nodes along the Meadow Path per page */}
+            {pageSlice(selectedStage.tasks, taskPage).map((task, slot) => {
+              const index = taskPageStart + slot
               const taskStatus = getTaskStatus(selectedStage, index)
-              const pos = TRAIL_POSITIONS[index] ?? TRAIL_POSITIONS[0]
+              const pos = TRAIL_POSITIONS[slot] ?? TRAIL_POSITIONS[0]
               const isSelectedTask = task.id === currentTask.id
 
               return (
@@ -359,6 +375,15 @@ export function StudentStageDetailView({
                 </button>
               )
             })}
+
+            <StudentPager
+              className="slp-pager--trail"
+              total={selectedStage.tasks.length}
+              page={taskPage}
+              pages={taskPages}
+              noun="Nhiệm vụ"
+              onChange={(next) => setPickedTaskPage(clampPage(next, selectedStage.tasks.length))}
+            />
           </div>
         </section>
 
