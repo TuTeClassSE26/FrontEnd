@@ -21,6 +21,8 @@ export interface ConfirmDialogOptions {
   confirmIcon?: React.ReactNode;
   cancelIcon?: React.ReactNode;
   loading?: boolean;
+  /** Disable the confirm button (e.g. while data for the dialog is loading). */
+  confirmDisabled?: boolean;
   /** Modal width in px (default 450). */
   width?: number;
   onConfirm?: () => void | Promise<void>;
@@ -113,6 +115,7 @@ export function ConfirmDialog({
   confirmIcon,
   cancelIcon = <CloseOutlined />,
   loading = false,
+  confirmDisabled = false,
   width = 450,
   onConfirm,
   onCancel,
@@ -179,7 +182,7 @@ export function ConfirmDialog({
               type="button"
               className={`confirm-dialog-btn confirm-dialog-btn--${type}`}
               onClick={handleConfirm}
-              disabled={isBtnLoading}
+              disabled={isBtnLoading || confirmDisabled}
             >
               {resolvedConfirmIcon}
               <span>{isBtnLoading ? 'Đang xử lý...' : resolvedConfirmText}</span>

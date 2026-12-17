@@ -223,9 +223,31 @@ export interface ConvertToRecurringResultDto {
   message: string;
 }
 
+/** Phạm vi xóa khi buổi thuộc lịch lặp (khớp enum DeleteSessionScope của BE). */
+export type DeleteSessionScope = 'Single' | 'Following' | 'All' | 'SameWeekdayFollowing';
+
 export interface DeleteSessionResultDto {
   sessionId: string;
   message: string;
+  deletedCount?: number;
+  keptCount?: number;
+  deletedSessionIds?: string[] | null;
+}
+
+export interface DeleteScopePreviewDto {
+  deleteCount: number;
+  keptCount: number;
+}
+
+export interface DeleteSessionPreviewDto {
+  sessionId: string;
+  patternId?: string | null;
+  canDeleteSingle: boolean;
+  singleBlockedReason?: string | null;
+  following?: DeleteScopePreviewDto | null;
+  all?: DeleteScopePreviewDto | null;
+  /** Chỉ có khi lịch lặp có từ hai thứ trong tuần trở lên. */
+  sameWeekday?: DeleteScopePreviewDto | null;
 }
 
 
