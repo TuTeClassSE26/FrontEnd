@@ -1,3 +1,4 @@
+import { planName } from '../utils/planNames'
 import { Alert, App, Button, Card, Popconfirm, Select, Space, Table, Tabs, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
@@ -8,7 +9,7 @@ import { formatDate } from '@/shared/utils/formatDate'
 import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
 import { PlansTab } from '../components/AdminAiCredits'
-import { AdminPageHeader, AdminSearchInput, StatusTag, statusOptions, toPagination } from '../components/adminShared'
+import { AdminPageHeader, AdminSearchInput, StatusTag, toPagination } from '../components/adminShared'
 import { useAdminAiRequests, useAdminMutation, useAdminSubscriptions } from '../hooks/useAdmin'
 import type { AdminAiRequest, AdminSubscriptionOrder } from '../types/admin.types'
 
@@ -25,6 +26,13 @@ const REVIEW_REASONS: Record<string, string> = {
   ADMIN_REJECTED: 'Quản trị viên đã từ chối',
 }
 
+const ORDER_FILTERS = [
+  { value: 'all', label: 'Tất cả trạng thái' },
+  { value: 'Paid', label: 'Đã thanh toán' },
+  { value: 'NeedsReview', label: 'Cần xử lý' },
+  { value: 'Unsuccessful', label: 'Chưa thành công' },
+]
+
 /** "ADMIN_APPROVED:LATE_PAYMENT" → "Quản trị viên đã duyệt · Thanh toán sau khi đơn đã hết hạn" */
 const describeReason = (reason: string | null) =>
   reason ? reason.split(':').map((part) => REVIEW_REASONS[part] ?? part).join(' · ') : null
@@ -39,6 +47,8 @@ function SubscriptionsTab() {
   const { data, isLoading, isFetching, error } = useAdminSubscriptions({ page, pageSize, search: debouncedSearch, status })
   const review = useAdminMutation((v: { id: string; approve: boolean }) =>
     v.approve ? adminApi.approveSubscription(v.id) : adminApi.rejectSubscription(v.id))
+
+  const needsReview = data?.items.some((o) => o.status === 'NeedsReview') ?? false
 
   const decide = async (order: AdminSubscriptionOrder, approve: boolean) => {
     try {
@@ -55,7 +65,7 @@ function SubscriptionsTab() {
     {
       title: 'Gói',
       key: 'plan',
-      render: (_, o) => <div>{o.planName} <Tag color={o.allowsAi ? 'purple' : 'default'}>{o.allowsAi ? 'Có AI' : 'Không AI'}</Tag><div style={{ color: '#58708e', fontSize: 12 }}>{o.durationMonths} tháng</div></div>,
+      render: (_, o) => planName(o.planCode, o.planName),
     },
     {
       title: 'Số tiền',
@@ -111,7 +121,7 @@ function SubscriptionsTab() {
 
   return (
     <>
-      {data?.items.some((o) => o.status === 'NeedsReview') ? (
+      {needsReview ? (
         <Alert
           style={{ margin: '12px 0 0' }}
           type="warning"
@@ -121,12 +131,13 @@ function SubscriptionsTab() {
       ) : null}
       <div className="admin-page__toolbar">
         <AdminSearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Tìm theo giáo viên hoặc mã đơn..." />
-        <Select value={status} options={statusOptions(['NeedsReview', 'Pending', 'Paid', 'Cancelled', 'Expired', 'Rejected'])} onChange={(v) => { setStatus(v); setPage(1) }} style={{ width: 200 }} />
+        <Select value={status} options={ORDER_FILTERS} onChange={(v) => { setStatus(v); setPage(1) }} style={{ width: 200 }} />
       </div>
       <div className="admin-page__table">
         <Table<AdminSubscriptionOrder>
           rowKey="subscriptionOrderId"
-          columns={columns}
+          // The decision column only matters while some order is waiting for an admin.
+          columns={needsReview ? columns : columns.filter((column) => column.key !== 'review')}
           dataSource={data?.items}
           loading={isLoading || isFetching}
           locale={{ emptyText: error ? getApiErrorMessage(error, 'Không tải được danh sách đơn đăng ký.') : 'Chưa có đơn đăng ký nào' }}

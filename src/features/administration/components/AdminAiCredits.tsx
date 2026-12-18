@@ -1,3 +1,4 @@
+import { PLAN_NAMES } from '../utils/planNames'
 import { App, Button, Empty, InputNumber, Progress, Skeleton, Space, Switch, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
@@ -10,7 +11,6 @@ import type { AdminAiCreditBalance, AdminServicePlan } from '../types/admin.type
 
 const credits = (value: number) => value.toLocaleString('vi-VN')
 
-const PLAN_NAMES: Record<string, string> = { Monthly: 'Gói Tháng', Yearly: 'Gói Năm' }
 
 /** Credit usage bar shared by the teacher drawer. */
 export function AiCreditUsage({ balance }: { balance: AdminAiCreditBalance }) {
@@ -110,7 +110,7 @@ export function PlansTab() {
   }
 
   const columns: ColumnsType<AdminServicePlan> = [
-    { title: 'Gói', key: 'name', render: (_, plan) => <div><strong>{PLAN_NAMES[plan.code] ?? plan.name}</strong><div style={{ color: '#58708e', fontSize: 12 }}>{plan.durationMonths} tháng</div></div> },
+    { title: 'Gói', key: 'name', render: (_, plan) => <strong>{PLAN_NAMES[plan.code] ?? plan.name}</strong> },
     {
       title: 'Giá (VND)',
       key: 'price',
@@ -120,11 +120,11 @@ export function PlansTab() {
       ),
     },
     {
-      title: 'Điểm AI mỗi chu kỳ',
+      title: 'Điểm AI mỗi lần mua',
       key: 'quota',
       render: (_, plan) => (
         <InputNumber min={0} max={100_000_000} step={1000} value={draftOf(plan).aiCreditQuota} style={{ width: 150 }}
-          aria-label="Điểm AI mỗi chu kỳ" onChange={(value) => change(plan, { aiCreditQuota: value ?? 0 })} />
+          aria-label="Điểm AI mỗi lần mua" onChange={(value) => change(plan, { aiCreditQuota: value ?? 0 })} />
       ),
     },
     {

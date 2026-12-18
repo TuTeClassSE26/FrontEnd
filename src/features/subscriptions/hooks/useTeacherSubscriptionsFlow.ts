@@ -82,7 +82,9 @@ export function useTeacherSubscriptionsFlow() {
   }
 
   return {
-    plans: plans.data?.map(mapSubscriptionPlan) ?? [], mine, orders, page, setPage,
+    plans: (plans.data ?? []).filter(plan => plan.code !== 'CreditPack').map(mapSubscriptionPlan),
+    creditPack: (plans.data ?? []).filter(plan => plan.code === 'CreditPack').map(mapSubscriptionPlan)[0],
+    mine, orders, page, setPage,
     loading: plans.isPending || mine.isPending || orders.isPending,
     error: plans.error || mine.error || orders.error || create.error || action.error || checkoutError,
     reload: invalidate, selectedPlan, selectPlan, closeRegistration,

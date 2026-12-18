@@ -44,7 +44,8 @@ import { getAccessToken } from '@/services/auth/tokenStorage'
 export function ChatAlertHost() {
   const profile = useProfileDetails()
   const userId = profile.data?.userId
-  if (!userId || !getAccessToken()) return null
+  // Chat belongs to teachers and students: the API answers 403 to administrators.
+  if (!userId || !getAccessToken() || profile.data?.roleName === 'Admin') return null
   return <ChatAlertRuntime userId={userId} roleName={profile.data?.roleName ?? ''} />
 }
 

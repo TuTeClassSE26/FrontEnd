@@ -1,5 +1,6 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { subscriptionsApi } from '@/features/subscriptions/api/subscriptions.api'
@@ -58,8 +59,9 @@ describe('AI credits for teachers', () => {
 
     await waitFor(() => expect(result.current.insufficient).toBe(true))
     expect(subscriptionsApi.estimateAiCredits).toHaveBeenCalledWith('AssignmentGenerate', 20)
-    render(<AiCreditEstimate estimate={result.current.estimate} />)
+    render(<MemoryRouter><AiCreditEstimate estimate={result.current.estimate} /></MemoryRouter>)
     expect(screen.getByText(/Không đủ điểm AI: cần khoảng 1\.500 điểm, còn 900 điểm/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'mua thêm điểm AI' })).toHaveAttribute('href', '/teacher/subscriptions')
   })
 
   it('does not ask for an estimate before any question is planned', async () => {
@@ -74,10 +76,10 @@ describe('AI credits for teachers', () => {
   })
 
   it('shows the estimate and balance when credits are enough, or the plan requirement without a plan', () => {
-    const { rerender } = render(<AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: 15000 }} />)
+    const { rerender } = render(<MemoryRouter><AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: 15000 }} /></MemoryRouter>)
     expect(screen.getByText('Ước tính khoảng 900 điểm AI · còn 15.000 điểm')).toBeInTheDocument()
 
-    rerender(<AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: null }} />)
+    rerender(<MemoryRouter><AiCreditEstimate estimate={{ feature: 'AssignmentGenerate', units: 10, estimatedCredits: 900, available: null }} /></MemoryRouter>)
     expect(screen.getByText('Cần gói Tháng hoặc Năm còn hiệu lực để dùng AI.')).toBeInTheDocument()
   })
 })

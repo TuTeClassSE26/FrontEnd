@@ -13,7 +13,7 @@ export interface AdminPageQuery {
   status?: string
 }
 
-export interface AdminRevenuePoint { month: string; revenueVnd: number }
+export interface AdminRevenuePoint { month: string; revenueVnd: number; aiCostVnd: number }
 export interface AdminUserGrowthPoint { month: string; teachers: number; students: number }
 
 export interface AdminOverview {
@@ -29,6 +29,22 @@ export interface AdminOverview {
   pendingSubjectRequests: number
   revenueChart: AdminRevenuePoint[]
   userGrowthChart: AdminUserGrowthPoint[]
+  plans: AdminPlanSummary
+  monthAiCostUsd: number
+  monthAiCostVnd: number
+  totalAiCostVnd: number
+}
+
+export interface AdminPlanSummary {
+  free: number
+  monthly: number
+  yearly: number
+  expiringSoon: number
+  lowCredits: number
+  monthlyCreditsGranted: number
+  monthlyCreditsUsed: number
+  yearlyCreditsGranted: number
+  yearlyCreditsUsed: number
 }
 
 export type AdminUserStatus = 'Active' | 'Inactive' | 'Banned'
@@ -44,6 +60,11 @@ export interface AdminUser {
   emailVerified: boolean
   createdAt: string
   lastLoginAt: string | null
+  /** Teachers only: 'Free' when no AI plan is running, otherwise 'Monthly' | 'Yearly'. */
+  planCode?: string | null
+  planEndsAt?: string | null
+  aiCreditLimit?: number | null
+  aiCreditsAvailable?: number | null
 }
 
 export interface AdminUserDetail extends AdminUser {
@@ -57,7 +78,28 @@ export interface AdminUserDetail extends AdminUser {
   totalClassesEnrolled: number | null
 }
 
-export interface AdminUsersQuery extends AdminPageQuery { role?: string }
+export type AdminPlanFilter = 'all' | 'Free' | 'Monthly' | 'Yearly' | 'ExpiringSoon' | 'LowCredits'
+
+export interface AdminUsersQuery extends AdminPageQuery { role?: string; plan?: string }
+
+export interface AdminRevenueReportRow {
+  /** Monthly | Yearly | CreditPack | Other (AI cost outside a paid plan). */
+  planCode: string
+  paidOrders: number
+  revenueVnd: number
+  aiCostUsd: number
+  aiCostVnd: number
+  marginVnd: number
+}
+
+export interface AdminRevenueReport {
+  month: string
+  usdToVndRate: number
+  rows: AdminRevenueReportRow[]
+  totalRevenueVnd: number
+  totalAiCostVnd: number
+  totalMarginVnd: number
+}
 
 export type AdminCreatableRole = 'Teacher' | 'Student'
 

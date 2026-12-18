@@ -1,6 +1,7 @@
-export type SubscriptionPlanCode = 'free' | 'monthly' | 'yearly'
+export type SubscriptionPlanCode = 'free' | 'monthly' | 'yearly' | 'credit-pack'
 
-export type ServicePlanCode = 'Free' | 'Monthly' | 'Yearly'
+/** CreditPack is not a period: it adds AI credits to the plan the teacher is already on. */
+export type ServicePlanCode = 'Free' | 'Monthly' | 'Yearly' | 'CreditPack'
 export interface ServicePlan {
   code: ServicePlanCode
   name: string

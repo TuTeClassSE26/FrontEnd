@@ -5,6 +5,7 @@ import type { AdminPageQuery, AdminUsersQuery } from '../types/admin.types'
 export const adminKeys = {
   all: ['admin'] as const,
   overview: () => [...adminKeys.all, 'overview'] as const,
+  revenueReport: (month?: string) => [...adminKeys.all, 'revenue-report', month ?? 'current'] as const,
   users: (q: AdminUsersQuery) => [...adminKeys.all, 'users', q] as const,
   userDetail: (id: string | null) => [...adminKeys.all, 'user', id] as const,
   classes: (q: AdminPageQuery) => [...adminKeys.all, 'classes', q] as const,
@@ -19,6 +20,8 @@ export const adminKeys = {
 const keep = { placeholderData: keepPreviousData }
 
 export const useAdminOverview = () => useQuery({ queryKey: adminKeys.overview(), queryFn: adminApi.overview })
+export const useAdminRevenueReport = (month?: string) =>
+  useQuery({ queryKey: adminKeys.revenueReport(month), queryFn: () => adminApi.revenueReport(month), ...keep })
 export const useAdminUsers = (q: AdminUsersQuery) => useQuery({ queryKey: adminKeys.users(q), queryFn: () => adminApi.users(q), ...keep })
 export const useAdminUserDetail = (id: string | null) =>
   useQuery({ queryKey: adminKeys.userDetail(id), queryFn: () => adminApi.userDetail(id as string), enabled: !!id })
