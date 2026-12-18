@@ -14,6 +14,7 @@ import { ROUTES, studentAssignmentPath, studentChatPath, studentLearningPathPath
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
+import { StudentFocusModeProvider } from './StudentFocusModeContext'
 import { StudentJoinClassProvider } from './StudentJoinClassContext'
 import './student-workspace.css'
 
@@ -28,6 +29,8 @@ export function StudentLayout() {
   const headerHidden = useScrollAwareHeader(location.pathname)
   const navigate = useNavigate()
   const [isJoinOpen, setJoinOpen] = useState(false)
+  // A full-screen task is open: no header, so no navigation away from it.
+  const [focusMode, setFocusMode] = useState(false)
   const classId = new URLSearchParams(location.search).get('classId')
   const overview = `${ROUTES.studentClasses}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
   const schedulesPath = `${ROUTES.studentSchedules}${classId ? `?classId=${encodeURIComponent(classId)}` : ''}`
@@ -37,8 +40,8 @@ export function StudentLayout() {
   const unread = useChatUnreadSummary(profile.data?.userId)
   const chatBadge = formatUnreadBadge(unread.data?.totalUnread ?? 0)
   return (
-    <div className="student-workspace">
-      <header className={`student-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
+    <div className={`student-workspace${focusMode ? ' student-workspace--focus' : ''}`}>
+      {!focusMode && <header className={`student-workspace__topbar${headerHidden ? ' is-scrolling-down' : ''}`}>
         <NavLink to={overview} className="student-workspace__brand"><img src="/assets/lam/logo-rmbg.png" alt="TuteClass" /></NavLink>
         <nav className="student-workspace__nav" aria-label="Điều hướng học sinh">
           <StudentNavItem label="Trang chủ" icon={<WorkspaceIcon name="home" />} to={overview} end />
@@ -55,11 +58,13 @@ export function StudentLayout() {
           <NotificationBell triggerIcon={<WorkspaceIcon name="bell" />} />
           <UserDropdown profile={profile.data} profilePath={ROUTES.studentProfile} />
         </div>
-      </header>
+      </header>}
       <div className={`student-workspace__main${location.pathname === ROUTES.studentChat ? ' student-workspace__main--chat' : ''}`}>
-        <StudentJoinClassProvider value={() => setJoinOpen(true)}>
-          <Outlet />
-        </StudentJoinClassProvider>
+        <StudentFocusModeProvider value={setFocusMode}>
+          <StudentJoinClassProvider value={() => setJoinOpen(true)}>
+            <Outlet />
+          </StudentJoinClassProvider>
+        </StudentFocusModeProvider>
       </div>
       <JoinClassModal open={isJoinOpen} onClose={() => setJoinOpen(false)} onJoined={(id) => {
         setJoinOpen(false)

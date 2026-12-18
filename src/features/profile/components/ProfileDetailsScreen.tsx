@@ -108,6 +108,7 @@ export function ProfileDetailsScreen({
                   <img
                     src={avatarSrc!}
                     alt={profile.fullName}
+                    referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
                   />
                 ) : (

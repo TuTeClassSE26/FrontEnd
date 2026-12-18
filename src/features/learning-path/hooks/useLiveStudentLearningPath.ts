@@ -250,8 +250,12 @@ export function useLiveStudentLearningPath(classId: string | undefined, studentN
       const deck = base.flashcardDeck
       const studied = deck.cards.filter((c) => c.completed).map((c) => c.id)
       const open = findActivity(detail, deck.taskId)?.activity.status === 'AVAILABLE'
-      // Reviewing finished flashcards records nothing (the spaced-repetition queue handles review).
-      if (open && deck.cards.length > 0 && studied.length > 0) void submit(deck.taskId, { knownCardIds: studied })
+      if (deck.cards.length > 0 && studied.length > 0) {
+        if (open) void submit(deck.taskId, { knownCardIds: studied })
+        // Studying a finished deck again is a practice run: the server only counts it (progress and the
+        // spaced-repetition queue stay as they were), so no result modal, just the refreshed attempt count.
+        else void submitMutation.mutateAsync({ activityId: deck.taskId, payload: { knownCardIds: studied } }).catch(() => {})
+      }
     }
     base.backToStageDetail()
   }

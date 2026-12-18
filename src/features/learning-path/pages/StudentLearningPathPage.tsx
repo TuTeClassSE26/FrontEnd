@@ -3,10 +3,12 @@ import { Button } from 'antd'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { studentAssignmentPath } from '@/shared/constants/routes'
+import { useStudentFocusMode } from '@/shared/layouts/StudentLayout/StudentFocusModeContext'
 import { StudentLearningPathScreen } from '../components/student/StudentLearningPathScreen'
 import { LiveGameEmptyState, LiveGameOverlays } from '../components/student/live/LiveGameOverlays'
 import { StudentPathList } from '../components/student/live/StudentPathList'
 import { useLiveStudentLearningPath } from '../hooks/useLiveStudentLearningPath'
+import type { StudentLearningPathViewMode } from '../hooks/useStudentLearningPath'
 import './learning-path-map.css'
 import './learning-path-stage.css'
 import './student-learning-path.css'
@@ -15,6 +17,9 @@ import './student-learning-path-quiz-banner.css'
 import './student-learning-path-quiz-nav.css'
 import './student-learning-path-map.css'
 import './student-learning-path-switcher.css'
+
+/** Screens where the student is doing a task (the map and stage detail keep the header). */
+const PLAYING_MODES = new Set<StudentLearningPathViewMode>(['flashcard', 'matching', 'fill-blank', 'quiz', 'bingo'])
 
 /**
  * /student/learning-path?classId=&pathId= — with several paths the page first lists them as cards; `pathId` opens
@@ -30,6 +35,8 @@ export default function StudentLearningPathPage() {
   const firstName = profile.data?.fullName.trim().split(/\s+/).at(-1)
   const flow = useLiveStudentLearningPath(classId, firstName || 'bạn', pathParam ?? undefined)
   const { live } = flow
+  // A game or a test is open full screen: hide the workspace header so the student cannot navigate away mid-task.
+  useStudentFocusMode(PLAYING_MODES.has(flow.viewMode) || live.exam !== null)
   const several = live.paths.length > 1
   const showList = live.pathsLoaded && several && !live.paths.some((p) => p.learningPathId === pathParam)
 
