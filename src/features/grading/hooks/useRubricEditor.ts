@@ -90,6 +90,7 @@ export function useRubricEditor({
   const [solutionMethodName, setSolutionMethodName]=useState(initialRubric?.solutionMethodName??'')
   const [strategySteps, setStrategySteps]=useState<string[]>(initialRubric?.strategySteps??[])
   const [commonPitfalls, setCommonPitfalls]=useState<string[]>(initialRubric?.commonPitfalls??[])
+  const [reviewWarnings, setReviewWarnings]=useState<string[]>(initialRubric?.reviewWarnings??[])
   const [finalAnswer, setFinalAnswer]=useState(initialRubric?.finalAnswer??'')
   const [finalAnswerSource, setFinalAnswerSource]=useState<'AI'|'TEACHER'>(
     initialRubric?.finalAnswerSource??(initialRubric?.finalAnswer? 'AI':'TEACHER')
@@ -215,6 +216,7 @@ export function useRubricEditor({
       solutionMethodName: primaryMethod?.methodName||solutionMethodName,
       strategySteps,
       commonPitfalls,
+      reviewWarnings,
       totalScore: primarySteps.reduce((sum, s) => sum+(s.maxScore||0), 0),
       updatedAt: new Date().toISOString(),
     }, persistedTargetRef.current? 'persisted':'local'))
@@ -312,6 +314,7 @@ export function useRubricEditor({
       setSolutionMethodName(rawObj?.solutionMethodName??'')
       setStrategySteps(rawObj?.strategySteps??[])
       setCommonPitfalls(rawObj?.commonPitfalls??[])
+      setReviewWarnings(rawObj?.reviewWarnings??[])
       setFinalAnswer(rawObj?.finalAnswer??'')
       setFinalAnswerSource(rawObj?.finalAnswerSource??(rawObj?.finalAnswer? 'AI':'TEACHER'))
 
@@ -387,7 +390,7 @@ export function useRubricEditor({
       sessionInfo: sessionInfo??initialRubric?.sessionInfo??null,
       steps: primary?.steps??[], methods,
       finalAnswer: newAnswer, finalAnswerSource: 'TEACHER',
-      coreConcept, solutionMethodName, strategySteps, commonPitfalls,
+      coreConcept, solutionMethodName, strategySteps, commonPitfalls, reviewWarnings,
       totalScore: primary?.steps.reduce((total, step) => total+step.maxScore, 0)??0,
       updatedAt: new Date().toISOString(),
     }, persistedTargetRef.current? 'persisted':'local'))
@@ -625,6 +628,7 @@ export function useRubricEditor({
         )
         const extractedStrategySteps=rawGen.strategySteps||[]
         const extractedPitfalls=rawGen.commonPitfalls||[]
+        const extractedWarnings=rawGen.reviewWarnings||[]
 
         // Extract Multi-Methods
         let newMethods: RubricMethod[]=[]
@@ -657,6 +661,7 @@ export function useRubricEditor({
         setSolutionMethodName(extractedMethodName)
         setStrategySteps(extractedStrategySteps)
         setCommonPitfalls(extractedPitfalls)
+        setReviewWarnings(extractedWarnings)
 
         setMethods(newMethods)
         setActiveMethodIndex(0)
@@ -683,6 +688,7 @@ export function useRubricEditor({
           solutionMethodName: extractedMethodName,
           strategySteps: extractedStrategySteps,
           commonPitfalls: extractedPitfalls,
+          reviewWarnings: extractedWarnings,
           totalScore: activePrimary?.steps?.reduce((sum: number, s: RubricStep) => sum+(s.maxScore||0), 0)??0,
           updatedAt: new Date().toISOString(),
         }
@@ -776,6 +782,7 @@ export function useRubricEditor({
       solutionMethodName,
       strategySteps,
       commonPitfalls,
+      reviewWarnings,
       totalScore: primaryMethod.steps.reduce((sum, s) => sum+(s.maxScore||0), 0),
       updatedAt: new Date().toISOString(),
     }
@@ -850,6 +857,7 @@ export function useRubricEditor({
           coreConcept: rubricObj.coreConcept,
           strategySteps: rubricObj.strategySteps,
           commonPitfalls: rubricObj.commonPitfalls,
+          reviewWarnings: rubricObj.reviewWarnings??[],
         })
         if(!isCurrent(epoch)) return
         const canonicalId=persistedRubricId(savedRubric)
@@ -875,7 +883,9 @@ export function useRubricEditor({
         setIsOfficial(!dirtyRef.current)
         if(!dirtyRef.current) publishRubric(withRubricSource({ ...savedSnapshot, isOfficial: true }, 'persisted'))
         if(confirmed.regradeTriggered&&confirmed.batchJobId) beginRegradePolling(confirmed.batchJobId, epoch)
-        message.success('Đã chốt Barem chính thức!')
+        // Confirmed, but the class regrade could not start (another batch running, credits…): say why.
+        if(regradeChoice&&!confirmed.regradeTriggered) message.warning(confirmed.message)
+        else message.success('Đã chốt Barem chính thức!')
         try {
           const refetched=await requests.getRubric(assignmentId, questionId)
           if(isCurrent(epoch)&&refetched) {
@@ -937,5 +947,5 @@ export function useRubricEditor({
     setIsRegradeModalOpen(false)
     setHasBackendConflict(false)
     setConflictSnapshot(null)
-  }, referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleClearRubric, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
+  }, referenceContent, setReferenceContent, handleAnswerWithAttachmentsEdit, maxScore, sessionInfo, finalAnswerLabel, isEditing, setIsEditing, startEditingMode, methods, activeMethodIndex, setActiveMethodIndex, isOfficial, dirtyRef, hasBackendConflict, setHasBackendConflict, setSyncVersion, confirmRetryRef, isGenerating, isSaving, isRegradeModalOpen, setIsRegradeModalOpen, pendingRubricToSave, commonPitfalls, reviewWarnings, finalAnswer: answerText(finalAnswer), finalAnswerSource, isFeedbackModalOpen, setIsFeedbackModalOpen, teacherFeedback, setTeacherFeedback, savingRef, regradeState, regradeOperationRef, isCurrent, beginRegradePolling, currentSteps, currentTotal, handleFinalAnswerEdit, handleUpdateMethodName, handleSetPrimaryMethod, handleAddMethod, handleDeleteMethod, handleClearRubric, handleAddStep, handleUpdateStep, handleDeleteStep, handleTriggerAiGeneration, handleSaveRubric, executeSave, hasExistingSteps }
 }

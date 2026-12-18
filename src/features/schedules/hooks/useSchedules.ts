@@ -1,9 +1,16 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { schedulesApi } from '../api/schedules.api';
 import { scheduleQueryKeys } from './scheduleQueryKeys';
 import type {
   ConvertToRecurringPayload,
   CreateScheduleInputDto,
+  DeleteSessionScope,
   UpdatePatternPayload,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
@@ -76,6 +83,21 @@ export function useSchedulePattern(patternId?: string | null, enabled = true) {
   });
 }
 
+/** Chạy thử sửa lịch lặp ở BE để preview trên lịch khớp đúng kết quả sẽ lưu. */
+export function usePatternUpdatePreview(
+  patternId: string | null,
+  payload: UpdatePatternPayload | null,
+) {
+  return useQuery({
+    queryKey: scheduleQueryKeys.patternPreview(patternId ?? '', payload),
+    queryFn: () => schedulesApi.previewPatternUpdate(patternId!, payload!),
+    enabled: Boolean(patternId) && Boolean(payload),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
 export function useUpdateSessionMutation(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -133,8 +155,9 @@ export function useCreateScheduleMutation() {
 export function useDeleteSessionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (sessionId: string) => schedulesApi.deleteSession(sessionId),
-    onSuccess: async (_, sessionId) => {
+    mutationFn: ({ sessionId, scope = 'Single' }: { sessionId: string; scope?: DeleteSessionScope }) =>
+      schedulesApi.deleteSession(sessionId, scope),
+    onSuccess: async (_, { sessionId }) => {
       await refreshScheduleQueries(queryClient, { sessionId });
     },
   });

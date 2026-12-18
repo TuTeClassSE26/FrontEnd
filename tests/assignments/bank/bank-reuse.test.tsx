@@ -16,7 +16,7 @@ import type { BankAssignmentDetail, MaterialFile } from '@/features/assignments/
 
 vi.mock('@/features/assignments/api/assignmentBank.api', () => ({ materialsApi: {
   getFolders: vi.fn(), getBankMaterials: vi.fn(), createFolder: vi.fn(), renameFolder: vi.fn(), moveFolder: vi.fn(), moveMaterial: vi.fn(),
-  deleteFolder: vi.fn(), getBankDetail: vi.fn(), getReuseTargets: vi.fn(), reuse: vi.fn(), removeFromBank: vi.fn(),
+  deleteFolder: vi.fn(), getBankDetail: vi.fn(), getReuseTargets: vi.fn(), reuse: vi.fn(), createDraft: vi.fn(), removeFromBank: vi.fn(),
 } }))
 vi.mock('@/shared/components/question-content/AssignmentRichContent', () => ({
   AssignmentRichContent: ({ content }: { content: string }) => <span>{content}</span>,
@@ -41,10 +41,10 @@ const detail: BankAssignmentDetail = {
     deadline: '2026-10-03T01:00:00Z', status: 'Published', createdAt: '2026-09-30T00:00:00Z' }],
 }
 
-function renderBank() {
+function renderBank(entry = '/teacher/materials') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } })
   const Wrapper = ({ children }: PropsWithChildren) => (
-    <MemoryRouter initialEntries={['/teacher/materials']}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={client}><App>{children}</App></QueryClientProvider>
     </MemoryRouter>
   )
@@ -104,13 +104,15 @@ describe('assignment bank: view, give again, remove', () => {
     vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
       { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false,
         sessions: [{ sessionId: 's1', startDateTime: '2026-12-10T01:00:00Z', endDateTime: '2026-12-10T02:00:00Z', lessonTitle: 'Bài 1' }] },
+      // Two classes, so none is chosen for the teacher.
+      { classId: 'class-9c', className: 'Toán 9C', isOriginalClass: false, sessions: [] },
     ])
     renderBank()
     await openMenu('Giao lại')
     const dialog = (await screen.findByText('Giao lại: Kiểm tra chương 1', undefined, SLOW)).closest('.ant-modal') as HTMLElement
     expect(await within(dialog).findByLabelText('Lớp', undefined, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(within(dialog).getByLabelText('Thời lượng làm bài')).toHaveValue('45'), SLOW)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Giao bài' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
     expect(await within(dialog).findByText('Chọn buổi học.', undefined, SLOW)).toBeInTheDocument()
     expect(materialsApi.reuse).not.toHaveBeenCalled()
 
@@ -118,5 +120,51 @@ describe('assignment bank: view, give again, remove', () => {
     expect(reuseFormError({ sessionId: 's1', deadline: null }, now)).toBe('Chọn hạn làm bài.')
     expect(reuseFormError({ sessionId: 's1', deadline: '2026-12-02T00:00:00Z' }, now)).toBe('Hạn làm bài phải ở thời điểm tương lai.')
     expect(reuseFormError({ sessionId: 's1', deadline: '2026-12-05T00:00:00Z' }, now)).toBeNull()
+  })
+  it('opened from a session: the class and session are already chosen, the deadline comes next, then the review', async () => {
+    vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
+      { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false,
+        sessions: [{ sessionId: 's1', startDateTime: '2099-12-10T01:00:00Z', endDateTime: '2099-12-10T02:00:00Z', lessonTitle: 'Bài 1' }] },
+    ])
+    renderBank('/teacher/materials?classId=class-9b&sessionId=s1')
+    expect(await screen.findByText(/Chỉ hiện đề cùng khối, cùng môn/, undefined, SLOW)).toBeInTheDocument()
+    expect(vi.mocked(materialsApi.getBankMaterials).mock.calls[0][5]).toBe('class-9b')
+    await openMenu('Giao lại')
+    const dialog = (await screen.findByText('Giao lại: Kiểm tra chương 1', undefined, SLOW)).closest('.ant-modal') as HTMLElement
+    expect(await within(dialog).findByText('Toán 9B', undefined, SLOW)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Bài 1/)).toBeInTheDocument()
+    // Class, session and the deadline (end of the session) are all filled in, so the review opens straight away.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
+    expect(await within(dialog).findByText('Xem lại trước khi công bố', undefined, SLOW)).toBeInTheDocument()
+    expect(within(dialog).getByText('Công bố cho học sinh')).toBeInTheDocument()
+    expect(materialsApi.reuse).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Quay lại chỉnh' }))
+
+    // Or make a draft to edit: needs only the session, and publishes nothing.
+    vi.mocked(materialsApi.createDraft).mockResolvedValue({
+      jobId: 'job-1', classId: 'class-9b', sessionId: 's1', subjectId: 'sub', gradeId: 'Grade9', title: 'Kiểm tra chương 1',
+      questionCount: 2, visualCount: 0,
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo bản nháp để chỉnh sửa' }))
+    await waitFor(() => expect(materialsApi.createDraft).toHaveBeenCalled(), SLOW)
+    expect(vi.mocked(materialsApi.createDraft).mock.calls[0][0]).toEqual(
+      { assignmentId: 'a-1', sessionId: 's1', title: 'Kiểm tra chương 1' })
+    expect(materialsApi.reuse).not.toHaveBeenCalled()
+    expect(materialsApi.reuse).not.toHaveBeenCalled()
+  })
+  it('opened from the assignment list of a class: the next session of that class is chosen, with its end as the deadline', async () => {
+    vi.mocked(materialsApi.getReuseTargets).mockResolvedValue([
+      { classId: 'class-9b', className: 'Toán 9B', isOriginalClass: false, sessions: [
+        { sessionId: 's2', startDateTime: '2099-12-17T01:00:00Z', endDateTime: '2099-12-17T02:00:00Z', lessonTitle: 'Bài 2' },
+        { sessionId: 's1', startDateTime: '2099-12-10T01:00:00Z', endDateTime: '2099-12-10T02:00:00Z', lessonTitle: 'Bài 1' },
+      ] },
+    ])
+    renderBank('/teacher/materials?classId=class-9b')
+    await openMenu('Giao lại')
+    const dialog = (await screen.findByText('Giao lại: Kiểm tra chương 1', undefined, SLOW)).closest('.ant-modal') as HTMLElement
+    expect(await within(dialog).findByText(/Bài 1/, undefined, SLOW)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Bài 2/)).not.toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xem lại đề' }))
+    expect(await within(dialog).findByText('Xem lại trước khi công bố', undefined, SLOW)).toBeInTheDocument()
   })
 })

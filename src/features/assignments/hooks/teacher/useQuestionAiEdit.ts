@@ -47,6 +47,14 @@ export function useQuestionAiEdit(jobId?: string) {
     return () => window.clearTimeout(timer)
   }, [editId, query.data?.status])
 
+  /** Resume polling an edit started before a reload (its result is kept on the server). */
+  const resume = useCallback((id: string) => {
+    setSubmitError(null)
+    setTimedOut(false)
+    startedAtRef.current = Date.now()
+    setEditId(id)
+  }, [])
+
   const reset = useCallback(() => {
     setEditId(null)
     setSubmitError(null)
@@ -77,12 +85,21 @@ export function useQuestionAiEdit(jobId?: string) {
     : submitError ?? (status === 'failed' ? (query.data?.errorMessage ?? 'AI không thể chỉnh câu hỏi này.') : null)
 
   return {
+    editId,
     request,
+    resume,
     reset,
     pending,
     status,
     warning: query.data?.warning ?? null,
     errorMessage,
     proposedQuestion: status === 'completed' ? query.data?.proposedQuestion ?? null : null,
+    needsVisual: status === 'completed' && Boolean(query.data?.needsVisual),
+    figureSource: status === 'completed' ? query.data?.figureSource ?? null : null,
+    // Older results carry no action: a needed figure is then redrawn, as before.
+    figureAction: status === 'completed'
+      ? query.data?.figureAction ?? (query.data?.needsVisual ? 'redraw' : 'none')
+      : 'none',
+    figurePreviewUrl: status === 'completed' ? query.data?.figurePreviewUrl ?? null : null,
   }
 }

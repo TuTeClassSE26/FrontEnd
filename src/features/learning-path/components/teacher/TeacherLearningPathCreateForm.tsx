@@ -7,7 +7,7 @@ import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useCreateLearningPath, useLearningPathSuggestion } from '../../hooks/useLearningPathQueries'
 import type { LearningPathGoal, LessonSuggestion } from '../../types/learningPathApi.types'
-import { DEFAULT_SESSION_MINUTES, formatPercent, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, lessonEvidence, lessonLevelLabel, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -88,9 +88,10 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
               <span className="lp-live-tree-lesson">
                 <span>{lesson.name}</span>
                 {hint && (
-                  <Tag color={strategyColor[hint.strategy]} title={hint.reason}>
-                    {strategyLabel[hint.strategy]} · {formatPercent(hint.percent)}
-                  </Tag>
+                  <span className="lp-live-tree-hint" title={hint.reason}>
+                    <Tag color={strategyColor[hint.strategy]}>{lessonLevelLabel[hint.strategy] ?? strategyLabel[hint.strategy]}</Tag>
+                    <span className="lp-live-muted">{lessonEvidence(hint.percent, hint.questionCount)}</span>
+                  </span>
                 )}
               </span>
             ),

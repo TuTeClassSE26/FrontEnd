@@ -11,9 +11,13 @@ export const scheduleEndpoints = {
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/status`,
   patternDetail: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,
   updatePattern: (patternId: string) => `${scheduleBase}/patterns/${encodeURIComponent(patternId)}`,
+  previewPattern: (patternId: string) =>
+    `${scheduleBase}/patterns/${encodeURIComponent(patternId)}/preview`,
   convertToRecurring: (sessionId: string) =>
     `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/convert-to-recurring`,
   deleteSession: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}`,
+  deleteSessionPreview: (sessionId: string) =>
+    `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/delete-preview`,
   sessionLesson: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/lesson`,
   sessionComments: (sessionId: string) => `${scheduleBase}/sessions/${encodeURIComponent(sessionId)}/comments`,
   sessionComment: (sessionId: string, commentId: string) =>

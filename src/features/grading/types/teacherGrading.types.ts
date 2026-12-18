@@ -6,10 +6,10 @@ export type TeacherGradingStudentStatus = 'needs_grading' | 'late' | 'graded'
 
 export interface TeacherGradingQuestion {
   questionId: string
-  type: 'multiple_choice' | 'essay'
+  type: 'multiple_choice' | 'true_false' | 'essay'
   content: string
   score: number
-  options?: Array<{ label: string; content: string }>
+  options?: Array<{ optionId?: string; label: string; content: string; isCorrect?: boolean }>
   correctOptionLabel?: string
   hasRubric?: boolean
   visual?: PublishedStemVisual | null

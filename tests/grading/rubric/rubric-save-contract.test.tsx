@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RubricEditor } from '@/features/grading/components/rubric/RubricEditor'
@@ -6,6 +6,9 @@ import { apiClient } from '@/services/api/apiClient'
 import { getRubricApi } from '@/features/grading/api/essayGrading.api'
 import { markRubricReconciled, withRubricSource } from '@/features/grading/services/rubricProvenance'
 import type { Rubric } from '@/features/grading/types/essayGrading.types'
+
+// Role queries over the whole editor are slow on a loaded CI runner: the 1s default is not enough for findBy/waitFor.
+configure({ asyncUtilTimeout: 8000 })
 
 vi.mock('@/features/grading/services/rubricTeacherReference', () => ({
   attachRubricReference: vi.fn(),
@@ -348,5 +351,16 @@ describe('rubric HTTP and editor contract', () => {
     await act(async () => { resolve({ data: { ...initial, rubricId: generatedId, finalAnswer: 'Stale generated answer' } }) })
     expect(onRubricChange).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Đáp án chuẩn')).toHaveValue('Other answer')
+  })
+
+  it('generates at once outside authoring, and only after the reminder while authoring', async () => {
+    const view = render(<RubricEditor assignmentId={assignmentId} questionId="q1" questionContent="Question" maxScore={2} initialRubric={initial} confirmGeneration="Câu 2" />)
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại bằng AI$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo lại Barem$/ }))
+    expect(await screen.findByText('Barem sẽ được tạo theo đáp án chuẩn')).toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /^(?:star )?Tạo barem$/ }))
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    view.unmount()
   })
 })

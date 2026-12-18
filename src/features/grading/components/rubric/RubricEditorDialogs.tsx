@@ -5,7 +5,7 @@ import type { useRubricEditor } from '../../hooks/useRubricEditor'
 import { useTeacherReferencePreviews } from '../../hooks/useTeacherReferencePreviews'
 import { attachRubricReference } from '../../services/rubricTeacherReference'
 
-type Props = Pick<ReturnType<typeof useRubricEditor>, 'isFeedbackModalOpen' | 'isGenerating' | 'setIsFeedbackModalOpen' | 'teacherFeedback' | 'handleTriggerAiGeneration' | 'setTeacherFeedback' | 'isRegradeModalOpen' | 'savingRef' | 'setIsRegradeModalOpen' | 'confirmRetryRef' | 'isSaving' | 'pendingRubricToSave' | 'executeSave'>
+type Props = Pick<ReturnType<typeof useRubricEditor>, 'isFeedbackModalOpen' | 'isGenerating' | 'setIsFeedbackModalOpen' | 'teacherFeedback' | 'setTeacherFeedback' | 'isRegradeModalOpen' | 'savingRef' | 'setIsRegradeModalOpen' | 'confirmRetryRef' | 'isSaving' | 'pendingRubricToSave' | 'executeSave'> & { handleTriggerAiGeneration: (feedback?: string) => void }
 
 export function RubricEditorDialogs({ isFeedbackModalOpen, isGenerating, setIsFeedbackModalOpen, teacherFeedback, handleTriggerAiGeneration, setTeacherFeedback, isRegradeModalOpen, savingRef, setIsRegradeModalOpen, confirmRetryRef, isSaving, pendingRubricToSave, executeSave }: Props) {
   const resolveReferencePreview = useTeacherReferencePreviews(teacherFeedback)

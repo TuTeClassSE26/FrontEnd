@@ -1,10 +1,11 @@
 import { CloudUploadOutlined, DatabaseOutlined, RobotOutlined } from '@ant-design/icons'
-import { Modal, message } from 'antd'
+import { Modal } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import './teacher-assignment-list.css'
 
 interface AssignmentSourceChooserModalProps {
   open: boolean
+  bankPath: string
   importPath: string
   aiGeneratePath: string
   onClose: () => void
@@ -12,6 +13,7 @@ interface AssignmentSourceChooserModalProps {
 
 export function AssignmentSourceChooserModal({
   open,
+  bankPath,
   importPath,
   aiGeneratePath,
   onClose,
@@ -33,12 +35,12 @@ export function AssignmentSourceChooserModal({
           className="teacher-assignments__source-card"
           onClick={() => {
             onClose()
-            void message.info('Ngân hàng đề đang được phát triển. Vui lòng dùng tải file hoặc tạo bằng AI.')
+            navigate(bankPath)
           }}
         >
           <DatabaseOutlined />
           <strong>Từ ngân hàng đề</strong>
-          <span>Chọn đề có sẵn trong kho câu hỏi (sắp ra mắt).</span>
+          <span>Giao lại một đề đã có trong Kho bài tập, xem lại đề trước khi công bố.</span>
         </button>
         <button
           type="button"

@@ -30,6 +30,29 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/schedules/hooks/useSchedules', () => ({
   useSchedulePattern: () => mocks.patternQuery,
+  // BE chạy thử sửa lịch lặp: mô phỏng một buổi được dời tới ngày hiệu lực với khung giờ mới.
+  usePatternUpdatePreview: (
+    _patternId: string | null,
+    payload: { effectiveFrom?: string | null; startTime: string; endTime: string } | null,
+  ) => ({
+    data: payload
+      ? {
+          slots: [
+            {
+              sessionId: 'session-1',
+              startDateTime: new Date(`${payload.effectiveFrom}T${payload.startTime}:00+07:00`).toISOString(),
+              endDateTime: new Date(`${payload.effectiveFrom}T${payload.endTime}:00+07:00`).toISOString(),
+            },
+          ],
+          affectedSessionIds: ['session-1'],
+          keptCount: 0,
+          updatedCount: 1,
+          createdCount: 0,
+          deletedCount: 0,
+          conflictMessage: null,
+        }
+      : undefined,
+  }),
   useScheduleCalendar: () => ({
     data: { sessions: mocks.calendarSessions },
     isLoading: false,
@@ -204,7 +227,8 @@ describe('schedule session edit recurrence rules', () => {
 
     fireEvent.click(screen.getByLabelText('Buổi này và các buổi sau'))
     expect(screen.getByText(/Áp dụng từ 19\/08\/2026/i)).toBeInTheDocument()
-    expect(screen.getByText(/Dự kiến ảnh hưởng 7 buổi/i)).toBeInTheDocument()
+    // Số buổi lấy từ kết quả chạy thử của BE (mock trả 1 buổi), không tự tính ở FE.
+    expect(screen.getByText(/Dự kiến ảnh hưởng 1 buổi/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'T2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'T4' })).toHaveAttribute('aria-pressed', 'true')
 

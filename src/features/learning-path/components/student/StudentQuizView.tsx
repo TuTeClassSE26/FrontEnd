@@ -277,7 +277,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
           </div>
         ) : (
           <div className="slp-fb-board slp-qz-board">
-            <section className="slp-qz-question" aria-label={`Câu hỏi ${current + 1}`}>
+            <section key={question.id} className="slp-qz-question" aria-label={`Câu hỏi ${current + 1}`}>
               <div className="slp-qz-question__meta">
                 <span className="slp-qz-chip">Câu {current + 1} / {total}</span>
                 <span className="slp-qz-chip slp-qz-chip--level">Mức độ: {question.level}</span>
@@ -300,7 +300,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
                   const isWrong = answered && index === chosen && index !== correctIndexOf(question)
                   return (
                     <button
-                      key={option}
+                      key={`${question.id}:${index}`}
                       type="button"
                       role="radio"
                       aria-checked={chosen === index}

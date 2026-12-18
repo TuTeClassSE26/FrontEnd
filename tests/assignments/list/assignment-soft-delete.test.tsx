@@ -134,9 +134,10 @@ describe('assignment soft-delete mock', () => {
   it('disables deletion in real grading until a backend lifecycle contract exists', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={queryClient}><AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} /></QueryClientProvider>)
-    fireEvent.click(await screen.findByLabelText('Cài đặt bài tập'))
-    expect(screen.getByRole('menuitem', { name: /Xóa/ })).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(screen.getByText('Xóa'))
+    // The grading header has no settings menu any more, so it offers no way to delete.
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    expect(screen.queryByRole('button', { name: 'Cài đặt bài tập' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Xóa/ })).not.toBeInTheDocument()
     expect(confirmDialogMock).not.toHaveBeenCalled()
     expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
   })

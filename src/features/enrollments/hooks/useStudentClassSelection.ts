@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { getStudentOverview } from '../api/studentOverview.api'
 import type { StudentClassFilter } from '../types/studentClass.types'
+import { getStudentClassStatus } from '../utils/studentClassStatus'
 
 export function useStudentClassSelection() {
   const [params, setParams] = useSearchParams()
   const requestedClassId = params.get('classId')?.trim() || null
-  const [filter, setFilter] = useState<StudentClassFilter>('All')
+  const [filter, setFilter] = useState<StudentClassFilter>('Active')
   const [isClassDrawerOpen, setClassDrawerOpen] = useState(false)
   const query = useQuery({
     queryKey: ['student', 'overview', requestedClassId],
@@ -16,10 +17,10 @@ export function useStudentClassSelection() {
     placeholderData: (previous) => previous,
   })
   const classes = useMemo(() => query.data?.classes ?? [], [query.data?.classes])
-  const firstId = classes.find((item) => item.classId === query.data?.selectedClassId)?.classId ?? classes[0]?.classId
+  const firstId = (classes.find((item) => getStudentClassStatus(item) === 'Active') ?? classes[0])?.classId
   const selectedClassId = classes.some((item) => item.classId === requestedClassId) ? requestedClassId : firstId ?? null
   const selectedClass = classes.find((item) => item.classId === selectedClassId) ?? null
-  const filteredClasses = filter === 'All' ? classes : classes.filter((item) => item.enrollmentStatus?.toLowerCase() === filter.toLowerCase())
+  const filteredClasses = filter === 'All' ? classes : classes.filter((item) => getStudentClassStatus(item) === filter)
 
   useEffect(() => {
     if (!firstId || requestedClassId === selectedClassId) return
@@ -50,6 +51,6 @@ export function useStudentClassSelection() {
     selectClass,
     openClassDrawer: () => setClassDrawerOpen(true),
     closeClassDrawer: () => setClassDrawerOpen(false),
-    cycleFilter: () => setFilter((current) => current === 'All' ? 'Active' : current === 'Active' ? 'Pending' : 'All'),
+    cycleFilter: () => setFilter((current) => current === 'All' ? 'Active' : current === 'Active' ? 'Completed' : 'All'),
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
-import { teacherAssignmentAiGeneratePath, teacherAssignmentImportPath } from '@/shared/constants/routes'
+import { useTeacherClasses, useTeacherClassFilter, pickDefaultTeacherClass } from '@/features/classes'
+import { teacherAssignmentAiGeneratePath, teacherAssignmentBankPath, teacherAssignmentImportPath } from '@/shared/constants/routes'
 import { useTeacherAssignments, useTeacherExamImportDrafts } from '../../../hooks/teacher/useTeacherAssignments'
 import { useReopenAssignmentReview } from '../../../hooks/teacher/useReopenAssignmentReview'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -28,7 +28,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
   const classFilter = useTeacherClassFilter()
   const selectedClassId = classesQuery.data?.some((item) => item.classId === requestedClassId)
     ? requestedClassId
-    : classesQuery.data?.[0]?.classId ?? null
+    : pickDefaultTeacherClass(classesQuery.data)?.classId ?? null
   const assignmentsQuery = useTeacherAssignments(selectedClassId)
   const draftsQuery = useTeacherExamImportDrafts(selectedClassId)
   const reopen = useReopenAssignmentReview()
@@ -86,6 +86,7 @@ export function TeacherAssignmentListContainer({ requestedClassId, onClassChange
     classFilter={classFilter}
     isAssignmentsLoading={assignmentsQuery.isLoading || draftsQuery.isLoading}
     error={(classesQuery.error ?? assignmentsQuery.error ?? draftsQuery.error) as Error | null}
+    bankPath={teacherAssignmentBankPath(selectedClassId ?? undefined)}
     importPath={teacherAssignmentImportPath(selectedClassId ?? undefined)}
     aiGeneratePath={teacherAssignmentAiGeneratePath(selectedClassId ?? undefined)}
     onClassChange={onClassChange}

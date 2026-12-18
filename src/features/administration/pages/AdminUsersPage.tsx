@@ -2,7 +2,9 @@ import { PlusOutlined } from '@ant-design/icons'
 import { App, Avatar, Button, Card, Drawer, Form, Input, Modal, Popconfirm, Select, Skeleton, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { useProfileDetails } from '@/features/profile'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { formatDate } from '@/shared/utils/formatDate'
 import { normalizeEmail, normalizeFullName, validateEmail, validateFullName } from '@/features/auth/utils/authValidation'
@@ -13,6 +15,7 @@ import { TeacherAiCreditsSection } from '../components/AdminAiCredits'
 import {
   AdminPageHeader, AdminSearchInput, ROLE_LABELS, StatusTag, statusOptions, toPagination,
 } from '../components/adminShared'
+import { CreditCell, PLAN_FILTER_OPTIONS, PlanExpiry, PlanTag } from '../components/AdminPlanColumns'
 import { useAdminMutation, useAdminUserDetail, useAdminUsers } from '../hooks/useAdmin'
 import type { AdminCreateUserValues, AdminUser } from '../types/admin.types'
 
@@ -25,7 +28,12 @@ const ROLE_OPTIONS = [
 const dateTime = (value: string | null) => (value ? formatDate(value, 'DD/MM/YYYY HH:mm') : '—')
 
 function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose: () => void }) {
+  const { message } = App.useApp()
   const { data, isLoading } = useAdminUserDetail(userId)
+  const myId = useProfileDetails().data?.userId
+  const statusMutation = useAdminMutation((v: { id: string; status: 'Active' | 'Banned' }) => adminApi.updateUserStatus(v.id, v.status))
+  const resetMutation = useAdminMutation((id: string) => adminApi.sendPasswordReset(id))
+
   const rows: Array<[string, string | number | null | undefined]> = data
     ? [
         ['Email', data.email],
@@ -53,8 +61,64 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
       ]
     : []
 
+  const banned = data?.status === 'Banned'
+  const canLock = !!data && data.roleName !== 'Admin' && data.userId !== myId
+
+  const toggleStatus = async () => {
+    if (!data) return
+    const next = banned ? 'Active' : 'Banned'
+    try {
+      await statusMutation.mutateAsync({ id: data.userId, status: next })
+      message.success(next === 'Banned' ? 'Đã khoá tài khoản.' : 'Đã mở khoá tài khoản.')
+    } catch (err) {
+      message.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái tài khoản.'))
+    }
+  }
+
+  const sendReset = async () => {
+    if (!data) return
+    try {
+      const result = await resetMutation.mutateAsync(data.userId)
+      message.success(`Đã gửi mã đặt lại mật khẩu tới ${data.email} (hiệu lực ${result.expiresInMinutes} phút).`)
+    } catch (err) {
+      message.error(getApiErrorMessage(err, 'Không thể gửi mã đặt lại mật khẩu.'))
+    }
+  }
+
   return (
-    <Drawer open={!!userId} onClose={onClose} width={440} title="Chi tiết người dùng" destroyOnHidden>
+    <Drawer
+      open={!!userId}
+      onClose={onClose}
+      width={440}
+      title="Thông tin người dùng"
+      destroyOnHidden
+      footer={data ? (
+        <Space wrap>
+          <Popconfirm
+            title="Gửi mã đặt lại mật khẩu?"
+            description={`Mã sẽ được gửi tới ${data.email}. Người dùng tự đặt mật khẩu mới, admin không biết mật khẩu.`}
+            okText="Gửi mã"
+            cancelText="Huỷ"
+            okButtonProps={{ loading: resetMutation.isPending }}
+            onConfirm={sendReset}
+          >
+            <Button>Gửi mã đặt lại mật khẩu</Button>
+          </Popconfirm>
+          {canLock ? (
+            <Popconfirm
+              title={banned ? 'Mở khoá tài khoản này?' : 'Khoá tài khoản này?'}
+              description={banned ? 'Người dùng đăng nhập lại được, dữ liệu giữ nguyên.' : 'Người dùng bị đăng xuất ngay và không đăng nhập được. Dữ liệu được giữ nguyên.'}
+              okText="Xác nhận"
+              cancelText="Huỷ"
+              okButtonProps={{ loading: statusMutation.isPending }}
+              onConfirm={toggleStatus}
+            >
+              <Button danger={!banned}>{banned ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}</Button>
+            </Popconfirm>
+          ) : null}
+        </Space>
+      ) : null}
+    >
       {isLoading || !data ? (
         <Skeleton active avatar paragraph={{ rows: 6 }} />
       ) : (
@@ -83,47 +147,6 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
         </>
       )}
     </Drawer>
-  )
-}
-
-function ResetPasswordModal({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
-  const { message } = App.useApp()
-  const [form] = Form.useForm<{ newPassword: string }>()
-  const mutation = useAdminMutation((v: { id: string; password: string }) => adminApi.resetPassword(v.id, v.password))
-
-  const submit = async ({ newPassword }: { newPassword: string }) => {
-    if (!user) return
-    try {
-      await mutation.mutateAsync({ id: user.userId, password: newPassword })
-      message.success('Đặt lại mật khẩu thành công.')
-      form.resetFields()
-      onClose()
-    } catch (error) {
-      message.error(getApiErrorMessage(error, 'Không thể đặt lại mật khẩu.'))
-    }
-  }
-
-  return (
-    <Modal
-      open={!!user}
-      title={`Đặt lại mật khẩu — ${user?.fullName ?? ''}`}
-      okText="Đặt lại"
-      cancelText="Huỷ"
-      confirmLoading={mutation.isPending}
-      onOk={() => form.submit()}
-      onCancel={() => { form.resetFields(); onClose() }}
-      destroyOnHidden
-    >
-      <Form form={form} layout="vertical" onFinish={submit}>
-        <Form.Item
-          name="newPassword"
-          label="Mật khẩu mới"
-          rules={[{ validator: (_, value) => { const error = validatePassword(value); return error ? Promise.reject(new Error(error)) : Promise.resolve() } }]}
-        >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-      </Form>
-    </Modal>
   )
 }
 
@@ -197,39 +220,21 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 export default function AdminUsersPage() {
-  const { message } = App.useApp()
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('all')
   const [status, setStatus] = useState('all')
+  const [searchParams] = useSearchParams()
+  const [plan, setPlan] = useState(() => {
+    const requested = searchParams.get('plan')
+    return PLAN_FILTER_OPTIONS.some((option) => option.value === requested) ? (requested as string) : 'all'
+  })
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [detailId, setDetailId] = useState<string | null>(null)
-  const [resetTarget, setResetTarget] = useState<AdminUser | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const debouncedSearch = useDebounce(search.trim(), 400)
 
-  const { data, isLoading, isFetching, error } = useAdminUsers({ page, pageSize, search: debouncedSearch, role, status })
-  const statusMutation = useAdminMutation((v: { id: string; status: 'Active' | 'Banned' }) => adminApi.updateUserStatus(v.id, v.status))
-  const deleteMutation = useAdminMutation((id: string) => adminApi.deleteUser(id))
-
-  const remove = async (user: AdminUser) => {
-    try {
-      await deleteMutation.mutateAsync(user.userId)
-      message.success('Đã xoá tài khoản.')
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể xoá tài khoản.'))
-    }
-  }
-
-  const toggleStatus = async (user: AdminUser) => {
-    const next = user.status === 'Banned' ? 'Active' : 'Banned'
-    try {
-      await statusMutation.mutateAsync({ id: user.userId, status: next })
-      message.success(next === 'Banned' ? 'Đã khoá tài khoản.' : 'Đã mở khoá tài khoản.')
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái tài khoản.'))
-    }
-  }
+  const { data, isLoading, isFetching, error } = useAdminUsers({ page, pageSize, search: debouncedSearch, role, status, plan })
 
   const reset = (apply: () => void) => { apply(); setPage(1) }
 
@@ -249,40 +254,11 @@ export default function AdminUsersPage() {
     },
     { title: 'Vai trò', dataIndex: 'roleName', render: (r: string) => <Tag>{ROLE_LABELS[r] ?? r}</Tag> },
     { title: 'Trạng thái', dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+    { title: 'Gói', dataIndex: 'planCode', render: (code: string | null | undefined) => <PlanTag planCode={code} /> },
+    { title: 'Hết hạn', key: 'planEndsAt', render: (_, u) => <PlanExpiry user={u} /> },
+    { title: 'Điểm AI còn lại', key: 'credits', render: (_, u) => <CreditCell user={u} /> },
     { title: 'Ngày tạo', dataIndex: 'createdAt', render: (v: string) => formatDate(v) },
     { title: 'Đăng nhập gần nhất', dataIndex: 'lastLoginAt', render: dateTime },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_, u) => (
-        <Space size={4} wrap>
-          <Button size="small" type="link" onClick={() => setDetailId(u.userId)}>Chi tiết</Button>
-          <Button size="small" type="link" onClick={() => setResetTarget(u)}>Đặt lại MK</Button>
-          <Popconfirm
-            title={u.status === 'Banned' ? 'Mở khoá tài khoản này?' : 'Khoá tài khoản này?'}
-            okText="Xác nhận"
-            cancelText="Huỷ"
-            onConfirm={() => toggleStatus(u)}
-          >
-            <Button size="small" type="link" danger={u.status !== 'Banned'}>
-              {u.status === 'Banned' ? 'Mở khoá' : 'Khoá'}
-            </Button>
-          </Popconfirm>
-          {u.roleName !== 'Admin' ? (
-            <Popconfirm
-              title="Xoá tài khoản này?"
-              description="Người dùng sẽ bị đăng xuất và không thể đăng nhập lại."
-              okText="Xoá"
-              cancelText="Huỷ"
-              okButtonProps={{ danger: true, loading: deleteMutation.isPending }}
-              onConfirm={() => remove(u)}
-            >
-              <Button size="small" type="link" danger>Xoá</Button>
-            </Popconfirm>
-          ) : null}
-        </Space>
-      ),
-    },
   ]
 
   return (
@@ -293,6 +269,7 @@ export default function AdminUsersPage() {
           <AdminSearchInput value={search} onChange={(v) => reset(() => setSearch(v))} placeholder="Tìm theo tên hoặc email..." />
           <Select value={role} options={ROLE_OPTIONS} onChange={(v) => reset(() => setRole(v))} style={{ width: 170 }} />
           <Select value={status} options={statusOptions(['Active', 'Inactive', 'Banned'])} onChange={(v) => reset(() => setStatus(v))} style={{ width: 190 }} />
+          <Select value={plan} options={PLAN_FILTER_OPTIONS} onChange={(v) => reset(() => setPlan(v))} style={{ width: 230 }} aria-label="Lọc theo gói" />
           <Button type="primary" icon={<PlusOutlined />} style={{ marginLeft: 'auto' }} onClick={() => setCreateOpen(true)}>Tạo tài khoản</Button>
         </div>
         <div className="admin-page__table">
@@ -304,11 +281,17 @@ export default function AdminUsersPage() {
             locale={{ emptyText: error ? getApiErrorMessage(error, 'Không tải được danh sách người dùng.') : 'Chưa có dữ liệu người dùng' }}
             pagination={toPagination(data, (p, s) => { setPage(p); setPageSize(s) })}
             scroll={{ x: 'max-content' }}
+            rowClassName="admin-row-clickable"
+            onRow={(u) => ({
+              onClick: () => setDetailId(u.userId),
+              onKeyDown: (event) => { if (event.key === 'Enter') setDetailId(u.userId) },
+              tabIndex: 0,
+              'aria-label': `Xem thông tin ${u.fullName}`,
+            })}
           />
         </div>
       </Card>
       <UserDetailDrawer userId={detailId} onClose={() => setDetailId(null)} />
-      <ResetPasswordModal user={resetTarget} onClose={() => setResetTarget(null)} />
       <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </main>
   )

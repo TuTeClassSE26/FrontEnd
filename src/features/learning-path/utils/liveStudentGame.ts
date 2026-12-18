@@ -21,7 +21,7 @@ import type {
   StudentStageTask,
 } from '../types/studentLearningPath.types'
 import { attemptsText, formatShortDate, stageState } from './learningPathPresentation'
-import { matchingRounds } from './matchingGame'
+import { matchingFromActivity, matchingRounds } from './matchingGame'
 
 const COLOR_KEYS: MatchingColorThemeKey[] = ['coral', 'blue', 'amber', 'emerald', 'violet', 'indigo']
 const LEVEL_LABEL: Record<string, StudentQuizQuestion['level']> = {
@@ -223,8 +223,16 @@ export function toFlashcardDeck(activity: LearningActivity, stageTitle: string):
 
 /** `correctRightId` is unknown until the student checks a page (see `/check`). */
 export function toMatchingExercise(activity: LearningActivity, stageTitle: string): StudentMatchingExercise {
-  const left = activity.content.left ?? []
-  const right = activity.content.right ?? []
+  let left = activity.content.left ?? []
+  let right = activity.content.right ?? []
+  if (!left.length || !right.length) {
+    // A finished task is sent with its full content (pairs / questions), not the left / right columns of a task in play.
+    const board = matchingFromActivity(activity)
+    if (board) {
+      left = board.rounds.flatMap((r, i) => r.left.map((item) => ({ ...item, round: i + 1 })))
+      right = board.rounds.flatMap((r, i) => r.right.map((item) => ({ ...item, round: i + 1 })))
+    }
+  }
   // One page per round (at most 6 pairs, balanced: 7 → 3 + 4). The API tags each right item with its round, so a
   // page only offers its own answers; older data without rounds shows the whole right column on every page.
   const leftRounds = left.every((l) => l.round) ? left.map((l) => l.round!) : matchingRounds(left.length)

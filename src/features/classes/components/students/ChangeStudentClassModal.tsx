@@ -27,15 +27,17 @@ const classStatusLabels: Record<string, string> = {
   Completed: "Đã hoàn thành",
 };
 
+// Compares the classes' own subject and grade; names are free text ("9A1", "Nhóm B") and say nothing about either.
+// Unknown values are not blocked here: the API enforces the rule.
 function isSameSubjectAndGrade(
-  source: TeacherOwnedClass | undefined,
+  current: TeacherOwnedClass | undefined,
   target: TeacherOwnedClass,
 ) {
-  // Thiếu dữ liệu môn/khối thì để backend quyết định.
-  if (!source?.subjectId || !target.subjectId) return true;
-  if (source.subjectId !== target.subjectId) return false;
-  if (!source.gradeLevel || !target.gradeLevel) return true;
-  return source.gradeLevel === target.gradeLevel;
+  const differs = (a?: string, b?: string) => Boolean(a && b && a !== b);
+  return (
+    !differs(current?.subjectId, target.subjectId) &&
+    !differs(current?.gradeLevel, target.gradeLevel)
+  );
 }
 
 export function ChangeStudentClassModal({

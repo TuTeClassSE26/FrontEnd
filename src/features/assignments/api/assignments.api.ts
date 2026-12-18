@@ -33,6 +33,8 @@ export const assignmentsApi = {
       curriculumNodeId: input.curriculumNodeId ?? null,
       cognitiveLevel: input.cognitiveLevel ?? null,
       tagConfirmed: input.tagConfirmed === true,
+      dropFigure: input.dropFigure === true,
+      ...(input.figureSource ? { figureSource: input.figureSource } : {}),
       choices: input.options.map((option, index) => ({
         optionId: option.optionId || null,
         content: option.content,

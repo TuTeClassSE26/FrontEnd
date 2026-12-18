@@ -7,8 +7,8 @@ export interface TeacherClassMineDto {
   readonly pendingApprovalCount?: number;
   readonly status?: string | null;
   readonly studentCount?: number;
-  readonly subjectId?: string | null;
-  readonly gradeLevel?: string | null;
+  readonly subjectId?: string;
+  readonly gradeLevel?: string;
 }
 export type TeacherClassTone = ClassSwitcherTone;
 export type ClassStatusFilter = 'All' | 'Active' | 'Completed';
@@ -22,8 +22,8 @@ export interface TeacherOwnedClass {
   status: TeacherClassStatus;
   tone: TeacherClassTone;
   pendingApprovalCount?: number;
-  subjectId?: string | null;
-  gradeLevel?: string | null;
+  subjectId?: string;
+  gradeLevel?: string;
 }
 
 export interface TeacherClassFilterController {

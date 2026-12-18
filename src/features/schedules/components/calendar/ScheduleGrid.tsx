@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
 import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
 import { SessionActionMenu } from './SessionActionMenu';
-import type { ScheduleSessionDto } from '../../types/schedule.types';
+import type { DeleteSessionScope, ScheduleSessionDto } from '../../types/schedule.types';
 import type { CalendarPreviewSlot } from '../../types/scheduleEdit.types';
 import {
   formatScheduleLocalTimeRange,
@@ -33,8 +33,10 @@ interface ScheduleGridProps {
   moveEffectiveFrom?: string | null;
   moveScope?: 'single' | 'pattern' | null;
   movePreviews?: CalendarPreviewSlot[];
+  /** Nếu có, chỉ làm mờ đúng các buổi BE báo sẽ bị dời/xóa. */
+  moveSourceSessionIds?: string[] | null;
   onEditSession?: (sessionId: string, patternId?: string | null) => void;
-  onDeleteSession?: (sessionId: string) => void;
+  onDeleteSession?: (sessionId: string, scope: DeleteSessionScope) => void | Promise<void>;
   onMarkSessionCancelled?: (sessionId: string) => void;
   onRestoreSession?: (sessionId: string) => void;
   onGridCellClick?: (dateIso: string, hour: number) => void;
@@ -69,6 +71,7 @@ export function ScheduleGrid({
   moveEffectiveFrom,
   moveScope,
   movePreviews = [],
+  moveSourceSessionIds = null,
   onEditSession,
   onDeleteSession,
   onMarkSessionCancelled,
@@ -344,7 +347,9 @@ export function ScheduleGrid({
 
                     const isCompleted = session.status === 'Completed';
                     const isCancelled = session.status === 'Cancelled';
-                    const isMovingPatternSource = moveScope === 'pattern'
+                    const isMovingPatternSource = moveScope === 'pattern' && moveSourceSessionIds
+                      ? moveSourceSessionIds.includes(session.sessionId)
+                      : moveScope === 'pattern'
                       && Boolean(movingPatternId)
                       && session.patternId === movingPatternId
                       && !isCompleted
@@ -397,8 +402,14 @@ export function ScheduleGrid({
                                 ? () => onRestoreSession?.(session.sessionId)
                                 : undefined}
                               onDelete={!isCancelled
-                                ? () => onDeleteSession?.(session.sessionId)
+                                ? (scope) => onDeleteSession?.(session.sessionId, scope)
                                 : undefined}
+                              deleteTarget={{
+                                sessionId: session.sessionId,
+                                patternId: session.patternId ?? null,
+                                startDateTime: session.startDateTime,
+                                endDateTime: session.endDateTime,
+                              }}
                             />
                           </div>
                         )}

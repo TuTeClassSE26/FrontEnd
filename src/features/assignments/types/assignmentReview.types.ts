@@ -123,6 +123,14 @@ export interface RequestQuestionAiEditInput {
     orderIndex: number
     label?: string
   }>
+  /** Set when prompting again on an unapplied proposal: the figure that proposal would draw. */
+  figure?: { figureSource: string | null; hasFigure: boolean }
+  /** Curriculum tags: a harder figure only uses this chapter and the chapters before it. */
+  chapterName?: string | null
+  lessonName?: string | null
+  /** The learning requirement ("Yêu cầu cần đạt"): the edit keeps testing it. */
+  knowledgeName?: string | null
+  cognitiveLevel?: string | null
 }
 
 export interface QuestionAiEditAccepted {
@@ -138,4 +146,17 @@ export interface QuestionAiEdit {
   warning: string | null
   errorMessage: string | null
   proposedQuestion: ExamImportReviewQuestionResponseDto | null
+  /** The teacher asked for a figure, or the edited question relies on one. */
+  needsVisual?: boolean
+  /** Construction of the figure matching the edited question; saved with the applied proposal. */
+  figureSource?: string | null
+  /**
+   * What applying the proposal does to the figure: redraw it from the edited question, keep the current one
+   * (wording edit), remove it (the stem now states its data), or nothing (no figure involved).
+   */
+  figureAction?: QuestionAiEditFigureAction
+  /** Short-lived URL of the figure drawn for the proposal (redraw only). */
+  figurePreviewUrl?: string | null
 }
+
+export type QuestionAiEditFigureAction = 'none' | 'keep' | 'redraw' | 'remove'

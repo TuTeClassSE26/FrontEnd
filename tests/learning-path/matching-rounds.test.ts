@@ -55,4 +55,12 @@ describe('matching board rounds', () => {
     ])
     expect(exercise.pages[1].leftItems[0].order).toBe(6)
   })
+  it('finished task (full content with pairs): the board is still built, not empty', () => {
+    const exercise = toMatchingExercise(matchingActivity(7), 'Bài 1')
+    expect(exercise.pages.map((p) => [p.leftItems.length, p.rightItems.length])).toEqual([
+      [3, 3],
+      [4, 4],
+    ])
+    expect(exercise.totalQuestions).toBe(7)
+  })
 })

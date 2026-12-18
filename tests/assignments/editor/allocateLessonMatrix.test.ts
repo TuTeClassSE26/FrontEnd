@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { matrixLevelTotal, matrixTypeTotal } from '@/features/assignments/components/teacher/ai-generate/AssignmentMatrixTable'
-import { allocateLessons, spreadLessonCounts } from '@/features/assignments/components/teacher/ai-generate/allocateLessonMatrix'
+import { allocateLessons, spreadLessonCounts, splitAcrossChapters, splitQuotas } from '@/features/assignments/components/teacher/ai-generate/allocateLessonMatrix'
 
 const ratios = {
   recognize: 30,
@@ -152,5 +152,66 @@ describe('Vận dụng cao in the matrix', () => {
     const fallback = spreadLessonCounts(['nb', 'vd'], counts, ['Recognize', 'Apply'])
     expect(fallback.find((n) => n.knowledgeNodeId === 'vd')?.counts.applyHigh).toBe(2)
     expect(fallback.find((n) => n.knowledgeNodeId === 'nb')?.counts.recognize).toBe(1)
+  })
+})
+
+describe('several chapters', () => {
+  const lesson = (chapterId: string, id: string) => ({ lessonId: id, chapterId, knowledgeNodeIds: [`${id}-k`] })
+
+  it('gives a longer chapter more questions, then splits evenly over its lessons', () => {
+    const quotas = splitQuotas(20, [
+      { chapterId: 'c1', weight: 4 },
+      { chapterId: 'c2', weight: 8 }, { chapterId: 'c2', weight: 8 },
+    ])
+    expect(quotas[0]).toBe(5)
+    expect(quotas[1] + quotas[2]).toBe(15)
+    expect(quotas[1]).toBe(8)
+  })
+
+  it('caps a chapter at one and a half times an equal share, keeping one question per chapter', () => {
+    expect(splitAcrossChapters(20, [1, 19])).toEqual([5, 15])
+    const quotas = splitAcrossChapters(10, [1, 1, 30])
+    expect(quotas.reduce((sum, quota) => sum + quota, 0)).toBe(10)
+    expect(Math.min(...quotas)).toBeGreaterThanOrEqual(1)
+    expect(Math.max(...quotas)).toBeLessThanOrEqual(5)
+  })
+
+  it('gives the heaviest chapters a question first when the paper is small', () => {
+    expect(splitAcrossChapters(2, [1, 5, 3])).toEqual([0, 1, 1])
+  })
+
+  it('keeps the even split over lessons when only one chapter is chosen', () => {
+    expect(splitQuotas(10, [{ chapterId: 'c1' }, { chapterId: 'c1' }, { chapterId: 'c1' }])).toEqual([4, 3, 3])
+    expect(splitQuotas(10, [{}, {}, {}])).toEqual([4, 3, 3])
+  })
+
+  it('does not drop the last chapter when the paper is smaller than the lesson count', () => {
+    const result = allocateLessons(
+      [lesson('c1', 'a1'), lesson('c1', 'a2'), lesson('c1', 'a3'), lesson('c2', 'b1'), lesson('c2', 'b2'), lesson('c2', 'b3')],
+      2,
+      ratios,
+    )
+    expect(result.map((item) => item.quota)).toEqual([1, 0, 0, 1, 0, 0])
+  })
+
+  it('keeps the paper ratio of levels across chapters', () => {
+    const levelled = (chapterId: string, id: string, requirementLevels: string[]) => ({
+      lessonId: id,
+      chapterId,
+      knowledgeNodeIds: requirementLevels.map((_, index) => `${id}-k${index}`),
+      requirementLevels,
+    })
+    const result = allocateLessons(
+      [
+        levelled('c1', 'a1', ['Recognize', 'Understand']),
+        levelled('c1', 'a2', ['Recognize', 'Apply']),
+        levelled('c1', 'a3', ['Understand', 'Apply']),
+      ],
+      10,
+      { recognize: 40, understand: 30, apply: 20, applyHigh: 10, mcq: 50, trueFalse: 30, essay: 20 },
+    )
+    const sum = (key: 'recognize' | 'understand' | 'apply' | 'applyHigh') =>
+      result.reduce((total, item) => total + item.counts[key], 0)
+    expect([sum('recognize'), sum('understand'), sum('apply'), sum('applyHigh')]).toEqual([4, 3, 2, 1])
   })
 })

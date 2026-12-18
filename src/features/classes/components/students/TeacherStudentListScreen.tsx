@@ -1,8 +1,9 @@
 import { Alert, Button, Modal, Pagination, Spin, Tooltip } from "antd";
-import { CommentOutlined, TeamOutlined } from "@ant-design/icons";
+import { CommentOutlined, TeamOutlined, UserAddOutlined } from "@ant-design/icons";
 import { useState } from "react";
 import { TuitionDatesModal } from "@/features/tuition";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { ROUTES } from "@/shared/constants/routes";
 import { TeacherClassSelector } from "@/features/classes/components/overview/TeacherClassSelector";
 import { TeacherStudentDetailModal } from "./TeacherStudentDetailModal";
 import { ChangeStudentClassModal } from "./ChangeStudentClassModal";
@@ -11,6 +12,7 @@ import { StudentTable } from "./StudentTable";
 import { StudentListToolbar, type StudentListViewMode } from "./StudentListToolbar";
 import type { TeacherStudentListController } from "@/features/classes/types/classStudent.types";
 import { useClassReview } from "@/features/classes/hooks/useStudentAssessment";
+import { usePendingJoinRequestsCountQuery } from "@/features/classes/hooks/useClassApprovalsQueries";
 import "./teacherStudentList.css";
 
 export function TeacherStudentListScreen({
@@ -21,6 +23,8 @@ export function TeacherStudentListScreen({
   const [tuitionStudent, setTuitionStudent] = useState<{ studentId: string; studentName: string } | null>(null);
   const [viewMode, setViewMode] = useState<StudentListViewMode>("list");
   const classReview = useClassReview(flow.classId || undefined);
+  const navigate = useNavigate();
+  const pendingCount = usePendingJoinRequestsCountQuery(flow.classId || null).data?.totalCount ?? 0;
   if (flow.isLoadingClasses)
     return (
       <main className="teacher-student-list teacher-student-list--state">
@@ -54,6 +58,7 @@ export function TeacherStudentListScreen({
     );
   }
 
+  const classId = flow.classId;
   const data = flow.data;
   const totalPages = data
     ? Math.max(1, Math.ceil(data.totalCount / data.pageSize))
@@ -83,6 +88,12 @@ export function TeacherStudentListScreen({
           </div>
         </div>
         <div className="teacher-student-list__header-actions">
+          <Button
+            icon={<UserAddOutlined />}
+            onClick={() => navigate(ROUTES.teacherClassApprovals(classId))}
+          >
+            {pendingCount > 0 ? `Duyệt (${pendingCount})` : "Duyệt"}
+          </Button>
           <Tooltip title="Nhận xét AI cho học sinh có dữ liệu mới. Không có gì mới thì không tạo lại.">
             <Button
               type="primary"

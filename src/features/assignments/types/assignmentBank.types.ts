@@ -91,6 +91,24 @@ export interface ReuseBankAssignmentInput {
   title: string | null
 }
 
+export interface CreateBankDraftInput {
+  assignmentId: string
+  sessionId: string
+  title: string | null
+}
+
+/** The draft made from a bank assignment: an import job already in review, opened in the exam editor. */
+export interface BankDraft {
+  jobId: string
+  classId: string
+  sessionId: string
+  subjectId: string
+  gradeId: string
+  title: string
+  questionCount: number
+  visualCount: number
+}
+
 export interface ReusedAssignment {
   assignmentId: string
   sourceAssignmentId: string

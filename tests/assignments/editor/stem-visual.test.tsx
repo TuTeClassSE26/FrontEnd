@@ -70,12 +70,14 @@ describe('STEM visual delivery', () => {
       questionVersion: 2, snapshotHash: 'hash2', visualId: 'v1', visualVersion: 3, expectedOutputHash: outputHash,
     }))
   })
-  it('blocks visual actions and hides the old preview while edits are unsaved', async () => {
+  it('keeps showing the saved figure but blocks visual actions while edits are unsaved', async () => {
     vi.mocked(stemVisualApi.review).mockResolvedValue(review)
     panel(true)
-    await screen.findByText('Lưu câu hỏi để xem hình hiện tại.')
+    // Editing the text by hand must not make the figure disappear from the edit mode.
+    expect(await screen.findByAltText('Hình minh họa câu hỏi')).toBeTruthy()
+    expect(screen.getByText(/Hình của bản đã lưu/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Duyệt hình' })).toBeNull()
-    expect(screen.queryByAltText('Hình minh họa câu hỏi')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tạo lại hình' })).toBeDisabled()
     expect(stemVisualApi.select).not.toHaveBeenCalled()
   })
   it('does not offer approval for candidates bound to an old question revision', async () => {
@@ -192,6 +194,51 @@ describe('STEM visual delivery', () => {
     expect(await screen.findByText('Đề chưa khớp mẫu tam giác.')).toBeTruthy()
     expect(screen.queryByAltText('Hình minh họa câu hỏi')).toBeNull()
   })
+  it('offers to publish a figure-data question as text when its figure failed', async () => {
+    vi.mocked(stemVisualApi.review).mockResolvedValue({
+      ...review,
+      snapshot: { visualRole: 'data', figureSource: 'Cho đường tròn (O; 5 cm).' },
+      rawQuestion: { stem: 'Cho hình vẽ bên. Tính AB.', figureSource: 'Cho đường tròn (O; 5 cm).',
+        textFallbackStem: 'Cho đường tròn (O; 5 cm). Tính AB.' },
+      candidates: [{ ...candidate, status: 'FAILED', outputUrl: null, terminalOutcome: { decisionReason: 'Không dựng được hình.' } }],
+    })
+    const onConvertToText = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    render(<QueryClientProvider client={client}><StemVisualReviewContainer jobId={id} questionId={id} revision={2}
+      onConvertToText={onConvertToText}>
+      {({ toolbar, content }) => <div>{toolbar}{content}</div>}
+    </StemVisualReviewContainer></QueryClientProvider>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Chuyển thành câu chữ' }))
+    expect(onConvertToText).toHaveBeenCalledWith('Cho đường tròn (O; 5 cm). Tính AB.')
+  })
+  it('tells the teacher a composite problem is publishable when its figure failed', async () => {
+    vi.mocked(stemVisualApi.review).mockResolvedValue({
+      ...review,
+      snapshot: { visualRole: 'scaffold', figureSource: 'Cho đường tròn (O; 5 cm).' },
+      candidates: [{ ...candidate, status: 'FAILED', outputUrl: null, necessity: 'required',
+        terminalOutcome: { decisionReason: 'Không dựng được hình.' } }],
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    render(<QueryClientProvider client={client}><StemVisualReviewContainer jobId={id} questionId={id} revision={2}
+      onConvertToText={vi.fn()}>
+      {({ toolbar, content }) => <div>{toolbar}{content}</div>}
+    </StemVisualReviewContainer></QueryClientProvider>)
+    expect(await screen.findByText(/Đề đã nêu đủ dữ kiện bằng lời nên vẫn xuất bản được/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Chuyển thành câu chữ' })).toBeNull()
+  })
+  it('does not offer text conversion for a question without figure data', async () => {
+    vi.mocked(stemVisualApi.review).mockResolvedValue({
+      ...review,
+      candidates: [{ ...candidate, status: 'FAILED', outputUrl: null }],
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+    render(<QueryClientProvider client={client}><StemVisualReviewContainer jobId={id} questionId={id} revision={2}
+      onConvertToText={vi.fn()}>
+      {({ toolbar, content }) => <div>{toolbar}{content}</div>}
+    </StemVisualReviewContainer></QueryClientProvider>)
+    await screen.findByText('Tạo hình thất bại. Hãy thử tạo lại hoặc kiểm tra nội dung đề.')
+    expect(screen.queryByRole('button', { name: 'Chuyển thành câu chữ' })).toBeNull()
+  })
   it('shows backend failure codes when no readable reason is supplied', async () => {
     vi.mocked(stemVisualApi.review).mockResolvedValue({
       ...review,
@@ -285,5 +332,97 @@ describe('STEM visual delivery', () => {
     panel()
     await waitFor(() => expect(stemVisualApi.review).toHaveBeenCalled())
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+  describe('image drawn before a manual edit', () => {
+    const props = { mode: 'edit' as const, loading: false, loadError: false, refreshing: false, dirty: false,
+      actionPending: false, actionError: null, refresh: vi.fn(), revision: 3 }
+    const content = ({ toolbar, content }: { toolbar: React.ReactNode; content: React.ReactNode }) => <div>{toolbar}{content}</div>
+    const edited = (visualRole: string) => ({
+      ...review, questionVersion: 3, snapshotHash: 'hash3', candidates: [{ ...candidate, status: 'APPROVED' }],
+      snapshot: { visualRole },
+      visual: { ...review.visual, approvedCandidate: { ...candidate, status: 'APPROVED' } },
+    })
+
+    it('warns that the figure may not match the edited question and offers to redraw it', () => {
+      const action = vi.fn()
+      render(<StemVisualReviewPanel {...props} action={action} review={edited('none')}>{content}</StemVisualReviewPanel>)
+      expect(screen.getByText('Đề đã được sửa sau khi tạo hình nên hình có thể không còn khớp với đề.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Vẽ lại theo đề mới' }))
+      // The warning is the explanation: the button redraws without a second dialog.
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(action).toHaveBeenCalledWith({ action: 'regenerate' })
+    })
+
+    it('does not warn for a figure-data question, whose figure data the text edit cannot change', () => {
+      render(<StemVisualReviewPanel {...props} action={vi.fn()} review={edited('data')}>{content}</StemVisualReviewPanel>)
+      expect(screen.queryByText('Đề đã được sửa sau khi tạo hình nên hình có thể không còn khớp với đề.')).toBeNull()
+    })
+
+    it('keeps the figure quietly when the server says the edit only changed the wording', () => {
+      const review = { ...edited('scaffold'), figureEdit: { level: 'wording' as const, reasons: [], drawnForQuestionVersion: 2 } }
+      render(<StemVisualReviewPanel {...props} action={vi.fn()} review={review}>{content}</StemVisualReviewPanel>)
+      expect(screen.queryByRole('button', { name: 'Vẽ lại theo đề mới' })).toBeNull()
+      expect(screen.getByText('Chỉ sửa lời văn hoặc câu hỏi: hình hiện tại vẫn khớp với đề.')).toBeTruthy()
+    })
+
+    it('names what changed in the figure and redraws it in one click', () => {
+      const action = vi.fn()
+      const review = { ...edited('scaffold'),
+        figureEdit: { level: 'figure' as const, reasons: ['Đổi số liệu (10, 13).'], drawnForQuestionVersion: 2 } }
+      render(<StemVisualReviewPanel {...props} action={action} review={review}>{content}</StemVisualReviewPanel>)
+      expect(screen.getByText('Đổi số liệu (10, 13).')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Vẽ lại theo đề mới' }))
+      expect(action).toHaveBeenCalledWith({ action: 'regenerate' })
+    })
+
+    it('sends a figure-data question whose figure no longer fits to the AI edit', () => {
+      const onAskAi = vi.fn()
+      const review = { ...edited('data'),
+        figureEdit: { level: 'figure' as const, reasons: ['Đề nhắc tới điểm K chưa có trên hình.'], drawnForQuestionVersion: 2 } }
+      render(<StemVisualReviewPanel {...props} action={vi.fn()} onAskAi={onAskAi} review={review}>{content}</StemVisualReviewPanel>)
+      expect(screen.getByText('Đề nhắc tới điểm K chưa có trên hình.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Nhờ AI sửa hình' }))
+      expect(onAskAi).toHaveBeenCalledWith(expect.stringContaining('điểm K'))
+    })
+  })
+
+  describe('figure requested by an AI question edit', () => {
+    const props = { mode: 'edit' as const, loading: false, loadError: false, refreshing: false,
+      actionPending: false, actionError: null, refresh: vi.fn(), revision: 2 }
+    const content = ({ toolbar, content }: { toolbar: React.ReactNode; content: React.ReactNode }) => <div>{toolbar}{content}</div>
+    const empty = { ...review, candidates: [] }
+
+    it('waits for the save, then generates the figure once', () => {
+      const action = vi.fn(); const handled = vi.fn()
+      const { rerender } = render(<StemVisualReviewPanel {...props} dirty action={action} autoGenerate onAutoGenerateHandled={handled}
+        review={empty}>{content}</StemVisualReviewPanel>)
+      expect(action).not.toHaveBeenCalled()
+      rerender(<StemVisualReviewPanel {...props} dirty={false} action={action} autoGenerate onAutoGenerateHandled={handled}
+        review={empty}>{content}</StemVisualReviewPanel>)
+      expect(action).toHaveBeenCalledWith({ action: 'regenerate' })
+      expect(handled).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not run against the review of the previous question version', () => {
+      const action = vi.fn()
+      render(<StemVisualReviewPanel {...props} revision={3} dirty={false} action={action} autoGenerate onAutoGenerateHandled={vi.fn()}
+        review={empty}>{content}</StemVisualReviewPanel>)
+      expect(action).not.toHaveBeenCalled()
+    })
+
+    it('replaces an existing image without asking again', () => {
+      const action = vi.fn()
+      render(<StemVisualReviewPanel {...props} dirty={false} action={action} autoGenerate onAutoGenerateHandled={vi.fn()}
+        review={review}>{content}</StemVisualReviewPanel>)
+      expect(action).toHaveBeenCalledWith({ action: 'regenerate' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('confirms a question that needs re-verification while drawing it', () => {
+      const action = vi.fn()
+      render(<StemVisualReviewPanel {...props} dirty={false} action={action} autoGenerate onAutoGenerateHandled={vi.fn()}
+        review={{ ...empty, visual: { ...review.visual, canRegenerate: false, canConfirmQuestion: true } }}>{content}</StemVisualReviewPanel>)
+      expect(action).toHaveBeenCalledWith({ action: 'confirm-question' })
+    })
   })
 })

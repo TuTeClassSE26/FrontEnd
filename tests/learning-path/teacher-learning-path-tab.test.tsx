@@ -119,7 +119,9 @@ describe('teacher learning path tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
     expect(await screen.findByText('Học lực: Trung bình – Khá')).toBeInTheDocument()
     expect(await screen.findByText('Bài A')).toBeInTheDocument()
-    expect(screen.getByText(/Lấp lỗ hổng · 20%/)).toBeInTheDocument()
+    // The tag says how well the lesson is known; the rate and the number of questions sit next to it.
+    expect(screen.getByText('Cần củng cố')).toBeInTheDocument()
+    expect(screen.getByText('đúng 20% · 5 câu')).toBeInTheDocument()
 
     // The lessons to improve (from the assessment page) are ticked as soon as the form opens.
     const create = screen.getByRole('button', { name: 'Tạo lộ trình nháp' })

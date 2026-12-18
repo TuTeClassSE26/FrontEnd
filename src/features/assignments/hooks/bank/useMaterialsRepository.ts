@@ -19,6 +19,8 @@ export function useMaterialsRepository() {
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const selectedFolderId = params.get('folderId') || null
+  // Opened for a class (from its session or assignment list): only the assignments of the same subject and grade.
+  const forClassId = params.get('classId') || null
   const [selectedSummary, setSelectedSummary] = useState<FolderSummary | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const search = useDebounce(searchQuery)
@@ -41,8 +43,8 @@ export function useMaterialsRepository() {
 
   const foldersQuery = useMaterialFolders(selectedFolderId)
   const bankQuery = useQuery({
-    queryKey: materialsQueryKeys.bank(selectedFolderId, search, page),
-    queryFn: ({ signal }) => materialsApi.getBankMaterials(selectedFolderId, search, page, 20, signal),
+    queryKey: materialsQueryKeys.bank(selectedFolderId, search, page, forClassId),
+    queryFn: ({ signal }) => materialsApi.getBankMaterials(selectedFolderId, search, page, 20, signal, forClassId),
   })
   const currentFolder = foldersQuery.data?.breadcrumbs.find(f => f.folderId === selectedFolderId)
     ?? (selectedSummary?.folderId === selectedFolderId ? selectedSummary : null)

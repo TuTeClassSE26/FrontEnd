@@ -4,6 +4,7 @@ SingleQuestionAiEvaluationResult,
 TeacherAssignmentGradingResponse,
 TeacherAttemptGradeResultResponse,
 TeacherGradingAnswer,
+TeacherGradingQuestion,
 TeacherGradingStudent,
 TeacherGradingStudentResponse,
 TeacherGradingViewData,
@@ -149,6 +150,13 @@ function mapStudent(student: TeacherGradingStudentResponse, index: number): Teac
   }
 }
 
+function mapQuestionType(questionType: string): TeacherGradingQuestion['type'] {
+  const normalized = (questionType ?? '').trim().toUpperCase()
+  if (normalized === 'ESSAY') return 'essay'
+  if (normalized === 'TRUE_FALSE') return 'true_false'
+  return 'multiple_choice'
+}
+
 export function mapTeacherGradingResponse(data: TeacherAssignmentGradingResponse): TeacherGradingViewData {
   return {
     assignmentId: data.assignmentId,
@@ -161,10 +169,15 @@ export function mapTeacherGradingResponse(data: TeacherAssignmentGradingResponse
     figurePreviewUrls: data.figurePreviewUrls,
     questions: data.questions.map((question) => ({
       questionId: question.questionId,
-      type: question.questionType.toUpperCase() === 'ESSAY' ? 'essay' : 'multiple_choice',
+      type: mapQuestionType(question.questionType),
       content: question.content,
       score: question.score,
-      options: question.options.map((option) => ({ label: option.label, content: option.content })),
+      options: question.options.map((option) => ({
+        optionId: option.optionId,
+        label: option.label,
+        content: option.content,
+        isCorrect: option.isCorrect,
+      })),
       correctOptionLabel: question.correctOptionLabel ?? undefined,
       hasRubric: question.hasRubric ?? true,
       visual: question.visual ?? null,

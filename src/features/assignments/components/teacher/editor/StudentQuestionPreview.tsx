@@ -5,7 +5,7 @@ import { AssignmentRichContent } from '@/shared/components/question-content/Assi
 import { StemVisualReviewContainer } from './StemVisualReviewContainer'
 import { Radio } from 'antd'
 import { useMemo, type RefObject } from 'react'
-import { assignmentQuestionToDraft } from '../../../hooks/teacher/useAssignmentQuestionDrafts'
+import { assignmentQuestionToDraft } from '../../../utils/assignmentQuestionDraft'
 import type {
   AssignmentQuestion,
   AssignmentQuestionDraft,
@@ -142,10 +142,13 @@ export function StudentQuestionPreview({
         {draft.type === 'ESSAY' ? (
           <aside className="teacher-exam-import__sample-answer">
             <RubricEditor
+              confirmGeneration={`Câu ${getAssignmentQuestionNumber(draft)}`}
               teacherReferenceContext={teacherReferenceContext}
               prepareTeacherReferenceContext={prepareTeacherReferenceContext}
               onGenerationStateChange={onRubricGeneratingChange}
-              assignmentId={jobId || ''}
+              // jobId is the import job, not an assignment: the rubric is persisted with the question draft
+              // (same as QuestionEditor), never through SaveRubric, which would 404 on the job id.
+              assignmentId=""
               questionId={draft.questionId}
               questionContent={draft.content}
               maxScore={draft.score}

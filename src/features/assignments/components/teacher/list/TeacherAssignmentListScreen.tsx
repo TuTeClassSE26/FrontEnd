@@ -28,6 +28,7 @@ export interface TeacherAssignmentListScreenProps {
   classFilter: TeacherClassFilterController
   isAssignmentsLoading: boolean
   error: Error | null
+  bankPath: string
   importPath: string
   aiGeneratePath: string
   onClassChange: (classId: string) => void
@@ -107,6 +108,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
 
         <AssignmentSourceChooserModal
           open={isSourceChooserOpen}
+          bankPath={props.bankPath}
           importPath={props.importPath}
           aiGeneratePath={props.aiGeneratePath}
           onClose={() => setIsSourceChooserOpen(false)}

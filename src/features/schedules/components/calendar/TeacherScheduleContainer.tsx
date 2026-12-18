@@ -20,6 +20,7 @@ import {
   useScheduleSessionDetail,
 } from '../../hooks/useSchedules';
 import type {
+  DeleteSessionScope,
   ScheduleSessionDto,
   ScheduleViewMode,
   ConvertToRecurringResultDto,
@@ -92,12 +93,20 @@ export function TeacherScheduleScreen({
 
   const deleteSessionMutation = useDeleteSessionMutation();
 
-  const handleDeleteSession = async (sessionId: string) => {
+  const handleDeleteSession = async (
+    sessionId: string,
+    scope: DeleteSessionScope = 'Single',
+  ) => {
     try {
-      await deleteSessionMutation.mutateAsync(sessionId);
-      if (selectedSessionId === sessionId) setSelectedSessionId(null);
-      if (editingSessionId === sessionId) closeEditSessionPanel();
-      message.success('Đã xóa buổi học thành công!');
+      const result = await deleteSessionMutation.mutateAsync({ sessionId, scope });
+      const deletedIds = result.deletedSessionIds?.length
+        ? result.deletedSessionIds
+        : [sessionId];
+      if (selectedSessionId && deletedIds.includes(selectedSessionId)) setSelectedSessionId(null);
+      if (editingSessionId && deletedIds.includes(editingSessionId)) closeEditSessionPanel();
+      message.success(
+        scope === 'Single' ? 'Đã xóa buổi học thành công!' : result.message,
+      );
     } catch (err) {
       const errorMessage = getScheduleApiErrorMessage(
         err,
@@ -397,6 +406,7 @@ export function TeacherScheduleScreen({
           }
           moveScope={editPreview?.scope ?? null}
           movePreviews={editPreview?.slots}
+          moveSourceSessionIds={editPreview?.sourceSessionIds ?? null}
           onEditSession={handleOpenEditFlow}
           onDeleteSession={handleDeleteSession}
           onMarkSessionCancelled={(sessionId) =>

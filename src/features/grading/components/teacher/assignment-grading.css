@@ -47,7 +47,6 @@
 }
 .assignment-grading .btn-ai-batch-grade.is-completed .anticon { color: #10b981 !important; }
 .assignment-grading .btn-ai-batch-grade.is-completed:hover .anticon { color: #059669 !important; }
-.assignment-grading__settings { display:grid; width:38px; height:38px; place-items:center; border:1px solid var(--ag-line); border-radius:10px; color:#50647c; background:#fff; cursor:pointer; }.assignment-grading__settings:hover { color:var(--ag-orange); border-color:var(--ag-orange); }
 .assignment-grading__title-wrap { gap:12px; min-width:0; }.assignment-grading__title-wrap h1 { margin:0; font-size:23px; }.assignment-grading__title-wrap p { margin:5px 0 0; color:var(--ag-text-sub); font-weight:500; }
 .assignment-grading__back { display:grid; width:40px; height:40px; flex:none; place-items:center; border:1px solid var(--ag-line); border-radius:12px; color:#50647c; background:#fff; cursor:pointer; }.assignment-grading__back:hover { color:var(--ag-orange); border-color:var(--ag-orange); }
 .assignment-grading__progress { min-width:180px; color:#52667e; text-align:right; }.assignment-grading__progress strong { display:block; font-size:14px; }.assignment-grading__progress>div { height:8px; margin:7px 0 4px; overflow:hidden; border-radius:99px; background:#e7edf3; }.assignment-grading__progress>div span { display:block; height:100%; border-radius:inherit; background:var(--tc-accent); transition:width .2s; }.assignment-grading__progress small { color:#7d8ca0; font-weight:600; }
@@ -94,3 +93,53 @@
 .batch-ai-notice__content small { color:#64748b; }
 .batch-ai-popover .ant-popover-inner { border:1px solid #efd8b6; border-radius:14px; background:#fffdfb; box-shadow:0 20px 50px rgba(7,61,123,.16); }
 .batch-ai-popover .batch-ai-notice__content > strong { padding-bottom:6px; border-bottom:1px solid #efd8b6; color:#073d7b; font-family:var(--tc-font-heading); font-weight:800; }
+/* Question colour system: neutral cards, status shown by accents and chips */
+.assignment-grading__question-head span.is-mcq { color:#1d4ed8; background:#eef4ff; }
+.assignment-grading__question-head span.is-tf { color:#c2410c; background:#fff1e6; }
+.assignment-grading__question-head span.is-essay { color:#073d7b; background:#eaf1fb; }
+.assignment-grading__question-head em { padding:3px 10px; border-radius:99px; color:#15803d; background:#ecfdf3; }
+.assignment-grading__question-head em.is-correct { color:#15803d; background:#ecfdf3; }
+.assignment-grading__question-head em.is-partial { color:#b45309; background:#fff7e6; }
+.assignment-grading__question-head em.is-wrong { color:#b91c1c; background:#fef2f2; }
+.assignment-grading__question-head em.is-empty { color:#64748b; background:#f1f5f9; }
+.assignment-grading__options>div { border-color:#e6e9ef; background:#fff; transition:border-color .15s ease, background-color .15s ease; }
+.assignment-grading__options b { border:0; color:#334155; background:#f1f4f9; font-size:12px; font-weight:700; }
+.assignment-grading__options>div.is-correct { border-color:#cfe9da; background:#f6fbf8; }
+.assignment-grading__options>div.is-correct b { color:#fff; background:#16a34a; }
+.assignment-grading__options>div.is-wrong { border-color:#f2d4d4; background:#fdf7f7; }
+.assignment-grading__options>div.is-wrong b { color:#fff; background:#dc2626; }
+.assignment-grading__options>div.is-key { border-style:dashed; border-color:#9fd5b5; background:#fff; }
+.assignment-grading__options>div.is-key b { color:#15803d; background:#e7f6ed; }
+.assignment-grading__correct-answer { display:flex; align-items:center; gap:8px; margin-bottom:0; color:#475569; background:#f6f8fb; font-size:13px; }
+.assignment-grading__work p.assignment-grading__correct-answer b { display:inline-grid; width:22px; height:22px; margin-left:0; padding:0; place-items:center; border-radius:50%; color:#fff; background:#16a34a; font-size:12px; }
+/* True/false answer sheet: one bordered list, two answer cells per statement */
+.assignment-grading__tf { margin-top:12px; overflow:hidden; border:1px solid #e6e9ef; border-radius:12px; background:#fff; }
+.assignment-grading__tf-row { display:grid; grid-template-columns:22px minmax(0,1fr) 58px 58px; align-items:center; gap:10px; padding:9px 12px; }
+.assignment-grading__tf-row+.assignment-grading__tf-row { border-top:1px solid #f1f3f6; }
+.assignment-grading__tf-row>b { color:#64748b; font-size:13px; font-weight:700; }
+.assignment-grading__tf-row .assignment-rich-content { font-size:13px; color:var(--ag-text); }
+.assignment-grading__tf-cell { display:grid; height:28px; place-items:center; border:1px solid #e6e9ef; border-radius:8px; color:#a0abbb; background:#fff; font-size:12px; font-weight:600; }
+.assignment-grading__tf-cell.is-key { border-color:#16a34a; color:#15803d; background:#f3fbf6; }
+.assignment-grading__tf-cell.is-picked-ok { border-color:#16a34a; color:#fff; background:#16a34a; }
+.assignment-grading__tf-cell.is-picked-bad { border-color:#dc2626; color:#fff; background:#dc2626; }
+/* Grading progress, filter counts and status pills in the student list */
+.assignment-grading .assignment-grading__students-head > .assignment-grading__grading-progress { display:block; margin:2px 0 10px; }
+.assignment-grading__resizable .assignment-grading__students-head > .assignment-grading__grading-progress { margin-right:32px; }
+.assignment-grading__grading-progress p { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 5px; color:#64748b; font-size:12px; font-weight:600; }
+.assignment-grading__grading-progress p b { color:var(--ag-text-strong); font-variant-numeric:tabular-nums; }
+.assignment-grading__grading-progress i { display:block; height:6px; overflow:hidden; border-radius:99px; background:#eef1f5; }
+.assignment-grading__grading-progress i span { display:block; height:100%; border-radius:inherit; background:#16a34a; transition:width .25s ease; }
+.assignment-grading .assignment-grading__students-head > div > button { display:inline-flex; align-items:center; gap:6px; }
+.assignment-grading__students-head button small { min-width:18px; padding:0 5px; border-radius:99px; color:#475569; background:#eef1f5; font-size:11px; font-weight:700; line-height:16px; text-align:center; font-variant-numeric:tabular-nums; }
+.assignment-grading__students-head button.is-warning small { color:#c2410c; background:#ffedd5; }
+.assignment-grading__student-list em { padding:2px 8px; border-radius:99px; background:#ecfdf3; }
+.assignment-grading__student-list em.is-needs_grading { color:#b45309; background:#fff7e6; }
+.assignment-grading__student-list em.is-late { color:#b91c1c; background:#fef2f2; }
+.assignment-grading__student-list>button:focus-visible { outline:2px solid #ff8b52; outline-offset:-2px; }
+/* Student header position and keyboard focus */
+.assignment-grading__student-position { color:#94a3b8; font-variant-numeric:tabular-nums; }
+.assignment-grading__student-nav:focus-visible { outline:2px solid #ff8b52; outline-offset:2px; }
+/* Question map counter and legend */
+.assignment-grading__question-map > strong small { margin-left:6px; color:#94a3b8; font-size:11px; font-weight:500; }
+/* Score bar and publish hint */
+.assignment-grading__publish-hint { margin:8px 0 0; color:#94a3b8; font-size:12px; text-align:center; }

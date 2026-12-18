@@ -1,4 +1,6 @@
 import { SessionActionMenu } from '../calendar/SessionActionMenu';
+import type { DeleteSessionTarget } from '../delete/DeleteSessionDialog';
+import type { DeleteSessionScope } from '../../types/schedule.types';
 
 interface SessionDetailTopbarProps {
   className: string;
@@ -6,7 +8,8 @@ interface SessionDetailTopbarProps {
   onClose: () => void;
   canManageSchedule: boolean;
   onEditSession?: () => void;
-  onDeleteSession?: () => void;
+  onDeleteSession?: (scope: DeleteSessionScope) => void | Promise<void>;
+  deleteTarget?: DeleteSessionTarget;
   onMarkCancelled?: () => void;
   onRestoreSession?: () => void;
 }
@@ -18,6 +21,7 @@ export function SessionDetailTopbar({
   canManageSchedule,
   onEditSession,
   onDeleteSession,
+  deleteTarget,
   onMarkCancelled,
   onRestoreSession,
 }: SessionDetailTopbarProps) {
@@ -37,6 +41,7 @@ export function SessionDetailTopbar({
           <SessionActionMenu
             onEdit={onEditSession}
             onDelete={onDeleteSession}
+            deleteTarget={deleteTarget}
             onMarkCancelled={onMarkCancelled}
             onRestore={onRestoreSession}
             triggerClassName="sd-icon-btn"

@@ -62,9 +62,13 @@ function normalizeStep(value: unknown, index: number): StepEvaluationResult {
   const rawStatus=text(read(row, 'status', 'Status', 'gradingStatus', 'GradingStatus', 'state', 'State')).toUpperCase()
   const correct=read(row, 'isCorrect', 'IsCorrect')
   let status: StepEvaluationResult['status']='failed'
-  if(['SKIPPED', 'FAILED', 'INCORRECT', 'WRONG', 'FALSE'].includes(rawStatus)||correct===false) status='failed'
-  else if(['PASSED', 'CORRECT', 'SUCCESS', 'TRUE'].includes(rawStatus)||correct===true||(allocated&&cap>0&&award>=cap)) status='passed'
-  else if(['PARTIAL', 'CALCULATION_ERROR', 'PARTIAL_CORRECT'].includes(rawStatus)||(allocated&&award>0)) status='partial'
+  if(allocated&&cap>0) {
+    if(award>=cap) status='passed'
+    else if(award>0) status='partial'
+    else status='failed'
+  } else if(['SKIPPED', 'FAILED', 'INCORRECT', 'WRONG', 'FALSE'].includes(rawStatus)||correct===false) status='failed'
+  else if(['PASSED', 'CORRECT', 'CONSEQUENTIAL_ERROR', 'SUCCESS', 'TRUE'].includes(rawStatus)||correct===true) status='passed'
+  else if(['PARTIAL', 'CALCULATION_ERROR', 'PARTIAL_CORRECT'].includes(rawStatus)) status='partial'
   const stepName=text(read(row, 'stepName', 'StepName', 'step_name')).trim()||null
   const feedback=text(read(row, 'feedback', 'Feedback', 'comment', 'Comment', 'explanation', 'Explanation')).trim()
   const reasoning=text(read(row, 'reasoning', 'Reasoning', 'reason', 'Reason', 'note', 'Note')).trim()

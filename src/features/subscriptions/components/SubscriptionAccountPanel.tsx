@@ -1,15 +1,16 @@
 import { useId, useState } from 'react'
 import { CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, CloseCircleOutlined, CreditCardOutlined, RightOutlined, SettingOutlined, SyncOutlined } from '@ant-design/icons'
-import { Alert, Button, Descriptions, Empty, Modal, Popconfirm, Space } from 'antd'
+import { Alert, Button, Descriptions, Drawer, Empty, Popconfirm, Space } from 'antd'
 import type { MySubscription, ServicePlanCode, SubscriptionOrder } from '../types/subscription.types'
 import { AiCreditMeter } from './AiCreditMeter'
 
-const names: Record<ServicePlanCode, string> = { Free: 'Free', Monthly: 'Gói Tháng', Yearly: 'Gói Năm' }
+const names: Record<ServicePlanCode, string> = { Free: 'Free', Monthly: 'Gói Tháng', Yearly: 'Gói Năm', CreditPack: 'Điểm AI mua thêm' }
 const statuses: Record<SubscriptionOrder['status'], string> = {
   Creating: 'Đang tạo', Pending: 'Chờ thanh toán', Paid: 'Đã thanh toán',
   Cancelled: 'Đã hủy', Expired: 'Hết hạn', NeedsReview: 'Cần đối soát', Rejected: 'Bị từ chối',
 }
-const date = (value: string) => new Date(value).toLocaleString('vi-VN')
+const date = (value: string) => new Date(value).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+const day = (value: string) => new Date(value).toLocaleDateString('vi-VN')
 const money = (value: number) => value.toLocaleString('vi-VN') + 'đ'
 function CrownIcon() {
   const id = useId()
@@ -47,36 +48,40 @@ export function SubscriptionAccountPanel({ subscription, orders, page, busy, ret
   const [selectedOrder, setSelectedOrder] = useState<SubscriptionOrder | null>(null)
   return <section className="subscriptions__account" aria-label="Gói đang dùng và lịch sử thanh toán">
     {returned && <Alert type="info" showIcon title="Kết quả thanh toán được xác nhận từ hệ thống. Nếu đơn vẫn đang chờ, hãy bấm Kiểm tra thanh toán." />}
-    {subscription && <div className="subscriptions__current">
-      <span className="subscriptions__current-icon" aria-hidden="true"><CrownIcon /></span>
-      <div className="subscriptions__current-info">
-        <h2>Gói đang dùng: {names[subscription.planCode]}</h2>
-        <p>{subscription.endsAt ? 'Có hiệu lực đến ' + date(subscription.endsAt) : 'Miễn phí, không giới hạn thời hạn'} · {subscription.allowsAi ? 'Được AI hỗ trợ' : 'Chưa bao gồm AI'}</p>
-        <div className="subscriptions__current-badges"><span><CrownIcon />{names[subscription.planCode]}</span><span><SparkleIcon />Đang hoạt động</span></div>
+    <div className="subscriptions__account-grid">
+      {subscription && <aside className="subscriptions__current" aria-label="Gói đang dùng">
+        <div className="subscriptions__current-head">
+          <span className="subscriptions__current-icon" aria-hidden="true"><CrownIcon /></span>
+          <div><small>Gói đang dùng</small><h2>{names[subscription.planCode]}</h2></div>
+        </div>
+        <p className="subscriptions__current-line">{subscription.endsAt ? 'Có hiệu lực đến ' + day(subscription.endsAt) : 'Miễn phí, không giới hạn thời hạn'}</p>
+        <div className="subscriptions__current-badges"><span><SparkleIcon />{subscription.allowsAi ? 'Được AI hỗ trợ' : 'Chưa bao gồm AI'}</span><span className="subscriptions__current-badge--live">Đang hoạt động</span></div>
         {subscription.allowsAi && <AiCreditMeter />}
-        {subscription.scheduled.map(period => <p key={period.startsAt}>{names[period.planCode]} đã mua: {date(period.startsAt)} – {date(period.endsAt)}</p>)}
-      </div>
-      <Button className="subscriptions__manage" icon={<SettingOutlined />} href="#subscription-plans">Quản lý gói</Button>
-    </div>}
-    <header className="subscriptions__history-heading"><h2>Lịch sử thanh toán</h2><p>Theo dõi các giao dịch thanh toán và trạng thái gói của bạn.</p></header>
-    {orders.length === 0 ? <Empty description="Chưa có đơn thanh toán" /> : <div className="subscriptions__history" role="region" aria-label="Danh sách giao dịch" tabIndex={0}>
-      {orders.map(order => {
-        const tone = order.status === 'Paid' ? 'success' : order.status === 'Cancelled' || order.status === 'Expired' ? 'danger' : 'warning'
-        return <article key={order.orderId} className={'subscriptions__order subscriptions__order--' + tone}>
-          <span className="subscriptions__order-icon" aria-hidden="true">{tone === 'success' ? <CreditCardOutlined /> : tone === 'danger' ? <CloseCircleOutlined /> : <ClockCircleOutlined />}</span>
-          <div className="subscriptions__order-info"><h3>{names[order.planCode]} · {money(order.amountVnd)}</h3><div className="subscriptions__order-meta"><span>Đơn #{order.orderCode}</span><span><CalendarOutlined aria-hidden="true" />{date(order.createdAt)}</span></div></div>
-          <div className="subscriptions__order-status"><span className="subscriptions__status">{tone === 'success' ? <CheckCircleFilled /> : tone === 'danger' ? <CloseCircleFilled /> : <ClockCircleOutlined />}{statuses[order.status]}</span><p>{orderNote(order)}</p></div>
-          <div className="subscriptions__order-actions">
-            {order.status === 'Paid' && <Button onClick={() => setSelectedOrder(order)}>Xem chi tiết<RightOutlined /></Button>}
-            {order.status === 'Pending' && order.checkoutUrl && new Date(order.expiresAt).getTime() > Date.now() && <Button disabled={busy} onClick={() => onCheckout(order)}>Tiếp tục thanh toán</Button>}
-            {order.status !== 'Paid' && <Button icon={<SyncOutlined />} disabled={busy} onClick={() => onRefresh(order.orderId)}>Kiểm tra thanh toán</Button>}
-            {(order.status === 'Pending' || order.status === 'Creating') && <Popconfirm title="Hủy đơn thanh toán này?" onConfirm={() => onCancel(order.orderId)} okText="Hủy đơn" cancelText="Giữ lại"><Button danger disabled={busy}>Hủy đơn</Button></Popconfirm>}
-          </div>
-        </article>
-      })}
-    </div>}
+        {subscription.scheduled.map(period => <p className="subscriptions__current-line" key={period.startsAt}>{names[period.planCode]} đã mua: {day(period.startsAt)} – {day(period.endsAt)}</p>)}
+        <Button className="subscriptions__manage" icon={<SettingOutlined />} href="#subscription-plans">Xem các gói</Button>
+      </aside>}
+      <section className="subscriptions__ledger" aria-label="Lịch sử thanh toán">
+        <header className="subscriptions__history-heading"><div><h2>Lịch sử thanh toán</h2><p>Các giao dịch và trạng thái gói của bạn.</p></div>{orders.length > 0 && <span className="subscriptions__history-count">{orders.length} giao dịch</span>}</header>
+        {orders.length === 0 ? <Empty description="Chưa có đơn thanh toán" /> : <div className="subscriptions__history" role="region" aria-label="Danh sách giao dịch" tabIndex={0}>
+          {orders.map(order => {
+            const tone = order.status === 'Paid' ? 'success' : order.status === 'Cancelled' || order.status === 'Expired' || order.status === 'Rejected' ? 'danger' : 'warning'
+            return <article key={order.orderId} className={'subscriptions__order subscriptions__order--' + tone}>
+              <span className="subscriptions__order-icon" aria-hidden="true">{tone === 'success' ? <CreditCardOutlined /> : tone === 'danger' ? <CloseCircleOutlined /> : <ClockCircleOutlined />}</span>
+              <div className="subscriptions__order-info"><h3>{names[order.planCode]} · {money(order.amountVnd)}</h3><div className="subscriptions__order-meta"><span>Đơn #{order.orderCode}</span><span><CalendarOutlined aria-hidden="true" />{date(order.createdAt)}</span></div></div>
+              <div className="subscriptions__order-status"><span className="subscriptions__status">{tone === 'success' ? <CheckCircleFilled /> : tone === 'danger' ? <CloseCircleFilled /> : <ClockCircleOutlined />}{statuses[order.status]}</span><p>{orderNote(order)}</p></div>
+              <div className="subscriptions__order-actions">
+                {order.status === 'Paid' && <Button size="small" onClick={() => setSelectedOrder(order)}>Xem chi tiết<RightOutlined /></Button>}
+                {order.status === 'Pending' && order.checkoutUrl && new Date(order.expiresAt).getTime() > Date.now() && <Button size="small" type="primary" disabled={busy} onClick={() => onCheckout(order)}>Tiếp tục thanh toán</Button>}
+                {order.status !== 'Paid' && <Button size="small" icon={<SyncOutlined />} disabled={busy} onClick={() => onRefresh(order.orderId)}>Kiểm tra</Button>}
+                {(order.status === 'Pending' || order.status === 'Creating') && <Popconfirm title="Hủy đơn thanh toán này?" onConfirm={() => onCancel(order.orderId)} okText="Hủy đơn" cancelText="Giữ lại"><Button size="small" danger disabled={busy}>Hủy đơn</Button></Popconfirm>}
+              </div>
+            </article>
+          })}
+        </div>}
     {(page > 1 || orders.length >= 20) && <Space className="subscriptions__pagination"><Button disabled={busy || page === 1} onClick={() => onPage(page - 1)}>Trang trước</Button><span>Trang {page}</span><Button disabled={busy || orders.length < 20} onClick={() => onPage(page + 1)}>Trang sau</Button></Space>}
-    <Modal title="Chi tiết giao dịch" open={selectedOrder !== null} onCancel={() => setSelectedOrder(null)} footer={<Button onClick={() => setSelectedOrder(null)}>Đóng</Button>} centered>
+      </section>
+    </div>
+    <Drawer className="subscriptions__drawer" title="Chi tiết giao dịch" open={selectedOrder !== null} onClose={() => setSelectedOrder(null)} placement="right" size={420} footer={<Button block onClick={() => setSelectedOrder(null)}>Đóng</Button>}>
       {selectedOrder && <Descriptions column={1} items={[
         { key: 'code', label: 'Mã đơn', children: '#' + selectedOrder.orderCode },
         { key: 'plan', label: 'Gói dịch vụ', children: names[selectedOrder.planCode] },
@@ -87,6 +92,6 @@ export function SubscriptionAccountPanel({ subscription, orders, page, busy, ret
         ...(selectedOrder.subscriptionStartsAt ? [{ key: 'starts', label: 'Hiệu lực từ', children: date(selectedOrder.subscriptionStartsAt) }] : []),
         ...(selectedOrder.subscriptionEndsAt ? [{ key: 'ends', label: 'Hiệu lực đến', children: date(selectedOrder.subscriptionEndsAt) }] : []),
       ]} />}
-    </Modal>
+    </Drawer>
   </section>
 }

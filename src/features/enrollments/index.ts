@@ -2,3 +2,4 @@ export { StudentClassSwitcher } from './components/membership/StudentClassSwitch
 export { ClassMembersModal } from './components/membership/ClassMembersModal'
 export { useStudentClassSelection } from './hooks/useStudentClassSelection'
 export type { StudentClassFilter, StudentClassSummary } from './types/studentClass.types'
+export { getStudentClassStatus, type StudentClassStatus } from './utils/studentClassStatus'

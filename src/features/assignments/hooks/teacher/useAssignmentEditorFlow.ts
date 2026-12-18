@@ -2,19 +2,19 @@ import { useAssignmentFullscreen } from '@/features/assignments/hooks/teacher/us
 import { useAssignmentQuestionDrafts } from '@/features/assignments/hooks/teacher/useAssignmentQuestionDrafts'
 import { assignmentScoreBounds } from '@/features/assignments/utils/assignmentScoreDistribution'
 import {
-  clearBatchRubricPending,
   failBatchRubricPending,
   getBatchRubricOperation,
   getBatchRubricProgress,
   isBatchRubricPending,
   markBatchRubricPending,
-  matchesBatchRubricJob,
   reconcileBatchRubricSnapshot,
   setBatchRubricJobId,
   subscribeBatchRubricStore,
 } from '@/features/assignments/utils/batchRubricStore'
+import { withAttachmentText } from '@/features/assignments/utils/rubricReferenceText'
 import type { TeacherReferenceContext } from '@/features/grading/rubric.contract'
 import {
+  answerText,
   getRubricReferenceDraft,
   hasLocalRubricReference,
   normalizeRubricPayload,
@@ -24,20 +24,13 @@ import {
   useGenerateRubricsBatch,
 } from '@/features/grading/rubric.contract'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import {
-  subscribeAppHubStarted,
-  subscribeRubricBatchCompleted,
-} from '@/services/realtime/appHubConnection'
-import {
-  joinEditorSegments,
-  splitEditorSegments,
-} from '@/shared/utils/mathliveContent'
 import { message } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AssignmentEditorScreenProps,
   WorkspaceMode,
 } from '../../types/assignmentEditor.types'
+import { useBatchRubricSync } from './useBatchRubricSync'
 
 export function useAssignmentEditorFlow({
   jobId,
@@ -73,9 +66,14 @@ export function useAssignmentEditorFlow({
   const [batchSubmitting, setBatchSubmitting] = useState(false)
   const [batchTargetCount, setBatchTargetCount] = useState(0)
   const batchRequestRef = useRef(false)
-  const [isBatchSynchronizing, setIsBatchSynchronizing] = useState(false)
-  const [batchSyncError, setBatchSyncError] = useState(false)
-  const retryBatchRefreshRef = useRef<(() => void) | null>(null)
+  const { isBatchSynchronizing, batchSyncError, retryBatchRefreshRef } = useBatchRubricSync({
+    effectiveJobId,
+    effectiveAssignmentId,
+    isBatchGenerating,
+    setIsBatchGenerating,
+    setBatchProgress,
+    onRefreshReview,
+  })
 
   useEffect(() => {
     const checkState = () => {
@@ -167,18 +165,8 @@ export function useAssignmentEditorFlow({
           answer: referenceInput,
           isActive: () => referenceScopeRef.current === scope,
         })
-        if (prepared.attachmentContent !== undefined) {
-          const text = joinEditorSegments(
-            splitEditorSegments(referenceInput).filter(
-              (segment) =>
-                segment.kind === 'text' || segment.block.kind === 'table',
-            ),
-          )
-          setRubricReferenceDraft(
-            question.questionId,
-            [text, prepared.attachmentContent].filter(Boolean).join('\n\n'),
-          )
-        }
+        if (prepared.attachmentContent !== undefined)
+          setRubricReferenceDraft(question.questionId, withAttachmentText(referenceInput, prepared.attachmentContent))
       }
       return true
     } catch (error) {
@@ -271,128 +259,20 @@ export function useAssignmentEditorFlow({
     )
   }, [effectiveAssignmentId, effectiveJobId, review.questions])
 
-  // Realtime delivery has no replay guarantee. Recover durable data without
-  // treating an HTTP refresh (or an old rubric) as completion of the AI run.
-  useEffect(() => {
-    if (!onRefreshReview) return
-    let active = true
-    let refreshing = false
-    const refresh = () => {
-      if (!active || refreshing || document.visibilityState === 'hidden') return
-      refreshing = true
-      void onRefreshReview()
-        .then(() => {
-          if (active && retryBatchRefreshRef.current === refresh) {
-            setBatchSyncError(false)
-            retryBatchRefreshRef.current = null
-          }
-        })
-        .catch(() => {
-          if (active) {
-            setBatchSyncError(true)
-            retryBatchRefreshRef.current = refresh
-          }
-        })
-        .finally(() => {
-          refreshing = false
-        })
+  // The same source as the "Đáp án" box: the explanation only stands in while there is no rubric.
+  const answerToCheck = (question: (typeof essayDrafts)[number]) =>
+    question.rubric
+      ? normalizeRubricPayload(question.rubric).finalAnswer || ''
+      : question.explanation || ''
+  const batchAnswerChecks = selectedBatchDrafts.map((question) => {
+    const answer = answerToCheck(question)
+    const files = getRubricReferenceDraft(question.questionId)
+    return {
+      label: `Câu ${questionIds.indexOf(question.questionId) + 1}`,
+      // Once the attachments were edited they replace the ones stored in the answer, even when emptied.
+      answer: files === undefined ? answer : [answerText(answer), files].filter(Boolean).join('\n\n'),
     }
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh()
-    }
-    const unsubscribe = subscribeAppHubStarted(refresh)
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('online', refresh)
-    // Import review is the durable endpoint; there is no rubric batch status API.
-    const timer = isBatchGenerating
-      ? window.setInterval(refresh, 10_000)
-      : undefined
-    return () => {
-      active = false
-      unsubscribe()
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('online', refresh)
-      window.clearInterval(timer)
-      if (retryBatchRefreshRef.current === refresh)
-        retryBatchRefreshRef.current = null
-    }
-  }, [
-    isBatchGenerating,
-    effectiveJobId,
-    effectiveAssignmentId,
-    onRefreshReview,
-  ])
-
-  useEffect(() => {
-    const normalizeId = (id: unknown) =>
-      String(id ?? '')
-        .trim()
-        .toLowerCase()
-    if (!onRefreshReview) return
-    let active = true
-    setIsBatchSynchronizing(false)
-    setBatchSyncError(false)
-    const unsubscribe = subscribeRubricBatchCompleted((payload) => {
-      const ids = [payload.jobId, payload.assignmentId]
-        .map(normalizeId)
-        .filter(Boolean)
-      const matching = [effectiveJobId, effectiveAssignmentId]
-        .map(normalizeId)
-        .some((id) => ids.includes(id))
-      const scopeId = effectiveAssignmentId || effectiveJobId
-      if (!matching || !matchesBatchRubricJob(scopeId, payload.batchJobId)) {
-        console.warn('[Rubric sync] Completion ignored', {
-          reason: !matching ? 'scope_mismatch' : 'batch_mismatch',
-          scopeId,
-          eventJobId: payload.jobId,
-          eventAssignmentId: payload.assignmentId,
-          batchJobId: payload.batchJobId,
-        })
-        return
-      }
-      console.info(
-        '[Rubric sync] Completion matched; refreshing backend review',
-        { scopeId, batchJobId: payload.batchJobId },
-      )
-      const operation = getBatchRubricOperation(scopeId)
-      const failed = String(payload.status ?? '').toUpperCase() === 'FAILED'
-      if (failed) {
-        failBatchRubricPending(scopeId, operation)
-        message.error('Tạo Barem AI thất bại. Vui lòng thử lại.')
-      }
-      const refresh = () => {
-        if (!active) return
-        setIsBatchSynchronizing(true)
-        setBatchSyncError(false)
-        void onRefreshReview()
-          .then(() => {
-            if (!active) return
-            if (!failed) clearBatchRubricPending(scopeId, operation)
-            setIsBatchGenerating(isBatchRubricPending(scopeId))
-            setBatchProgress(0)
-            if (retryBatchRefreshRef.current === refresh)
-              retryBatchRefreshRef.current = null
-          })
-          .catch((error) => {
-            console.error('[Rubric sync] Review refresh failed', {
-              scopeId,
-              error,
-            })
-            if (active) setBatchSyncError(true)
-          })
-          .finally(() => {
-            if (active) setIsBatchSynchronizing(false)
-          })
-      }
-      retryBatchRefreshRef.current = refresh
-      refresh()
-    })
-    return () => {
-      active = false
-      retryBatchRefreshRef.current = null
-      unsubscribe()
-    }
-  }, [effectiveJobId, effectiveAssignmentId, onRefreshReview])
+  })
 
   const handleBatchGenerateRubrics = async () => {
     if (
@@ -444,26 +324,15 @@ export function useAssignmentEditorFlow({
           continue
         }
         const referenceInput = getRubricReferenceDraft(question.questionId)
-        const answer =
-          question.rubric?.finalAnswer || question.explanation || ''
+        const answer = answerToCheck(question)
         const prepared = await prepareRubricTeacherReference({
           context,
           answer: [answer, referenceInput].filter(Boolean).join('\n\n'),
           retainExistingAttachments: referenceInput === undefined,
           isActive: () => referenceScopeRef.current === referenceScope,
         })
-        if (prepared.attachmentContent !== undefined) {
-          const text = joinEditorSegments(
-            splitEditorSegments(referenceInput ?? '').filter(
-              (segment) =>
-                segment.kind === 'text' || segment.block.kind === 'table',
-            ),
-          )
-          setRubricReferenceDraft(
-            question.questionId,
-            [text, prepared.attachmentContent].filter(Boolean).join('\n\n'),
-          )
-        }
+        if (prepared.attachmentContent !== undefined)
+          setRubricReferenceDraft(question.questionId, withAttachmentText(referenceInput ?? '', prepared.attachmentContent))
         const next = { ...question }
         preparedBatchDrafts.push(next)
       }
@@ -559,6 +428,7 @@ export function useAssignmentEditorFlow({
     batchProgress,
     batchModalOpen,
     setBatchModalOpen,
+    batchAnswerChecks,
     batchMode,
     setBatchMode,
     batchSubmitting,

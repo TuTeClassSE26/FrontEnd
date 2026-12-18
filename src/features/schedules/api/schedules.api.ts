@@ -5,7 +5,9 @@ import type {
   ConvertToRecurringResultDto,
   CreateScheduleInputDto,
   CreateScheduleResponseDto,
+  DeleteSessionPreviewDto,
   DeleteSessionResultDto,
+  DeleteSessionScope,
   LessonDto,
   MyScheduleClassDto,
   ScheduleCalendarQuery,
@@ -15,6 +17,7 @@ import type {
   TeacherSessionStatsDto,
   UpdatePatternPayload,
   UpdatePatternResultDto,
+  PatternUpdatePreviewDto,
   UpdateSessionLessonPayload,
   UpdateSessionPayload,
   UpdateSessionStatusPayload,
@@ -151,6 +154,17 @@ export const schedulesApi = {
     return response.data;
   },
 
+  previewPatternUpdate: async (
+    patternId: string,
+    payload: UpdatePatternPayload
+  ): Promise<PatternUpdatePreviewDto> => {
+    const response = await apiClient.post<PatternUpdatePreviewDto>(
+      scheduleEndpoints.previewPattern(patternId),
+      payload
+    );
+    return response.data;
+  },
+
   convertToRecurring: async (
     sessionId: string,
     payload: ConvertToRecurringPayload
@@ -162,9 +176,20 @@ export const schedulesApi = {
     return response.data;
   },
 
-  deleteSession: async (sessionId: string): Promise<DeleteSessionResultDto> => {
+  deleteSession: async (
+    sessionId: string,
+    scope: DeleteSessionScope = 'Single'
+  ): Promise<DeleteSessionResultDto> => {
     const response = await apiClient.delete<DeleteSessionResultDto>(
-      scheduleEndpoints.deleteSession(sessionId)
+      scheduleEndpoints.deleteSession(sessionId),
+      scope === 'Single' ? undefined : { params: { scope } }
+    );
+    return response.data;
+  },
+
+  previewDeleteSession: async (sessionId: string): Promise<DeleteSessionPreviewDto> => {
+    const response = await apiClient.get<DeleteSessionPreviewDto>(
+      scheduleEndpoints.deleteSessionPreview(sessionId)
     );
     return response.data;
   },
