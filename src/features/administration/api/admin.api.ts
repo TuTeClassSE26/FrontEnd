@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
-  AdminAiCreditBalance, AdminAiRequest, AdminClass, AdminCreateUserValues, AdminServicePlan, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
+  AdminAiCreditBalance, AdminAiRequest, AdminRevenueReport, AdminClass, AdminCreateUserValues, AdminServicePlan, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
   AdminSubject, AdminSubjectRequest, AdminSubscriptionOrder, AdminUser, AdminUserDetail,
   AdminUserStatus, AdminUsersQuery, SubjectFormValues,
 } from '../types/admin.types'
@@ -10,16 +10,17 @@ const clean = (params: object) =>
 
 export const adminApi = {
   overview: async () => (await apiClient.get<AdminOverview>('/api/admin/overview')).data,
+  revenueReport: async (month?: string) =>
+    (await apiClient.get<AdminRevenueReport>('/api/admin/revenue-report', { params: clean({ month }) })).data,
 
   users: async (q: AdminUsersQuery) =>
     (await apiClient.get<AdminPagedResult<AdminUser>>('/api/admin/users', { params: clean(q) })).data,
   userDetail: async (id: string) => (await apiClient.get<AdminUserDetail>(`/api/admin/users/${id}`)).data,
   updateUserStatus: async (id: string, status: AdminUserStatus) =>
     (await apiClient.put(`/api/admin/users/${id}/status`, { status })).data,
-  resetPassword: async (id: string, newPassword: string) =>
-    (await apiClient.post(`/api/admin/users/${id}/reset-password`, { newPassword })).data,
+  sendPasswordReset: async (id: string) =>
+    (await apiClient.post<{ success: boolean; expiresInMinutes: number; message: string }>(`/api/admin/users/${id}/send-password-reset`)).data,
   createUser: async (v: AdminCreateUserValues) => (await apiClient.post<AdminUser>('/api/admin/users', v)).data,
-  deleteUser: async (id: string) => { await apiClient.delete(`/api/admin/users/${id}`) },
 
   classes: async (q: AdminPageQuery) =>
     (await apiClient.get<AdminPagedResult<AdminClass>>('/api/admin/classes', { params: clean(q) })).data,

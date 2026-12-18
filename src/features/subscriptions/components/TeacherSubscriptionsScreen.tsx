@@ -1,21 +1,21 @@
-import { HeartFilled, SafetyCertificateFilled, SettingFilled, TeamOutlined } from '@ant-design/icons'
 import { Alert, Button, Modal, Spin } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import type { ReactNode } from 'react'
-import type { SubscriptionPlanView } from '../types/subscription.types'
+import type { ServicePlanCode, SubscriptionPlanView } from '../types/subscription.types'
 import { SubscriptionPlanCard } from './SubscriptionPlanCard'
 import { LearningMark } from './SubscriptionIllustrations'
 import { useSubscriptionSectionScroll } from '../hooks/useSubscriptionSectionScroll'
 
-const benefits = [
-  { icon: <SafetyCertificateFilled />, title: 'Bảo mật dữ liệu', description: 'An toàn, đáng tin cậy' },
-  { icon: <TeamOutlined />, title: 'Hỗ trợ nhanh chóng', description: 'Luôn đồng hành cùng bạn' },
-  { icon: <SettingFilled />, title: 'Cập nhật liên tục', description: 'Nhiều tính năng mới' },
-  { icon: <HeartFilled />, title: 'Vì giáo dục tốt hơn', description: 'Lan tỏa giá trị tri thức' },
-]
-
 interface TeacherSubscriptionsScreenProps {
   plans: SubscriptionPlanView[]
+  /** Extra credits sold on top of the current plan; absent when the API has no such product. */
+  creditPack?: SubscriptionPlanView
+  /** Buying extra credits needs a plan with AI that is running now. */
+  canBuyCreditPack: boolean
+  /** End of the running AI period, shown so the teacher sees how long extra credits last. */
+  currentPeriodEnd?: string | null
+  /** The plan the account is on right now; its card is marked instead of offering to buy it again. */
+  currentPlan?: ServicePlanCode
   loading: boolean
   error: unknown
   busy: boolean
@@ -27,7 +27,7 @@ interface TeacherSubscriptionsScreenProps {
   onCloseRegistration: () => void
 }
 
-export function TeacherSubscriptionsScreen({ plans, loading, error, busy, account, onReload, onConfirmRegistration, selectedPlan, onSelectPlan, onCloseRegistration }: TeacherSubscriptionsScreenProps) {
+export function TeacherSubscriptionsScreen({ plans, creditPack, canBuyCreditPack, currentPeriodEnd, currentPlan, loading, error, busy, account, onReload, onConfirmRegistration, selectedPlan, onSelectPlan, onCloseRegistration }: TeacherSubscriptionsScreenProps) {
   const { ref: scrollRef, section, showSection } = useSubscriptionSectionScroll(selectedPlan !== null)
   return (
     <section ref={scrollRef} className="subscriptions" aria-labelledby="subscriptions-title">
@@ -49,14 +49,17 @@ export function TeacherSubscriptionsScreen({ plans, loading, error, busy, accoun
         {error != null && <Alert type="error" showIcon title={getApiErrorMessage(error, 'Không thể tải thông tin gói dịch vụ.')} action={<Button onClick={onReload}>Thử lại</Button>} />}
         {loading && <div className="subscriptions__loading"><Spin description="Đang tải gói dịch vụ…" /></div>}
         <div className="subscriptions__plans">
-          {plans.map((plan) => <SubscriptionPlanCard key={plan.code} plan={plan} onSelect={onSelectPlan} disabled={busy || loading} />)}
+          {plans.map((plan) => <SubscriptionPlanCard key={plan.code} plan={plan} currentPlan={currentPlan} periodEnd={currentPeriodEnd} onSelect={onSelectPlan} disabled={busy || loading} />)}
         </div>
-        <footer className="subscriptions__benefits">
-          {benefits.map((benefit) => <div className="subscriptions__benefit" key={benefit.title}>
-            <span className="subscriptions__benefit-icon" aria-hidden="true">{benefit.icon}</span>
-            <div><h3>{benefit.title}</h3><p>{benefit.description}</p></div>
-          </div>)}
-        </footer>
+        {creditPack?.isAvailable && (
+          <aside className="subscriptions__pack" aria-label="Mua thêm điểm AI">
+            <div className="subscriptions__pack-info">
+              <h2>Hết điểm AI giữa chu kỳ?</h2>
+              <p>{creditPack.features[0]} · {creditPack.price}. {canBuyCreditPack ? creditPack.features[1] : 'Cần đang có gói Tháng hoặc Năm để mua thêm điểm.'}</p>
+            </div>
+            <Button type="primary" size="large" disabled={busy || loading || !canBuyCreditPack} onClick={() => onSelectPlan(creditPack)}>Mua thêm điểm</Button>
+          </aside>
+        )}
         </section>
         <section hidden={section !== 'history'} className="subscriptions__stage subscriptions__stage--history" id="subscription-history" aria-label="Lịch sử gói dịch vụ">
           {account}
@@ -66,10 +69,15 @@ export function TeacherSubscriptionsScreen({ plans, loading, error, busy, accoun
         <button type="button" aria-pressed={section === 'plans'} onClick={() => showSection('plans')}>Gói dịch vụ</button>
         <button type="button" aria-pressed={section === 'history'} onClick={() => showSection('history')}>Lịch sử thanh toán</button>
       </nav>
-      <Modal title={`Đăng ký ${selectedPlan?.name ?? ''}`} open={selectedPlan !== null} onCancel={onCloseRegistration}
+      <Modal title={selectedPlan?.apiCode === 'CreditPack' ? 'Mua thêm điểm AI' : `Đăng ký ${selectedPlan?.name ?? ''}`} open={selectedPlan !== null} onCancel={onCloseRegistration}
         onOk={onConfirmRegistration} confirmLoading={busy} cancelText="Để sau" okText="Thanh toán qua PayOS" closable={!busy} mask={{ closable: !busy }} cancelButtonProps={{ disabled: busy }} centered>
-        <p>Đăng ký {selectedPlan?.name}: <strong>{selectedPlan?.price}{selectedPlan?.period}</strong>.</p>
-        <p>Gói được kích hoạt sau khi hệ thống xác nhận thanh toán. Nếu bạn đang có gói trả phí, thời hạn mới sẽ được nối tiếp sau thời hạn đã mua.</p>
+        {selectedPlan?.apiCode === 'CreditPack' ? <>
+          <p>{selectedPlan.features[0]}: <strong>{selectedPlan.price}</strong>.</p>
+          <p>Điểm được cộng vào gói đang dùng ngay khi hệ thống xác nhận thanh toán và dùng được đến hết thời hạn gói hiện tại{currentPeriodEnd ? ` (${new Date(currentPeriodEnd).toLocaleString('vi-VN')})` : ''}. Điểm không chuyển sang gói kế tiếp và không hoàn lại.</p>
+        </> : <>
+          <p>Đăng ký {selectedPlan?.name}: <strong>{selectedPlan?.price}{selectedPlan?.period}</strong>.</p>
+          <p>Gói được kích hoạt sau khi hệ thống xác nhận thanh toán. Nếu bạn đang có gói trả phí, thời hạn mới sẽ được nối tiếp sau thời hạn đã mua.</p>
+        </>}
         {error != null && <Alert type="error" title={getApiErrorMessage(error, 'Không thể tạo thanh toán. Vui lòng thử lại.')} />}
       </Modal>
     </section>

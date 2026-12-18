@@ -1,6 +1,19 @@
 import type { ServicePlan, SubscriptionPlanView } from '../types/subscription.types'
 
 export function mapSubscriptionPlan(plan: ServicePlan): SubscriptionPlanView {
+  if (plan.code === 'CreditPack') {
+    const credits = (plan.aiCreditQuota ?? 0).toLocaleString('vi-VN')
+    return {
+      code: 'credit-pack',
+      apiCode: plan.code,
+      name: 'Điểm AI mua thêm',
+      subtitle: 'Hết điểm giữa chu kỳ? Mua thêm, không cần đổi gói.',
+      price: `${plan.priceVnd.toLocaleString('vi-VN')}đ`,
+      period: '',
+      isAvailable: plan.isAvailable && plan.priceVnd > 0,
+      features: [`${credits} điểm AI cộng vào gói đang dùng`, 'Dùng được đến hết thời hạn gói hiện tại'],
+    }
+  }
   return {
     code: plan.code === 'Free' ? 'free' : plan.code === 'Monthly' ? 'monthly' : 'yearly',
     apiCode: plan.code,

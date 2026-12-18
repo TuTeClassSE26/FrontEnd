@@ -9,6 +9,7 @@ export function useSubscriptionSectionScroll(dialogOpen: boolean) {
   const current = useRef<SubscriptionSection>('plans')
   const lockedUntil = useRef(0)
   const lastWheelAt = useRef(0)
+  const nativeScrollAt = useRef(0)
 
   const showSection = (next: SubscriptionSection) => {
     current.current = next
@@ -50,6 +51,20 @@ export function useSubscriptionSectionScroll(dialogOpen: boolean) {
       if (event.target.closest('.subscriptions__history')) {
         accumulatedDelta = 0
         return
+      }
+      // A panel taller than the viewport scrolls itself first; only a gesture that starts at its edge switches panels.
+      const stage = event.target.closest('.subscriptions__stage')
+      if (stage && stage.scrollHeight > stage.clientHeight + 1) {
+        const canScroll = event.deltaY > 0 ? stage.scrollTop + stage.clientHeight < stage.scrollHeight - 1 : stage.scrollTop > 0
+        if (canScroll) {
+          nativeScrollAt.current = now
+          accumulatedDelta = 0
+          return
+        }
+        if (now - nativeScrollAt.current < 500) {
+          accumulatedDelta = 0
+          return
+        }
       }
       if (lockedUntil.current && (now < lockedUntil.current || now - previous < 180)) {
         accumulatedDelta = 0

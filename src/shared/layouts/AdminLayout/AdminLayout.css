@@ -1,0 +1,49 @@
+.admin-shell { min-height: 100dvh; background: #f6f8fb; }
+
+.admin-sider.ant-layout-sider { position: sticky; top: 0; align-self: flex-start; height: 100dvh; overflow: hidden; border-right: 1px solid var(--tc-border); background: var(--tc-bg); }
+.admin-sider .ant-layout-sider-children { display: flex; flex-direction: column; height: calc(100% - 48px); }
+.admin-sider .ant-layout-sider-trigger { position: absolute; bottom: 0; left: 0; width: 100% !important; height: 48px; line-height: 48px; border-top: 1px solid var(--tc-border); color: var(--tc-navy); background: var(--tc-primary-50); }
+
+.admin-brand { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; flex: none; gap: 6px; height: 88px; padding: 0 26px; border-bottom: 1px solid var(--tc-border); }
+.admin-brand img { display: block; width: 138px; height: auto; }
+.admin-brand__badge { padding: 2px 10px; border-radius: 999px; color: #fff; background: var(--tc-navy); font: 800 10.5px/1.6 var(--tc-font-heading); letter-spacing: .16em; }
+.admin-brand__mark { color: var(--tc-navy); font-size: 28px; }
+.admin-sider.ant-layout-sider-collapsed .admin-brand { align-items: center; padding: 0; }
+
+.admin-menu.ant-menu { flex: 1; min-height: 0; padding: 10px 10px 16px; overflow-x: hidden; overflow-y: auto; border-inline-end: 0; background: transparent; scrollbar-width: none; -ms-overflow-style: none; }
+.admin-menu.ant-menu::-webkit-scrollbar { display: none; }
+.admin-menu .ant-menu-item-group-title { padding: 14px 16px 6px; color: #8a9ab0; font: 700 11px/1.4 var(--tc-font-heading); letter-spacing: .08em; text-transform: uppercase; }
+.admin-menu .ant-menu-item { height: 42px; margin: 2px 0; border-radius: 12px; color: var(--tc-navy); font-weight: 600; }
+.admin-menu .ant-menu-item a { color: inherit; }
+.admin-menu .ant-menu-item:hover { background: var(--tc-primary-50); }
+.admin-menu .ant-menu-item-selected { color: var(--tc-primary-600); background: var(--tc-primary-100); }
+.admin-sider.ant-layout-sider-collapsed .ant-menu-item-group-title { height: 0; padding: 0; margin: 10px 14px; overflow: hidden; border-top: 1px solid var(--tc-border); }
+.admin-sider.ant-layout-sider-collapsed .ant-menu-item-group:first-child .ant-menu-item-group-title { display: none; }
+.admin-sider.ant-layout-sider-collapsed .admin-menu .ant-menu-item { display: flex; align-items: center; justify-content: center; padding: 0 !important; }
+.admin-sider.ant-layout-sider-collapsed .admin-menu .ant-menu-item .anticon { margin: 0; font-size: 18px; }
+
+.admin-header.ant-layout-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 28px; border-bottom: 1px solid var(--tc-border); background: var(--tc-bg); line-height: 1; }
+.admin-header__root { color: var(--tc-navy); font-weight: 700; }
+.admin-header__root .anticon { margin-right: 4px; color: var(--tc-primary-600); }
+.admin-header__right { display: flex; align-items: center; gap: 14px; }
+.admin-header__scope.ant-tag { margin: 0; border-radius: 999px; font-weight: 700; }
+
+.admin-account { display: flex; align-items: center; gap: 10px; height: 44px; padding: 4px 14px 4px 5px; border: 1px solid var(--tc-border); border-radius: 999px; color: var(--tc-text); background: var(--tc-bg); cursor: pointer; }
+.admin-account:hover { border-color: #f5ad80; background: var(--tc-primary-50); }
+.admin-account:focus-visible { outline: 2px solid var(--tc-primary-600); outline-offset: 2px; }
+.admin-account__avatar.ant-avatar { color: #fff; background: var(--tc-navy); font-weight: 800; }
+.admin-account__text { display: grid; text-align: left; }
+.admin-account__text b { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.admin-account__text small { color: #7788a0; font-size: 11px; }
+.admin-account__identity { display: grid; gap: 2px; min-width: 190px; cursor: default; }
+.admin-account__identity span { color: #7788a0; font-size: 12px; }
+
+.admin-content.ant-layout-content { min-width: 0; padding: 0; }
+
+@media (max-width: 900px) {
+  .admin-header.ant-layout-header { padding: 0 14px; }
+  .admin-header__scope, .admin-account__text { display: none; }
+  .admin-account { padding-right: 5px; }
+}
+
+.admin-sider.ant-layout-sider-collapsed .admin-menu.ant-menu.ant-menu-inline-collapsed { width: 100%; padding-inline: 10px; }

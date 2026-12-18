@@ -9,6 +9,10 @@ export default function TeacherSubscriptionsPage() {
   return (
     <TeacherSubscriptionsScreen
       plans={flow.plans}
+      creditPack={flow.creditPack}
+      canBuyCreditPack={flow.mine.data?.allowsAi === true}
+      currentPlan={flow.mine.data?.planCode}
+      currentPeriodEnd={flow.mine.data?.endsAt}
       loading={flow.loading}
       error={flow.error}
       busy={flow.busy}
