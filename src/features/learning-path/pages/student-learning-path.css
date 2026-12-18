@@ -3970,6 +3970,9 @@
 .slp-match-wood-banner__content {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding-left: 54px;
   padding-right: 22px;
   text-align: center;
@@ -3979,17 +3982,29 @@
   gap: 3px;
 }
 
+/* Long lesson titles: at most 2 lines inside the fixed-height wood sign, the rest is cut with "…". */
 .slp-match-wood-banner__content h1 {
   margin: 0;
-  font-size: 27px;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 1.6vw, 22px);
   font-weight: 800;
   color: #ffffff;
   text-shadow: 0 2px 4px rgba(69, 26, 3, 0.75);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .slp-match-wood-banner__content p {
   margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 13px;
   font-weight: 700;
   color: #fef3c7;
@@ -4967,6 +4982,9 @@
 .slp-fb-wood-banner__content {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 0 28px;
   text-align: center;
   display: flex;
@@ -4975,17 +4993,29 @@
   gap: 3px;
 }
 
+/* Long lesson titles: at most 2 lines inside the fixed-height wood sign, the rest is cut with "…". */
 .slp-fb-wood-banner__content h1 {
   margin: 0;
-  font-size: 27px;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 1.6vw, 22px);
   font-weight: 800;
   color: #ffffff;
   text-shadow: 0 2px 4px rgba(69, 26, 3, 0.8);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .slp-fb-wood-banner__content p {
   margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 12.5px;
   font-weight: 700;
   color: #fef3c7;

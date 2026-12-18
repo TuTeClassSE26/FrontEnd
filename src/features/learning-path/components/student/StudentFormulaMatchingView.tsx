@@ -606,7 +606,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
             aria-hidden="true"
           />
           <div className="slp-match-wood-banner__content">
-            <h1>{exercise.title}</h1>
+            <h1 title={exercise.title}>{exercise.title}</h1>
             <p>{exercise.subtitle}</p>
           </div>
         </div>

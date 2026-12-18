@@ -20,7 +20,7 @@ import type {
   StudentMatchingExercise,
   StudentStageTask,
 } from '../types/studentLearningPath.types'
-import { formatShortDate, stageState } from './learningPathPresentation'
+import { attemptsText, formatShortDate, stageState } from './learningPathPresentation'
 import { matchingRounds } from './matchingGame'
 
 const COLOR_KEYS: MatchingColorThemeKey[] = ['coral', 'blue', 'amber', 'emerald', 'violet', 'indigo']
@@ -71,7 +71,7 @@ function scoreText(percent: number | null): string | undefined {
 function toTask(activity: LearningActivity, stage: LearningStage): StudentStageTask {
   const criteria: string[] = []
   if (activity.passThresholdPercent > 0) criteria.push(`Đạt từ ${activity.passThresholdPercent}% để qua`)
-  if (activity.maxAttempts > 0) criteria.push(`Tối đa ${activity.maxAttempts} lần làm (đã làm ${activity.attemptCount})`)
+  if (activity.maxAttempts > 0) criteria.push(attemptsText(activity))
   if (activity.hintsAllowed > 0) criteria.push(`Được xem ${activity.hintsAllowed} gợi ý mỗi câu`)
   if (activity.canTestOut) criteria.push('Đạt ngay lần đầu thì được bỏ qua phần còn lại của chặng')
   if (activity.xpReward > 0) criteria.push(`+${activity.xpReward} XP khi hoàn thành`)
@@ -85,6 +85,7 @@ function toTask(activity: LearningActivity, stage: LearningStage): StudentStageT
     criteria,
     completed: isDone(activity),
     score: scoreText(activity.bestScorePercent),
+    xpReward: activity.xpReward,
   }
 }
 

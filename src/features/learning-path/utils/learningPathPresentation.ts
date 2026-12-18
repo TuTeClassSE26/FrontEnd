@@ -147,6 +147,20 @@ export function isFinished(activity: LearningActivity): boolean {
   return activity.status === 'COMPLETED' || activity.status === 'SKIPPED'
 }
 
+/**
+ * Attempts the student still has. `attemptCount` also counts practice runs of a finished task, so it can pass
+ * `maxAttempts`: never show a negative number.
+ */
+export function attemptsLeftOf(activity: Pick<LearningActivity, 'maxAttempts' | 'attemptCount'>): number {
+  return Math.max(0, activity.maxAttempts - activity.attemptCount)
+}
+
+/** One line for the task popup: attempts while the task is open, total runs once it is done. */
+export function attemptsText(activity: LearningActivity): string {
+  if (isFinished(activity)) return `Đã hoàn thành · đã làm ${activity.attemptCount} lần`
+  return `Lượt làm: ${activity.attemptCount}/${activity.maxAttempts} · còn ${attemptsLeftOf(activity)} lượt`
+}
+
 export type StageState = 'done' | 'active' | 'locked'
 
 export function stageState(stage: LearningStage): StageState {
