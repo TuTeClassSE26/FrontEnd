@@ -5,6 +5,9 @@ import { tuitionApi } from '../api/tuition.api'
 import type { TuitionDateStudent, TuitionDatesPreview } from '../types/tuition.types'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 
+/** Wait this long after the last change before recalculating the preview. */
+const PREVIEW_DELAY_MS = 500
+
 export function useTuitionDates(classId: string, student: TuitionDateStudent | null, onClose: () => void) {
   const cache = useQueryClient()
   const [startDate, setStart] = useState('')
@@ -37,7 +40,33 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
       ])
     },
   })
-  const busy = (Boolean(studentId) && dates.isPending) || previewMutation.isPending || saveMutation.isPending
+  const { mutateAsync: requestPreview } = previewMutation
+  const editable = dates.data?.editable ?? false
+  /** The teacher changed the last study date compared with what is stored. */
+  const changed = endDate !== (dates.data?.endDate ?? null)
+  const canPreview = Boolean(studentId && startDate && reason.trim() && editable && changed)
+
+  // The result is recalculated as the teacher picks the date and types the reason, so no separate "preview" step.
+  useEffect(() => {
+    if (!canPreview) return undefined
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      try {
+        const result = await requestPreview({ startDate, endDate, reason })
+        if (cancelled) return
+        setPreview(result)
+        setError('')
+      } catch (err) {
+        if (cancelled) return
+        setPreview(null)
+        setError(getApiErrorMessage(err, 'Không cập nhật được ngày tính học phí.'))
+      }
+    }, PREVIEW_DELAY_MS)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [canPreview, startDate, endDate, reason, requestPreview])
+
+  const isLoading = Boolean(studentId) && dates.isPending
+  const busy = isLoading || previewMutation.isPending || saveMutation.isPending
   async function submit(save: boolean) {
     if (!studentId || busy || (save && !preview)) return
     setError('')
@@ -54,5 +83,9 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
     }
   }
   return { startDate, setStart, endDate, setEnd, reason, setReason, busy, preview, setPreview,
+    isLoading, isPreviewing: previewMutation.isPending, isSaving: saveMutation.isPending,
+    cycleStartDate: dates.data?.cycleStartDate ?? null, minEndDate: dates.data?.minEndDate ?? null,
+    cycleNumber: dates.data?.cycleNumber ?? null, editable, lockedReason: dates.data?.lockedReason ?? null,
+    changed, canSave: Boolean(preview && reason.trim() && editable && changed),
     error: error || (dates.isError ? getApiErrorMessage(dates.error, 'Không tải được ngày tham gia.') : ''), submit }
 }

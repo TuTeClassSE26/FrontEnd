@@ -11,7 +11,9 @@ import type {
 } from '../../../types/learningPathApi.types'
 import {
   answeredCount,
+  attemptsLeftOf,
   buildQuizSubmission,
+  isFinished as isFinishedActivity,
   isTrueFalse,
   kindLabel,
   levelLabel,
@@ -228,8 +230,12 @@ function QuizPlayer({ activity, questions, submitting, onSubmit }: PlayerProps &
         </span>
         <span className="lp-live-muted">Đã trả lời {answered}/{questions.length}</span>
       </div>
-      {activity.passThresholdPercent > 0 && (
-        <Alert type="info" showIcon message={`Cần đạt ${activity.passThresholdPercent}% · còn ${activity.maxAttempts - activity.attemptCount} lần làm`} />
+      {isFinishedActivity(activity) ? (
+        <Alert type="info" showIcon message="Luyện tập · kết quả lần này không thay đổi điểm đã ghi" />
+      ) : (
+        activity.passThresholdPercent > 0 && (
+          <Alert type="info" showIcon message={`Cần đạt ${activity.passThresholdPercent}% · còn ${attemptsLeftOf(activity)} lần làm`} />
+        )
       )}
 
       <div className="lp-live-question">

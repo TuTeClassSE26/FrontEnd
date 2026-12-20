@@ -6,6 +6,13 @@
   font-size: 14px;
 }
 
+/* The student header is hidden while an attempt is open (focus mode): fill the whole viewport, no white strip below. */
+.student-workspace--focus .student-attempt-page,
+.student-workspace--focus .student-attempt-error {
+  box-sizing: border-box;
+  min-height: 100dvh;
+}
+
 .student-attempt-title {
   display: flex;
   align-items: center;

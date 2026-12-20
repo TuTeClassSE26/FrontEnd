@@ -16,6 +16,8 @@ export interface StudentStageTask {
   criteria?: string[]
   completed: boolean
   score?: string
+  /** XP of the task; the demo data has none and shows the default. */
+  xpReward?: number
 }
 
 export interface StudentLearningStage {

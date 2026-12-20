@@ -29,6 +29,16 @@ interface ProfileDetailsScreenProps {
 
 const shown = (value?: string | null) => value?.trim() || "Chưa cập nhật";
 
+const toDateInput = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const MIN_AGE_YEARS = 5;
+// Học sinh tối thiểu 5 tuổi -> ngày sinh tối đa là hôm nay trừ 5 năm.
+const maxBirthDate = () => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - MIN_AGE_YEARS);
+  return toDateInput(d);
+};
+
 export function ProfileDetailsScreen({
   profile,
   flow,
@@ -98,6 +108,7 @@ export function ProfileDetailsScreen({
                   <img
                     src={avatarSrc!}
                     alt={profile.fullName}
+                    referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
                   />
                 ) : (
@@ -182,8 +193,34 @@ export function ProfileDetailsScreen({
                   <div>
                     <label>Ngày sinh</label>
                     {flow.editingProfile ? (
-                      <Form.Item name="dateOfBirth">
-                        <Input type="date" />
+                      <Form.Item
+                        name="dateOfBirth"
+                        rules={[
+                          {
+                            validator: (_, value?: string) => {
+                              if (!value) return Promise.resolve();
+                              if (value < "1900-01-01") {
+                                return Promise.reject(
+                                  new Error("Ngày sinh không hợp lệ."),
+                                );
+                              }
+                              if (value > maxBirthDate()) {
+                                return Promise.reject(
+                                  new Error(
+                                    `Học sinh phải từ ${MIN_AGE_YEARS} tuổi trở lên.`,
+                                  ),
+                                );
+                              }
+                              return Promise.resolve();
+                            },
+                          },
+                        ]}
+                      >
+                        <Input
+                          type="date"
+                          min="1900-01-01"
+                          max={maxBirthDate()}
+                        />
                       </Form.Item>
                     ) : (
                       <strong>

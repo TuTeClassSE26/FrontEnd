@@ -44,3 +44,6 @@
 .student-workspace__join-class,
 .student-workspace__join-class:hover { color: #fff; background: var(--tc-primary-600); }
 .student-workspace__join-class:hover { background: var(--tc-primary-700); }
+
+/* Focus mode (full-screen task open): the header is not rendered, the task takes the whole viewport. */
+.student-workspace--focus .student-workspace__main { min-height: 100dvh; }
