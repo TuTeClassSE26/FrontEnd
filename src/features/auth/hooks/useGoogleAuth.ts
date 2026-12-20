@@ -66,7 +66,9 @@ export function useGoogleAuth({
           type: "standard",
           shape: "pill",
           text: mode === "register" ? "signup_with" : "signin_with",
-          width: containerRef.current.offsetWidth || 360,
+          // The signed-in account chip is drawn about 10px off to the right inside Google's
+          // frame, so leave room on both sides or its right edge is clipped.
+          width: Math.max(200, Math.min(400, (containerRef.current.offsetWidth || 360) - 20)),
           locale: "vi",
         });
         setLoading(false);
