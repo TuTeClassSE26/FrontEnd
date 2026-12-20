@@ -15,10 +15,12 @@ export function TuitionDatesModal({
   onClose,
 }: {
   classId: string;
-  student: { studentId: string; studentName: string } | null;
+  student: { studentId: string; studentName: string; invoiceId?: string | null } | null;
   onClose: () => void;
 }) {
   const {
+    startDate,
+    setStart,
     endDate,
     setEnd,
     reason,
@@ -28,8 +30,7 @@ export function TuitionDatesModal({
     isSaving,
     preview,
     setPreview,
-    cycleStartDate,
-    minEndDate,
+    minStartDate,
     cycleNumber,
     editable,
     lockedReason,
@@ -93,14 +94,26 @@ export function TuitionDatesModal({
               </label>
               <DatePicker
                 className="tuition-date-picker"
-                value={cycleStartDate ? dayjs(cycleStartDate) : null}
+                value={startDate ? dayjs(startDate) : null}
                 format="DD/MM/YYYY"
                 allowClear={false}
-                disabled
-                open={false}
+                disabled={!editable}
+                disabledDate={(current) => {
+                  if (!current) return false;
+                  if (minStartDate && current.isBefore(dayjs(minStartDate), "day")) return true;
+                  if (endDate && current.isAfter(dayjs(endDate), "day")) return true;
+                  return false;
+                }}
+                onChange={(value) => {
+                  if (!value) return;
+                  setStart(value.format("YYYY-MM-DD"));
+                  setPreview(null);
+                }}
               />
               <span className="tuition-form-help">
-                Tự động lấy theo ngày bắt đầu của kỳ học hiện tại
+                {minStartDate
+                  ? `Học phí của kỳ tính từ ngày này (sau ${dayjs(minStartDate).subtract(1, "day").format("DD/MM/YYYY")})`
+                  : "Học phí của kỳ tính từ ngày này"}
               </span>
             </div>
 
@@ -116,7 +129,7 @@ export function TuitionDatesModal({
                 allowClear
                 disabled={!editable}
                 disabledDate={(current) =>
-                  Boolean(current && minEndDate && current.isBefore(dayjs(minEndDate), "day"))
+                  Boolean(current && startDate && current.isBefore(dayjs(startDate), "day"))
                 }
                 onChange={(value) => {
                   setEnd(value?.format("YYYY-MM-DD") ?? null);
@@ -124,7 +137,7 @@ export function TuitionDatesModal({
                 }}
               />
               <span className="tuition-form-help">
-                Học phí tính từ ngày bắt đầu kỳ đến ngày này. Bỏ trống nếu học viên vẫn đang theo học
+                Học phí tính các buổi đã hoàn thành từ ngày bắt đầu kỳ đến ngày này. Bỏ trống nếu học viên vẫn đang theo học
               </span>
             </div>
           </div>

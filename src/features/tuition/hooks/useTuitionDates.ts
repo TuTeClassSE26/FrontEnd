@@ -16,23 +16,27 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
   const [preview, setPreview] = useState<TuitionDatesPreview | null>(null)
   const [error, setError] = useState('')
   const studentId = student?.studentId
+  const requestedInvoiceId = student?.invoiceId ?? null
   const dates = useQuery({
-    queryKey: ['tuition-dates', classId, studentId],
+    queryKey: ['tuition-dates', classId, studentId, requestedInvoiceId],
     enabled: Boolean(classId && studentId),
-    queryFn: () => tuitionApi.dates(classId, studentId!),
+    queryFn: () => tuitionApi.dates(classId, studentId!, requestedInvoiceId),
   })
+  const initialStart = dates.data?.cycleStartDate ?? dates.data?.startDate ?? ''
+  const initialEnd = dates.data?.endDate ?? dates.data?.cycleEndDate ?? null
+  const targetInvoiceId = requestedInvoiceId ?? dates.data?.invoiceId ?? null
   useEffect(() => {
     setPreview(null)
     setReason('')
     setError('')
-    setStart(dates.data?.startDate ?? '')
-    setEnd(dates.data?.endDate ?? null)
-  }, [classId, studentId, dates.data])
+    setStart(initialStart)
+    setEnd(initialEnd)
+  }, [classId, studentId, requestedInvoiceId, initialStart, initialEnd])
   const previewMutation = useMutation({
-    mutationFn: (input: { startDate: string; endDate: string | null; reason: string }) => tuitionApi.previewDates(classId, studentId!, input),
+    mutationFn: (input: { startDate: string; endDate: string | null; reason: string; invoiceId?: string | null }) => tuitionApi.previewDates(classId, studentId!, input),
   })
   const saveMutation = useMutation({
-    mutationFn: (input: { startDate: string; endDate: string | null; reason: string; expectedFingerprint: string }) => tuitionApi.saveDates(classId, studentId!, input),
+    mutationFn: (input: { startDate: string; endDate: string | null; reason: string; expectedFingerprint: string; invoiceId?: string | null }) => tuitionApi.saveDates(classId, studentId!, input),
     onSuccess: async () => {
       await Promise.all([
         cache.invalidateQueries({ queryKey: ['tuition', classId] }),
@@ -42,8 +46,8 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
   })
   const { mutateAsync: requestPreview } = previewMutation
   const editable = dates.data?.editable ?? false
-  /** The teacher changed the last study date compared with what is stored. */
-  const changed = endDate !== (dates.data?.endDate ?? null)
+  /** The teacher changed either the start date or the last study date compared with what is stored. */
+  const changed = startDate !== initialStart || endDate !== initialEnd
   const canPreview = Boolean(studentId && startDate && reason.trim() && editable && changed)
 
   // The result is recalculated as the teacher picks the date and types the reason, so no separate "preview" step.
@@ -52,7 +56,7 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
     let cancelled = false
     const timer = setTimeout(async () => {
       try {
-        const result = await requestPreview({ startDate, endDate, reason })
+        const result = await requestPreview({ startDate, endDate, reason, invoiceId: targetInvoiceId })
         if (cancelled) return
         setPreview(result)
         setError('')
@@ -63,7 +67,7 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
       }
     }, PREVIEW_DELAY_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [canPreview, startDate, endDate, reason, requestPreview])
+  }, [canPreview, startDate, endDate, reason, targetInvoiceId, requestPreview])
 
   const isLoading = Boolean(studentId) && dates.isPending
   const busy = isLoading || previewMutation.isPending || saveMutation.isPending
@@ -71,7 +75,7 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
     if (!studentId || busy || (save && !preview)) return
     setError('')
     try {
-      const input = { startDate, endDate, reason }
+      const input = { startDate, endDate, reason, invoiceId: targetInvoiceId }
       if (save && preview) {
         await saveMutation.mutateAsync({ ...input, expectedFingerprint: preview.fingerprint })
         message.success('Đã cập nhật ngày tính học phí.')
@@ -84,7 +88,8 @@ export function useTuitionDates(classId: string, student: TuitionDateStudent | n
   }
   return { startDate, setStart, endDate, setEnd, reason, setReason, busy, preview, setPreview,
     isLoading, isPreviewing: previewMutation.isPending, isSaving: saveMutation.isPending,
-    cycleStartDate: dates.data?.cycleStartDate ?? null, minEndDate: dates.data?.minEndDate ?? null,
+    cycleStartDate: dates.data?.cycleStartDate ?? null, cycleEndDate: dates.data?.cycleEndDate ?? null,
+    minStartDate: dates.data?.minStartDate ?? null, minEndDate: dates.data?.minEndDate ?? null,
     cycleNumber: dates.data?.cycleNumber ?? null, editable, lockedReason: dates.data?.lockedReason ?? null,
     changed, canSave: Boolean(preview && reason.trim() && editable && changed),
     error: error || (dates.isError ? getApiErrorMessage(dates.error, 'Không tải được ngày tham gia.') : ''), submit }

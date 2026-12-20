@@ -4,8 +4,10 @@ import type { TuitionBank, TuitionCheckout, TuitionInvoice, TuitionSettingsInput
 export const tuitionApi = {
   previewSettings: async (classId: string, input: TuitionSettingsInput) =>
     (await apiClient.post<TuitionSettingsPreviewRow[]>(`/api/tuition/classes/${classId}/preview-settings`, input)).data,
-  dates: async (classId: string, studentId: string) =>
-    (await apiClient.get<TuitionDates>(`/api/tuition/classes/${classId}/students/${studentId}/dates`)).data,
+  dates: async (classId: string, studentId: string, invoiceId?: string | null) =>
+    (await apiClient.get<TuitionDates>(`/api/tuition/classes/${classId}/students/${studentId}/dates`, {
+      params: invoiceId ? { invoiceId } : undefined,
+    })).data,
   previewDates: async (classId: string, studentId: string, input: TuitionDatesInput) =>
     (await apiClient.post<TuitionDatesPreview>(`/api/tuition/classes/${classId}/students/${studentId}/preview-dates`, input)).data,
   saveDates: async (classId: string, studentId: string, input: TuitionDatesSaveInput) =>
