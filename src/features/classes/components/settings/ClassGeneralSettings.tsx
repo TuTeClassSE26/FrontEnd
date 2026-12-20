@@ -60,7 +60,14 @@ export function ClassGeneralSettings({
   const invoices = tuitionQuery.data ?? [];
 
   const lockedInvoices = useMemo(() => {
-    return invoices.filter((inv) => inv.status !== "Draft");
+    const now = Date.now();
+    return invoices.filter((inv) => {
+      if (inv.status === "Draft") return false;
+      if (inv.status === "Review") {
+        return Boolean(inv.reviewDeadline && Date.parse(inv.reviewDeadline) <= now);
+      }
+      return true;
+    });
   }, [invoices]);
 
   const latestLockedDate = useMemo(() => {
@@ -68,7 +75,9 @@ export function ClassGeneralSettings({
     let maxDate: dayjs.Dayjs | null = null;
     for (const inv of lockedInvoices) {
       if (inv.periodEnd) {
-        const pEnd = dayjs(inv.periodEnd);
+        // Monthly PeriodEnd is exclusive midnight of the next day; subtract 1ms for the inclusive last day.
+        const rawEnd = dayjs(inv.periodEnd);
+        const pEnd = inv.feeType === "Monthly" ? rawEnd.subtract(1, "millisecond") : rawEnd;
         if (pEnd.isValid() && (!maxDate || pEnd.isAfter(maxDate))) {
           maxDate = pEnd;
         }
@@ -104,7 +113,29 @@ export function ClassGeneralSettings({
     ? firstSessionDate.format("YYYY-MM-DD")
     : null;
 
+  const isAutoNextPeriod = useMemo(() => {
+    if (!latestLockedDate) return false;
+    if (!flow.settings.tuitionStartDate) return true;
+    const saved = dayjs(flow.settings.tuitionStartDate);
+    return !saved.isValid() || !saved.isAfter(latestLockedDate, "day");
+  }, [flow.settings.tuitionStartDate, latestLockedDate]);
+
+  const nextAvailableStartDate = useMemo(() => {
+    if (!latestLockedDate) return null;
+    const dayAfter = latestLockedDate.add(1, "day").startOf("day");
+    if (flow.feeType === "PerSession") {
+      const nextSession = allClassSessions.find((s) =>
+        dayjs(s.startDateTime).isAfter(latestLockedDate, "day")
+      );
+      if (nextSession) return dayjs(nextSession.startDateTime).startOf("day");
+    }
+    return dayAfter;
+  }, [allClassSessions, flow.feeType, latestLockedDate]);
+
   const periodStartDate = useMemo(() => {
+    if (isAutoNextPeriod && nextAvailableStartDate) {
+      return nextAvailableStartDate;
+    }
     if (flow.settings.tuitionStartDate) {
       const parsed = dayjs(flow.settings.tuitionStartDate);
       if (parsed.isValid()) return parsed;
@@ -113,16 +144,24 @@ export function ClassGeneralSettings({
       return firstSessionDate.startOf("day");
     }
     return dayjs().startOf("month");
-  }, [flow.settings.tuitionStartDate, firstSessionDate]);
+  }, [isAutoNextPeriod, nextAvailableStartDate, flow.settings.tuitionStartDate, firstSessionDate]);
 
   const periodEndDate = useMemo(() => {
+    if (isAutoNextPeriod && nextAvailableStartDate) {
+      const savedEnd = flow.settings.tuitionEndDate ? dayjs(flow.settings.tuitionEndDate) : null;
+      if (savedEnd && savedEnd.isValid() && !savedEnd.isBefore(periodStartDate, "day") && latestLockedDate && savedEnd.isAfter(latestLockedDate, "day")) {
+        return savedEnd;
+      }
+      const cycleMonthsForNext = flow.settings.tuitionCycleMonths ?? 1;
+      return periodStartDate.add(cycleMonthsForNext - 1, "month").endOf("month");
+    }
     if (flow.settings.tuitionEndDate) {
       const parsed = dayjs(flow.settings.tuitionEndDate);
       if (parsed.isValid()) return parsed;
     }
     const cycleMonths = flow.settings.tuitionCycleMonths ?? 1;
     return periodStartDate.add(cycleMonths - 1, "month").endOf("month");
-  }, [flow.settings.tuitionEndDate, flow.settings.tuitionCycleMonths, periodStartDate]);
+  }, [isAutoNextPeriod, nextAvailableStartDate, flow.settings.tuitionEndDate, flow.settings.tuitionCycleMonths, periodStartDate, latestLockedDate]);
 
   const activeSessions = useMemo(() => {
     if (!allClassSessions.length) return [];
@@ -209,9 +248,27 @@ export function ClassGeneralSettings({
     }));
   };
 
-  const perSessionStartDate = flow.settings.tuitionStartDate
-    ? dayjs(flow.settings.tuitionStartDate)
-    : firstSessionDate;
+  const perSessionStartDate = useMemo(() => {
+    if (isAutoNextPeriod && nextAvailableStartDate) return nextAvailableStartDate;
+    return flow.settings.tuitionStartDate
+      ? dayjs(flow.settings.tuitionStartDate)
+      : firstSessionDate;
+  }, [isAutoNextPeriod, nextAvailableStartDate, flow.settings.tuitionStartDate, firstSessionDate]);
+
+  const perSessionEstimatedEndDate = useMemo(() => {
+    if (!perSessionStartDate || !perSessionStartDate.isValid()) return null;
+    const cycleSessions = flow.settings.tuitionCycleSessions ?? 8;
+    const startStr = perSessionStartDate.format("YYYY-MM-DD");
+    const upcoming = allClassSessions.filter((s) => s.startDateTime.slice(0, 10) >= startStr);
+    if (upcoming.length === 0) return null;
+    const target = upcoming[Math.min(cycleSessions, upcoming.length) - 1];
+    return {
+      date: dayjs(target.startDateTime),
+      isPartial: upcoming.length < cycleSessions,
+      count: Math.min(cycleSessions, upcoming.length),
+      targetCount: cycleSessions,
+    };
+  }, [allClassSessions, flow.settings.tuitionCycleSessions, perSessionStartDate]);
 
   const handleFeeTypeChange = (feeType: FeeType) => {
     if (feeType === "Monthly") {
@@ -569,6 +626,20 @@ export function ClassGeneralSettings({
                       }));
                     }}
                   />
+                  {isAutoNextPeriod && latestLockedDate && (
+                    <div style={{ marginTop: 4, fontSize: 12, color: "#0284c7" }}>
+                      Tự động hiển thị kỳ tiếp theo sau kỳ đã phát hành đến {latestLockedDate.format("DD/MM/YYYY")}.
+                    </div>
+                  )}
+                  {perSessionEstimatedEndDate && (
+                    <div style={{ marginTop: 6, fontSize: 12.5, color: "#475569" }}>
+                      Ngày kết thúc kỳ dự kiến:{" "}
+                      <strong>{perSessionEstimatedEndDate.date.format("DD/MM/YYYY")}</strong>
+                      {perSessionEstimatedEndDate.isPartial
+                        ? ` (mới có ${perSessionEstimatedEndDate.count}/${perSessionEstimatedEndDate.targetCount} buổi trên lịch)`
+                        : ` (đủ ${perSessionEstimatedEndDate.targetCount} buổi)`}
+                    </div>
+                  )}
 
                   {flow.fieldErrors.tuitionDates && (
                     <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>
@@ -659,6 +730,12 @@ export function ClassGeneralSettings({
                     </div>
                   </div>
                 </div>
+
+                {isAutoNextPeriod && latestLockedDate && (
+                  <div style={{ marginTop: 6, fontSize: 12, color: "#0284c7" }}>
+                    Tự động hiển thị kỳ tiếp theo sau kỳ đã phát hành đến {latestLockedDate.format("DD/MM/YYYY")}.
+                  </div>
+                )}
 
                 {flow.fieldErrors.tuitionDates && (
                   <span className="field-error-msg">{flow.fieldErrors.tuitionDates[0]}</span>

@@ -285,7 +285,7 @@ export function TeacherTuitionPanel({
 
       <TuitionDatesModal
         classId={classId}
-        student={dateStudent}
+        student={dateStudent ? { studentId: dateStudent.studentId, studentName: dateStudent.studentName, invoiceId: dateStudent.invoiceId } : null}
         onClose={() => setDateStudent(null)}
       />
 

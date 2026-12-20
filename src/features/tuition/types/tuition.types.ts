@@ -23,16 +23,23 @@ export interface TuitionDateRange { startDate: string; endDate: string | null }
 export interface TuitionDates extends TuitionDateRange {
   /** First day of the student's current billing cycle (shown as the start date). */
   cycleStartDate: string
+  /** Last day of the student's current billing cycle (if known). */
+  cycleEndDate?: string | null
+  /** Earliest start date that does not overlap already-published invoices. */
+  minStartDate?: string | null
   /** Earliest last-study date that does not cut into an already published invoice. */
   minEndDate: string
   cycleNumber: number
+  invoiceId?: string | null
+  status?: string | null
+  feeType?: string | null
   editable: boolean
   lockedReason: string | null
 }
-export interface TuitionDatesInput extends TuitionDateRange { reason: string }
+export interface TuitionDatesInput extends TuitionDateRange { reason: string; invoiceId?: string | null }
 export interface TuitionDatesSaveInput extends TuitionDatesInput { expectedFingerprint: string }
 export interface TuitionDatesPreview {
   fingerprint: string;
   invoices: { invoiceId: string; before: number; after: number; addedSessions: number; removedSessions: number }[];
 }
-export interface TuitionDateStudent { studentId: string; studentName: string }
+export interface TuitionDateStudent { studentId: string; studentName: string; invoiceId?: string | null }
