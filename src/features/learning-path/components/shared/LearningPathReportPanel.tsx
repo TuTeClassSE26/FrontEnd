@@ -1,8 +1,35 @@
-import { Alert, Empty, Skeleton, Table, Tag } from 'antd'
+import { Alert, Empty, Skeleton, Table, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useLearningPathReport } from '../../hooks/useLearningPathQueries'
 import type { StageImprovement } from '../../types/learningPathApi.types'
-import { formatDelta, formatPercent, strategyColor, strategyLabel } from '../../utils/learningPathPresentation'
+import { formatPercent, scoreLevel, strategyColor, strategyLabel } from '../../utils/learningPathPresentation'
+
+const oneDecimal = (n: number) => String(Math.round(n * 10) / 10)
+
+/** A test result as a score out of 10 in the level colour; hover: how many questions were right. "Chưa làm" without answers. */
+function ScoreCell({ percent, questions }: { percent: number | null; questions: number }) {
+  if (percent === null || questions === 0) return <span className="lp-live-muted">Chưa làm</span>
+  const score = percent / 10
+  const right = Math.round((percent / 100) * questions)
+  return (
+    <Tooltip title={`Đúng ${right} trên ${questions} câu`}>
+      <span className={`lp-picker-level lp-picker-level--${scoreLevel(score).modifier}`}>{oneDecimal(score)}</span>
+    </Tooltip>
+  )
+}
+
+/** Final minus pre-test, in points out of 10 (nothing until both exist); hover: the change in points and in percent. */
+function DeltaCell({ delta }: { delta: number | null }) {
+  if (delta === null || delta === undefined) return null
+  const points = delta / 10
+  const modifier = delta > 0 ? 'good' : delta < 0 ? 'weak' : 'average'
+  const text = delta === 0 ? 'Không đổi' : `${delta > 0 ? 'Tăng' : 'Giảm'} ${oneDecimal(Math.abs(points))} điểm (${oneDecimal(Math.abs(delta))}%)`
+  return (
+    <Tooltip title={text}>
+      <span className={`lp-picker-level lp-picker-level--${modifier}`}>{`${delta > 0 ? '+' : ''}${oneDecimal(points)}`}</span>
+    </Tooltip>
+  )
+}
 
 /** Baseline → pre-test → checkpoint → final test, per lesson. Used by teacher and student. */
 export function LearningPathReportPanel({ pathId }: { pathId: string }) {
@@ -62,7 +89,7 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
         </div>
         <div className={`lp-live-stat ${data.deltaFromPreTest && data.deltaFromPreTest > 0 ? 'is-good' : ''}`}>
           <span>Thay đổi</span>
-          <b>{hollowScores ? '—' : formatDelta(data.deltaFromPreTest)}</b>
+          <b>{hollowScores ? '—' : (data.deltaFromPreTest === null ? '—' : `${data.deltaFromPreTest > 0 ? '+' : ''}${oneDecimal(data.deltaFromPreTest / 10)} điểm`)}</b>
         </div>
       </div>
       <Table<StageImprovement>
@@ -86,10 +113,10 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
               </div>
             ),
           },
-          { title: 'Trước lộ trình', render: (_, r) => `${formatPercent(r.baselinePercent)} · ${r.baselineQuestionCount} câu` },
-          { title: 'Đầu vào', render: (_, r) => `${formatPercent(r.preTestPercent)} · ${r.preTestQuestionCount} câu` },
-          { title: 'Tổng kết', render: (_, r) => `${formatPercent(r.finalTestPercent)} · ${r.finalTestQuestionCount} câu` },
-          { title: 'So với đầu vào', render: (_, r) => formatDelta(r.deltaFromPreTest) },
+          { title: 'Trước lộ trình', render: (_, r) => <ScoreCell percent={r.baselinePercent} questions={r.baselineQuestionCount} /> },
+          { title: 'Đầu vào', render: (_, r) => <ScoreCell percent={r.preTestPercent} questions={r.preTestQuestionCount} /> },
+          { title: 'Tổng kết', render: (_, r) => <ScoreCell percent={r.finalTestPercent} questions={r.finalTestQuestionCount} /> },
+          { title: 'So với đầu vào', render: (_, r) => <DeltaCell delta={r.deltaFromPreTest} /> },
         ]}
       />
     </div>
