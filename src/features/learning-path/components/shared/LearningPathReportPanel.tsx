@@ -65,7 +65,6 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
           <b>{hollowScores ? '—' : formatDelta(data.deltaFromPreTest)}</b>
         </div>
       </div>
-      {!hollowScores && <Alert type={data.comparableDifficulty ? 'success' : 'info'} showIcon message={data.note} />}
       <Table<StageImprovement>
         rowKey="stageId"
         size="small"
