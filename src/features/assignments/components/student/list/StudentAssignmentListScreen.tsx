@@ -30,10 +30,10 @@ interface Props {
 export function StudentAssignmentListScreen({ selectedClass, selectedClassId, filteredClasses, classFilter, isClassDrawerOpen, onOpenClasses, onCloseClasses, onSelectClass, onCycleClassFilter, assignmentFlow, onOpenAttempt, busyAssignmentId, highlightedAssignmentId, onOpenMembers }: Props) {
   return (
     <main className="student-assignment-page">
-      <header className="student-assignment-page__header">
+      <header className="student-assignment-page__header tc-page-header">
         <div>
           <StudentClassSwitcher
-            heading="Bài tập lớp"
+            heading="Bài tập"
             subtitle="Theo dõi bài tập được giao, làm bài, nộp bài và xem kết quả giáo viên chấm."
             classes={filteredClasses}
             selected={selectedClass}
@@ -46,12 +46,11 @@ export function StudentAssignmentListScreen({ selectedClass, selectedClassId, fi
             onCycleFilter={onCycleClassFilter}
           />
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="tc-page-header__actions">
           {onOpenMembers && (
             <Button
               icon={<TeamOutlined />}
               onClick={onOpenMembers}
-              className="student-assignment-members-btn"
             >
               Thành viên lớp
             </Button>

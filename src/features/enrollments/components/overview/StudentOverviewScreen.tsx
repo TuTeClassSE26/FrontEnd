@@ -1,4 +1,5 @@
 import { UpcomingScheduleList } from '@/features/schedules'
+import { useMyLearningPaths } from '@/features/learning-path/hooks/useLearningPathQueries'
 import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { ClassCancelledBanner } from '@/shared/components/ClassCancelledBanner'
@@ -32,6 +33,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
   const openJoinClass = useOpenJoinClass()
   const [isMembersOpen, setMembersOpen] = useState(false)
   const streakDays = syncStudentLoginStreak()
+  const myPaths = useMyLearningPaths()
   const { isLeaving, query, selectedClass, selectedClassId, overview } = flow
   if (query.isLoading && !query.data)
     return (
@@ -94,6 +96,14 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
     ? overview.upcomingAssignments
     : flow.derived.upcomingAssignments
 
+  const classPaths = (myPaths.data ?? []).filter((p) => p.classId === selectedClassId)
+  const activePath =
+    classPaths
+      .filter((p) => p.status === 'PUBLISHED')
+      .sort((a, b) => (a.endDate ?? '9999').localeCompare(b.endDate ?? '9999'))[0] ??
+    classPaths[0] ??
+    null
+
   const confirmLeave = () => {
     Modal.confirm({
       title: 'Rời lớp này?',
@@ -127,7 +137,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
         {selectedClass.classStatus?.toLowerCase() === 'cancelled' && (
           <ClassCancelledBanner audience="student" reason={selectedClass.cancelReason} />
         )}
-        <header className="student-overview__head">
+        <header className="student-overview__head tc-page-header">
           <div>
             <StudentClassSwitcher
               subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`}
@@ -143,7 +153,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               onJoin={openJoinClass}
             />
           </div>
-          <div className="student-overview__head-actions">
+          <div className="student-overview__head-actions tc-page-header__actions">
             <Button
               icon={<TeamOutlined />}
               onClick={() => setMembersOpen(true)}
@@ -197,47 +207,49 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
             </article>
           ))}
         </section>
-        <section
-          style={{
-            background: 'linear-gradient(135deg, #fff7ed 0%, #fff7ed 100%)',
-            border: '1px solid #fed7aa',
-            borderRadius: 16,
-            padding: '14px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-            marginBottom: 18,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <GamificationIcon type="chest" size="md" glow />
-            <div>
-              <strong style={{ display: 'block', fontSize: 15, color: '#162b4d' }}>
-                Hành trình học tập của bạn · Lộ trình 8 tuần
-              </strong>
-              <span style={{ fontSize: 13, color: '#64748b' }}>
-                Đã hoàn thành 32% (8/24 nhiệm vụ) · Tuần hiện tại: Củng cố nền tảng
-              </span>
+        {activePath && (
+          <section
+            style={{
+              background: 'linear-gradient(135deg, #fff7ed 0%, #fff7ed 100%)',
+              border: '1px solid #fed7aa',
+              borderRadius: 16,
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 16,
+              marginBottom: 18,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <GamificationIcon type="chest" size="md" glow />
+              <div>
+                <strong style={{ display: 'block', fontSize: 15, color: '#162b4d' }}>
+                  Hành trình học tập của bạn · Lộ trình {activePath.weeks} tuần
+                </strong>
+                <span style={{ fontSize: 13, color: '#64748b' }}>
+                  Đã hoàn thành {Math.round(activePath.progressPercent)}% ({activePath.completedActivities}/{activePath.totalActivities} nhiệm vụ) · {activePath.title}
+                </span>
+              </div>
             </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#c2410c', fontSize: 13 }}>
-              <GamificationIcon type="streak" size="sm" glow /> {streakDays} ngày liên tiếp
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309', fontSize: 13 }}>
-              <GamificationIcon type="medal" size="sm" glow /> 2 huân chương
-            </span>
-            <Button
-              type="primary"
-              style={{ background: '#ea580c', borderColor: '#ea580c', fontWeight: 600 }}
-              onClick={() => navigate(studentLearningPathPath(selectedClassId))}
-            >
-              Vào bản đồ lộ trình →
-            </Button>
-          </div>
-        </section>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#c2410c', fontSize: 13 }}>
+                <GamificationIcon type="streak" size="sm" glow /> {streakDays} ngày liên tiếp
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309', fontSize: 13 }}>
+                <GamificationIcon type="medal" size="sm" glow /> {activePath.earnedXp} XP
+              </span>
+              <Button
+                type="primary"
+                style={{ background: '#ea580c', borderColor: '#ea580c', fontWeight: 600 }}
+                onClick={() => navigate(studentLearningPathPath(selectedClassId))}
+              >
+                Vào bản đồ lộ trình →
+              </Button>
+            </div>
+          </section>
+        )}
         <section className="student-overview-panels">
           <article className="student-overview-panel">
             <header>

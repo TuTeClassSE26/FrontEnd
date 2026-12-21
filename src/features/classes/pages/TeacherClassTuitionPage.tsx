@@ -55,14 +55,13 @@ export default function TeacherClassFeePage() {
   return (
     <main className={`teacher-tuition${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <div className="teacher-tuition__content">
-        <header className="tuition-page-head">
+        <header className="tuition-page-head tc-page-header">
           <TeacherClassSelector
             heading="Học phí"
             subtitle="Biểu đồ và bảng học phí của lớp đang mở"
             selectedClass={owned}
             classes={classes.data ?? []}
             filter={classFilter}
-            variant="push"
             isOpen={isClassDrawerOpen}
             onOpen={() => setIsClassDrawerOpen(true)}
             onClose={() => setIsClassDrawerOpen(false)}

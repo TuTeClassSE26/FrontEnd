@@ -89,7 +89,6 @@ describe('refactored frontend architecture', () => {
     expect(classesFacade).toContain("export { useCreateClassOptions }")
     expect(assignmentList).toContain("from '@/features/classes'")
     expect(assignmentList).not.toContain('@/features/classes/components/')
-    expect(assignmentList).toContain('variant="push"')
     expect(studentList).toContain('has-left-drawer')
     expect(studentList).toContain('filter={flow.classFilter}')
   })

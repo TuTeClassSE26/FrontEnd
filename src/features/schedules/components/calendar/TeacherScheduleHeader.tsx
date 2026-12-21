@@ -1,6 +1,5 @@
 import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
-import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
-import { getScheduleClassTone } from '../../utils/scheduleClassTone';
+import { ScheduleClassSwitcher } from './ScheduleClassSwitcher';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
 interface TeacherScheduleHeaderProps {
@@ -43,57 +42,33 @@ export function TeacherScheduleHeader({
   isTeacher,
   onOpenCreateModal,
 }: TeacherScheduleHeaderProps) {
-  const selectedClass = classes.find((c) => c.classId === selectedClassId);
-  const selectedName = selectedClass ? selectedClass.className : 'Chung';
-
-  const switcherItems = [
-    {
-      id: 'all',
-      name: 'Tất cả lớp',
-      description: 'Hiển thị lịch dạy của toàn bộ các lớp',
-      tone: 'blue' as const,
-      status: 'active' as const,
-      statusLabel: 'Chung',
-    },
-    ...classes.map((item) => ({
-      id: item.classId,
-      name: item.className,
-      meta: item.subjectName || undefined,
-      imageUrl: item.imageUrl || undefined,
-      tone: getScheduleClassTone(item.classId),
-      status: 'active' as const,
-      statusLabel: 'Đang hoạt động',
-    })),
-  ];
-
   return (
     <header className="teacher-schedule-header">
-      <div className="teacher-schedule-header__top">
+      <div className="teacher-schedule-header__top tc-page-header">
         <div className="teacher-schedule-header__brand">
-          <ClassSwitcher
+          <ScheduleClassSwitcher
+            role="teacher"
             heading={heading}
-            drawerTitle="Lớp của tôi"
-            selectedName={selectedName}
-            selectedId={selectedClassId || 'all'}
-            items={switcherItems}
-            isOpen={isOpenDrawer}
+            subtitle="Theo dõi và quản lý thời khóa biểu giảng dạy"
+            allDescription="Hiển thị lịch dạy của toàn bộ các lớp"
+            emptyMessage="Không có lớp nào phù hợp với bộ lọc."
+            selectedClassId={selectedClassId}
+            classes={classes}
             isLoading={isLoadingClasses}
             error={classesError}
-            emptyMessage="Bạn chưa có lớp học nào."
-            variant="push"
-            subtitle="Theo dõi và quản lý thời khóa biểu giảng dạy"
+            isOpen={isOpenDrawer}
+            onOpen={onOpenDrawer}
+            onClose={onCloseDrawer}
+            onSelect={onSelectClass}
             action={
               isTeacher
                 ? { label: 'Thêm lớp', icon: <PlusOutlined />, to: '/classes/new' }
                 : { label: 'Đóng', onClick: onCloseDrawer }
             }
-            onOpen={onOpenDrawer}
-            onClose={onCloseDrawer}
-            onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
           />
         </div>
 
-        <div className="teacher-schedule-header__actions">
+        <div className="teacher-schedule-header__actions tc-page-header__actions">
           <div className="teacher-schedule-nav">
             <button
               type="button"
@@ -117,7 +92,7 @@ export function TeacherScheduleHeader({
           {isTeacher && (
             <button
               type="button"
-              className="teacher-schedule-btn teacher-schedule-btn--primary"
+              className="teacher-schedule-btn teacher-schedule-btn--primary tc-page-header__btn tc-page-header__btn--primary"
               onClick={onOpenCreateModal}
             >
               <PlusOutlined /> Cài đặt lịch

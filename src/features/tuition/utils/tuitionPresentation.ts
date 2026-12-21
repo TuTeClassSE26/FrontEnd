@@ -213,9 +213,143 @@ export function tuitionIssueHint(invoice: IssueInvoice, now: number) {
   }
   return null
 }
-export function periodLabel(item: { month: number; year: number; periodMonths: number; cycleSessions?: number; periodNumber?: number; periodStart?: string; periodEnd?: string }) {
-  if (item.cycleSessions && item.periodStart && item.periodEnd)
-    return `Kỳ ${item.periodNumber ?? 1}/${item.year} · ${item.cycleSessions} buổi (${dayjs(item.periodStart).format('DD/MM')} – ${dayjs(item.periodEnd).format('DD/MM/YYYY')})`;
-  const end = dayjs(`${item.year}-${String(item.month).padStart(2, '0')}-01`).add(item.periodMonths - 1, 'month')
-  return item.periodMonths === 1 ? `Tháng ${item.month}/${item.year}` : `Kỳ ${item.month}/${item.year} – ${end.format('MM/YYYY')}`
+export type TuitionPeriodInput = {
+  month: number
+  year: number
+  periodMonths: number
+  feeType?: string
+  cycleSessions?: number
+  periodNumber?: number
+  periodStart?: string
+  periodEnd?: string
+}
+
+export type TuitionPeriodInfo = {
+  key: string
+  kind: 'month' | 'period'
+  title: string
+  filterLabel: string
+  subtitle: string
+  rangeText: string
+  sortValue: number
+}
+
+export type TuitionPeriodFilterOption =
+  | { value: string; label: string }
+  | { label: string; options: { value: string; label: string }[] }
+
+function isPerSessionPeriod(item: TuitionPeriodInput) {
+  return item.feeType === 'PerSession' || (item.cycleSessions ?? 0) > 0
+}
+
+export function tuitionPeriodInfo(item: TuitionPeriodInput): TuitionPeriodInfo {
+  const start = item.periodStart ? dayjs(item.periodStart) : null
+  const hasStart = Boolean(start?.isValid())
+
+  if (isPerSessionPeriod(item)) {
+    const periodNo = item.periodNumber ?? 1
+    const end = item.periodEnd ? dayjs(item.periodEnd) : null
+    const hasRange = hasStart && Boolean(end?.isValid())
+    const year = item.year > 0 ? item.year : (hasStart ? start!.year() : 0)
+    const title = year > 0 ? `Kỳ ${periodNo}/${year}` : `Kỳ ${periodNo}`
+    const rangeText = hasRange ? `${start!.format('DD/MM/YYYY')} – ${end!.format('DD/MM/YYYY')}` : ''
+    const sessionText = item.cycleSessions ? `${item.cycleSessions} buổi` : ''
+    return {
+      key: `period:${year}-${periodNo}`,
+      kind: 'period',
+      title,
+      filterLabel: title,
+      subtitle: [sessionText, rangeText].filter(Boolean).join(' · '),
+      rangeText,
+      sortValue: year * 10000 + periodNo,
+    }
+  }
+
+  const endText = formatTuitionPeriodEnd(item.periodEnd)
+  const hasRange = hasStart && Boolean(endText)
+  const month = item.month >= 1 && item.month <= 12 ? item.month : (hasStart ? start!.month() + 1 : 1)
+  const year = item.year > 0 ? item.year : (hasStart ? start!.year() : 0)
+  const monthPadded = String(month).padStart(2, '0')
+  const periodMonths = item.periodMonths > 0 ? item.periodMonths : 1
+  const rangeText = hasRange ? `${start!.format('DD/MM/YYYY')} – ${endText}` : ''
+
+  if (periodMonths === 1) {
+    const filterLabel = `Tháng ${monthPadded}/${year}`
+    return {
+      key: `month:${year}-${monthPadded}`,
+      kind: 'month',
+      title: hasRange ? filterLabel : `Tháng ${month}/${year}`,
+      filterLabel,
+      subtitle: rangeText,
+      rangeText,
+      sortValue: year * 100 + month,
+    }
+  }
+
+  const endMonth = dayjs(`${year}-${monthPadded}-01`).add(periodMonths - 1, 'month')
+  const filterLabel = `Kỳ ${monthPadded}/${year} – ${endMonth.format('MM/YYYY')}`
+  return {
+    key: `month-range:${year}-${monthPadded}-${periodMonths}`,
+    kind: 'month',
+    title: hasRange ? filterLabel : `Kỳ ${month}/${year} – ${endMonth.format('MM/YYYY')}`,
+    filterLabel,
+    subtitle: rangeText,
+    rangeText,
+    sortValue: year * 100 + month,
+  }
+}
+
+export function buildTuitionPeriodFilterOptions(
+  invoices: readonly TuitionPeriodInput[],
+  feeType?: string,
+): { allLabel: string; options: TuitionPeriodFilterOption[] } {
+  const monthMap = new Map<string, { value: string; label: string; sortValue: number }>()
+  const periodMap = new Map<string, { value: string; label: string; sortValue: number }>()
+
+  for (const invoice of invoices) {
+    const info = tuitionPeriodInfo(invoice)
+    const target = info.kind === 'period' ? periodMap : monthMap
+    if (!target.has(info.key)) {
+      target.set(info.key, { value: info.key, label: info.filterLabel, sortValue: info.sortValue })
+    }
+  }
+
+  const months = [...monthMap.values()]
+    .sort((left, right) => right.sortValue - left.sortValue)
+    .map(({ value, label }) => ({ value, label }))
+  const periods = [...periodMap.values()]
+    .sort((left, right) => right.sortValue - left.sortValue)
+    .map(({ value, label }) => ({ value, label }))
+
+  if (months.length > 0 && periods.length > 0) {
+    return {
+      allLabel: 'Tất cả tháng/kỳ',
+      options: [
+        { value: 'All', label: 'Tất cả tháng/kỳ' },
+        { label: 'Theo tháng', options: months },
+        { label: 'Theo kỳ', options: periods },
+      ],
+    }
+  }
+
+  if (periods.length > 0 || (months.length === 0 && feeType === 'PerSession')) {
+    return {
+      allLabel: 'Tất cả kỳ',
+      options: [{ value: 'All', label: 'Tất cả kỳ' }, ...periods],
+    }
+  }
+
+  return {
+    allLabel: 'Tất cả tháng',
+    options: [{ value: 'All', label: 'Tất cả tháng' }, ...months],
+  }
+}
+
+export function periodLabel(item: TuitionPeriodInput) {
+  const info = tuitionPeriodInfo(item)
+  if (info.kind === 'period') {
+    const sessionPart = item.cycleSessions ? ` · ${item.cycleSessions} buổi` : ''
+    return info.rangeText ? `${info.title}${sessionPart} (${info.rangeText})` : info.title
+  }
+  return info.rangeText ? `${info.title} (${info.rangeText})` : info.title
 }

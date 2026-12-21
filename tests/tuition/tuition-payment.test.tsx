@@ -131,4 +131,106 @@ describe('teacher tuition actions', () => {
     expect(within(row).getByText('Chưa nhận')).toBeTruthy()
     expect(within(row).queryByText('Thu tiền mặt')).toBeNull()
   })
+
+  it('filters teacher tuition rows by month and shows the date range subtitle', async () => {
+    vi.mocked(tuitionApi.list).mockResolvedValue([
+      {
+        ...base,
+        invoiceId: 'dec',
+        studentName: 'Trần Bảo',
+        month: 12,
+        year: 2026,
+        periodStart: '2026-12-14T17:00:00Z',
+        periodEnd: '2027-01-15T17:00:00Z',
+      },
+      {
+        ...base,
+        invoiceId: 'jan',
+        studentName: 'Lê Chi',
+        month: 1,
+        year: 2027,
+        periodStart: '2027-01-15T17:00:00Z',
+        periodEnd: '2027-02-14T17:00:00Z',
+      },
+    ])
+    mount(<TeacherTuitionPanel classId="class-1" feeType="Monthly" />)
+    expect(await screen.findByText('Tháng 12/2026')).toBeInTheDocument()
+    expect(screen.getByText('15/12/2026 – 15/01/2027')).toBeInTheDocument()
+    expect(screen.getByText('Tháng 01/2027')).toBeInTheDocument()
+    expect(screen.getByText('16/01/2027 – 14/02/2027')).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Lọc theo tháng hoặc kỳ' }))
+    fireEvent.click(await screen.findByTitle('Tháng 01/2027'))
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Lê Chi')
+    expect(rows[0]).toHaveTextContent('Tháng 01/2027')
+  })
+
+  it('filters teacher tuition rows by per-session period (Kỳ)', async () => {
+    vi.mocked(tuitionApi.list).mockResolvedValue([
+      {
+        ...base,
+        invoiceId: 'p1',
+        studentName: 'Trần Bảo',
+        feeType: 'PerSession',
+        month: 12,
+        year: 2026,
+        periodMonths: 0,
+        periodNumber: 1,
+        cycleSessions: 8,
+        periodStart: '2026-12-01T01:00:00Z',
+        periodEnd: '2026-12-28T02:00:00Z',
+      },
+      {
+        ...base,
+        invoiceId: 'p2',
+        studentName: 'Lê Chi',
+        feeType: 'PerSession',
+        month: 1,
+        year: 2027,
+        periodMonths: 0,
+        periodNumber: 2,
+        cycleSessions: 8,
+        periodStart: '2027-01-02T01:00:00Z',
+        periodEnd: '2027-01-30T02:00:00Z',
+      },
+    ])
+    mount(<TeacherTuitionPanel classId="class-1" feeType="PerSession" />)
+    expect(await screen.findByText('Kỳ 1/2026')).toBeInTheDocument()
+    expect(screen.getByText('Kỳ 2/2027')).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Lọc theo tháng hoặc kỳ' }))
+    fireEvent.click(await screen.findByTitle('Kỳ 1/2026'))
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('Trần Bảo')
+    expect(rows[0]).toHaveTextContent('Kỳ 1/2026')
+  })
+
+  it('shows only the simplified status filter options and includes overdue under Chưa nộp', async () => {
+    vi.mocked(tuitionApi.list).mockResolvedValue([
+      { ...base, invoiceId: 'unpaid', studentName: 'An', status: 'Unpaid', isOverdue: false },
+      { ...base, invoiceId: 'overdue', studentName: 'Bình', status: 'Unpaid', isOverdue: true },
+      { ...base, invoiceId: 'paid', studentName: 'Chi', status: 'Paid', isOverdue: false },
+    ])
+    mount(<TeacherTuitionPanel classId="class-1" feeType="Monthly" />)
+    await screen.findByText('An')
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Lọc theo trạng thái' }))
+    expect(await screen.findByTitle('Hạn sửa')).toBeInTheDocument()
+    expect(screen.getByTitle('Chưa nộp')).toBeInTheDocument()
+    expect(screen.getByTitle('Xác nhận')).toBeInTheDocument()
+    expect(screen.getByTitle('Đã nộp')).toBeInTheDocument()
+    expect(screen.queryByTitle('Tạm tính')).toBeNull()
+    expect(screen.queryByTitle('Quá hạn')).toBeNull()
+
+    fireEvent.click(screen.getByTitle('Chưa nộp'))
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(screen.getByText('An')).toBeInTheDocument()
+    expect(screen.getByText('Bình')).toBeInTheDocument()
+  })
 })

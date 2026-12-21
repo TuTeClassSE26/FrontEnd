@@ -320,5 +320,11 @@
       padding-left .26s cubic-bezier(.4, 0, .2, 1),
       padding-bottom .24s ease;
   }
-  .teacher-student-list.has-left-drawer { padding-left: 377px; }
+}
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.teacher-student-list.teacher-student-list {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }

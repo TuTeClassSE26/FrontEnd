@@ -37,7 +37,8 @@ const kindIcon: Record<ActivityKind, ReactNode> = {
 }
 
 const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
-const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST']
+/** Kinds whose items the teacher can open and change: questions (quiz and tests), cards (flashcard), pairs (matching). */
+const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST', 'FLASHCARD', 'MATCHING']
 
 interface WeekSession {
   session: LearningSession
@@ -319,7 +320,9 @@ function PlanTask({
             menu={{
               items: [
                 { key: 'edit', icon: <EditOutlined />, label: 'Sửa tên, hướng dẫn, ngưỡng qua' },
-                ...(QUESTION_KINDS.includes(activity.kind) ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: 'Quản lý câu hỏi' }] : []),
+                ...(QUESTION_KINDS.includes(activity.kind)
+                  ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: activity.kind === 'FLASHCARD' ? 'Quản lý thẻ' : activity.kind === 'MATCHING' ? 'Quản lý cặp nối' : 'Quản lý câu hỏi' }]
+                  : []),
               ],
               onClick: ({ key }) => (key === 'edit' ? onEdit(activity) : onQuestions(activity)),
             }}

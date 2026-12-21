@@ -267,7 +267,8 @@
 .lp-mgr .lp-live-list-head { position: relative; align-items: center; flex-wrap: nowrap; gap: 16px; }
 .lp-mgr .lp-live-list-head > div:first-child { flex: 1 1 auto; min-width: 0; }
 .lp-mgr-art { flex: 0 0 auto; width: 220px; height: auto; margin: -34px 0 -34px auto; object-fit: contain; user-select: none; pointer-events: none; }
-.lp-mgr .lp-live-list-head .ant-btn-primary { flex: 0 0 auto; height: 52px; padding-inline: 24px; border-radius: 12px; font-weight: 600; box-shadow: 0 6px 16px color-mix(in srgb, var(--lp-accent) 28%, transparent); }
+.tc-page-header .lp-mgr-art + .tc-page-header__actions { margin-left: 0; }
+.lp-mgr .lp-live-list-head .ant-btn-primary { flex: 0 0 auto; border-radius: 12px; font-weight: 600; box-shadow: 0 6px 16px color-mix(in srgb, var(--lp-accent) 28%, transparent); }
 
 .lp-mgr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 .lp-mgr-stat {
@@ -295,10 +296,6 @@
 .lp-mgr-stat-value { font-size: 26px; line-height: 1.15; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
 .lp-mgr-stat.is-warn .lp-mgr-stat-value { color: #c2410c; }
 /* The class switcher drawer pushes the page, as on the other teacher pages. */
-@media (min-width: 769px) {
-  /* Drop the centred max-width so the content fills the space beside the drawer (no gaps left/right). */
-  .lp-live-page.lp-mgr.has-left-drawer { max-width: none; width: calc(100% - 345px); margin-left: 345px; margin-right: 0; }
-}
 
 .lp-mgr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .lp-mgr-search { flex: 1 1 280px; border-radius: 14px; padding-inline: 16px; }
@@ -518,6 +515,19 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
+}
+
+/* Cùng lề với header chuẩn của các tab. */
+.lp-live-page.lp-mgr {
+  max-width: none;
+  margin: 0;
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.lp-qm-error {
+  color: #dc2626;
 }
 
 /* Teacher review (step by step, after a draft is created) */

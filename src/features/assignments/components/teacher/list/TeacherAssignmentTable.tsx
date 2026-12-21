@@ -25,12 +25,20 @@ import {
   subscribeBatchRubricStore,
 } from '../../../utils/batchRubricStore'
 import { AssignmentStatusBadge } from '../../common/AssignmentStatusBadge'
+import { highlightParts } from '../../../utils/teacherAssignmentSearch'
+
+function HighlightedText({ text, tokens }: { text: string; tokens?: string[] }) {
+  if (!tokens?.length) return <>{text}</>
+  return <>{highlightParts(text, tokens).map((part, index) => part.match ? <mark key={index}>{part.text}</mark> : part.text)}</>
+}
 
 interface TeacherAssignmentTableProps {
   assignments: TeacherAssignmentSummary[]
   drafts?: TeacherExamImportDraft[]
   openingDraftId?: string | null
   onOpenDraft?: (draft: TeacherExamImportDraft) => void
+  searchTokens?: string[]
+  sortOrder?: 'newest' | 'oldest'
 }
 
 function assignmentMeta(assignment: TeacherAssignmentSummary) {
@@ -47,8 +55,10 @@ function assignmentMeta(assignment: TeacherAssignmentSummary) {
 
 function AssignmentRow({
   assignment,
+  searchTokens,
 }: {
   assignment: TeacherAssignmentSummary
+  searchTokens?: string[]
 }) {
   const {
     isAiModalOpen,
@@ -95,7 +105,7 @@ function AssignmentRow({
         {assignment.isExam ? <FormOutlined /> : <FileTextOutlined />}
       </span>
       <div className="teacher-assignments__assignment-copy">
-        <strong title={assignment.title}>{assignment.title}</strong>
+        <strong title={assignment.title}><HighlightedText text={assignment.title} tokens={searchTokens} /></strong>
         <span>{assignmentMeta(assignment)}</span>
       </div>
       <div className="teacher-assignments__row-status">
@@ -220,10 +230,12 @@ function ExamImportDraftRow({
   draft,
   opening,
   onOpen,
+  searchTokens,
 }: {
   draft: TeacherExamImportDraft
   opening: boolean
   onOpen?: (draft: TeacherExamImportDraft) => void
+  searchTokens?: string[]
 }) {
   const [isPending, setIsPending] = useState(() =>
     isBatchRubricPending(draft.jobId),
@@ -268,7 +280,7 @@ function ExamImportDraftRow({
           <FormOutlined />
         </span>
         <div className="teacher-assignments__assignment-copy">
-          <strong title={draft.examName}>{draft.examName}</strong>
+          <strong title={draft.examName}><HighlightedText text={draft.examName} tokens={searchTokens} /></strong>
           {/* <span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span> */}
         </div>
         {stats}
@@ -283,7 +295,7 @@ function ExamImportDraftRow({
         <FormOutlined />
       </span>
       <div className="teacher-assignments__assignment-copy">
-        <strong title={draft.examName}>{draft.examName}</strong>
+        <strong title={draft.examName}><HighlightedText text={draft.examName} tokens={searchTokens} /></strong>
         <span>Đề chưa xuất bản · Tiếp tục chỉnh sửa</span>
       </div>
       {stats}
@@ -296,8 +308,11 @@ export function TeacherAssignmentTable({
   drafts = [],
   openingDraftId,
   onOpenDraft,
+  searchTokens,
+  sortOrder = 'newest',
 }: TeacherAssignmentTableProps) {
   const [expandedSessions, setExpandedSessions] = useState<Set<string> | null>(null)
+  const [collapsedWhileSearching, setCollapsedWhileSearching] = useState<Set<string>>(new Set())
   const [page, setPage] = useState(1)
   const scrollRef = useRef<HTMLDivElement>(null)
   const groupsBySession = new Map<
@@ -343,7 +358,7 @@ export function TeacherAssignmentTable({
     const rightTime = right.session
       ? new Date(right.session.startDateTime).getTime()
       : 0
-    return rightTime - leftTime
+    return sortOrder === 'oldest' ? leftTime - rightTime : rightTime - leftTime
   })
   const pageSize = 10
   const currentPage = Math.min(page, Math.max(1, Math.ceil(groups.length / pageSize)))
@@ -371,16 +386,40 @@ export function TeacherAssignmentTable({
           const sessionDate = session
             ? new Intl.DateTimeFormat('vi-VN').format(new Date(session.startDateTime))
             : 'Buổi học — Chưa có thông tin lịch'
-          const isExpanded = expandedSessions?.has(sessionId) ?? (pageGroups[0]?.sessionId === sessionId)
+          const needsGradingCount = sessionAssignments.reduce(
+            (total, item) => (item.status === 'DRAFT' ? total : total + item.needsGradingCount),
+            0,
+          )
+          const draftCount =
+            sessionDrafts.length +
+            sessionAssignments.filter(
+              (item) =>
+                item.status === 'DRAFT' &&
+                (!item.importJobId || !sessionDrafts.some((draft) => draft.jobId === item.importJobId)),
+            ).length
+          const lessonLabel = [lessonNumber ? `Buổi ${String(lessonNumber).padStart(2, '0')}` : null, sessionTitle]
+            .filter(Boolean)
+            .join(' · ')
+          const isSearching = Boolean(searchTokens?.length)
+          const isExpanded = isSearching
+            ? !collapsedWhileSearching.has(sessionId)
+            : expandedSessions?.has(sessionId) ?? (pageGroups[0]?.sessionId === sessionId)
           const toggleSession = () =>
-            setExpandedSessions((previous) => {
+            isSearching
+              ? setCollapsedWhileSearching((previous) => {
+                const next = new Set(previous)
+                if (next.has(sessionId)) next.delete(sessionId)
+                else next.add(sessionId)
+                return next
+              })
+              : setExpandedSessions((previous) => {
               const next = new Set(previous ?? (pageGroups[0] ? [pageGroups[0].sessionId] : []))
               if (next.has(sessionId)) next.delete(sessionId)
               else next.add(sessionId)
               return next
             })
           return (
-            <section className="teacher-assignments__session" key={sessionId}>
+            <section className={`teacher-assignments__session${needsGradingCount > 0 ? ' has-alert' : ''}`} key={sessionId}>
               <header
                 role="button"
                 tabIndex={0}
@@ -397,12 +436,17 @@ export function TeacherAssignmentTable({
                 <div>
                   <span className="teacher-assignments__session-toggle">
                     <strong>{sessionDate}</strong>
+                    {lessonLabel && <small className="teacher-assignments__session-lesson" aria-hidden="true">{lessonLabel}</small>}
                     {session && !sessionTitle && <span className="teacher-assignments__visually-hidden">Ngày {sessionDate}</span>}
                     {sessionTitle && <span className="teacher-assignments__visually-hidden">{sessionTitle}</span>}
                     {lessonNumber && <span className="teacher-assignments__visually-hidden">Buổi {String(lessonNumber).padStart(2, '0')}</span>}
                   </span>
                   {/* {sessionTime && <small><CalendarOutlined /> {sessionTime}</small>} */}
                 </div>
+                <span className="teacher-assignments__session-flags">
+                  {needsGradingCount > 0 && <span className="teacher-assignments__flag is-alert">{needsGradingCount} cần chấm</span>}
+                  {draftCount > 0 && <span className="teacher-assignments__flag">{draftCount} nháp</span>}
+                </span>
                 <span className="teacher-assignments__session-count">
                   {sessionAssignments.length + sessionDrafts.length} bài tập
                 </span>
@@ -414,12 +458,14 @@ export function TeacherAssignmentTable({
                     draft={draft}
                     opening={openingDraftId === draft.jobId}
                     onOpen={onOpenDraft}
+                    searchTokens={searchTokens}
                     key={draft.jobId}
                   />
                 ))}
                 {sessionAssignments.map((assignment) => (
                   <AssignmentRow
                     assignment={assignment}
+                    searchTokens={searchTokens}
                     key={assignment.assignmentId}
                   />
                 ))}

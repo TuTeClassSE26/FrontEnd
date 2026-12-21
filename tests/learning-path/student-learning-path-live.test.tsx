@@ -97,7 +97,13 @@ describe('student learning path screen', () => {
         ],
       }),
     )
-    expect(await within(dialog).findByText('Kiểm tra đầu vào: 75%')).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText(
+        (_, node) =>
+          node?.classList.contains('lp-result-score-title') === true &&
+          node.textContent?.trim() === 'Kiểm tra đầu vào: 75%',
+      ),
+    ).toBeInTheDocument()
     expect(within(dialog).getByText('Lộ trình đã được điều chỉnh cho em')).toBeInTheDocument()
     expect(within(dialog).getByText(/Lấp lỗ hổng → Nâng cao/)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByText('Xem đáp án và lời giải'))

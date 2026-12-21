@@ -41,6 +41,7 @@ import {
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
 import { ActivityGamePreview } from './ActivityGamePreview'
+import { TeacherActivityItems } from './TeacherActivityItems'
 import { TeacherActivityQuestions } from './TeacherActivityQuestions'
 import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
@@ -165,7 +166,15 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const dropped = emptyPractice(detail.data)
   const lessons = cardLessons(detail.data)
   const busy = action.isPending
-  const questionsActivity = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
+  const managed = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
+  // Flashcard and matching tasks have cards / pairs instead of questions: they open their own editor.
+  const itemsActivity = managed && (managed.kind === 'FLASHCARD' || managed.kind === 'MATCHING') ? managed : null
+  const questionsActivity = itemsActivity ? null : managed
+  const itemsLessonId =
+    itemsActivity
+      ? (detail.data.stages.find((s) => s.sessions.some((se) => se.activities.some((a) => a.activityId === itemsActivity.activityId)))
+          ?.curriculumNodeId ?? null)
+      : null
   const isDraft = summary.status === 'DRAFT'
   // The review serves a new draft and a running path being edited (the API only touches what the student has not started).
   const canReview = isDraft || (summary.status === 'PUBLISHED' && inEdit)
@@ -376,6 +385,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       </Modal>
 
       <TeacherActivityQuestions pathId={pathId} activity={questionsActivity} onClose={() => setQuestionsOf(null)} />
+      <TeacherActivityItems pathId={pathId} activity={itemsActivity} lessonNodeId={itemsLessonId} onClose={() => setQuestionsOf(null)} />
 
       <Modal
         open={checklistOpen}

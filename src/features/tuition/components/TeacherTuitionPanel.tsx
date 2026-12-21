@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Button,
@@ -31,7 +31,14 @@ import dayjs from "dayjs";
 import { getApiErrorMessage } from "@/services/api/getApiErrorMessage";
 import { useTuition } from "../hooks/useTuition";
 import type { TuitionInvoice } from "../types/tuition.types";
-import { formatTuitionCountdown, money, periodLabel, tuitionIssueHint } from "../utils/tuitionPresentation";
+import {
+  buildTuitionPeriodFilterOptions,
+  formatTuitionCountdown,
+  money,
+  periodLabel,
+  tuitionIssueHint,
+  tuitionPeriodInfo,
+} from "../utils/tuitionPresentation";
 import { useTuitionClock } from "../hooks/useTuitionClock";
 import { TuitionStatus } from "./TuitionDisplay";
 import { TuitionRevenueChart } from "./TuitionRevenueChart";
@@ -51,6 +58,7 @@ export function TeacherTuitionPanel({
   const now = useTuitionClock(invoicesForClock.some((invoice) => invoice.status === "Review"));
 
   const [search, setSearch] = useState("");
+  const [periodFilter, setPeriodFilter] = useState("All");
   const [status, setStatus] = useState("All");
   const [details, setDetails] = useState<TuitionInvoice | null>(null);
   const [dateStudent, setDateStudent] = useState<TuitionInvoice | null>(null);
@@ -58,19 +66,25 @@ export function TeacherTuitionPanel({
   useEffect(() => {
     setDetails(null);
     setSearch("");
+    setPeriodFilter("All");
     setStatus("All");
   }, [classId]);
 
   const invoices = query.data ?? [];
-
-  const filteredInvoices = invoices.filter(
-    (i) =>
-      i.studentName.toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi")) &&
-      (status === "All" ||
-        (status === "Overdue"
-          ? i.isOverdue && i.status !== "Pending"
-          : i.status === status)),
+  const periodFilterMeta = useMemo(
+    () => buildTuitionPeriodFilterOptions(invoices, feeType),
+    [invoices, feeType],
   );
+
+  const filteredInvoices = invoices.filter((i) => {
+    const matchesSearch = i.studentName
+      .toLocaleLowerCase("vi")
+      .includes(search.toLocaleLowerCase("vi"));
+    const matchesPeriod =
+      periodFilter === "All" || tuitionPeriodInfo(i).key === periodFilter;
+    const matchesStatus = status === "All" || i.status === status;
+    return matchesSearch && matchesPeriod && matchesStatus;
+  });
 
   async function saveDueDate(invoice: TuitionInvoice, date: dayjs.Dayjs | null) {
     if (!date) return;
@@ -143,16 +157,22 @@ export function TeacherTuitionPanel({
               className="tuition-search-input"
             />
             <Select
+              aria-label="Lọc theo tháng hoặc kỳ"
+              value={periodFilter}
+              onChange={setPeriodFilter}
+              options={periodFilterMeta.options}
+              className="tuition-period-select"
+            />
+            <Select
+              aria-label="Lọc theo trạng thái"
               value={status}
               onChange={setStatus}
               options={[
                 { value: "All", label: "Tất cả" },
-                { value: "Draft", label: "Tạm tính" },
                 { value: "Review", label: "Hạn sửa" },
                 { value: "Unpaid", label: "Chưa nộp" },
-                { value: "Pending", label: "Chờ giáo viên xác nhận" },
+                { value: "Pending", label: "Xác nhận" },
                 { value: "Paid", label: "Đã nộp" },
-                { value: "Overdue", label: "Quá hạn" },
               ]}
               className="tuition-status-select"
             />
@@ -171,7 +191,12 @@ export function TeacherTuitionPanel({
           dataSource={filteredInvoices}
           scroll={{ x: 1000 }}
           pagination={{ pageSize: 10, hideOnSinglePage: true }}
-          locale={{ emptyText: "Chưa có khoản học phí trong lớp." }}
+          locale={{
+            emptyText:
+              invoices.length === 0
+                ? "Chưa có khoản học phí trong lớp."
+                : "Không có khoản học phí phù hợp.",
+          }}
           columns={[
             {
               title: "STT",
@@ -186,7 +211,18 @@ export function TeacherTuitionPanel({
               dataIndex: "studentName",
               render: (text) => <strong>{text}</strong>,
             },
-            { title: "Khoản thu", render: (_, i) => periodLabel(i) },
+            {
+              title: "Khoản thu",
+              render: (_, i) => {
+                const info = tuitionPeriodInfo(i);
+                return (
+                  <div className="tuition-period-cell">
+                    <strong>{info.title}</strong>
+                    {info.subtitle ? <small>{info.subtitle}</small> : null}
+                  </div>
+                );
+              },
+            },
             { title: "Số tiền", render: (_, i) => money(i.amount) },
             {
               title: "Hạn nộp",

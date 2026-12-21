@@ -78,10 +78,12 @@ export function LiveGameOverlays({ live, onResultClosed }: { live: LiveGameBridg
       )}
 
       <Modal
+        className="lp-result-modal"
         open={Boolean(result) && !resultIsExam}
-        title={result?.activity.title}
+        title={null}
         footer={null}
-        width={760}
+        centered
+        width={640}
         zIndex={GAME_OVERLAY_Z}
         destroyOnHidden
         onCancel={closeResult}

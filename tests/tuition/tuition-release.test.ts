@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildTuitionPeriodFilterOptions,
   formatTuitionCountdown,
+  periodLabel,
   tuitionIssueHint,
   tuitionOverviewFigures,
+  tuitionPeriodInfo,
   tuitionReleaseChip,
 } from '@/features/tuition/utils/tuitionPresentation'
 
@@ -125,5 +128,97 @@ describe('tuition issue hint', () => {
     expect(tuitionIssueHint(invoice({ status: 'Review', reviewDeadline: '2026-10-16T02:30:00Z' }), now))
       .toBe('Còn 26:30:00 · tự phát hành khi hết giờ')
     expect(tuitionIssueHint(invoice({ status: 'Unpaid', dueDate: '2026-10-23T00:00:00Z' }), now)).toContain('Đã phát hành · hạn')
+  })
+})
+
+describe('periodLabel and period filtering helpers', () => {
+  it('labels monthly cycles by their start month with zero-padded month and inclusive date range', () => {
+    const dec = {
+      feeType: 'Monthly',
+      month: 12,
+      year: 2026,
+      periodMonths: 1,
+      periodStart: '2026-12-14T17:00:00Z',
+      periodEnd: '2027-01-15T17:00:00Z',
+    }
+    const jan = {
+      feeType: 'Monthly',
+      month: 1,
+      year: 2027,
+      periodMonths: 1,
+      periodStart: '2027-01-15T17:00:00Z',
+      periodEnd: '2027-02-14T17:00:00Z',
+    }
+    const feb = {
+      feeType: 'Monthly',
+      month: 2,
+      year: 2027,
+      periodMonths: 1,
+      periodStart: '2027-02-14T17:00:00Z',
+      periodEnd: '2027-03-15T17:00:00Z',
+    }
+
+    expect(tuitionPeriodInfo(dec)).toMatchObject({
+      key: 'month:2026-12',
+      kind: 'month',
+      title: 'Tháng 12/2026',
+      subtitle: '15/12/2026 – 15/01/2027',
+    })
+    expect(periodLabel(dec)).toBe('Tháng 12/2026 (15/12/2026 – 15/01/2027)')
+    expect(periodLabel(jan)).toBe('Tháng 01/2027 (16/01/2027 – 14/02/2027)')
+    expect(periodLabel(feb)).toBe('Tháng 02/2027 (15/02/2027 – 15/03/2027)')
+  })
+
+  it('labels per-session cycles as Kỳ with full dates and handles missing date ranges cleanly', () => {
+    const perSession = {
+      feeType: 'PerSession',
+      month: 12,
+      year: 2026,
+      periodMonths: 0,
+      cycleSessions: 8,
+      periodNumber: 1,
+      periodStart: '2026-12-01T01:00:00Z',
+      periodEnd: '2026-12-28T02:00:00Z',
+    }
+    expect(tuitionPeriodInfo(perSession)).toMatchObject({
+      key: 'period:2026-1',
+      kind: 'period',
+      title: 'Kỳ 1/2026',
+      subtitle: '8 buổi · 01/12/2026 – 28/12/2026',
+    })
+    expect(periodLabel(perSession)).toBe('Kỳ 1/2026 · 8 buổi (01/12/2026 – 28/12/2026)')
+
+    expect(periodLabel({
+      feeType: 'PerSession',
+      month: 1,
+      year: 2027,
+      periodMonths: 0,
+      periodNumber: 2,
+    })).toBe('Kỳ 2/2027')
+  })
+
+  it('builds flat or grouped filter options ordered newest first', () => {
+    const monthlyOnly = buildTuitionPeriodFilterOptions([
+      { feeType: 'Monthly', month: 12, year: 2026, periodMonths: 1, periodStart: '2026-12-14T17:00:00Z', periodEnd: '2027-01-15T17:00:00Z' },
+      { feeType: 'Monthly', month: 1, year: 2027, periodMonths: 1, periodStart: '2027-01-15T17:00:00Z', periodEnd: '2027-02-14T17:00:00Z' },
+      { feeType: 'Monthly', month: 12, year: 2026, periodMonths: 1, periodStart: '2026-12-19T17:00:00Z', periodEnd: '2027-01-15T17:00:00Z' },
+    ], 'Monthly')
+    expect(monthlyOnly.allLabel).toBe('Tất cả tháng')
+    expect(monthlyOnly.options).toEqual([
+      { value: 'All', label: 'Tất cả tháng' },
+      { value: 'month:2027-01', label: 'Tháng 01/2027' },
+      { value: 'month:2026-12', label: 'Tháng 12/2026' },
+    ])
+
+    const mixed = buildTuitionPeriodFilterOptions([
+      { feeType: 'Monthly', month: 12, year: 2026, periodMonths: 1, periodStart: '2026-12-14T17:00:00Z', periodEnd: '2027-01-15T17:00:00Z' },
+      { feeType: 'PerSession', month: 1, year: 2027, periodMonths: 0, cycleSessions: 8, periodNumber: 1, periodStart: '2027-01-02T01:00:00Z', periodEnd: '2027-01-30T02:00:00Z' },
+    ])
+    expect(mixed.allLabel).toBe('Tất cả tháng/kỳ')
+    expect(mixed.options).toEqual([
+      { value: 'All', label: 'Tất cả tháng/kỳ' },
+      { label: 'Theo tháng', options: [{ value: 'month:2026-12', label: 'Tháng 12/2026' }] },
+      { label: 'Theo kỳ', options: [{ value: 'period:2027-1', label: 'Kỳ 1/2027' }] },
+    ])
   })
 })
