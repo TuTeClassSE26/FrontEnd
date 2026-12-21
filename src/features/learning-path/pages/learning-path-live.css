@@ -207,11 +207,9 @@
 .lp-plan-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .lp-plan-head { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--lp-line); }
 .lp-plan-head h4 { font-size: 18px; overflow-wrap: anywhere; }
-.lp-plan-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 0; }
-.lp-plan-facts > div { padding: 8px 12px; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); background: var(--lp-surface); min-width: 0; }
-.lp-plan-facts dt { font-size: 12px; color: var(--lp-muted); }
-.lp-plan-facts dd { margin: 0; font-size: 18px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
-.lp-plan-facts dd.is-warn { color: var(--lp-warn); }
+.lp-plan-facts { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; font-size: 14px; color: var(--lp-muted); font-variant-numeric: tabular-nums; }
+.lp-plan-facts > span + span::before { content: "·"; margin: 0 8px; }
+.lp-plan-facts .is-warn { color: var(--lp-warn); font-weight: 600; }
 
 .lp-plan-sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .lp-plan-session { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; }
@@ -253,7 +251,6 @@
   .lp-plan { grid-template-columns: minmax(0, 1fr); }
   .lp-plan-rail { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
   .lp-plan-week { flex: 0 0 180px; }
-  .lp-plan-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-plan-task { grid-template-columns: 32px minmax(0, 1fr) auto; }
   .lp-plan-task-state { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; }
 }
@@ -443,3 +440,8 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-review-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--lp-line); }
 .lp-review-done-head { display: flex; align-items: center; gap: 14px; }
 .lp-review-done-head .lp-plan-ok { font-size: 32px; }
+
+.lp-review-page { max-width: 900px; }
+.lp-live-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--lp-accent); text-decoration: underline; cursor: pointer; }
+.lp-live-link:focus-visible { outline: 2px solid var(--lp-ink); outline-offset: 2px; }
+.lp-live-rationale { max-width: 720px; }
