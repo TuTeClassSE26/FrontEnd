@@ -22,6 +22,7 @@ import {
   useTeacherLearningPath,
   useTeacherPathAction,
   type TeacherPathAction,
+  type TeacherPathActionResult,
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, LearningPathDetail, PublishResult, UpdateActivityPayload } from '../../types/learningPathApi.types'
 import {
@@ -33,6 +34,7 @@ import {
   pathStatusColor,
   pathStatusLabel,
   publishGaps,
+  questionsWithoutHints,
   tierColor,
   totalMissing,
   weekdaysText,
@@ -43,6 +45,7 @@ import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherActivityQuestions } from './TeacherActivityQuestions'
 import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
+import { TeacherLearningPathReview } from './TeacherLearningPathReview'
 
 /** Lesson stages of the path (pre-test / final test stages have no lesson of their own). */
 export function cardLessons(detail: LearningPathDetail): CardLessonOption[] {
@@ -101,14 +104,16 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const [published, setPublished] = useState<PublishResult | null>(null)
   const [rationaleOpen, setRationaleOpen] = useState(false)
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
+  // A draft with gaps opens in the review first; 'closed' = the teacher finished it or chose to do it later.
+  const [review, setReview] = useState<'auto' | 'open' | 'closed'>('auto')
 
-  async function run(kind: TeacherPathAction) {
+  async function run(kind: TeacherPathAction): Promise<TeacherPathActionResult | null> {
     try {
       const result = await action.mutateAsync(kind)
       if ((kind === 'publish' || kind === 'publishAsIs') && result.publish) {
         // The teacher reads what was filled in and what still went out short before moving on.
         setPublished(result.publish)
-        return true
+        return result
       }
       const extra =
         kind === 'bank'
@@ -119,10 +124,10 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
               ? ` Thêm ${result.added}, loại ${result.rejected ?? 0} do không đạt kiểm tra.`
               : ''
       message.success(actionText[kind].done + extra)
-      return true
+      return result
     } catch (error) {
       message.error(getApiErrorMessage(error, actionText[kind].fail))
-      return false
+      return null
     }
   }
 
@@ -162,13 +167,17 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const lessons = cardLessons(detail.data)
   const busy = action.isPending
   const questionsActivity = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
+  const isDraft = summary.status === 'DRAFT'
+  const needsReview = gaps.length > 0 || dropped.length > 0 || questionsWithoutHints(detail.data) > 0
+  // Decided once, when the draft first loads: open the review only if there is something to fix. Later edits do not reopen it.
+  if (review === 'auto') setReview(isDraft && needsReview ? 'open' : 'closed')
 
   function publish() {
     if (gaps.length > 0 || dropped.length > 0) setChecklistOpen(true)
     else void run('publish')
   }
 
-  // Everything that adds content sits in one menu: the bank first, then AI. Publishing fills gaps on its own.
+  // Running paths keep one menu for adding content (bank first, then AI). A draft uses the step-by-step review instead.
   const contentItems: NonNullable<MenuProps['items']> = [
     ...(inEdit && missing > 0
       ? [{ key: 'bank', icon: <DatabaseOutlined />, label: <MenuLabel title={`Bổ sung ${missing} câu thiếu từ kho`} note="Đúng bài, đúng mức độ, không trùng câu đã có" /> }]
@@ -197,10 +206,37 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     else void run(key as TeacherPathAction)
   }
   const moreItems: NonNullable<MenuProps['items']> = [
+    ...(isDraft ? [{ key: 'review', label: 'Rà soát lại' }] : []),
+    ...(isDraft && lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED' ? [{ key: 'archive', label: 'Lưu trữ lộ trình' }] : []),
     ...(summary.status === 'DRAFT' || summary.status === 'ARCHIVED' ? [{ key: 'delete', danger: true, label: 'Xoá lộ trình' }] : []),
   ]
   const gapGroups = groupGapsByStage(detail.data, gaps)
+  function onMoreItem(key: string) {
+    if (key === 'review') setReview('open')
+    else if (key === 'cards') setCardsOpen(true)
+    else setConfirm(key as 'archive' | 'delete')
+  }
+
+  if (review === 'open' && isDraft) {
+    return (
+      <div className="lp-live-detail">
+        <div className="lp-live-row">
+          <Button type="link" icon={<ArrowLeftOutlined />} onClick={onBack} className="lp-live-back">
+            Danh sách lộ trình
+          </Button>
+          <Button type="link" disabled={busy} onClick={() => setReview('closed')}>
+            Để sau
+          </Button>
+        </div>
+        <div className="lp-mgr-stack">
+          <h3>Rà soát lộ trình</h3>
+          <span className="lp-live-muted">{summary.title}</span>
+        </div>
+        <TeacherLearningPathReview detail={detail.data} busy={busy} canUseCards={lessons.length > 0} onRun={run} onFinish={() => setReview('closed')} />
+      </div>
+    )
+  }
 
   return (
     <div className="lp-live-detail">
@@ -214,22 +250,22 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           <span className="lp-live-tags">
             <Tag color={pathStatusColor[summary.status]}>{pathStatusLabel[summary.status]}</Tag>
             <Tag color={tierColor[summary.learnerTier]}>Học lực: {summary.learnerTierLabel}</Tag>
-            {summary.hasPreTest && <Tag color="purple">Có kiểm tra đầu vào</Tag>}
             {summary.advancedTests && (
               <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
                 <Tag color="magenta">Lộ trình nâng cao</Tag>
               </Tooltip>
             )}
-            {summary.aiEnriched && <Tag icon={<RobotOutlined />}>Đã dùng AI</Tag>}
           </span>
           <span className="lp-live-muted">
             {formatShortDate(summary.startDate)} → {summary.endDate ? formatShortDate(summary.endDate) : '—'} · {summary.weeks} tuần ·{' '}
             {weekdaysText(summary.weekdays)} · {summary.sessionMinutes} phút/buổi
+            {summary.hasPreTest ? ' · có kiểm tra đầu vào' : ''}
+            {summary.aiEnriched ? ' · đã dùng AI' : ''}
           </span>
           {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
         </div>
         <div className="lp-live-toolbar">
-          {contentItems.length > 0 && (
+          {!isDraft && contentItems.length > 0 && (
             <Dropdown
               trigger={['click']}
               disabled={busy}
@@ -240,7 +276,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
               </Button>
             </Dropdown>
           )}
-          {summary.status === 'DRAFT' && (
+          {isDraft && (
             <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
               <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
                 Công bố cho học sinh
@@ -248,14 +284,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             </Tooltip>
           )}
           {moreItems.length > 0 && (
-            <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => setConfirm(key as 'archive' | 'delete') }}>
+            <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
               <Button icon={<MoreOutlined />} aria-label="Thao tác khác" loading={remove.isPending} />
             </Dropdown>
           )}
         </div>
       </header>
 
-      {(rationale || (summary.status === 'DRAFT' && gaps.length > 0)) && (
+      {(rationale || (isDraft && needsReview)) && (
         <div className="lp-live-notes">
           {rationale && (
             <button
@@ -267,12 +303,17 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
               <InfoCircleOutlined /> Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
             </button>
           )}
-          {summary.status === 'DRAFT' && gaps.length > 0 && (
+          {isDraft && gaps.length > 0 && (
             <Tooltip title="Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.">
               <button type="button" className="lp-live-note lp-live-note--warn" onClick={() => setChecklistOpen(true)}>
                 <ExclamationCircleOutlined /> {gaps.length} nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố
               </button>
             </Tooltip>
+          )}
+          {isDraft && needsReview && (
+            <button type="button" className="lp-live-note lp-live-note--action" onClick={() => setReview('open')}>
+              Rà soát
+            </button>
           )}
         </div>
       )}
@@ -517,7 +558,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         open={cardsOpen}
         lessons={lessons}
         applying={busy && action.variables === 'cards'}
-        onApply={editable ? () => run('cards') : undefined}
+        onApply={editable ? async () => (await run('cards')) !== null : undefined}
         onClose={() => setCardsOpen(false)}
       />
 
