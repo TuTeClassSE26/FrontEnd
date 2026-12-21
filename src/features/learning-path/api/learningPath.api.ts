@@ -41,6 +41,9 @@ const studentBase = (classId: string, studentId: string) =>
   `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/learning-paths`
 const path = (id: string) => `/api/learning-paths/${encodeURIComponent(id)}`
 const activity = (id: string) => `/api/learning-paths/activities/${encodeURIComponent(id)}`
+/** A path, or a template of the library for the whole-path actions (AI, bank, cards). */
+const scopeOf = (id: string, templateId?: string) =>
+  templateId ? `/api/learning-path-templates/${encodeURIComponent(templateId)}` : path(id)
 /** An activity of a path, or of a template of the library when `templateId` is given (same operations). */
 const activityAt = (id: string, templateId?: string) =>
   templateId ? `/api/learning-path-templates/${encodeURIComponent(templateId)}/activities/${encodeURIComponent(id)}` : activity(id)
@@ -78,16 +81,16 @@ export const learningPathApi = {
     return (await apiClient.get<LearningPathDetail>(path(id))).data
   },
 
-  async enrichWithAi(id: string): Promise<LearningPathDetail> {
-    return (await apiClient.post<LearningPathDetail>(`${path(id)}/ai-enrich`, null, { timeout: AI_TIMEOUT_MS })).data
+  async enrichWithAi(id: string, templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${scopeOf(id, templateId)}/ai-enrich`, null, { timeout: AI_TIMEOUT_MS })).data
   },
 
-  async generateHints(id: string): Promise<AiFillResult> {
-    return (await apiClient.post<AiFillResult>(`${path(id)}/ai-hints`, null, { timeout: AI_TIMEOUT_MS })).data
+  async generateHints(id: string, templateId?: string): Promise<AiFillResult> {
+    return (await apiClient.post<AiFillResult>(`${scopeOf(id, templateId)}/ai-hints`, null, { timeout: AI_TIMEOUT_MS })).data
   },
 
-  async fillQuestions(id: string): Promise<AiFillResult> {
-    return (await apiClient.post<AiFillResult>(`${path(id)}/ai-fill-questions`, null, { timeout: AI_TIMEOUT_MS })).data
+  async fillQuestions(id: string, templateId?: string): Promise<AiFillResult> {
+    return (await apiClient.post<AiFillResult>(`${scopeOf(id, templateId)}/ai-fill-questions`, null, { timeout: AI_TIMEOUT_MS })).data
   },
 
   /**
@@ -103,8 +106,8 @@ export const learningPathApi = {
     ).data
   },
 
-  async refreshCards(id: string): Promise<CardRefreshResult> {
-    return (await apiClient.post<CardRefreshResult>(`${path(id)}/refresh-cards`)).data
+  async refreshCards(id: string, templateId?: string): Promise<CardRefreshResult> {
+    return (await apiClient.post<CardRefreshResult>(`${scopeOf(id, templateId)}/refresh-cards`)).data
   },
 
   async setMatchText(activityId: string, questionId: string, matchText: string | null, templateId?: string): Promise<LearningPathDetail> {
@@ -217,8 +220,8 @@ export const learningPathApi = {
     return (await apiClient.post<BankFillResult>(`${activityAt(activityId, templateId)}/questions/fill-from-bank`)).data
   },
 
-  async fillPathFromBank(id: string): Promise<BankFillResult> {
-    return (await apiClient.post<BankFillResult>(`${path(id)}/fill-from-bank`)).data
+  async fillPathFromBank(id: string, templateId?: string): Promise<BankFillResult> {
+    return (await apiClient.post<BankFillResult>(`${scopeOf(id, templateId)}/fill-from-bank`)).data
   },
 
   // ── Both ──

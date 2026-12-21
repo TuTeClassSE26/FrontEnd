@@ -136,6 +136,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
     <Drawer
       open={open}
       rootClassName="lp-cards-drawer"
+      zIndex={1500}
       title="Kho thẻ kiến thức"
       size={760}
       onClose={onClose}

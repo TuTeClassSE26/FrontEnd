@@ -122,27 +122,27 @@ export interface TeacherPathActionResult {
 }
 
 /** Runs one path-level action and writes the returned detail into the cache. */
-export function useTeacherPathAction(id: string, classId: string, studentId: string) {
+export function useTeacherPathAction(id: string, classId: string, studentId: string, templateId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (action: TeacherPathAction): Promise<TeacherPathActionResult> => {
       switch (action) {
         case 'enrich':
-          return { detail: await learningPathApi.enrichWithAi(id), added: null, rejected: null }
+          return { detail: await learningPathApi.enrichWithAi(id, templateId), added: null, rejected: null }
         case 'hints': {
-          const result = await learningPathApi.generateHints(id)
+          const result = await learningPathApi.generateHints(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: result.itemsRejected }
         }
         case 'fill': {
-          const result = await learningPathApi.fillQuestions(id)
+          const result = await learningPathApi.fillQuestions(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: result.itemsRejected }
         }
         case 'bank': {
-          const result = await learningPathApi.fillPathFromBank(id)
+          const result = await learningPathApi.fillPathFromBank(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: null, stillMissing: result.stillMissing }
         }
         case 'cards': {
-          const result = await learningPathApi.refreshCards(id)
+          const result = await learningPathApi.refreshCards(id, templateId)
           return { detail: result.path, added: result.activitiesUpdated, rejected: null }
         }
         case 'publish':
@@ -162,7 +162,7 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
       }
     },
     onSuccess: ({ detail }) => {
-      queryClient.setQueryData(learningPathKeys.teacherDetail(id), detail)
+      queryClient.setQueryData(detailKey(id, templateId), detail)
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
     },

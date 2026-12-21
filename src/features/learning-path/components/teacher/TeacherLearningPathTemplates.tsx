@@ -11,14 +11,19 @@ import {
   useLearningPathTemplates,
   useRenameTemplate,
   useSaveAsTemplate,
+  useTeacherPathAction,
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, LearningPathTemplate } from '../../types/learningPathApi.types'
 import { assignLiveGames } from '../../utils/liveExtraGames'
 import { weekdaysText } from '../../utils/learningPathPresentation'
+import type { TeacherPathAction, TeacherPathActionResult } from '../../hooks/useLearningPathQueries'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherActivityEditors } from './TeacherActivityEditors'
+import { cardLessons } from './TeacherLearningPathDetail'
+import { TeacherKnowledgeCards } from './TeacherKnowledgeCards'
 import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
+import { TeacherLearningPathReview } from './TeacherLearningPathReview'
 
 const title = (text: string) => (
   <span className="lp-detail-title">
@@ -175,9 +180,31 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
   const [preview, setPreview] = useState<LearningActivity | null>(null)
   const [editing, setEditing] = useState<LearningActivity | null>(null)
   const [managedId, setManagedId] = useState<string | null>(null)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [cardsOpen, setCardsOpen] = useState(false)
+  const action = useTeacherPathAction(detail.data?.summary.learningPathId ?? '', classId, '', template?.templateId)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
   const summary = detail.data?.summary
   const assignedGames = detail.data ? assignLiveGames(detail.data) : new Map()
+
+  /** Review / card actions of the path, run on the template; the message says what happened. */
+  async function run(kind: TeacherPathAction): Promise<TeacherPathActionResult | null> {
+    try {
+      const result = await action.mutateAsync(kind)
+      const text: Partial<Record<TeacherPathAction, string>> = {
+        enrich: 'Đã bổ sung thẻ ghi nhớ và nối cặp bằng AI.',
+        hints: 'Đã bổ sung gợi ý.',
+        fill: 'Đã bổ sung câu hỏi bằng AI.',
+        bank: 'Đã bổ sung câu hỏi từ ngân hàng.',
+        cards: 'Đã dựng lại nhiệm vụ từ kho thẻ kiến thức.',
+      }
+      void message.success(text[kind] ?? 'Đã xong.')
+      return result
+    } catch (error) {
+      void message.error(getApiErrorMessage(error, 'Không thực hiện được.'))
+      return null
+    }
+  }
 
   return (
     <>
@@ -219,11 +246,19 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
                         trigger={['click']}
                         menu={{
                           items: [
+                            { key: 'review', label: 'Rà soát lại' },
+                            ...(cardLessons(detail.data).length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
+                            { type: 'divider' },
                             { key: 'rename', icon: <EditOutlined />, label: 'Đổi tên' },
                             { type: 'divider' },
                             { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá khỏi kho' },
                           ],
-                          onClick: ({ key }) => (key === 'rename' ? setRenaming(summary.title) : setConfirmDelete(true)),
+                          onClick: ({ key }) => {
+                            if (key === 'review') setReviewOpen(true)
+                            else if (key === 'cards') setCardsOpen(true)
+                            else if (key === 'rename') setRenaming(summary.title)
+                            else setConfirmDelete(true)
+                          },
                         }}
                       >
                         <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
@@ -253,6 +288,37 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
           </div>
         )}
       </Modal>
+
+      {detail.data && template && (
+        <Modal
+          open={reviewOpen}
+          rootClassName="lp-modal"
+          zIndex={1500}
+          title="Rà soát lộ trình mẫu"
+          width={720}
+          footer={null}
+          destroyOnClose
+          onCancel={() => setReviewOpen(false)}
+        >
+          <TeacherLearningPathReview
+            detail={detail.data}
+            busy={action.isPending}
+            canUseCards={cardLessons(detail.data).length > 0}
+            onRun={run}
+            onFinish={() => setReviewOpen(false)}
+          />
+        </Modal>
+      )}
+
+      {detail.data && template && (
+        <TeacherKnowledgeCards
+          open={cardsOpen}
+          lessons={cardLessons(detail.data)}
+          applying={action.isPending && action.variables === 'cards'}
+          onApply={async () => (await run('cards')) !== null}
+          onClose={() => setCardsOpen(false)}
+        />
+      )}
 
       {detail.data && template && (
         <TeacherActivityEditors
