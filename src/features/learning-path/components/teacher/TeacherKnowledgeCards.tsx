@@ -324,7 +324,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
         destroyOnHidden
       >
         {form && (
-          <div className="lp-kc-form">
+          <div className="lp-kc-form lp-kc-form--modal">
             {field('term', 'Mặt trước (thuật ngữ)', LIMITS.term, false, undefined, true)}
             {field('definition', 'Mặt sau (định nghĩa)', LIMITS.definition, true, undefined, true)}
             <div className="lp-live-grid">

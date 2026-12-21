@@ -714,3 +714,6 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-give-all { padding-bottom: 8px; border-bottom: 1px solid #eef2f8; font-weight: 700; }
 
 .lp-kc-rich { gap: 6px; }
+
+/* Card edit popup: fixed height, the form scrolls inside (the rich editors grow while typing). */
+.lp-kc-form--modal { height: min(calc(100vh - 260px), 600px); overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
