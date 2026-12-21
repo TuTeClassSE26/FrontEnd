@@ -251,12 +251,12 @@ describe('teacher learning path tab', () => {
     expect(await screen.findByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Lấy từ kho đề/ })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Lấy từ kho đề' }))
-    await waitFor(() => expect(learningPathApi.fillPathFromBank).toHaveBeenCalledWith('path-1'))
+    await waitFor(() => expect(learningPathApi.fillPathFromBank).toHaveBeenCalledWith('path-1', undefined))
     expect(await screen.findByText('Kho đề chưa đủ câu')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Để AI tạo bù/ })).toBeChecked()
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo bằng AI và tiếp tục' }))
-    await waitFor(() => expect(learningPathApi.fillQuestions).toHaveBeenCalledWith('path-1'))
+    await waitFor(() => expect(learningPathApi.fillQuestions).toHaveBeenCalledWith('path-1', undefined))
     expect(await screen.findByText('Lộ trình đã sẵn sàng')).toBeInTheDocument()
     expect(screen.getByText('Lấy 1 câu từ kho đề, AI tạo 1 câu')).toBeInTheDocument()
 
