@@ -184,7 +184,6 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
           <ClockCircleOutlined /> {secondsLeft > 0 ? formatClock(secondsLeft) : 'Hết giờ'}
         </div>
       </header>
-      {preview && <div className="lpx-preview-ribbon">Bản xem trước của giáo viên · không ghi kết quả</div>}
       {!preview && practice && <div className="lpx-preview-ribbon">Làm lại để luyện tập · không thay đổi kết quả đã ghi</div>}
 
       <div className="lpx-body">
@@ -286,9 +285,11 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
                 Câu sau <RightOutlined />
               </Button>
             ) : (
-              <Button size="large" type="primary" loading={submitting} disabled={preview} onClick={confirmSubmit}>
-                Nộp bài
-              </Button>
+              !preview && (
+                <Button size="large" type="primary" loading={submitting} onClick={confirmSubmit}>
+                  Nộp bài
+                </Button>
+              )
             )}
           </nav>
         </main>
@@ -331,9 +332,11 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
               )
             })}
           </div>
-          <Button block size="large" type={allAnswered ? 'primary' : 'default'} loading={submitting} disabled={preview} onClick={confirmSubmit}>
-            {preview ? 'Xem trước – không nộp' : 'Nộp bài'}
-          </Button>
+          {!preview && (
+            <Button block size="large" type={allAnswered ? 'primary' : 'default'} loading={submitting} onClick={confirmSubmit}>
+              Nộp bài
+            </Button>
+          )}
         </aside>
       </div>
     </div>

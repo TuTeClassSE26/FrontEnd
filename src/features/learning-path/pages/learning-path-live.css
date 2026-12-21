@@ -635,7 +635,8 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-pv-game:hover { border-color: #ea580c; color: #c2410c; }
 .lp-pv-game.is-active { border-color: #ea580c; background: #ea580c; color: #fff; }
 .lp-pv-stage { border-radius: 20px; overflow: hidden; background: #f6f9ff; border: 1px solid #e3e9f5; }
-.lp-pv-stage--matching, .lp-pv-stage--quiz, .lp-pv-stage--exam { max-height: calc(100vh - 330px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.lp-pv-stage--matching, .lp-pv-stage--quiz, .lp-pv-stage--exam { padding: 0; }
+.lp-pv-stage .lpx--play .lpx-body { padding-bottom: 16px; }
 .lp-pv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 760px; }
 .lp-preview-modal .lp-detail-title { min-width: 0; }
 
@@ -670,3 +671,9 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-pv-btn--ok { background: #ea580c; border-color: #ea580c; color: #fff; }
 .lp-pv-btn--ok:hover:not(:disabled) { background: #c2410c; border-color: #c2410c; color: #fff; }
 .lp-pv-fc-done { margin: 0; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-size: 14px; font-weight: 600; color: #14804a; }
+
+/* Preview popup: tabs sit right under the header, the game right under the tabs. */
+.lp-preview-modal .ant-modal-body { padding-top: 14px; }
+.lp-preview-modal .ant-modal-close { z-index: 3; top: 14px; }
+.lp-preview-modal .ant-tabs > .ant-tabs-nav { margin-bottom: 10px; }
+.lp-preview-modal .ant-tabs .ant-tabs-tab { padding-block: 8px; }

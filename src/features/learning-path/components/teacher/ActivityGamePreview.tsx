@@ -77,39 +77,36 @@ export function ActivityGamePreview({ activity, assignedGame, onClose }: Props) 
 
   return (
     <div className="lp-pv">
-      <div className="lp-pv-top">
-        <div className="lp-pv-info">
-          <InfoCircleOutlined />
-          <span>
-            {student ? (
-              <>
+      {(student || games.length > 1) && (
+        <div className="lp-pv-top">
+          {student && (
+            <div className="lp-pv-info">
+              <InfoCircleOutlined />
+              <span>
                 Học sinh sẽ chơi nhiệm vụ này bằng <b>{student.label}</b>
-                {standIn && <> (bản xem trước hiển thị dạng {LABEL[student.shownAs]})</>}.
-              </>
-            ) : (
-              <>Học sinh làm nhiệm vụ này như bên dưới.</>
-            )}{' '}
-            Kết quả xem thử không được ghi.
-            {possible.length > 1 && <> Các trò có thể gặp: {possible.join(', ')}.</>}
-          </span>
+                {standIn && <> (bản xem trước hiển thị dạng {LABEL[student.shownAs]})</>}. Kết quả xem thử không được ghi.
+                {possible.length > 1 && <> Các trò có thể gặp: {possible.join(', ')}.</>}
+              </span>
+            </div>
+          )}
+          {games.length > 1 && (
+            <div className="lp-pv-games" role="tablist" aria-label="Chọn trò để xem thử">
+              {games.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={g === game}
+                  className={`lp-pv-game${g === game ? ' is-active' : ''}`}
+                  onClick={() => setGame(g)}
+                >
+                  {ICON[g]} {LABEL[g]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {games.length > 1 && (
-          <div className="lp-pv-games" role="tablist" aria-label="Chọn trò để xem thử">
-            {games.map((g) => (
-              <button
-                key={g}
-                type="button"
-                role="tab"
-                aria-selected={g === game}
-                className={`lp-pv-game${g === game ? ' is-active' : ''}`}
-                onClick={() => setGame(g)}
-              >
-                {ICON[g]} {LABEL[g]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
 
       <div className={`lp-pv-stage lp-pv-stage--${game}`}>
         {game === 'matching' && matching ? (
