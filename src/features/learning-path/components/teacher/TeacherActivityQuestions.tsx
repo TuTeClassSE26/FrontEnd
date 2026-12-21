@@ -290,6 +290,7 @@ export function TeacherActivityQuestions({ pathId, templateId, activity, onClose
                         placeholder="Mọi kiến thức"
                         aria-label="Lọc theo kiến thức"
                         className="lp-qm-knowledge"
+                        style={{ width: 280 }}
                         value={knowledgeId ?? undefined}
                         onChange={(v) => setKnowledgeId(v ?? null)}
                         options={knowledgeOptions}

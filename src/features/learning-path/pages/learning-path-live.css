@@ -386,7 +386,7 @@
 .lp-qm-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .lp-qm-bank { display: flex; flex-direction: column; gap: 12px; }
 .lp-qm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.lp-qm-knowledge { min-width: 220px; }
+.lp-qm-knowledge { width: 280px; min-width: 220px; }
 .lp-qm-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
 
 /* ── Teacher: "Học sinh sẽ thấy" preview ── */
@@ -408,11 +408,12 @@
 .lp-kc-node { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
 .lp-kc-node-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; color: #0f172a; }
 .lp-kc-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lp-kc-body { height: min(68vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.lp-kc-body { height: min(calc(100vh - 340px), 560px); min-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .lp-kc-card { cursor: pointer; display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 32px; align-items: start; gap: 12px; padding: 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
 .lp-kc-num { font-size: 12px; font-weight: 700; color: #475569; padding-top: 10px; }
 .lp-kc-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.lp-kc-box { height: 76px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding: 8px 12px; border-radius: 8px; background: #f4f6fb; color: #0f172a; overflow-wrap: anywhere; }
+.lp-kc-box p, .lp-kc-box .assignment-rich-content__mmd { margin: 0; }
+.lp-kc-box { height: 112px; overflow: hidden; padding: 8px 12px; border-radius: 8px; background: #f4f6fb; color: #0f172a; overflow-wrap: anywhere; }
 .lp-kc-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8a94ad; }
 .lp-kc-extra { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
 .lp-kc-card:hover { box-shadow: 0 2px 10px rgba(234, 88, 12, 0.18); }
@@ -711,3 +712,5 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-give-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding: 10px 12px; border: 1px solid #e2e8f4; border-radius: 12px; background: #fff; }
 .lp-give-list .ant-checkbox-wrapper { margin: 0; }
 .lp-give-all { padding-bottom: 8px; border-bottom: 1px solid #eef2f8; font-weight: 700; }
+
+.lp-kc-rich { gap: 6px; }

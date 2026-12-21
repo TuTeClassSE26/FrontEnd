@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, RobotOutlined } from '@ant-design/icons'
 import { Alert, App, Button, Checkbox, Dropdown, Empty, Input, Modal, Select, Skeleton, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { AssignmentRichTextEditor } from '@/shared/components/question-content/rich-editor/AssignmentRichTextEditor'
 import { useKnowledgeCardEdit, useKnowledgeCards } from '../../hooks/useLearningPathQueries'
 import type { KnowledgeCard, KnowledgeCardPayload } from '../../types/learningPathApi.types'
 import { LearningPathRichText } from '../shared/LearningPathRichText'
@@ -117,10 +118,18 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
       setForm(null)
   }
 
-  const field = (key: keyof CardForm, label: string, max: number, multiline = false, placeholder?: string) => {
+  const field = (key: keyof CardForm, label: string, max: number, multiline = false, placeholder?: string, rich = false) => {
     const id = `lp-kc-${key}`
     const value = (form?.[key] as string | undefined) ?? ''
     const onChange = (v: string) => setForm((f) => (f ? { ...f, [key]: v } : f))
+    // Same editor as the assignment import: type or compose a formula and see it rendered while editing.
+    if (rich)
+      return (
+        <div className="lp-live-field lp-kc-rich">
+          <span>{label}</span>
+          <AssignmentRichTextEditor label={label} value={value} onChange={onChange} compact enableAttachments={false} readOnly={form?.readOnly} />
+        </div>
+      )
     return (
       <label className="lp-live-field" htmlFor={id}>
         <span>{label}</span>
@@ -167,7 +176,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
               value={lessonId ?? undefined}
               onChange={setChosen}
               options={lessons.map((l) => ({ value: l.lessonNodeId, label: l.name }))}
-              style={{ minWidth: 260, maxWidth: '100%' }}
+              style={{ width: 460, maxWidth: '100%' }}
             />
           ) : (
             <b>{lessons[0]?.name}</b>
@@ -304,6 +313,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
         open={Boolean(form)}
         rootClassName="lp-modal"
         zIndex={1600}
+        width={760}
         title={form?.readOnly ? 'Chi tiết thẻ' : form?.cardId ? 'Sửa thẻ' : 'Thêm thẻ'}
         okText="Lưu"
         okButtonProps={{ style: form?.readOnly ? { display: 'none' } : undefined }}
@@ -315,8 +325,8 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
       >
         {form && (
           <div className="lp-kc-form">
-            {field('term', 'Thuật ngữ (mặt trước)', LIMITS.term, false, 'Ví dụ: Biệt thức')}
-            {field('definition', 'Định nghĩa (mặt sau)', LIMITS.definition, true, 'Ví dụ: Δ = b² − 4ac')}
+            {field('term', 'Mặt trước (thuật ngữ)', LIMITS.term, false, undefined, true)}
+            {field('definition', 'Mặt sau (định nghĩa)', LIMITS.definition, true, undefined, true)}
             <div className="lp-live-grid">
               {field('matchText', 'Đáp án ngắn để nối (tuỳ chọn)', LIMITS.matchText, false, 'Để trống = dùng định nghĩa')}
               {field('blankKeyword', 'Từ khoá để điền (tuỳ chọn)', LIMITS.blankKeyword, false, 'Phải có trong định nghĩa')}

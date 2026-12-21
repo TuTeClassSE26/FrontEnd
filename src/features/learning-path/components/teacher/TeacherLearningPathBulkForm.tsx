@@ -272,6 +272,7 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
             <>
               <Select
                 aria-label="Bộ sách"
+                style={{ width: '100%' }}
                 loading={series.isLoading}
                 value={activeSeriesId}
                 onChange={(value) => {
