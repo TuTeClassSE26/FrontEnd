@@ -7,14 +7,12 @@ import {
   CheckCircleFilled,
   StarFilled,
   DatabaseOutlined,
-  DownOutlined,
   EditOutlined,
   ExclamationCircleOutlined,
   LineChartOutlined,
   DeleteOutlined,
   InboxOutlined,
   MoreOutlined,
-  UpOutlined,
   WarningFilled,
 } from '@ant-design/icons'
 import { Alert, App, Avatar, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
@@ -107,7 +105,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
   const [published, setPublished] = useState<PublishResult | null>(null)
-  const [rationaleOpen, setRationaleOpen] = useState(false)
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
   // A draft with gaps opens in the review first; 'closed' = the teacher finished it or chose to do it later.
   const [review, setReview] = useState<'auto' | 'open' | 'closed'>('auto')
@@ -161,7 +158,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   if (detail.isError || !detail.data)
     return <Alert type="error" showIcon message={getApiErrorMessage(detail.error, 'Không tải được lộ trình.')} />
 
-  const { summary, rationale } = detail.data
+  const { summary } = detail.data
   const editable = summary.status === 'DRAFT' || summary.status === 'PUBLISHED'
   // Draft: only editing makes sense; finished paths: only tracking; a running path switches between both.
   const mode: PlanMode = summary.status === 'DRAFT' ? 'edit' : summary.status === 'PUBLISHED' ? (chosenMode ?? 'track') : 'track'
@@ -225,6 +222,33 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     )
   }
 
+  const toolbar = (
+    <div className="lp-live-toolbar">
+      {isDraft && (
+        <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+          <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
+            Công bố cho học sinh
+          </Button>
+        </Tooltip>
+      )}
+      {moreItems.length > 0 && (
+        <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
+          <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+        </Dropdown>
+      )}
+      {canArchive && (
+        <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
+          Lưu trữ
+        </Button>
+      )}
+      {canDelete && (
+        <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
+          Xoá
+        </Button>
+      )}
+    </div>
+  )
+
   return (
     <div className="lp-live-detail">
       <Button type="link" icon={<ArrowLeftOutlined />} onClick={onBack} className="lp-live-back">
@@ -255,37 +279,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
               <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
               <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
               <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
-              {summary.aiEnriched && <span>Đã dùng AI</span>}
-              {rationale && (
-                <button type="button" className="lp-live-link" aria-expanded={rationaleOpen} onClick={() => setRationaleOpen((open) => !open)}>
-                  Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
-                </button>
-              )}
             </span>
-          </div>
-          <div className="lp-live-toolbar">
-            {isDraft && (
-              <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-                <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
-                  Công bố cho học sinh
-                </Button>
-              </Tooltip>
-            )}
-            {moreItems.length > 0 && (
-              <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
-                <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
-              </Dropdown>
-            )}
-            {canArchive && (
-              <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
-                Lưu trữ
-              </Button>
-            )}
-            {canDelete && (
-              <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
-                Xoá
-              </Button>
-            )}
           </div>
         </section>
         <aside className="lp-dh-progress" aria-label="Tiến độ chung">
@@ -315,7 +309,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
           </Tooltip>
         </div>
       )}
-      {rationale && rationaleOpen && <p className="lp-live-rationale">{rationale}</p>}
 
       {summary.status === 'PUBLISHED' && (
         <div className="lp-live-mode">
@@ -356,6 +349,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
       </Modal>
 
       <Tabs
+        tabBarExtraContent={{ right: toolbar }}
         items={[
           {
             key: 'plan',
