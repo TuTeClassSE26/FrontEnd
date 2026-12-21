@@ -64,6 +64,10 @@ export function teacherChatPath(classId?: string) {
   return classId ? `${ROUTES.teacherChat}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherChat
 }
 
+export function teacherLearningPathPath(classId?: string) {
+  return classId ? `${ROUTES.teacherLearningPath}?classId=${encodeURIComponent(classId)}` : ROUTES.teacherLearningPath
+}
+
 export function studentChatPath(classId?: string) {
   return classId ? `${ROUTES.studentChat}?classId=${encodeURIComponent(classId)}` : ROUTES.studentChat
 }

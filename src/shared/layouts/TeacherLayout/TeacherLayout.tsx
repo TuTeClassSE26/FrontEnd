@@ -6,7 +6,7 @@ import { AssignmentJobTracker } from '@/features/assignments'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
 import { useChatUnreadSummary } from '@/features/chat/hooks/useChatUnreadSummary'
 import { formatUnreadBadge } from '@/features/chat/services/chatAlertPolicy'
-import { ROUTES, teacherAssignmentsPath, teacherChatPath, teacherOverviewPath, teacherTuitionPath } from '@/shared/constants/routes'
+import { ROUTES, teacherAssignmentsPath, teacherChatPath, teacherLearningPathPath, teacherOverviewPath, teacherTuitionPath } from '@/shared/constants/routes'
 import { useOpenTeacherClassId } from '@/shared/layouts/TeacherLayout/useOpenTeacherClassId'
 import { WorkspaceIcon } from '@/shared/layouts/WorkspaceDock/WorkspaceIcon'
 import { useScrollAwareHeader } from '@/shared/layouts/useScrollAwareHeader'
@@ -47,7 +47,7 @@ export function TeacherLayout() {
           <TeacherTopbarItem label="Học phí" icon={<WorkspaceIcon name="card" />} to={teacherTuitionPath(classId ?? undefined)} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
           <TeacherTopbarItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.teacherMaterials} />
-          <TeacherTopbarItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={ROUTES.teacherLearningPath} />
+          <TeacherTopbarItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={teacherLearningPathPath(classId ?? undefined)} />
           <TeacherTopbarItem label="Trao đổi" icon={<WorkspaceIcon name="message" />} to={teacherChatPath(classId ?? undefined)} badge={chatBadge} />
         </nav>
         <div className="teacher-workspace__actions">

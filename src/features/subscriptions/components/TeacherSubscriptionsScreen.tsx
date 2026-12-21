@@ -28,7 +28,7 @@ interface TeacherSubscriptionsScreenProps {
 }
 
 export function TeacherSubscriptionsScreen({ plans, creditPack, canBuyCreditPack, currentPeriodEnd, currentPlan, loading, error, busy, account, onReload, onConfirmRegistration, selectedPlan, onSelectPlan, onCloseRegistration }: TeacherSubscriptionsScreenProps) {
-  const { ref: scrollRef, section, showSection } = useSubscriptionSectionScroll(selectedPlan !== null)
+  const { ref: scrollRef, section, showSection } = useSubscriptionSectionScroll()
   return (
     <section ref={scrollRef} className="subscriptions" aria-labelledby="subscriptions-title">
       <div className="subscriptions__blob subscriptions__blob--left" aria-hidden="true" />

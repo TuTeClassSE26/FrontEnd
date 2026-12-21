@@ -135,6 +135,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
   return (
     <Drawer
       open={open}
+      rootClassName="lp-cards-drawer"
       title="Kho thẻ kiến thức"
       size={760}
       onClose={onClose}
@@ -270,6 +271,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
 
       <Modal
         open={Boolean(form)}
+        rootClassName="lp-modal"
         title={form?.cardId ? 'Sửa thẻ' : 'Thêm thẻ'}
         okText="Lưu"
         cancelText="Huỷ"

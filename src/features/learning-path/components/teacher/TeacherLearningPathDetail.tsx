@@ -302,6 +302,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={confirm !== null}
+        rootClassName="lp-modal"
         title={confirm === 'archive' ? 'Lưu trữ lộ trình?' : 'Xoá lộ trình?'}
         okText={confirm === 'archive' ? 'Lưu trữ' : 'Xoá'}
         okButtonProps={{ danger: confirm === 'delete' }}
@@ -350,6 +351,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={Boolean(preview)}
+        rootClassName="lp-modal lp-preview-modal"
         title={preview ? `${kindLabel[preview.kind]}: ${preview.title}` : ''}
         footer={null}
         width={1100}
@@ -376,6 +378,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={checklistOpen}
+        rootClassName="lp-modal"
         title="Kiểm tra trước khi công bố"
         width={760}
         onCancel={() => setChecklistOpen(false)}
@@ -470,6 +473,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={Boolean(published)}
+        rootClassName="lp-modal"
         title="Đã công bố lộ trình"
         width={640}
         onCancel={() => setPublished(null)}
@@ -519,6 +523,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={Boolean(editing)}
+        rootClassName="lp-modal"
         title={editing ? `Sửa: ${editing.title}` : ''}
         okText="Lưu"
         cancelText="Huỷ"
