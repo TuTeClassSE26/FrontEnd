@@ -9,12 +9,13 @@ import {
   FlagOutlined,
   FormOutlined,
   LockOutlined,
+  MoreOutlined,
   ReadOutlined,
   TrophyOutlined,
   UnorderedListOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Button, Progress, Tag, Tooltip } from 'antd'
+import { Button, Dropdown, Progress, Tag, Tooltip } from 'antd'
 import type { ActivityKind, LearningActivity, LearningPathDetail, LearningSession, LearningStage } from '../../types/learningPathApi.types'
 import {
   formatPercent,
@@ -309,14 +310,18 @@ function PlanTask({
           <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem trước" onClick={() => onPreview(activity)} />
         </Tooltip>
         {editable && untouched && (
-          <Tooltip title="Sửa tên, hướng dẫn, ngưỡng qua, số lần làm">
-            <Button size="small" type="text" icon={<EditOutlined />} aria-label="Sửa hoạt động" onClick={() => onEdit(activity)} />
-          </Tooltip>
-        )}
-        {editable && untouched && QUESTION_KINDS.includes(activity.kind) && (
-          <Tooltip title="Xem, đổi, bỏ câu hoặc thêm câu từ kho đề">
-            <Button size="small" type="text" icon={<UnorderedListOutlined />} aria-label="Quản lý câu hỏi" onClick={() => onQuestions(activity)} />
-          </Tooltip>
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'edit', icon: <EditOutlined />, label: 'Sửa tên, hướng dẫn, ngưỡng qua' },
+                ...(QUESTION_KINDS.includes(activity.kind) ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: 'Quản lý câu hỏi' }] : []),
+              ],
+              onClick: ({ key }) => (key === 'edit' ? onEdit(activity) : onQuestions(activity)),
+            }}
+          >
+            <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác với nhiệm vụ" />
+          </Dropdown>
         )}
       </span>
     </li>
