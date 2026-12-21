@@ -234,7 +234,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
       <header className="lp-live-detail-head">
         <section className="lp-dh-card">
           {student && (
-            <Avatar size={96} src={student.avatarUrl} className="lp-dh-avatar">
+            <Avatar size={64} src={student.avatarUrl} className="lp-dh-avatar">
               {student.name.trim().slice(0, 1).toUpperCase()}
             </Avatar>
           )}
@@ -262,30 +262,30 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
                 </button>
               )}
             </span>
-            <div className="lp-live-toolbar">
-              {isDraft && (
-                <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-                  <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
-                    Công bố cho học sinh
-                  </Button>
-                </Tooltip>
-              )}
-              {moreItems.length > 0 && (
-                <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
-                  <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
-                </Dropdown>
-              )}
-              {canArchive && (
-                <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
-                  Lưu trữ
+          </div>
+          <div className="lp-live-toolbar">
+            {isDraft && (
+              <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+                <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
+                  Công bố cho học sinh
                 </Button>
-              )}
-              {canDelete && (
-                <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
-                  Xoá
-                </Button>
-              )}
-            </div>
+              </Tooltip>
+            )}
+            {moreItems.length > 0 && (
+              <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
+                <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+              </Dropdown>
+            )}
+            {canArchive && (
+              <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
+                Lưu trữ
+              </Button>
+            )}
+            {canDelete && (
+              <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
+                Xoá
+              </Button>
+            )}
           </div>
         </section>
         <aside className="lp-dh-progress" aria-label="Tiến độ chung">

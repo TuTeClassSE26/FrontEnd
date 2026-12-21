@@ -393,9 +393,9 @@ export function TeacherLearningPathManager() {
         open={Boolean(opened)}
         width={1120}
         style={{ top: 24 }}
-        styles={{ body: { maxHeight: 'calc(100vh - 230px)', overflowY: 'auto' } }}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
         zIndex={1100}
-        footer={<Button onClick={() => setOpened(null)}>Đóng</Button>}
+        footer={null}
         destroyOnClose
         rootClassName="lp-detail-modal"
         title={<span className="lp-detail-title"><EnvironmentOutlined /> Chi tiết lộ trình</span>}
