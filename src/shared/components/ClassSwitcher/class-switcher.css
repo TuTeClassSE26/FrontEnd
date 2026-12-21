@@ -434,9 +434,14 @@
     background: var(--tc-bg);
     box-shadow: 0 8px 24px rgb(52 68 85 / 10%);
     transform: translateX(-370px);
-    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, top 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
     opacity: 0;
+  }
+  /* The app header slides away on scroll: move the drawer up into the space it leaves. */
+  html[data-app-header-hidden='true'] .class-switcher__drawer--push {
+    top: 24px;
+    max-height: calc(100vh - 48px);
   }
   .class-switcher__drawer--push.is-open {
     transform: translateX(0);

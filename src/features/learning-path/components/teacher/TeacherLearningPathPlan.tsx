@@ -171,7 +171,11 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
           <span className="lp-live-eyebrow">
             Tuần {current.week} · {formatShortDate(current.start)} – {formatShortDate(current.end)}
           </span>
-          <h4 id="lp-plan-week-title">{current.topics.join(' · ')}</h4>
+          <h4 id="lp-plan-week-title" className="lp-plan-week-lines">
+            {current.topics.map((topic, i) => (
+              <span key={`${i}-${topic}`}>{topic}</span>
+            ))}
+          </h4>
           <p className="lp-plan-facts" aria-label="Tóm tắt tuần">
             <span>{current.sessions.length} buổi</span>
             <span>{current.activities.length} nhiệm vụ</span>

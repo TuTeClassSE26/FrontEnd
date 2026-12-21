@@ -12,7 +12,7 @@ import { learningPathKeys, useClassSuggestions } from '../../hooks/useLearningPa
 import type { LearningPathGoal, LearningPathSuggestion } from '../../types/learningPathApi.types'
 import { bulkSkipLabel, planBulk, type BulkLessonMode } from '../../utils/bulkLearningPath'
 import type { PickIntent } from './TeacherLearningPathStudentPicker'
-import { DEFAULT_SESSION_MINUTES, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, scoreLevel, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -230,7 +230,10 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
       key: 'tier',
       render: (_, p) => {
         const s = suggestions.get(p.studentId)
-        return s ? <Tag>{s.learnerTierLabel}</Tag> : null
+        if (!s) return null
+        if (s.averageScoreOn10 === null) return <Tag>{s.learnerTierLabel}</Tag>
+        const level = scoreLevel(s.averageScoreOn10)
+        return <span className={`lp-picker-level lp-picker-level--${level.modifier}`}>{level.label}</span>
       },
     },
     { title: 'Số bài', key: 'count', width: 80, render: (_, p) => p.nodeIds.length || '—' },
@@ -257,10 +260,10 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
         />
         <p className="lp-live-muted">
           {mode === 'WEAK'
-            ? 'Mỗi em nhận đúng các bài cần cải thiện theo trang Đánh giá học sinh. Em chưa có bài cần cải thiện sẽ được bỏ qua.'
+            ? 'Mỗi em nhận đúng các bài cần cải thiện theo phần đã đánh giá. Em chưa có bài cần cải thiện sẽ được bỏ qua.'
             : mode === 'STRONG'
-              ? 'Mỗi em nhận các bài đã vững để đi xa hơn: kiểm tra trước, đạt thì bỏ phần luyện tập và vào thẳng phần Thử thách; bài đầu vào và tổng kết dùng ma trận khó hơn.'
-              : 'Mọi em học cùng các bài này; mỗi bài vẫn được phân hoá (lấp lỗ hổng / củng cố / nâng cao) theo điểm riêng của từng em.'}
+              ? 'Mỗi em nhận các bài đã vững để đi xa hơn.'
+              : 'Mỗi em học sinh cùng học các bài này.'}
         </p>
         {mode === 'COMMON' &&
           (!subjectId ? (

@@ -46,7 +46,7 @@ import {
 
 const CHART_TICKS = [10, 8, 6, 4, 2, 0];
 const RANK_LEVELS =
-  "Xuất sắc, Giỏi, Khá, Trung bình, Kém, dựa trên điểm trung bình các bài đã chấm trong khoảng thời gian đang xem.";
+  "Xuất sắc, Giỏi, Khá, Trung bình, Yếu, dựa trên điểm trung bình các bài đã chấm trong khoảng thời gian đang xem.";
 
 export interface OverviewInsightItem {
   topicName: string;

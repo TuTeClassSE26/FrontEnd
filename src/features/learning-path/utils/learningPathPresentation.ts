@@ -67,6 +67,17 @@ export const tierColor: Record<LearnerTier, string> = {
   INSUFFICIENT_DATA: 'default',
 }
 
+/**
+ * Student level from the average score out of 10, with Giỏi / Khá / Trung bình / Yếu kept apart (the API only has
+ * weak / average / strong tiers). `modifier` picks the colour: `.lp-picker-level--<modifier>`, same as the Học viên page.
+ */
+export function scoreLevel(score: number): { label: string; modifier: 'good' | 'fair' | 'average' | 'weak' } {
+  if (score >= 8) return { label: 'Giỏi', modifier: 'good' }
+  if (score >= 6.5) return { label: 'Khá', modifier: 'fair' }
+  if (score >= 5) return { label: 'Trung bình', modifier: 'average' }
+  return { label: 'Yếu', modifier: 'weak' }
+}
+
 export const levelLabel: Record<CognitiveLevelName, string> = {
   Recognize: 'Nhận biết',
   Understand: 'Thông hiểu',

@@ -117,7 +117,7 @@ describe('teacher learning path tab', () => {
     expect(await screen.findByText('Bảo Khang chưa có lộ trình nào.')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
-    expect(await screen.findByText('Học lực: Trung bình – Khá')).toBeInTheDocument()
+    expect(await screen.findByText('Học lực: Trung bình')).toBeInTheDocument()
     expect(await screen.findByText('Bài A')).toBeInTheDocument()
     // The tag says how well the lesson is known; the rate and the number of questions sit next to it.
     expect(screen.getByText('Cần củng cố')).toBeInTheDocument()
