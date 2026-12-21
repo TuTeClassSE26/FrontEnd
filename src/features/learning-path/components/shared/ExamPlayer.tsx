@@ -184,7 +184,6 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
           <ClockCircleOutlined /> {secondsLeft > 0 ? formatClock(secondsLeft) : 'Hết giờ'}
         </div>
       </header>
-      <Progress className="lpx-progress" percent={Math.round((answered / questions.length) * 100)} showInfo={false} size="small" />
       {preview && <div className="lpx-preview-ribbon">Bản xem trước của giáo viên · không ghi kết quả</div>}
       {!preview && practice && <div className="lpx-preview-ribbon">Làm lại để luyện tập · không thay đổi kết quả đã ghi</div>}
 
@@ -283,7 +282,7 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
               Câu trước
             </Button>
             {index < questions.length - 1 ? (
-              <Button size="large" type="primary" ghost onClick={() => setIndex(index + 1)}>
+              <Button size="large" onClick={() => setIndex(index + 1)}>
                 Câu sau <RightOutlined />
               </Button>
             ) : (
@@ -332,15 +331,9 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
               )
             })}
           </div>
-          <ul className="lpx-legend">
-            <li><span className="lpx-dot is-done" /> Đã trả lời</li>
-            <li><span className="lpx-dot is-flagged" /> Đánh dấu</li>
-            <li><span className="lpx-dot" /> Chưa làm</li>
-          </ul>
           <Button block size="large" type={allAnswered ? 'primary' : 'default'} loading={submitting} disabled={preview} onClick={confirmSubmit}>
             {preview ? 'Xem trước – không nộp' : 'Nộp bài'}
           </Button>
-          <p className="lpx-keys">Phím tắt: ← → chuyển câu, A–D chọn đáp án</p>
         </aside>
       </div>
     </div>

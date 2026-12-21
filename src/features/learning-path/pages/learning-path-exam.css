@@ -264,6 +264,9 @@
 
 .lpx--play .lpx-hints { border-radius: 14px; }
 .lpx--play .lpx-nav .ant-btn { border-radius: 14px; font-weight: 700; }
+.lpx--play .lpx-nav .ant-btn-default { border: 0; background: #fff; color: #0f2952; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14); }
+.lpx--play .lpx-nav .ant-btn-default:not(:disabled):hover { background: #fff; color: #ea580c; }
+.lpx--play .lpx-nav .ant-btn-default:disabled { background: #fff; color: #94a3b8; opacity: 0.85; }
 .lpx--play .lpx-side-card, .lpx--play .lpx-grid { background: rgba(255, 255, 255, 0.92); }
 .lpx--play .lpx-side-card { border: 0; border-radius: 20px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14); }
 .lpx--play .lpx-grid { padding: 14px; border-radius: 20px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14); }
