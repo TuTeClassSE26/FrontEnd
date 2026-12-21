@@ -6,7 +6,6 @@ import {
   DownOutlined,
   EditOutlined,
   ExclamationCircleOutlined,
-  InfoCircleOutlined,
   LineChartOutlined,
   MoreOutlined,
   RobotOutlined,
@@ -220,7 +219,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
   if (review === 'open' && isDraft) {
     return (
-      <div className="lp-live-detail">
+      <div className="lp-live-detail lp-review-page">
         <div className="lp-live-row">
           <Button type="link" icon={<ArrowLeftOutlined />} onClick={onBack} className="lp-live-back">
             Danh sách lộ trình
@@ -261,6 +260,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
             {weekdaysText(summary.weekdays)} · {summary.sessionMinutes} phút/buổi
             {summary.hasPreTest ? ' · có kiểm tra đầu vào' : ''}
             {summary.aiEnriched ? ' · đã dùng AI' : ''}
+            {rationale && (
+              <>
+                {' · '}
+                <button type="button" className="lp-live-link" aria-expanded={rationaleOpen} onClick={() => setRationaleOpen((open) => !open)}>
+                  Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
+                </button>
+              </>
+            )}
           </span>
           {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
         </div>
@@ -291,30 +298,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         </div>
       </header>
 
-      {(rationale || (isDraft && needsReview)) && (
+      {isDraft && needsReview && (
         <div className="lp-live-notes">
-          {rationale && (
-            <button
-              type="button"
-              className="lp-live-note"
-              aria-expanded={rationaleOpen}
-              onClick={() => setRationaleOpen((open) => !open)}
-            >
-              <InfoCircleOutlined /> Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
+          <Tooltip title="Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+            <button type="button" className="lp-live-note lp-live-note--warn" onClick={() => setReview('open')}>
+              <ExclamationCircleOutlined />{' '}
+              {gaps.length > 0 ? `${gaps.length} nhiệm vụ còn thiếu câu hỏi` : 'Còn thẻ hoặc gợi ý chưa bổ sung'} · <b>Rà soát</b>
             </button>
-          )}
-          {isDraft && gaps.length > 0 && (
-            <Tooltip title="Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-              <button type="button" className="lp-live-note lp-live-note--warn" onClick={() => setChecklistOpen(true)}>
-                <ExclamationCircleOutlined /> {gaps.length} nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố
-              </button>
-            </Tooltip>
-          )}
-          {isDraft && needsReview && (
-            <button type="button" className="lp-live-note lp-live-note--action" onClick={() => setReview('open')}>
-              Rà soát
-            </button>
-          )}
+          </Tooltip>
         </div>
       )}
       {rationale && rationaleOpen && <p className="lp-live-rationale">{rationale}</p>}

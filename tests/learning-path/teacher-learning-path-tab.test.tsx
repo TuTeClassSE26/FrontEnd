@@ -209,7 +209,7 @@ describe('teacher learning path tab', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình thiếu câu/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
-    expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
     expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
     // Gaps are grouped by lesson / test, with how many questions each group lacks.
@@ -264,7 +264,7 @@ describe('teacher learning path tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xem tổng quan lộ trình' }))
     expect(await screen.findByRole('button', { name: /Công bố cho học sinh/ })).toBeInTheDocument()
     // Fixed gaps leave no warning and no review prompt behind.
-    expect(screen.queryByRole('button', { name: 'Rà soát' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Rà soát/ })).not.toBeInTheDocument()
   })
 
   it('lets the teacher skip the missing questions and says what is still short', async () => {
@@ -280,6 +280,6 @@ describe('teacher learning path tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xem tổng quan lộ trình' }))
     // What was skipped stays visible, with the way back to the review.
     expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Rà soát' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Rà soát/ })).toBeInTheDocument()
   })
 })
