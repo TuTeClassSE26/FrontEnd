@@ -482,6 +482,7 @@ export interface LearningPathTemplate {
   stageTitles: string[]
   sourceLearningPathId: string | null
   createdAt: string
+  gradeLevel: string
 }
 
 export interface SaveTemplatePayload {

@@ -167,6 +167,11 @@ export const learningPathApi = {
     return (await apiClient.get<LearningPathTemplate[]>('/api/learning-path-templates', { params: { classId } })).data
   },
 
+  /** The template as a read-only path, for the "Chi tiết lộ trình" popup. */
+  async getTemplateDetail(templateId: string): Promise<LearningPathDetail> {
+    return (await apiClient.get<LearningPathDetail>(`/api/learning-path-templates/${encodeURIComponent(templateId)}`)).data
+  },
+
   async deleteTemplate(templateId: string): Promise<void> {
     await apiClient.delete(`/api/learning-path-templates/${encodeURIComponent(templateId)}`)
   },

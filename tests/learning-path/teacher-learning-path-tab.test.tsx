@@ -301,10 +301,9 @@ describe('teacher learning path tab', () => {
     await waitFor(() => expect(learningPathApi.remove).toHaveBeenCalledWith('path-1'))
   })
 
-  it('saves a path to the template library and lists the templates from the more menu', async () => {
+  it('saves a path to the template library from the more menu', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình đã giao' })])
     vi.mocked(learningPathApi.saveAsTemplate).mockResolvedValue({} as never)
-    vi.mocked(learningPathApi.listTemplates).mockResolvedValue([])
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình đã giao/ }))
@@ -316,10 +315,9 @@ describe('teacher learning path tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Lưu vào kho' }))
     await waitFor(() => expect(learningPathApi.saveAsTemplate).toHaveBeenCalledWith('path-1', { name: expect.any(String) }))
 
+    // The library itself opens from the "Kho lộ trình" button of the student picker, not from this menu.
     fireEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
-    fireEvent.click(await screen.findByText('Kho lộ trình mẫu'))
-    await waitFor(() => expect(learningPathApi.listTemplates).toHaveBeenCalledWith('class-1'))
-    expect(await screen.findByText(/Chưa có lộ trình mẫu/)).toBeInTheDocument()
+    expect(screen.queryByText('Kho lộ trình mẫu')).not.toBeInTheDocument()
   }, 40_000)
 
   it('lets the teacher skip the missing questions and says what is still short', async () => {

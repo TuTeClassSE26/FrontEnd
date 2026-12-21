@@ -25,6 +25,7 @@ export const learningPathKeys = {
   report: (id: string) => ['learning-paths', 'report', id] as const,
   bank: (activityId: string) => ['learning-paths', 'bank', activityId] as const,
   cards: (lessonNodeId: string) => ['learning-paths', 'knowledge-cards', lessonNodeId] as const,
+  templateDetail: (id: string) => ['learning-paths', 'template-detail', id] as const,
   templates: (classId: string) => ['learning-paths', 'templates', classId] as const,
   mine: ['learning-paths', 'mine'] as const,
   mineDetail: (id: string) => ['learning-paths', 'mine', id] as const,
@@ -187,18 +188,18 @@ export function useLearningPathTemplates(classId: string, enabled: boolean) {
   })
 }
 
+export function useLearningPathTemplateDetail(templateId: string | null) {
+  return useQuery({
+    queryKey: learningPathKeys.templateDetail(templateId ?? 'none'),
+    enabled: Boolean(templateId),
+    queryFn: () => learningPathApi.getTemplateDetail(templateId!),
+  })
+}
+
 export function useSaveAsTemplate(classId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: SaveTemplatePayload }) => learningPathApi.saveAsTemplate(id, payload),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
-  })
-}
-
-export function useDeleteTemplate(classId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (templateId: string) => learningPathApi.deleteTemplate(templateId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
   })
 }
