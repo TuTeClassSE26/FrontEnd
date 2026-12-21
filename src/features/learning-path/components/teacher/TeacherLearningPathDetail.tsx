@@ -257,30 +257,32 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
 
       <header className="lp-live-detail-head">
         <section className="lp-dh-card">
-          {student && (
-            <Avatar size={64} src={student.avatarUrl} className="lp-dh-avatar">
-              {student.name.trim().slice(0, 1).toUpperCase()}
-            </Avatar>
-          )}
-          <div className="lp-dh-main">
-            <h3>{summary.title}</h3>
-            <span className="lp-dh-pills">
-              <span className="lp-dh-pill lp-dh-pill--status"><CheckCircleFilled /> {pathStatusLabel[summary.status]}</span>
-              <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {summary.learnerTierLabel}</span>
-              {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
-              {summary.advancedTests && (
-                <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
-                  <span className="lp-dh-pill lp-dh-pill--adv">Lộ trình nâng cao</span>
-                </Tooltip>
-              )}
-            </span>
-            <span className="lp-dh-meta">
-              <span><CalendarOutlined /> {formatShortDate(summary.startDate)} – {summary.endDate ? formatShortDate(summary.endDate) : '—'}</span>
-              <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
-              <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
-              <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
-            </span>
+          <div className="lp-dh-top">
+            {student && (
+              <Avatar size={64} src={student.avatarUrl} className="lp-dh-avatar">
+                {student.name.trim().slice(0, 1).toUpperCase()}
+              </Avatar>
+            )}
+            <div className="lp-dh-main">
+              <h3>{summary.title}</h3>
+              <span className="lp-dh-pills">
+                <span className="lp-dh-pill lp-dh-pill--status"><CheckCircleFilled /> {pathStatusLabel[summary.status]}</span>
+                <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {summary.learnerTierLabel}</span>
+                {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
+                {summary.advancedTests && (
+                  <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
+                    <span className="lp-dh-pill lp-dh-pill--adv">Lộ trình nâng cao</span>
+                  </Tooltip>
+                )}
+              </span>
+            </div>
           </div>
+          <span className="lp-dh-meta">
+            <span><CalendarOutlined /> {formatShortDate(summary.startDate)} – {summary.endDate ? formatShortDate(summary.endDate) : '—'}</span>
+            <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
+            <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
+            <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
+          </span>
         </section>
         <aside className="lp-dh-progress" aria-label="Tiến độ chung">
           <span className="lp-dh-progress-label">Tiến độ chung</span>
