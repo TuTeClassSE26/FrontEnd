@@ -21,6 +21,7 @@ import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   useActivityEdit,
   useDeleteLearningPath,
+  useLearningPathSuggestion,
   useTeacherLearningPath,
   useTeacherPathAction,
   type TeacherPathAction,
@@ -31,6 +32,7 @@ import {
   allActivities,
   emptyPractice,
   formatShortDate,
+  learnerLevelLabel,
   groupGapsByStage,
   kindLabel,
   pathStatusLabel,
@@ -94,6 +96,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
 export function TeacherLearningPathDetail({ pathId, classId, studentId, student, onBack }: Props) {
   const { message } = App.useApp()
   const detail = useTeacherLearningPath(pathId)
+  const suggestion = useLearningPathSuggestion(classId, studentId)
   const action = useTeacherPathAction(pathId, classId, studentId)
   const remove = useDeleteLearningPath(classId, studentId)
   const { update } = useActivityEdit(pathId)
@@ -271,7 +274,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
               <h3>{summary.title}</h3>
               <span className="lp-dh-pills">
                 <span className="lp-dh-pill lp-dh-pill--status"><CheckCircleFilled /> {pathStatusLabel[summary.status]}</span>
-                <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {summary.learnerTierLabel}</span>
+                <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {learnerLevelLabel(suggestion.data?.averageScoreOn10, summary.learnerTierLabel)}</span>
                 {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
                 {summary.advancedTests && (
                   <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
