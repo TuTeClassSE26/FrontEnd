@@ -22,6 +22,8 @@ import { ActivityItemFields } from './ActivityItemFields'
 
 interface Props {
   pathId: string
+  /** Editing a template of the library instead of a path. */
+  templateId?: string
   /** The activity as it is in the latest path detail. Only FLASHCARD and MATCHING are edited here. */
   activity: LearningActivity | null
   /** Lesson of the activity's stage: where the knowledge cards come from. */
@@ -34,16 +36,17 @@ interface Props {
  * item, write a new one, or take approved cards from the teacher's "Kho thẻ kiến thức". Nothing is sent until "Lưu";
  * saving keeps exactly the listed items, so a task that is short by choice stops counting as missing.
  */
-export function TeacherActivityItems({ pathId, activity, lessonNodeId, onClose }: Props) {
+export function TeacherActivityItems({ pathId, templateId, activity, lessonNodeId, onClose }: Props) {
   const kind: ItemKind | null = activity?.kind === 'FLASHCARD' || activity?.kind === 'MATCHING' ? activity.kind : null
   return activity && kind ? (
-    <ItemsEditor key={activity.activityId} pathId={pathId} activity={activity} kind={kind} lessonNodeId={lessonNodeId} onClose={onClose} />
+    <ItemsEditor key={activity.activityId} pathId={pathId} templateId={templateId} activity={activity} kind={kind} lessonNodeId={lessonNodeId} onClose={onClose} />
   ) : null
 }
 
 
 function ItemsEditor({
   pathId,
+  templateId,
   activity,
   kind,
   lessonNodeId,
@@ -51,7 +54,7 @@ function ItemsEditor({
 }: Props & { activity: LearningActivity; kind: ItemKind }) {
   const { message, modal } = App.useApp()
   const words = WORDS[kind]
-  const { saveCards, savePairs } = useActivityItems(pathId, activity.activityId)
+  const { saveCards, savePairs } = useActivityItems(pathId, activity.activityId, templateId)
   const cards = useKnowledgeCards(lessonNodeId)
   const [items, setItems] = useState<EditorItem[]>(() => itemsFromActivity(activity))
   const [saved, setSaved] = useState(() => signature(itemsFromActivity(activity)))
@@ -146,6 +149,7 @@ function ItemsEditor({
     <Modal
       open
       rootClassName="lp-modal"
+      zIndex={1500}
       title={`${kind === 'FLASHCARD' ? 'Thẻ ghi nhớ' : 'Nối câu'}: ${activity.title}`}
       width={900}
       footer={null}

@@ -17,6 +17,7 @@ import { assignLiveGames } from '../../utils/liveExtraGames'
 import { weekdaysText } from '../../utils/learningPathPresentation'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { ActivityGamePreview } from './ActivityGamePreview'
+import { TeacherActivityEditors } from './TeacherActivityEditors'
 import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
 
 const title = (text: string) => (
@@ -172,6 +173,8 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
   const [confirmDelete, setConfirmDelete] = useState(false)
   const detail = useLearningPathTemplateDetail(template?.templateId ?? null)
   const [preview, setPreview] = useState<LearningActivity | null>(null)
+  const [editing, setEditing] = useState<LearningActivity | null>(null)
+  const [managedId, setManagedId] = useState<string | null>(null)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
   const summary = detail.data?.summary
   const assignedGames = detail.data ? assignLiveGames(detail.data) : new Map()
@@ -237,19 +240,31 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
               </header>
               <TeacherLearningPathPlan
                 detail={detail.data}
-                mode="track"
+                mode="edit"
                 hideDates
                 onPreview={(activity) => {
                   setPreview(activity)
                   setPreviewTab('game')
                 }}
-                onEdit={() => {}}
-                onQuestions={() => {}}
+                onEdit={setEditing}
+                onQuestions={(activity) => setManagedId(activity.activityId)}
               />
             </div>
           </div>
         )}
       </Modal>
+
+      {detail.data && template && (
+        <TeacherActivityEditors
+          detail={detail.data}
+          pathId={detail.data.summary.learningPathId}
+          templateId={template.templateId}
+          editing={editing}
+          onCloseEdit={() => setEditing(null)}
+          managedId={managedId}
+          onCloseManaged={() => setManagedId(null)}
+        />
+      )}
 
       <Modal
         open={renaming !== null}

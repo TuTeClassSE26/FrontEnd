@@ -41,6 +41,9 @@ const studentBase = (classId: string, studentId: string) =>
   `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/learning-paths`
 const path = (id: string) => `/api/learning-paths/${encodeURIComponent(id)}`
 const activity = (id: string) => `/api/learning-paths/activities/${encodeURIComponent(id)}`
+/** An activity of a path, or of a template of the library when `templateId` is given (same operations). */
+const activityAt = (id: string, templateId?: string) =>
+  templateId ? `/api/learning-path-templates/${encodeURIComponent(templateId)}/activities/${encodeURIComponent(id)}` : activity(id)
 const mine = (id: string) => `/api/student/learning-paths/${encodeURIComponent(id)}`
 
 export const learningPathApi = {
@@ -104,23 +107,23 @@ export const learningPathApi = {
     return (await apiClient.post<CardRefreshResult>(`${path(id)}/refresh-cards`)).data
   },
 
-  async setMatchText(activityId: string, questionId: string, matchText: string | null): Promise<LearningPathDetail> {
+  async setMatchText(activityId: string, questionId: string, matchText: string | null, templateId?: string): Promise<LearningPathDetail> {
     return (
       await apiClient.put<LearningPathDetail>(
-        `${activity(activityId)}/questions/${encodeURIComponent(questionId)}/match-text`,
+        `${activityAt(activityId, templateId)}/questions/${encodeURIComponent(questionId)}/match-text`,
         { matchText },
       )
     ).data
   },
 
   /** Replaces all cards of an untouched flashcard activity (1–30). */
-  async setFlashcards(activityId: string, cards: FlashcardPayload[]): Promise<LearningPathDetail> {
-    return (await apiClient.put<LearningPathDetail>(`${activity(activityId)}/flashcards`, { cards })).data
+  async setFlashcards(activityId: string, cards: FlashcardPayload[], templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.put<LearningPathDetail>(`${activityAt(activityId, templateId)}/flashcards`, { cards })).data
   },
 
   /** Replaces all pairs of an untouched matching activity (2–30, right texts all different). */
-  async setMatching(activityId: string, pairs: MatchingPairPayload[]): Promise<LearningPathDetail> {
-    return (await apiClient.put<LearningPathDetail>(`${activity(activityId)}/matching`, { pairs })).data
+  async setMatching(activityId: string, pairs: MatchingPairPayload[], templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.put<LearningPathDetail>(`${activityAt(activityId, templateId)}/matching`, { pairs })).data
   },
 
   // ── Knowledge cards ──
@@ -150,6 +153,11 @@ export const learningPathApi = {
 
   async archive(id: string): Promise<LearningPathDetail> {
     return (await apiClient.post<LearningPathDetail>(`${path(id)}/archive`)).data
+  },
+
+  /** Brings a hidden path back for the student. */
+  async unarchive(id: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${path(id)}/unarchive`)).data
   },
 
   async remove(id: string): Promise<void> {
@@ -189,24 +197,24 @@ export const learningPathApi = {
     ).data
   },
 
-  async updateActivity(activityId: string, payload: UpdateActivityPayload): Promise<LearningPathDetail> {
-    return (await apiClient.patch<LearningPathDetail>(activity(activityId), payload)).data
+  async updateActivity(activityId: string, payload: UpdateActivityPayload, templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.patch<LearningPathDetail>(activityAt(activityId, templateId), payload)).data
   },
 
-  async replaceQuestions(activityId: string, questionIds: string[] = [], refill = true): Promise<LearningPathDetail> {
-    return (await apiClient.post<LearningPathDetail>(`${activity(activityId)}/questions/replace`, { questionIds, refill })).data
+  async replaceQuestions(activityId: string, questionIds: string[] = [], refill = true, templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${activityAt(activityId, templateId)}/questions/replace`, { questionIds, refill })).data
   },
 
-  async getActivityBank(activityId: string): Promise<ActivityBank> {
-    return (await apiClient.get<ActivityBank>(`${activity(activityId)}/bank`)).data
+  async getActivityBank(activityId: string, templateId?: string): Promise<ActivityBank> {
+    return (await apiClient.get<ActivityBank>(`${activityAt(activityId, templateId)}/bank`)).data
   },
 
-  async addBankQuestions(activityId: string, bankQuestionIds: string[]): Promise<LearningPathDetail> {
-    return (await apiClient.post<LearningPathDetail>(`${activity(activityId)}/questions/add`, { bankQuestionIds })).data
+  async addBankQuestions(activityId: string, bankQuestionIds: string[], templateId?: string): Promise<LearningPathDetail> {
+    return (await apiClient.post<LearningPathDetail>(`${activityAt(activityId, templateId)}/questions/add`, { bankQuestionIds })).data
   },
 
-  async fillActivityFromBank(activityId: string): Promise<BankFillResult> {
-    return (await apiClient.post<BankFillResult>(`${activity(activityId)}/questions/fill-from-bank`)).data
+  async fillActivityFromBank(activityId: string, templateId?: string): Promise<BankFillResult> {
+    return (await apiClient.post<BankFillResult>(`${activityAt(activityId, templateId)}/questions/fill-from-bank`)).data
   },
 
   async fillPathFromBank(id: string): Promise<BankFillResult> {
