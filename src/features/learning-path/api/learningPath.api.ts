@@ -158,6 +158,10 @@ export const learningPathApi = {
     return (await apiClient.post<LearningPathDetail>(`${path(id)}/archive`)).data
   },
 
+  async rename(id: string, name: string): Promise<LearningPathDetail> {
+    return (await apiClient.patch<LearningPathDetail>(path(id), { name })).data
+  },
+
   /** Brings a hidden path back for the student. */
   async unarchive(id: string): Promise<LearningPathDetail> {
     return (await apiClient.post<LearningPathDetail>(`${path(id)}/unarchive`)).data

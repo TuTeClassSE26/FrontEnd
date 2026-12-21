@@ -169,6 +169,17 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
   })
 }
 
+export function useRenameLearningPath(pathId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => learningPathApi.rename(pathId, name),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
+    },
+  })
+}
+
 export function useDeleteLearningPath(classId: string, studentId: string) {
   const queryClient = useQueryClient()
   return useMutation({

@@ -17,11 +17,12 @@ import {
   SaveOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Alert, App, Avatar, Button, Dropdown, Empty, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Dropdown, Empty, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
   useDeleteLearningPath,
+  useRenameLearningPath,
   useLearningPathSuggestion,
   useTeacherLearningPath,
   useTeacherPathAction,
@@ -100,6 +101,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const suggestion = useLearningPathSuggestion(classId, studentId)
   const action = useTeacherPathAction(pathId, classId, studentId)
   const remove = useDeleteLearningPath(classId, studentId)
+  const rename = useRenameLearningPath(pathId)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [preview, setPreview] = useState<LearningActivity | null>(null)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
   const [editing, setEditing] = useState<LearningActivity | null>(null)
@@ -181,6 +184,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
+    { key: 'rename', icon: <EditOutlined />, label: 'Đổi tên' },
     { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho lộ trình' },
     ...(canArchive || canUnarchive || canDelete ? [{ type: 'divider' as const }] : []),
     ...(canArchive ? [{ key: 'archive', icon: <EyeInvisibleOutlined />, label: 'Ẩn lộ trình' }] : []),
@@ -192,6 +196,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
+    else if (key === 'rename') setRenaming(summary.title)
     else if (key === 'saveTemplate') setSaveTemplateOpen(true)
     else if (key === 'archive') setConfirm('archive')
     else if (key === 'unarchive') void run('unarchive')
@@ -552,6 +557,28 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         classId={classId}
         onClose={() => setSaveTemplateOpen(false)}
       />
+
+      <Modal
+        open={renaming !== null}
+        rootClassName="lp-modal"
+        title="Đổi tên lộ trình"
+        okText="Lưu"
+        cancelText="Huỷ"
+        confirmLoading={rename.isPending}
+        okButtonProps={{ disabled: !renaming?.trim() }}
+        onCancel={() => setRenaming(null)}
+        onOk={async () => {
+          try {
+            await rename.mutateAsync(renaming ?? '')
+            void message.success('Đã đổi tên lộ trình.')
+            setRenaming(null)
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không đổi được tên.'))
+          }
+        }}
+      >
+        <Input value={renaming ?? ''} maxLength={200} autoFocus onChange={(e) => setRenaming(e.target.value)} aria-label="Tên lộ trình" />
+      </Modal>
 
       <TeacherKnowledgeCards
         open={cardsOpen}
