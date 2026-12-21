@@ -318,35 +318,20 @@ function PlanTask({
           <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem trước" onClick={() => onPreview(activity)} />
         </Tooltip>
         {editable && untouched && (
-<<<<<<< HEAD
-          <Tooltip title="Sửa tên, hướng dẫn, ngưỡng qua, số lần làm">
-            <Button size="small" type="text" icon={<EditOutlined />} aria-label="Sửa hoạt động" onClick={() => onEdit(activity)} />
-          </Tooltip>
-        )}
-        {editable && untouched && QUESTION_KINDS.includes(activity.kind) && (
-          <Tooltip title={manageTitle(activity.kind)}>
-            <Button
-              size="small"
-              type="text"
-              icon={<UnorderedListOutlined />}
-              aria-label={activity.kind === 'FLASHCARD' ? 'Quản lý thẻ' : activity.kind === 'MATCHING' ? 'Quản lý cặp nối' : 'Quản lý câu hỏi'}
-              onClick={() => onQuestions(activity)}
-            />
-          </Tooltip>
-=======
           <Dropdown
             trigger={['click']}
             menu={{
               items: [
                 { key: 'edit', icon: <EditOutlined />, label: 'Sửa tên, hướng dẫn, ngưỡng qua' },
-                ...(QUESTION_KINDS.includes(activity.kind) ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: 'Quản lý câu hỏi' }] : []),
+                ...(QUESTION_KINDS.includes(activity.kind)
+                  ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: manageTitle(activity.kind) }]
+                  : []),
               ],
               onClick: ({ key }) => (key === 'edit' ? onEdit(activity) : onQuestions(activity)),
             }}
           >
             <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác với nhiệm vụ" />
           </Dropdown>
->>>>>>> 8bb424145514f94d458df628e71be6b2585ad3b1
         )}
       </span>
     </li>

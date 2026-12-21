@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CalendarOutlined, CheckCircleFilled, RightOutlined, TrophyOutlined } from '@ant-design/icons'
 import { Empty, Progress, Tag } from 'antd'
 import { useMyScheduleClasses } from '@/features/schedules/hooks/useSchedules'
@@ -9,6 +10,7 @@ interface Props {
   paths: LearningPathSummary[]
   studentName: string
   onOpen: (pathId: string) => void
+  header?: ReactNode
 }
 
 function daysLeft(endDate: string | null, today = new Date()): number | null {
@@ -31,7 +33,7 @@ export function groupStudentPaths(paths: LearningPathSummary[]) {
 }
 
 /** Shown when the student has more than one path: one card per path instead of a cramped row of tabs. */
-export function StudentPathList({ paths, studentName, onOpen }: Props) {
+export function StudentPathList({ paths, studentName, onOpen, header }: Props) {
   const classes = useMyScheduleClasses()
   const classOf = new Map((classes.data ?? []).map((c) => [c.classId, c]))
   const { running, finished } = groupStudentPaths(paths)
@@ -80,12 +82,14 @@ export function StudentPathList({ paths, studentName, onOpen }: Props) {
 
   return (
     <div className="slpl">
-      <header className="slpl-head">
-        <h1>Lộ trình của {studentName}</h1>
-        <p>
-          Em có {paths.length} lộ trình. Chọn một lộ trình để mở bản đồ học tập.
-        </p>
-      </header>
+      {header ?? (
+        <header className="slpl-head">
+          <h1>Lộ trình của {studentName}</h1>
+          <p>
+            Em có {paths.length} lộ trình. Chọn một lộ trình để mở bản đồ học tập.
+          </p>
+        </header>
+      )}
       {paths.length === 0 ? (
         <Empty description="Thầy/cô chưa giao lộ trình nào cho em." />
       ) : (

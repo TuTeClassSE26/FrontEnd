@@ -48,6 +48,23 @@
   box-shadow: 0 4px 12px rgba(234, 88, 12, 0.08);
 }
 
+.slp-header__back-btn {
+  border: 1px solid rgba(234, 88, 12, 0.16);
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.slp-header__back-btn:hover {
+  background: #fbd9c4;
+  transform: translateX(-2px);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.16);
+}
+
+.slp-header__back-btn:focus-visible {
+  outline: 3px solid #fdba74;
+  outline-offset: 2px;
+}
+
 .slp-header__title-group h1 {
   margin: 0 0 4px;
   font-size: 26px;

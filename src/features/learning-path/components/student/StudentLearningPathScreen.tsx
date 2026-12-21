@@ -13,11 +13,13 @@ import { StudentStageDetailView } from './StudentStageDetailView'
 interface StudentLearningPathScreenProps {
   flow: StudentLearningPathFlow
   onNavigateAssignments: () => void
+  onBack?: () => void
 }
 
 export function StudentLearningPathScreen({
   flow,
   onNavigateAssignments,
+  onBack,
 }: StudentLearningPathScreenProps) {
   const {
     state,
@@ -35,7 +37,7 @@ export function StudentLearningPathScreen({
       <div className="slp-container">
         {viewMode === 'overview' ? (
           <>
-            <StudentLearningPathHeader state={state} />
+            <StudentLearningPathHeader state={state} onBack={onBack} />
 
             <div className="slp-main-grid">
               <StudentLearningPathMap

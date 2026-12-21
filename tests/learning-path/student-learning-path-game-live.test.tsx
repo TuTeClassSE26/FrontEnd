@@ -74,6 +74,8 @@ beforeEach(() => {
 describe('student game screen on real data', () => {
   it('maps the API path onto the map, plays the quiz with /check and records it with /submit', async () => {
     renderPage()
+    // Even with a single path, the list screen opens first so the student can switch classes.
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình Toán: Phương trình bậc hai/ }))
     fireEvent.click(await screen.findByRole('button', { name: /Chặng 1: Bài A/ }))
     fireEvent.click(screen.getByRole('button', { name: /Xem thông tin/ }))
     // Every task has one game: a one-question quiz is played as Quiz (Bingo needs 3 cells, Đúng / Sai is gone).
