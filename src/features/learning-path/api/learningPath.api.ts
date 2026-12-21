@@ -156,7 +156,7 @@ export const learningPathApi = {
     await apiClient.delete(path(id))
   },
 
-  // ── Templates ("Kho lộ trình mẫu") ──────────────────────────────────────
+  // ── Templates ("Kho lộ trình") ──────────────────────────────────────
 
   async saveAsTemplate(id: string, payload: SaveTemplatePayload): Promise<LearningPathTemplate> {
     return (await apiClient.post<LearningPathTemplate>(`${path(id)}/template`, payload)).data
@@ -170,6 +170,10 @@ export const learningPathApi = {
   /** The template as a read-only path, for the "Chi tiết lộ trình" popup. */
   async getTemplateDetail(templateId: string): Promise<LearningPathDetail> {
     return (await apiClient.get<LearningPathDetail>(`/api/learning-path-templates/${encodeURIComponent(templateId)}`)).data
+  },
+
+  async renameTemplate(templateId: string, payload: SaveTemplatePayload): Promise<LearningPathTemplate> {
+    return (await apiClient.patch<LearningPathTemplate>(`/api/learning-path-templates/${encodeURIComponent(templateId)}`, payload)).data
   },
 
   async deleteTemplate(templateId: string): Promise<void> {

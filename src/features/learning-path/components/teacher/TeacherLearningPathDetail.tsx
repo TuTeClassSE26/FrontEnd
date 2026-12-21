@@ -203,7 +203,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
-    { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho mẫu' },
+    { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho lộ trình' },
     ...(canArchive || canDelete ? [{ type: 'divider' as const }] : []),
     ...(canArchive ? [{ key: 'archive', icon: <EyeInvisibleOutlined />, label: 'Ẩn lộ trình' }] : []),
     ...(canDelete ? [{ key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' }] : []),
@@ -352,7 +352,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         }}
       >
         {confirm === 'archive'
-          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ. Muốn dùng lại nội dung cho học sinh khác, hãy dùng “Lưu vào kho mẫu”.'
+          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ. Muốn dùng lại nội dung cho học sinh khác, hãy dùng “Lưu vào kho lộ trình”.'
           : 'Lộ trình bị xoá hẳn, không khôi phục được.'}
       </Modal>
 

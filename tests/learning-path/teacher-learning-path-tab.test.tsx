@@ -311,13 +311,13 @@ describe('teacher learning path tab', () => {
     // No loose archive button any more: hide, template and delete all live in the "⋮" menu.
     expect(screen.queryByRole('button', { name: /Lưu trữ/ })).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Thao tác khác' }))
-    fireEvent.click(screen.getByText('Lưu vào kho mẫu'))
+    fireEvent.click(screen.getByText('Lưu vào kho lộ trình'))
     fireEvent.click(await screen.findByRole('button', { name: 'Lưu vào kho' }))
     await waitFor(() => expect(learningPathApi.saveAsTemplate).toHaveBeenCalledWith('path-1', { name: expect.any(String) }))
 
     // The library itself opens from the "Kho lộ trình" button of the student picker, not from this menu.
     fireEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
-    expect(screen.queryByText('Kho lộ trình mẫu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Kho lộ trình')).not.toBeInTheDocument()
   }, 40_000)
 
   it('lets the teacher skip the missing questions and says what is still short', async () => {

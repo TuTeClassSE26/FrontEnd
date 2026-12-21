@@ -464,7 +464,7 @@ export interface LearningPathReport {
   stages: StageImprovement[]
 }
 
-/** A path saved to the teacher's library ("Kho lộ trình mẫu"): content only, no student, dates or progress. */
+/** A path saved to the teacher's library ("Kho lộ trình"): content only, no student, dates or progress. */
 export interface LearningPathTemplate {
   templateId: string
   subjectId: string

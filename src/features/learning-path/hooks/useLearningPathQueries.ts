@@ -178,7 +178,7 @@ export function useDeleteLearningPath(classId: string, studentId: string) {
   })
 }
 
-// ── Templates ("Kho lộ trình mẫu") ──────────────────────────────────────────
+// ── Templates ("Kho lộ trình") ──────────────────────────────────────────
 
 export function useLearningPathTemplates(classId: string, enabled: boolean) {
   return useQuery({
@@ -200,6 +200,25 @@ export function useSaveAsTemplate(classId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: SaveTemplatePayload }) => learningPathApi.saveAsTemplate(id, payload),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
+  })
+}
+
+export function useRenameTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ templateId, name }: { templateId: string; name: string }) => learningPathApi.renameTemplate(templateId, { name }),
+    onSuccess: (_, { templateId }) => {
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.templateDetail(templateId) })
+    },
+  })
+}
+
+export function useDeleteTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (templateId: string) => learningPathApi.deleteTemplate(templateId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
   })
 }

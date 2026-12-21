@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { CalendarOutlined, ClockCircleOutlined, FileTextOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
-import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Select, Skeleton, Tabs } from 'antd'
+import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, FileTextOutlined, MoreOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
+import { App, Button, Checkbox, DatePicker, Dropdown, Empty, Input, Modal, Select, Skeleton, Tabs } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useClassStudentOptions } from '@/features/classes'
 import {
   useApplyTemplate,
+  useDeleteTemplate,
   useLearningPathTemplateDetail,
   useLearningPathTemplates,
+  useRenameTemplate,
   useSaveAsTemplate,
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, LearningPathTemplate } from '../../types/learningPathApi.types'
@@ -40,7 +42,7 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
   async function submit() {
     try {
       await save.mutateAsync({ id: pathId, payload: { name: name.trim() || pathTitle } })
-      void message.success('Đã lưu vào kho lộ trình mẫu.')
+      void message.success('Đã lưu vào kho lộ trình.')
       setName('')
       onClose()
     } catch (error) {
@@ -52,7 +54,7 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
     <Modal
       open={open}
       rootClassName="lp-modal lp-hero-modal"
-      title={title('Lưu vào kho mẫu')}
+      title={title('Lưu vào kho lộ trình')}
       okText="Lưu vào kho"
       cancelText="Huỷ"
       confirmLoading={save.isPending}
@@ -62,10 +64,10 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
     >
       <div className="lp-live-form-section">
         <p className="lp-live-muted">
-          Kho giữ nội dung của lộ trình (bài học, buổi, nhiệm vụ, câu hỏi). Học sinh, ngày học và kết quả không được lưu. Sau này bạn có thể giao lộ trình mẫu cho học sinh khác hoặc lớp khác cùng môn.
+          Kho lộ trình giữ nội dung của lộ trình (bài học, buổi, nhiệm vụ, câu hỏi). Học sinh, ngày học và kết quả không được lưu. Sau này bạn có thể giao lộ trình mẫu cho học sinh khác hoặc lớp khác cùng môn.
         </p>
         <label className="lp-live-field" htmlFor="lp-tpl-name">
-          <span>Tên lộ trình mẫu</span>
+          <span>Tên lộ trình</span>
           <Input id="lp-tpl-name" value={name} maxLength={200} placeholder={pathTitle} onChange={(e) => setName(e.target.value)} />
         </label>
       </div>
@@ -90,7 +92,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
       <Modal
         open={open}
         rootClassName="lp-modal lp-hero-modal"
-        title={title('Kho lộ trình mẫu')}
+        title={title('Kho lộ trình')}
         width={760}
         footer={null}
         onCancel={onClose}
@@ -99,7 +101,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
         {templates.isLoading ? (
           <Skeleton active paragraph={{ rows: 4 }} />
         ) : templates.isError ? (
-          <Empty description={getApiErrorMessage(templates.error, 'Không tải được kho lộ trình mẫu.')} />
+          <Empty description={getApiErrorMessage(templates.error, 'Không tải được kho lộ trình.')} />
         ) : (templates.data ?? []).length === 0 ? (
           <Empty description="Chưa có lộ trình mẫu" />
         ) : (
@@ -148,7 +150,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
           </ul>
         )}
       </Modal>
-      <TemplateDetailModal template={viewing} onGive={(template) => setGiving(template)} onClose={() => setViewing(null)} />
+      <TemplateDetailModal template={viewing} classId={classId} onGive={(template) => setGiving(template)} onClose={() => setViewing(null)} />
       <GiveTemplateModal template={giving} classId={classId} onClose={() => setGiving(null)} />
     </>
   )
@@ -156,12 +158,18 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
 
 interface DetailProps {
   template: LearningPathTemplate | null
+  classId: string
   onGive: (template: LearningPathTemplate) => void
   onClose: () => void
 }
 
 /** "Chi tiết lộ trình" of a template: the same plan view as any path, read only (nothing to edit or track). */
-function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
+function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps) {
+  const { message } = App.useApp()
+  const rename = useRenameTemplate(classId)
+  const remove = useDeleteTemplate(classId)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const detail = useLearningPathTemplateDetail(template?.templateId ?? null)
   const [preview, setPreview] = useState<LearningActivity | null>(null)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
@@ -175,7 +183,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         width={1120}
         style={{ top: 24 }}
         styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
-        zIndex={1100}
+        zIndex={1300}
         footer={null}
         destroyOnClose
         rootClassName="lp-detail-modal lp-hero-modal"
@@ -189,7 +197,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         ) : (
           <div className="lp-live">
             <div className="lp-live-detail">
-              <header className="lp-live-detail-head">
+              <header className="lp-live-detail-head lp-live-detail-head--single">
                 <section className="lp-dh-card">
                   <div className="lp-dh-top">
                     <div className="lp-dh-main">
@@ -204,6 +212,19 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
                       <Button type="primary" icon={<SendOutlined />} onClick={() => onGive(template)}>
                         Giao cho học sinh
                       </Button>
+                      <Dropdown
+                        trigger={['click']}
+                        menu={{
+                          items: [
+                            { key: 'rename', icon: <EditOutlined />, label: 'Đổi tên' },
+                            { type: 'divider' },
+                            { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá khỏi kho' },
+                          ],
+                          onClick: ({ key }) => (key === 'rename' ? setRenaming(summary.title) : setConfirmDelete(true)),
+                        }}
+                      >
+                        <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+                      </Dropdown>
                     </div>
                   </div>
                   <span className="lp-dh-meta">
@@ -230,6 +251,54 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
       </Modal>
 
       <Modal
+        open={renaming !== null}
+        rootClassName="lp-modal"
+        zIndex={1500}
+        title="Đổi tên lộ trình"
+        okText="Lưu"
+        cancelText="Huỷ"
+        okButtonProps={{ disabled: !renaming?.trim() }}
+        confirmLoading={rename.isPending}
+        onCancel={() => setRenaming(null)}
+        onOk={async () => {
+          if (!template || !renaming?.trim()) return
+          try {
+            await rename.mutateAsync({ templateId: template.templateId, name: renaming.trim() })
+            setRenaming(null)
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không đổi được tên.'))
+          }
+        }}
+      >
+        <Input value={renaming ?? ''} maxLength={200} aria-label="Tên lộ trình" onChange={(e) => setRenaming(e.target.value)} />
+      </Modal>
+
+      <Modal
+        open={confirmDelete}
+        rootClassName="lp-modal"
+        zIndex={1500}
+        title="Xoá lộ trình khỏi kho?"
+        okText="Xoá"
+        okButtonProps={{ danger: true }}
+        cancelText="Huỷ"
+        confirmLoading={remove.isPending}
+        onCancel={() => setConfirmDelete(false)}
+        onOk={async () => {
+          if (!template) return
+          try {
+            await remove.mutateAsync(template.templateId)
+            void message.success('Đã xoá khỏi kho lộ trình.')
+            setConfirmDelete(false)
+            onClose()
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không xoá được.'))
+          }
+        }}
+      >
+        Các lộ trình đã giao từ mẫu này không bị ảnh hưởng.
+      </Modal>
+
+      <Modal
         open={Boolean(preview)}
         rootClassName="lp-modal lp-preview-modal lp-hero-modal"
         title={null}
@@ -237,7 +306,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         styles={{ body: { maxHeight: 'calc(100vh - 56px)', overflowY: 'auto' } }}
         style={{ top: 16 }}
         width={1100}
-        zIndex={1200}
+        zIndex={1400}
         destroyOnHidden
         onCancel={() => setPreview(null)}
       >
@@ -314,7 +383,8 @@ function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
     <Modal
       open={Boolean(template)}
       rootClassName="lp-modal lp-hero-modal"
-      title={title('Giao lộ trình mẫu')}
+      zIndex={1500}
+      title={title('Giao lộ trình')}
       okText={studentIds.length > 1 ? `Tạo ${studentIds.length} lộ trình` : 'Tạo lộ trình'}
       cancelText="Huỷ"
       okButtonProps={{ disabled: studentIds.length === 0 || days.length === 0 }}
