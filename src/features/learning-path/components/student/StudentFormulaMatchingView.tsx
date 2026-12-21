@@ -120,7 +120,7 @@ function formatTimer(seconds: number): string {
 }
 
 export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
-  const { state, backToStageDetail, openFillBlankExercise, awardCorrectAnswers } = flow
+  const { state, backToStageDetail, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
   /** Live mode: right answers of checked pages, from `/check` (the API never sends them up front). */
@@ -979,9 +979,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           <span>Kiểm tra kết quả</span>
         </button>
 
-        <div className="slp-match-page-Controls">
-          {pages.length > 1 && (
-            currentPageIdx > 0 ? (
+        {pages.length > 1 && (
+          <div className="slp-match-page-Controls">
+            {currentPageIdx > 0 ? (
               <button
                 type="button"
                 className="slp-match-next-page-btn"
@@ -997,17 +997,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
               >
                 <span>Câu tiếp (7 - 10) →</span>
               </button>
-            )
-          )}
-          <button
-            type="button"
-            className="slp-match-next-page-btn"
-            style={{ marginLeft: '10px' }}
-            onClick={() => openFillBlankExercise()}
-          >
-            <span>Điền vào ô trống →</span>
-          </button>
-        </div>
+            )}
+          </div>
+        )}
       </footer>
     </div>
   )

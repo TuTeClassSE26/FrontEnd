@@ -226,10 +226,12 @@ export function StudentLearningPathLiveScreen({ classId }: Props) {
       )}
 
       <Modal
+        className={playing && result ? 'lp-result-modal' : undefined}
         open={Boolean(playing)}
-        title={playing ? playing.title : ''}
+        title={playing && result ? null : playing ? playing.title : ''}
         footer={null}
-        width={820}
+        centered={Boolean(playing && result)}
+        width={playing && result ? 640 : 820}
         destroyOnHidden
         onCancel={closePlayer}
       >
