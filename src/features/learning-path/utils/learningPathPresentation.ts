@@ -282,6 +282,13 @@ export const contentSourceLabel: Record<ContentSource, string> = {
   KNOWLEDGE_CARD: 'Kho thẻ',
 }
 
+/** Practice questions (not challenges) that allow hints but carry none yet: what "AI tạo gợi ý" would fill. */
+export function questionsWithoutHints(detail: LearningPathDetail): number {
+  return allActivities(detail)
+    .filter((a) => a.kind === 'QUIZ' && !a.isChallenge && a.hintsAllowed > 0)
+    .reduce((sum, a) => sum + (a.content.questions ?? []).filter((q) => q.hints.length === 0).length, 0)
+}
+
 /** Flashcard / matching tasks with nothing in them; the API drops them when publishing. */
 export function emptyPractice(detail: LearningPathDetail): LearningActivity[] {
   return allActivities(detail).filter(
