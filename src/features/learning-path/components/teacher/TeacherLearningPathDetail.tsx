@@ -390,19 +390,10 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
       <Modal
         open={Boolean(preview)}
         rootClassName="lp-modal lp-preview-modal lp-hero-modal"
-        title={
-          preview ? (
-            <span className="lp-detail-title">
-              <img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} />
-              <span className="lp-pv-title">{`${kindLabel[preview.kind]}: ${preview.title}`}</span>
-            </span>
-          ) : (
-            ''
-          )
-        }
+        title={null}
         footer={null}
-        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
-        style={{ top: 24 }}
+        styles={{ body: { maxHeight: 'calc(100vh - 56px)', overflowY: 'auto' } }}
+        style={{ top: 16 }}
         width={1100}
         destroyOnHidden
         onCancel={() => setPreview(null)}
