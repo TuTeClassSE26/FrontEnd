@@ -585,7 +585,7 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-hero-modal .ant-modal-content { padding: 0; overflow: hidden; border-radius: 24px; }
 .lp-hero-modal .ant-modal-header { position: relative; margin: 0; padding: 6px 24px; border-bottom: 1px solid #e8edf5; background: #fff; overflow: hidden; }
 .lp-hero-modal .ant-modal-header::after {
-  content: ''; position: absolute; top: -4px; right: 56px; width: 560px; height: 163px; pointer-events: none;
+  content: ''; position: absolute; top: -2px; right: 64px; width: 330px; height: 96px; pointer-events: none;
   background: url('/assets/learning-path/roadmap-header-deco.svg') right top / contain no-repeat;
 }
 .lp-hero-modal .ant-modal-title { position: relative; z-index: 1; }
