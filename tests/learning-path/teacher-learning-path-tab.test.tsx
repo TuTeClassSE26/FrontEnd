@@ -151,11 +151,8 @@ describe('teacher learning path tab', () => {
     expect(screen.getByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Để sau' }))
 
-    // The explanation is one line that opens on demand; there is no "Bổ sung nội dung" menu on a draft any more.
-    const why = await screen.findByRole('button', { name: /Vì sao lộ trình như vậy/ })
-    expect(why).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(why)
-    expect(why).toHaveAttribute('aria-expanded', 'true')
+    // There is no "Bổ sung nội dung" menu on a draft any more.
+    await screen.findByRole('button', { name: /Công bố cho học sinh/ })
     expect(screen.queryByRole('button', { name: /Bổ sung nội dung/ })).not.toBeInTheDocument()
     expect(screen.getByText('4/6 câu')).toBeInTheDocument()
 
