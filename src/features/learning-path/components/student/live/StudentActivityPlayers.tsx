@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
-import { BulbOutlined, CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons'
-import { Alert, Button, Empty, Progress, Radio, Result, Tag } from 'antd'
+import {
+  BulbOutlined,
+  CheckOutlined,
+  DownOutlined,
+  ExclamationOutlined,
+  ReadOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons'
+import { Alert, Button, Empty, Progress, Radio, Tag } from 'antd'
 import type {
   FlashcardCard,
   LearningActivity,
@@ -21,6 +28,7 @@ import {
 } from '../../../utils/learningPathPresentation'
 import { ActivityContentPreview } from '../../shared/ActivityContentPreview'
 import { LearningPathRichText } from '../../shared/LearningPathRichText'
+import './student-activity-result.css'
 
 interface PlayerProps {
   activity: LearningActivity
@@ -322,26 +330,69 @@ export function StudentActivityResult({
   const canRetry = result.status === 'AVAILABLE' && !practice
   const correct = result.items.filter((i) => i.correct).length
   const success = !gated || result.passed !== false
+  const tone = success && !canRetry ? 'success' : canRetry ? 'warning' : 'info'
   const revealed = result.revealedContent ? { ...activity, content: result.revealedContent } : null
+  const subtitle = practice
+    ? `Luyện tập: đúng ${correct}/${result.items.length}. Lần làm lại này không thay đổi kết quả đã ghi.`
+    : canRetry
+      ? `Chưa đạt ${activity.passThresholdPercent}%. Em còn ${result.attemptsLeft} lần làm.`
+      : result.items.length > 0
+        ? `Đúng ${correct}/${result.items.length}. ${gated && result.passed === false ? 'Hết lượt làm, em vẫn được đi tiếp.' : 'Đã mở hoạt động tiếp theo.'}`
+        : 'Đã hoàn thành.'
 
   return (
-    <div className="lp-live-player">
-      <Result
-        status={success && !canRetry ? 'success' : canRetry ? 'warning' : 'info'}
-        icon={success && !canRetry ? <CheckCircleFilled /> : <CloseCircleFilled />}
-        title={`${kindLabel[activity.kind]}: ${Math.round(result.scorePercent)}%`}
-        subTitle={
-          practice
-            ? `Luyện tập: đúng ${correct}/${result.items.length}. Lần làm lại này không thay đổi kết quả đã ghi.`
-            : canRetry
-            ? `Chưa đạt ${activity.passThresholdPercent}%. Em còn ${result.attemptsLeft} lần làm.`
-            : result.items.length > 0
-              ? `Đúng ${correct}/${result.items.length}. ${gated && result.passed === false ? 'Hết lượt làm, em vẫn được đi tiếp.' : 'Đã mở hoạt động tiếp theo.'}`
-              : 'Đã hoàn thành.'
-        }
-      />
+    <div className={`lp-result-card is-${tone}`}>
+      <header className="lp-result-header">
+        <span className="lp-result-header-icon" aria-hidden="true">
+          <ReadOutlined />
+        </span>
+        <span className="lp-result-header-divider" aria-hidden="true" />
+        <h3 className="lp-result-header-title">{activity.title}</h3>
+      </header>
+
+      <div className="lp-result-hero" aria-hidden="true">
+        <svg className="lp-result-hero-art" viewBox="0 0 220 112" fill="none">
+          <path
+            d="M44 86c-11 0-20-7-20-16 0-8 7-15 17-16 4-15 20-27 40-29 14-14 38-18 58-7 13 7 22 18 25 30 10 2 18 9 18 19 0 11-10 19-23 19H44Z"
+            className="lp-result-hero-cloud"
+          />
+          <path
+            d="M28 40l2.8 6.4 6.4 2.8-6.4 2.8-2.8 6.4-2.8-6.4-6.4-2.8 6.4-2.8L28 40Z"
+            fill="#f5c542"
+          />
+          <path
+            d="M17 65l1.6 3.7 3.7 1.6-3.7 1.6-1.6 3.7-1.6-3.7-3.7-1.6 3.7-1.6L17 65Z"
+            fill="#f5c542"
+            opacity="0.85"
+          />
+          <path
+            d="M192 55l2.6 5.8 5.8 2.6-5.8 2.6-2.6 5.8-2.6-5.8-5.8-2.6 5.8-2.6L192 55Z"
+            fill="#7eb6ff"
+          />
+          <g className="lp-result-hero-rays" strokeLinecap="round" strokeWidth="4.5">
+            <line x1="158" y1="24" x2="170" y2="10" />
+            <line x1="166" y1="36" x2="184" y2="27" />
+            <line x1="168" y1="49" x2="183" y2="49" />
+          </g>
+        </svg>
+        <div className="lp-result-hero-ring">
+          <span className="lp-result-hero-badge">
+            {tone === 'warning' ? <ExclamationOutlined /> : <CheckOutlined />}
+          </span>
+        </div>
+      </div>
+
+      <div className="lp-result-heading">
+        <div className="lp-result-score-title">
+          <span>{kindLabel[activity.kind]}: </span>
+          <strong className="lp-result-score-value">{Math.round(result.scorePercent)}%</strong>
+        </div>
+        <p className="lp-result-subtitle">{subtitle}</p>
+      </div>
+
       {result.planChanges.length > 0 && (
         <Alert
+          className="lp-result-alert"
           type="info"
           showIcon
           message="Lộ trình đã được điều chỉnh cho em"
@@ -354,22 +405,51 @@ export function StudentActivityResult({
           }
         />
       )}
-      {result.pathStatus === 'COMPLETED' && !practice && <Alert type="success" showIcon message="Em đã hoàn thành cả lộ trình. Xem phần kết quả để so sánh trước và sau." />}
+      {result.pathStatus === 'COMPLETED' && !practice && (
+        <Alert
+          className="lp-result-alert"
+          type="success"
+          showIcon
+          message="Em đã hoàn thành cả lộ trình. Xem phần kết quả để so sánh trước và sau."
+        />
+      )}
+
       {revealed && activity.kind !== 'FLASHCARD' && (
-        <details className="lp-live-reveal">
-          <summary>Xem đáp án và lời giải</summary>
-          <ActivityContentPreview activity={revealed} />
+        <details className="lp-live-reveal lp-result-reveal">
+          <summary>
+            <span className="lp-result-reveal-icon" aria-hidden="true">
+              <BulbOutlined />
+            </span>
+            <span className="lp-result-reveal-divider" aria-hidden="true" />
+            <span className="lp-result-reveal-label">
+              Xem đáp án và lời giải
+              <DownOutlined className="lp-result-reveal-chevron" aria-hidden="true" />
+            </span>
+          </summary>
+          <div className="lp-result-reveal-body">
+            <ActivityContentPreview activity={revealed} />
+          </div>
         </details>
       )}
-      <div className="lp-live-actions">
+
+      <div className="lp-result-actions">
+        <Button
+          className={`lp-result-btn${canRetry || practice ? ' lp-result-btn--outline' : ' lp-result-btn--primary'}`}
+          icon={<ReadOutlined />}
+          onClick={onClose}
+        >
+          Về lộ trình
+        </Button>
         {(canRetry || practice) && (
-          <Button type="primary" onClick={onRetry}>
+          <Button
+            className="lp-result-btn lp-result-btn--primary"
+            type="primary"
+            icon={<ReloadOutlined />}
+            onClick={onRetry}
+          >
             Làm lại
           </Button>
         )}
-        <Button type={canRetry || practice ? 'default' : 'primary'} onClick={onClose}>
-          Về lộ trình
-        </Button>
       </div>
     </div>
   )

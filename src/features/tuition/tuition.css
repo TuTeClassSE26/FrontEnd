@@ -156,8 +156,37 @@
   border-radius: 12px;
 }
 
+.tuition-toolbar > .tuition-period-select {
+  min-width: 170px;
+}
+
+.tuition-period-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+
+.tuition-period-cell strong {
+  color: #1747ce;
+  font-weight: 700;
+}
+
+.tuition-period-cell small {
+  color: #64748b;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .tuition-status-select {
   min-width: 130px;
+}
+
+.tuition-chart .recharts-wrapper:focus,
+.tuition-chart .recharts-surface:focus,
+.tuition-chart .recharts-wrapper *:focus,
+.tuition-chart svg:focus {
+  outline: none;
 }
 
 .tuition-date-picker {

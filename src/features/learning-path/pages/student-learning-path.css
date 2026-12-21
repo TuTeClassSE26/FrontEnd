@@ -4352,8 +4352,9 @@
   margin: 4px 2% 0 auto;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 28px;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .slp-match-stage--fullscreen .slp-match-footer {
@@ -4382,7 +4383,6 @@
 }
 
 .slp-match-check-btn {
-  margin-left: 90px;
   background: linear-gradient(180deg, #10b981 0%, #059669 100%);
   border: 1.5px solid rgba(167, 243, 208, 0.75);
   border-radius: 18px;
@@ -4404,7 +4404,8 @@
 }
 
 .slp-match-page-Controls {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
 }
 
 .slp-match-next-page-btn {
