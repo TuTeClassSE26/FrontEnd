@@ -116,10 +116,12 @@ interface Props {
   onPreview: (activity: LearningActivity) => void
   onEdit: (activity: LearningActivity) => void
   onQuestions: (activity: LearningActivity) => void
+  /** A template has no real dates yet: show weeks and session numbers only. */
+  hideDates?: boolean
 }
 
 /** "Kế hoạch" tab: week rail on the left, the chosen week's sessions and tasks on the right. */
-export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQuestions }: Props) {
+export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQuestions, hideDates = false }: Props) {
   const weeks = useMemo(() => groupPlanByWeek(detail), [detail])
   const defaultWeek = (weeks.find((w) => w.hasCurrent) ?? weeks[0])?.week ?? 1
   const [chosen, setChosen] = useState<number | null>(null)
@@ -157,9 +159,11 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
                   <span className="lp-plan-now">Đang học</span>
                 ) : null}
               </span>
-              <span className="lp-live-muted">
-                {formatShortDate(w.start)} – {formatShortDate(w.end)}
-              </span>
+              {!hideDates && (
+                <span className="lp-live-muted">
+                  {formatShortDate(w.start)} – {formatShortDate(w.end)}
+                </span>
+              )}
               <span className="lp-plan-week-topic">{w.topics.join(' · ')}</span>
               {started && <Progress percent={percent} size="small" showInfo={false} />}
             </button>
@@ -170,7 +174,7 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
       <section className="lp-plan-main" aria-labelledby="lp-plan-week-title">
         <header className="lp-plan-head">
           <span className="lp-live-eyebrow">
-            Tuần {current.week} · {formatShortDate(current.start)} – {formatShortDate(current.end)}
+            Tuần {current.week}{hideDates ? '' : ` · ${formatShortDate(current.start)} – ${formatShortDate(current.end)}`}
           </span>
           <h4 id="lp-plan-week-title" className="lp-plan-week-lines">
             {current.topics.map((topic, i) => (
@@ -196,7 +200,7 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
             <li key={session.sessionId} className="lp-plan-session">
               <div className="lp-plan-date" aria-hidden="true">
                 <span>{weekdayOf(session.scheduledDate)}</span>
-                <b>{formatShortDate(session.scheduledDate)}</b>
+                <b>{hideDates ? `Buổi ${session.orderIndex}` : formatShortDate(session.scheduledDate)}</b>
               </div>
               <div className="lp-plan-session-body">
                 <div className="lp-plan-session-head">

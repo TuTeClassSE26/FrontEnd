@@ -251,12 +251,12 @@ describe('teacher learning path tab', () => {
     expect(await screen.findByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Lấy từ kho đề/ })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Lấy từ kho đề' }))
-    await waitFor(() => expect(learningPathApi.fillPathFromBank).toHaveBeenCalledWith('path-1'))
+    await waitFor(() => expect(learningPathApi.fillPathFromBank).toHaveBeenCalledWith('path-1', undefined))
     expect(await screen.findByText('Kho đề chưa đủ câu')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Để AI tạo bù/ })).toBeChecked()
 
     fireEvent.click(screen.getByRole('button', { name: 'Tạo bằng AI và tiếp tục' }))
-    await waitFor(() => expect(learningPathApi.fillQuestions).toHaveBeenCalledWith('path-1'))
+    await waitFor(() => expect(learningPathApi.fillQuestions).toHaveBeenCalledWith('path-1', undefined))
     expect(await screen.findByText('Lộ trình đã sẵn sàng')).toBeInTheDocument()
     expect(screen.getByText('Lấy 1 câu từ kho đề, AI tạo 1 câu')).toBeInTheDocument()
 
@@ -311,13 +311,13 @@ describe('teacher learning path tab', () => {
     // No loose archive button any more: hide, template and delete all live in the "⋮" menu.
     expect(screen.queryByRole('button', { name: /Lưu trữ/ })).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Thao tác khác' }))
-    fireEvent.click(screen.getByText('Lưu vào kho mẫu'))
+    fireEvent.click(screen.getByText('Lưu vào kho lộ trình'))
     fireEvent.click(await screen.findByRole('button', { name: 'Lưu vào kho' }))
     await waitFor(() => expect(learningPathApi.saveAsTemplate).toHaveBeenCalledWith('path-1', { name: expect.any(String) }))
 
     // The library itself opens from the "Kho lộ trình" button of the student picker, not from this menu.
     fireEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
-    expect(screen.queryByText('Kho lộ trình mẫu')).not.toBeInTheDocument()
+    expect(screen.queryByText('Kho lộ trình')).not.toBeInTheDocument()
   }, 40_000)
 
   it('lets the teacher skip the missing questions and says what is still short', async () => {

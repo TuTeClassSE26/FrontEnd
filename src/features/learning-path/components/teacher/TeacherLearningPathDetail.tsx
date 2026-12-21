@@ -12,25 +12,25 @@ import {
   LineChartOutlined,
   DeleteOutlined,
   EyeInvisibleOutlined,
+  EyeOutlined,
   MoreOutlined,
   SaveOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Alert, App, Avatar, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Dropdown, Empty, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
-  useActivityEdit,
   useDeleteLearningPath,
+  useRenameLearningPath,
   useLearningPathSuggestion,
   useTeacherLearningPath,
   useTeacherPathAction,
   type TeacherPathAction,
   type TeacherPathActionResult,
 } from '../../hooks/useLearningPathQueries'
-import type { LearningActivity, LearningPathDetail, PublishResult, UpdateActivityPayload } from '../../types/learningPathApi.types'
+import type { LearningActivity, LearningPathDetail, PublishResult } from '../../types/learningPathApi.types'
 import {
-  allActivities,
   emptyPractice,
   formatShortDate,
   learnerLevelLabel,
@@ -46,8 +46,7 @@ import { assignLiveGames } from '../../utils/liveExtraGames'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
 import { ActivityGamePreview } from './ActivityGamePreview'
-import { TeacherActivityItems } from './TeacherActivityItems'
-import { TeacherActivityQuestions } from './TeacherActivityQuestions'
+import { TeacherActivityEditors } from './TeacherActivityEditors'
 import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
 import { SaveTemplateModal } from './TeacherLearningPathTemplates'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
@@ -93,6 +92,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   publish: { done: 'Đã công bố. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
   publishAsIs: { done: 'Đã công bố với câu hiện có. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
   archive: { done: 'Đã ẩn lộ trình.', fail: 'Không ẩn được lộ trình.' },
+  unarchive: { done: 'Đã bỏ ẩn lộ trình.', fail: 'Không bỏ ẩn được lộ trình.' },
 }
 
 export function TeacherLearningPathDetail({ pathId, classId, studentId, student, onBack }: Props) {
@@ -101,12 +101,12 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const suggestion = useLearningPathSuggestion(classId, studentId)
   const action = useTeacherPathAction(pathId, classId, studentId)
   const remove = useDeleteLearningPath(classId, studentId)
-  const { update } = useActivityEdit(pathId)
+  const rename = useRenameLearningPath(pathId)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [preview, setPreview] = useState<LearningActivity | null>(null)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
   const [editing, setEditing] = useState<LearningActivity | null>(null)
   const [questionsOf, setQuestionsOf] = useState<string | null>(null)
-  const [draft, setDraft] = useState<UpdateActivityPayload>({})
   const [chosenMode, setChosenMode] = useState<PlanMode | null>(null)
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
@@ -150,17 +150,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     }
   }
 
-  async function saveEdit() {
-    if (!editing) return
-    try {
-      await update.mutateAsync({ activityId: editing.activityId, payload: draft })
-      message.success('Đã lưu hoạt động.')
-      setEditing(null)
-    } catch (error) {
-      message.error(getApiErrorMessage(error, 'Không lưu được hoạt động.'))
-    }
-  }
-
   if (detail.isLoading) return <Skeleton active />
   if (detail.isError || !detail.data)
     return <Alert type="error" showIcon message={getApiErrorMessage(detail.error, 'Không tải được lộ trình.')} />
@@ -175,15 +164,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const dropped = emptyPractice(detail.data)
   const lessons = cardLessons(detail.data)
   const busy = action.isPending
-  const managed = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
-  // Flashcard and matching tasks have cards / pairs instead of questions: they open their own editor.
-  const itemsActivity = managed && (managed.kind === 'FLASHCARD' || managed.kind === 'MATCHING') ? managed : null
-  const questionsActivity = itemsActivity ? null : managed
-  const itemsLessonId =
-    itemsActivity
-      ? (detail.data.stages.find((s) => s.sessions.some((se) => se.activities.some((a) => a.activityId === itemsActivity.activityId)))
-          ?.curriculumNodeId ?? null)
-      : null
   const isDraft = summary.status === 'DRAFT'
   // The review serves a new draft and a running path being edited (the API only touches what the student has not started).
   const canReview = isDraft || (summary.status === 'PUBLISHED' && inEdit)
@@ -198,14 +178,17 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
 
   // Hide, template and delete all live in the "more" menu so none of them is one click away.
   const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
+  const canUnarchive = summary.status === 'ARCHIVED'
   const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const moreItems: NonNullable<MenuProps['items']> = [
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
-    { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho mẫu' },
-    ...(canArchive || canDelete ? [{ type: 'divider' as const }] : []),
+    { key: 'rename', icon: <EditOutlined />, label: 'Đổi tên' },
+    { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho lộ trình' },
+    ...(canArchive || canUnarchive || canDelete ? [{ type: 'divider' as const }] : []),
     ...(canArchive ? [{ key: 'archive', icon: <EyeInvisibleOutlined />, label: 'Ẩn lộ trình' }] : []),
+    ...(canUnarchive ? [{ key: 'unarchive', icon: <EyeOutlined />, label: 'Bỏ ẩn lộ trình' }] : []),
     ...(canDelete ? [{ key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' }] : []),
   ]
   const gapGroups = groupGapsByStage(detail.data, gaps)
@@ -213,8 +196,10 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
+    else if (key === 'rename') setRenaming(summary.title)
     else if (key === 'saveTemplate') setSaveTemplateOpen(true)
     else if (key === 'archive') setConfirm('archive')
+    else if (key === 'unarchive') void run('unarchive')
     else if (key === 'delete') setConfirm('delete')
   }
 
@@ -352,7 +337,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         }}
       >
         {confirm === 'archive'
-          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ. Muốn dùng lại nội dung cho học sinh khác, hãy dùng “Lưu vào kho mẫu”.'
+          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ. Muốn dùng lại nội dung cho học sinh khác, hãy dùng “Lưu vào kho lộ trình”.'
           : 'Lộ trình bị xoá hẳn, không khôi phục được.'}
       </Modal>
 
@@ -372,7 +357,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
                 }}
                 onEdit={(activity) => {
                   setEditing(activity)
-                  setDraft({})
                 }}
                 onQuestions={(activity) => setQuestionsOf(activity.activityId)}
               />
@@ -420,8 +404,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         )}
       </Modal>
 
-      <TeacherActivityQuestions pathId={pathId} activity={questionsActivity} onClose={() => setQuestionsOf(null)} />
-      <TeacherActivityItems pathId={pathId} activity={itemsActivity} lessonNodeId={itemsLessonId} onClose={() => setQuestionsOf(null)} />
+      <TeacherActivityEditors
+        detail={detail.data}
+        pathId={pathId}
+        editing={editing}
+        onCloseEdit={() => setEditing(null)}
+        managedId={questionsOf}
+        onCloseManaged={() => setQuestionsOf(null)}
+      />
 
       <Modal
         open={checklistOpen}
@@ -568,6 +558,28 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         onClose={() => setSaveTemplateOpen(false)}
       />
 
+      <Modal
+        open={renaming !== null}
+        rootClassName="lp-modal"
+        title="Đổi tên lộ trình"
+        okText="Lưu"
+        cancelText="Huỷ"
+        confirmLoading={rename.isPending}
+        okButtonProps={{ disabled: !renaming?.trim() }}
+        onCancel={() => setRenaming(null)}
+        onOk={async () => {
+          try {
+            await rename.mutateAsync(renaming ?? '')
+            void message.success('Đã đổi tên lộ trình.')
+            setRenaming(null)
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không đổi được tên.'))
+          }
+        }}
+      >
+        <Input value={renaming ?? ''} maxLength={200} autoFocus onChange={(e) => setRenaming(e.target.value)} aria-label="Tên lộ trình" />
+      </Modal>
+
       <TeacherKnowledgeCards
         open={cardsOpen}
         lessons={lessons}
@@ -575,54 +587,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         onApply={editable ? async () => (await run('cards')) !== null : undefined}
         onClose={() => setCardsOpen(false)}
       />
-
-      <Modal
-        open={Boolean(editing)}
-        rootClassName="lp-modal"
-        title={editing ? `Sửa: ${editing.title}` : ''}
-        okText="Lưu"
-        cancelText="Huỷ"
-        confirmLoading={update.isPending}
-        onOk={() => void saveEdit()}
-        onCancel={() => setEditing(null)}
-      >
-        {editing && (
-          <div className="lp-live-form-section">
-            <label className="lp-live-field" htmlFor="lp-edit-title">
-              <span>Tên hoạt động</span>
-              <Input id="lp-edit-title" defaultValue={editing.title} maxLength={300} onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} />
-            </label>
-            <label className="lp-live-field" htmlFor="lp-edit-instructions">
-              <span>Hướng dẫn</span>
-              <Input.TextArea id="lp-edit-instructions" defaultValue={editing.instructions ?? ''} rows={3} onChange={(e) => setDraft((d) => ({ ...d, instructions: e.target.value }))} />
-            </label>
-            <div className="lp-live-grid">
-              {editing.kind === 'CHECKPOINT' && (
-                <label className="lp-live-field" htmlFor="lp-edit-threshold">
-                  <span>Ngưỡng qua (%)</span>
-                  <InputNumber id="lp-edit-threshold" min={1} max={100} defaultValue={editing.passThresholdPercent} onChange={(v) => setDraft((d) => ({ ...d, passThresholdPercent: v }))} />
-                </label>
-              )}
-              {editing.kind !== 'PRE_TEST' && editing.kind !== 'FINAL_TEST' && (
-                <label className="lp-live-field" htmlFor="lp-edit-attempts">
-                  <span>Số lần làm</span>
-                  <InputNumber id="lp-edit-attempts" min={1} max={10} defaultValue={editing.maxAttempts} onChange={(v) => setDraft((d) => ({ ...d, maxAttempts: v }))} />
-                </label>
-              )}
-              {editing.kind === 'QUIZ' && (
-                <label className="lp-live-field" htmlFor="lp-edit-hints">
-                  <span>Số gợi ý</span>
-                  <InputNumber id="lp-edit-hints" min={0} max={5} defaultValue={editing.hintsAllowed} onChange={(v) => setDraft((d) => ({ ...d, hintsAllowed: v }))} />
-                </label>
-              )}
-              <label className="lp-live-field" htmlFor="lp-edit-minutes">
-                <span>Thời lượng (phút)</span>
-                <InputNumber id="lp-edit-minutes" min={1} max={180} defaultValue={editing.estimatedMinutes} onChange={(v) => setDraft((d) => ({ ...d, estimatedMinutes: v }))} />
-              </label>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   )
 }

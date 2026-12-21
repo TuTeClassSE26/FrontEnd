@@ -11,6 +11,8 @@ const LEVELS: CognitiveLevelName[] = ['Recognize', 'Understand', 'Apply', 'Apply
 
 interface Props {
   pathId: string
+  /** Editing a template of the library instead of a path. */
+  templateId?: string
   /** The activity as it is in the latest path detail (refreshed after every change). */
   activity: LearningActivity | null
   onClose: () => void
@@ -79,11 +81,11 @@ function MatchTextField({
  * the path and preferring ones the student has not done; the teacher can then swap or remove any question, or pick
  * questions by hand from the same lesson's bank.
  */
-export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
+export function TeacherActivityQuestions({ pathId, templateId, activity, onClose }: Props) {
   const { message } = App.useApp()
   const activityId = activity?.activityId ?? null
-  const bank = useActivityBank(activityId)
-  const { add, fill, swap, resize, matchText } = useActivityQuestions(pathId, activityId)
+  const bank = useActivityBank(activityId, templateId)
+  const { add, fill, swap, resize, matchText } = useActivityQuestions(pathId, activityId, templateId)
   const [tab, setTab] = useState<'current' | 'bank'>('current')
   const [level, setLevel] = useState<CognitiveLevelName | 'ALL'>('ALL')
   const [knowledgeId, setKnowledgeId] = useState<string | null>(null)
@@ -130,6 +132,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
     <Modal
       open={Boolean(activity)}
       rootClassName="lp-modal"
+      zIndex={1500}
       title={activity ? `Câu hỏi: ${activity.title}` : ''}
       width={980}
       footer={null}
@@ -276,10 +279,6 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
                   <Alert type="error" showIcon message={getApiErrorMessage(bank.error, 'Không tải được kho đề.')} />
                 ) : (
                   <div className="lp-qm-bank">
-                    <p className="lp-live-muted">
-                      Kho gồm các câu trắc nghiệm trong đề bạn đã giao, đã gắn kiến thức thuộc bài này. Câu tốt nhất (chưa dùng, học sinh chưa làm)
-                      xếp trước.
-                    </p>
                     <div className="lp-qm-filters">
                       <Segmented<CognitiveLevelName | 'ALL'>
                         value={level}
@@ -291,6 +290,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
                         placeholder="Mọi kiến thức"
                         aria-label="Lọc theo kiến thức"
                         className="lp-qm-knowledge"
+                        style={{ width: 280 }}
                         value={knowledgeId ?? undefined}
                         onChange={(v) => setKnowledgeId(v ?? null)}
                         options={knowledgeOptions}

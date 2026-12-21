@@ -5,14 +5,13 @@ import {
   ExclamationCircleFilled,
   FileTextFilled,
   InboxOutlined,
-  MoreOutlined,
   PlayCircleFilled,
   PlusOutlined,
   ProfileFilled,
   SearchOutlined,
   SwapOutlined,
 } from '@ant-design/icons'
-import { Alert, Avatar, Button, Dropdown, Empty, Input, Modal, Progress, Select, Table, Tooltip } from 'antd'
+import { Alert, Avatar, Button, Empty, Input, Modal, Progress, Select, Table, Tooltip } from 'antd'
 import type { ColumnsType, TableProps } from 'antd/es/table'
 import type { SortOrder } from 'antd/es/table/interface'
 import { pickDefaultTeacherClass, TeacherClassSelector, useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
@@ -239,23 +238,6 @@ export function TeacherLearningPathManager() {
       sortOrder: columnOrder('last', 'descend'),
       render: (_, row) => (
         <span className="lp-live-muted">{row.summary.status === 'DRAFT' ? '—' : timeAgo(row.lastActivityAt)}</span>
-      ),
-    },
-    {
-      title: '',
-      key: 'actions',
-      width: 48,
-      align: 'right',
-      render: (_, row) => (
-        // The whole row already opens the path; the menu is the visible affordance for it.
-        <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-          <Dropdown
-            trigger={['click']}
-            menu={{ items: [{ key: 'open', label: 'Xem chi tiết' }], onClick: () => open(row) }}
-          >
-            <Button type="text" shape="circle" icon={<MoreOutlined />} aria-label={`Thao tác với lộ trình của ${row.studentName}`} />
-          </Dropdown>
-        </span>
       ),
     },
   ]

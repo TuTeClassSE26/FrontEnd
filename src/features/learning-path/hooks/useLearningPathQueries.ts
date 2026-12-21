@@ -110,7 +110,7 @@ export function useCreateLearningPath(classId: string, studentId: string) {
   })
 }
 
-export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'cards' | 'publish' | 'publishAsIs' | 'archive'
+export type TeacherPathAction = 'enrich' | 'hints' | 'fill' | 'bank' | 'cards' | 'publish' | 'publishAsIs' | 'archive' | 'unarchive'
 
 export interface TeacherPathActionResult {
   detail: LearningPathDetail
@@ -122,27 +122,27 @@ export interface TeacherPathActionResult {
 }
 
 /** Runs one path-level action and writes the returned detail into the cache. */
-export function useTeacherPathAction(id: string, classId: string, studentId: string) {
+export function useTeacherPathAction(id: string, classId: string, studentId: string, templateId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (action: TeacherPathAction): Promise<TeacherPathActionResult> => {
       switch (action) {
         case 'enrich':
-          return { detail: await learningPathApi.enrichWithAi(id), added: null, rejected: null }
+          return { detail: await learningPathApi.enrichWithAi(id, templateId), added: null, rejected: null }
         case 'hints': {
-          const result = await learningPathApi.generateHints(id)
+          const result = await learningPathApi.generateHints(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: result.itemsRejected }
         }
         case 'fill': {
-          const result = await learningPathApi.fillQuestions(id)
+          const result = await learningPathApi.fillQuestions(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: result.itemsRejected }
         }
         case 'bank': {
-          const result = await learningPathApi.fillPathFromBank(id)
+          const result = await learningPathApi.fillPathFromBank(id, templateId)
           return { detail: result.path, added: result.itemsAdded, rejected: null, stillMissing: result.stillMissing }
         }
         case 'cards': {
-          const result = await learningPathApi.refreshCards(id)
+          const result = await learningPathApi.refreshCards(id, templateId)
           return { detail: result.path, added: result.activitiesUpdated, rejected: null }
         }
         case 'publish':
@@ -157,11 +157,24 @@ export function useTeacherPathAction(id: string, classId: string, studentId: str
         }
         case 'archive':
           return { detail: await learningPathApi.archive(id), added: null, rejected: null }
+        case 'unarchive':
+          return { detail: await learningPathApi.unarchive(id), added: null, rejected: null }
       }
     },
     onSuccess: ({ detail }) => {
-      queryClient.setQueryData(learningPathKeys.teacherDetail(id), detail)
+      queryClient.setQueryData(detailKey(id, templateId), detail)
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
+    },
+  })
+}
+
+export function useRenameLearningPath(pathId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => learningPathApi.rename(pathId, name),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
     },
   })
@@ -178,7 +191,7 @@ export function useDeleteLearningPath(classId: string, studentId: string) {
   })
 }
 
-// ── Templates ("Kho lộ trình mẫu") ──────────────────────────────────────────
+// ── Templates ("Kho lộ trình") ──────────────────────────────────────────
 
 export function useLearningPathTemplates(classId: string, enabled: boolean) {
   return useQuery({
@@ -204,6 +217,25 @@ export function useSaveAsTemplate(classId: string) {
   })
 }
 
+export function useRenameTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ templateId, name }: { templateId: string; name: string }) => learningPathApi.renameTemplate(templateId, { name }),
+    onSuccess: (_, { templateId }) => {
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) })
+      void queryClient.invalidateQueries({ queryKey: learningPathKeys.templateDetail(templateId) })
+    },
+  })
+}
+
+export function useDeleteTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (templateId: string) => learningPathApi.deleteTemplate(templateId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
+  })
+}
+
 export function useApplyTemplate(classId: string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -213,74 +245,79 @@ export function useApplyTemplate(classId: string) {
   })
 }
 
-export function useActivityEdit(pathId: string) {
+/** Where the edited detail goes: the path's cache, or the template's when editing a template of the library. */
+function detailKey(pathId: string, templateId?: string) {
+  return templateId ? learningPathKeys.templateDetail(templateId) : learningPathKeys.teacherDetail(pathId)
+}
+
+export function useActivityEdit(pathId: string, templateId?: string) {
   const queryClient = useQueryClient()
-  const write = (detail: LearningPathDetail) => queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
+  const write = (detail: LearningPathDetail) => queryClient.setQueryData(detailKey(pathId, templateId), detail)
   const update = useMutation({
     mutationFn: ({ activityId, payload }: { activityId: string; payload: UpdateActivityPayload }) =>
-      learningPathApi.updateActivity(activityId, payload),
+      learningPathApi.updateActivity(activityId, payload, templateId),
     onSuccess: write,
   })
   const replace = useMutation({
     mutationFn: ({ activityId, questionIds, refill = true }: { activityId: string; questionIds?: string[]; refill?: boolean }) =>
-      learningPathApi.replaceQuestions(activityId, questionIds ?? [], refill),
+      learningPathApi.replaceQuestions(activityId, questionIds ?? [], refill, templateId),
     onSuccess: write,
   })
   return { update, replace }
 }
 
 /** Bank questions of one activity (teacher picker). */
-export function useActivityBank(activityId: string | null) {
+export function useActivityBank(activityId: string | null, templateId?: string) {
   return useQuery({
     queryKey: learningPathKeys.bank(activityId ?? 'none'),
-    queryFn: () => learningPathApi.getActivityBank(activityId!),
+    queryFn: () => learningPathApi.getActivityBank(activityId!, templateId),
     enabled: Boolean(activityId),
     retry: noRetryOnClientError,
   })
 }
 
 /** Add / remove / swap / auto-fill / resize the questions of one activity; refreshes the path and the bank view. */
-export function useActivityQuestions(pathId: string, activityId: string | null) {
+export function useActivityQuestions(pathId: string, activityId: string | null, templateId?: string) {
   const queryClient = useQueryClient()
   const write = (detail: LearningPathDetail) => {
-    queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
+    queryClient.setQueryData(detailKey(pathId, templateId), detail)
     if (activityId) void queryClient.invalidateQueries({ queryKey: learningPathKeys.bank(activityId) })
   }
   const add = useMutation({
-    mutationFn: (bankQuestionIds: string[]) => learningPathApi.addBankQuestions(activityId!, bankQuestionIds),
+    mutationFn: (bankQuestionIds: string[]) => learningPathApi.addBankQuestions(activityId!, bankQuestionIds, templateId),
     onSuccess: write,
   })
   const fill = useMutation({
-    mutationFn: () => learningPathApi.fillActivityFromBank(activityId!),
+    mutationFn: () => learningPathApi.fillActivityFromBank(activityId!, templateId),
     onSuccess: (result) => write(result.path),
   })
   const swap = useMutation({
     mutationFn: ({ questionIds, refill }: { questionIds: string[]; refill: boolean }) =>
-      learningPathApi.replaceQuestions(activityId!, questionIds, refill),
+      learningPathApi.replaceQuestions(activityId!, questionIds, refill, templateId),
     onSuccess: write,
   })
   const resize = useMutation({
-    mutationFn: (requestedItemCount: number) => learningPathApi.updateActivity(activityId!, { requestedItemCount }),
+    mutationFn: (requestedItemCount: number) => learningPathApi.updateActivity(activityId!, { requestedItemCount }, templateId),
     onSuccess: write,
   })
   const matchText = useMutation({
     mutationFn: ({ questionId, text }: { questionId: string; text: string | null }) =>
-      learningPathApi.setMatchText(activityId!, questionId, text),
+      learningPathApi.setMatchText(activityId!, questionId, text, templateId),
     onSuccess: write,
   })
   return { add, fill, swap, resize, matchText }
 }
 
 /** Save the whole card list of a flashcard activity, or the whole pair list of a matching activity. */
-export function useActivityItems(pathId: string, activityId: string | null) {
+export function useActivityItems(pathId: string, activityId: string | null, templateId?: string) {
   const queryClient = useQueryClient()
-  const write = (detail: LearningPathDetail) => queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
+  const write = (detail: LearningPathDetail) => queryClient.setQueryData(detailKey(pathId, templateId), detail)
   const saveCards = useMutation({
-    mutationFn: (cards: FlashcardPayload[]) => learningPathApi.setFlashcards(activityId!, cards),
+    mutationFn: (cards: FlashcardPayload[]) => learningPathApi.setFlashcards(activityId!, cards, templateId),
     onSuccess: write,
   })
   const savePairs = useMutation({
-    mutationFn: (pairs: MatchingPairPayload[]) => learningPathApi.setMatching(activityId!, pairs),
+    mutationFn: (pairs: MatchingPairPayload[]) => learningPathApi.setMatching(activityId!, pairs, templateId),
     onSuccess: write,
   })
   return { saveCards, savePairs }

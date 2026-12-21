@@ -1,21 +1,29 @@
 import { useState } from 'react'
-import { CalendarOutlined, ClockCircleOutlined, FileTextOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
-import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Select, Skeleton, Tabs } from 'antd'
+import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, FileTextOutlined, MoreOutlined, SearchOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
+import { App, Button, Checkbox, DatePicker, Dropdown, Empty, Input, Modal, Skeleton, Tabs } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useClassStudentOptions } from '@/features/classes'
 import {
   useApplyTemplate,
+  useDeleteTemplate,
   useLearningPathTemplateDetail,
   useLearningPathTemplates,
+  useRenameTemplate,
   useSaveAsTemplate,
+  useTeacherPathAction,
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, LearningPathTemplate } from '../../types/learningPathApi.types'
 import { assignLiveGames } from '../../utils/liveExtraGames'
-import { tomorrowIso, weekdayOptions, weekdaysText } from '../../utils/learningPathPresentation'
+import { weekdaysText } from '../../utils/learningPathPresentation'
+import type { TeacherPathAction, TeacherPathActionResult } from '../../hooks/useLearningPathQueries'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { ActivityGamePreview } from './ActivityGamePreview'
+import { TeacherActivityEditors } from './TeacherActivityEditors'
+import { cardLessons } from './TeacherLearningPathDetail'
+import { TeacherKnowledgeCards } from './TeacherKnowledgeCards'
 import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
+import { TeacherLearningPathReview } from './TeacherLearningPathReview'
 
 const title = (text: string) => (
   <span className="lp-detail-title">
@@ -40,7 +48,7 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
   async function submit() {
     try {
       await save.mutateAsync({ id: pathId, payload: { name: name.trim() || pathTitle } })
-      void message.success('Đã lưu vào kho lộ trình mẫu.')
+      void message.success('Đã lưu vào kho lộ trình.')
       setName('')
       onClose()
     } catch (error) {
@@ -52,7 +60,7 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
     <Modal
       open={open}
       rootClassName="lp-modal lp-hero-modal"
-      title={title('Lưu vào kho mẫu')}
+      title={title('Lưu vào kho lộ trình')}
       okText="Lưu vào kho"
       cancelText="Huỷ"
       confirmLoading={save.isPending}
@@ -62,10 +70,10 @@ export function SaveTemplateModal({ open, pathId, pathTitle, classId, onClose }:
     >
       <div className="lp-live-form-section">
         <p className="lp-live-muted">
-          Kho giữ nội dung của lộ trình (bài học, buổi, nhiệm vụ, câu hỏi). Học sinh, ngày học và kết quả không được lưu. Sau này bạn có thể giao lộ trình mẫu cho học sinh khác hoặc lớp khác cùng môn.
+          Kho lộ trình giữ nội dung của lộ trình (bài học, buổi, nhiệm vụ, câu hỏi). Học sinh, ngày học và kết quả không được lưu. Sau này bạn có thể giao lộ trình mẫu cho học sinh khác hoặc lớp khác cùng môn.
         </p>
         <label className="lp-live-field" htmlFor="lp-tpl-name">
-          <span>Tên lộ trình mẫu</span>
+          <span>Tên lộ trình</span>
           <Input id="lp-tpl-name" value={name} maxLength={200} placeholder={pathTitle} onChange={(e) => setName(e.target.value)} />
         </label>
       </div>
@@ -90,7 +98,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
       <Modal
         open={open}
         rootClassName="lp-modal lp-hero-modal"
-        title={title('Kho lộ trình mẫu')}
+        title={title('Kho lộ trình')}
         width={760}
         footer={null}
         onCancel={onClose}
@@ -99,7 +107,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
         {templates.isLoading ? (
           <Skeleton active paragraph={{ rows: 4 }} />
         ) : templates.isError ? (
-          <Empty description={getApiErrorMessage(templates.error, 'Không tải được kho lộ trình mẫu.')} />
+          <Empty description={getApiErrorMessage(templates.error, 'Không tải được kho lộ trình.')} />
         ) : (templates.data ?? []).length === 0 ? (
           <Empty description="Chưa có lộ trình mẫu" />
         ) : (
@@ -148,7 +156,7 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
           </ul>
         )}
       </Modal>
-      <TemplateDetailModal template={viewing} onGive={(template) => setGiving(template)} onClose={() => setViewing(null)} />
+      <TemplateDetailModal template={viewing} classId={classId} onGive={(template) => setGiving(template)} onClose={() => setViewing(null)} />
       <GiveTemplateModal template={giving} classId={classId} onClose={() => setGiving(null)} />
     </>
   )
@@ -156,17 +164,47 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
 
 interface DetailProps {
   template: LearningPathTemplate | null
+  classId: string
   onGive: (template: LearningPathTemplate) => void
   onClose: () => void
 }
 
 /** "Chi tiết lộ trình" of a template: the same plan view as any path, read only (nothing to edit or track). */
-function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
+function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps) {
+  const { message } = App.useApp()
+  const rename = useRenameTemplate(classId)
+  const remove = useDeleteTemplate(classId)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const detail = useLearningPathTemplateDetail(template?.templateId ?? null)
   const [preview, setPreview] = useState<LearningActivity | null>(null)
+  const [editing, setEditing] = useState<LearningActivity | null>(null)
+  const [managedId, setManagedId] = useState<string | null>(null)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [cardsOpen, setCardsOpen] = useState(false)
+  const action = useTeacherPathAction(detail.data?.summary.learningPathId ?? '', classId, '', template?.templateId)
   const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
   const summary = detail.data?.summary
   const assignedGames = detail.data ? assignLiveGames(detail.data) : new Map()
+
+  /** Review / card actions of the path, run on the template; the message says what happened. */
+  async function run(kind: TeacherPathAction): Promise<TeacherPathActionResult | null> {
+    try {
+      const result = await action.mutateAsync(kind)
+      const text: Partial<Record<TeacherPathAction, string>> = {
+        enrich: 'Đã bổ sung thẻ ghi nhớ và nối cặp bằng AI.',
+        hints: 'Đã bổ sung gợi ý.',
+        fill: 'Đã bổ sung câu hỏi bằng AI.',
+        bank: 'Đã bổ sung câu hỏi từ ngân hàng.',
+        cards: 'Đã dựng lại nhiệm vụ từ kho thẻ kiến thức.',
+      }
+      void message.success(text[kind] ?? 'Đã xong.')
+      return result
+    } catch (error) {
+      void message.error(getApiErrorMessage(error, 'Không thực hiện được.'))
+      return null
+    }
+  }
 
   return (
     <>
@@ -175,7 +213,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         width={1120}
         style={{ top: 24 }}
         styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
-        zIndex={1100}
+        zIndex={1300}
         footer={null}
         destroyOnClose
         rootClassName="lp-detail-modal lp-hero-modal"
@@ -189,7 +227,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         ) : (
           <div className="lp-live">
             <div className="lp-live-detail">
-              <header className="lp-live-detail-head">
+              <header className="lp-live-detail-head lp-live-detail-head--single">
                 <section className="lp-dh-card">
                   <div className="lp-dh-top">
                     <div className="lp-dh-main">
@@ -204,6 +242,27 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
                       <Button type="primary" icon={<SendOutlined />} onClick={() => onGive(template)}>
                         Giao cho học sinh
                       </Button>
+                      <Dropdown
+                        trigger={['click']}
+                        menu={{
+                          items: [
+                            { key: 'review', label: 'Rà soát lại' },
+                            ...(cardLessons(detail.data).length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
+                            { type: 'divider' },
+                            { key: 'rename', icon: <EditOutlined />, label: 'Đổi tên' },
+                            { type: 'divider' },
+                            { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá khỏi kho' },
+                          ],
+                          onClick: ({ key }) => {
+                            if (key === 'review') setReviewOpen(true)
+                            else if (key === 'cards') setCardsOpen(true)
+                            else if (key === 'rename') setRenaming(summary.title)
+                            else setConfirmDelete(true)
+                          },
+                        }}
+                      >
+                        <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+                      </Dropdown>
                     </div>
                   </div>
                   <span className="lp-dh-meta">
@@ -216,17 +275,109 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
               </header>
               <TeacherLearningPathPlan
                 detail={detail.data}
-                mode="track"
+                mode="edit"
+                hideDates
                 onPreview={(activity) => {
                   setPreview(activity)
                   setPreviewTab('game')
                 }}
-                onEdit={() => {}}
-                onQuestions={() => {}}
+                onEdit={setEditing}
+                onQuestions={(activity) => setManagedId(activity.activityId)}
               />
             </div>
           </div>
         )}
+      </Modal>
+
+      {detail.data && template && (
+        <Modal
+          open={reviewOpen}
+          rootClassName="lp-modal"
+          zIndex={1500}
+          title="Rà soát lộ trình mẫu"
+          width={720}
+          footer={null}
+          destroyOnClose
+          onCancel={() => setReviewOpen(false)}
+        >
+          <TeacherLearningPathReview
+            detail={detail.data}
+            busy={action.isPending}
+            canUseCards={cardLessons(detail.data).length > 0}
+            onRun={run}
+            onFinish={() => setReviewOpen(false)}
+          />
+        </Modal>
+      )}
+
+      {detail.data && template && (
+        <TeacherKnowledgeCards
+          open={cardsOpen}
+          lessons={cardLessons(detail.data)}
+          applying={action.isPending && action.variables === 'cards'}
+          onApply={async () => (await run('cards')) !== null}
+          onClose={() => setCardsOpen(false)}
+        />
+      )}
+
+      {detail.data && template && (
+        <TeacherActivityEditors
+          detail={detail.data}
+          pathId={detail.data.summary.learningPathId}
+          templateId={template.templateId}
+          editing={editing}
+          onCloseEdit={() => setEditing(null)}
+          managedId={managedId}
+          onCloseManaged={() => setManagedId(null)}
+        />
+      )}
+
+      <Modal
+        open={renaming !== null}
+        rootClassName="lp-modal"
+        zIndex={1500}
+        title="Đổi tên lộ trình"
+        okText="Lưu"
+        cancelText="Huỷ"
+        okButtonProps={{ disabled: !renaming?.trim() }}
+        confirmLoading={rename.isPending}
+        onCancel={() => setRenaming(null)}
+        onOk={async () => {
+          if (!template || !renaming?.trim()) return
+          try {
+            await rename.mutateAsync({ templateId: template.templateId, name: renaming.trim() })
+            setRenaming(null)
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không đổi được tên.'))
+          }
+        }}
+      >
+        <Input value={renaming ?? ''} maxLength={200} aria-label="Tên lộ trình" onChange={(e) => setRenaming(e.target.value)} />
+      </Modal>
+
+      <Modal
+        open={confirmDelete}
+        rootClassName="lp-modal"
+        zIndex={1500}
+        title="Xoá lộ trình khỏi kho?"
+        okText="Xoá"
+        okButtonProps={{ danger: true }}
+        cancelText="Huỷ"
+        confirmLoading={remove.isPending}
+        onCancel={() => setConfirmDelete(false)}
+        onOk={async () => {
+          if (!template) return
+          try {
+            await remove.mutateAsync(template.templateId)
+            void message.success('Đã xoá khỏi kho lộ trình.')
+            setConfirmDelete(false)
+            onClose()
+          } catch (error) {
+            void message.error(getApiErrorMessage(error, 'Không xoá được.'))
+          }
+        }}
+      >
+        Các lộ trình đã giao từ mẫu này không bị ảnh hưởng.
       </Modal>
 
       <Modal
@@ -237,7 +388,7 @@ function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
         styles={{ body: { maxHeight: 'calc(100vh - 56px)', overflowY: 'auto' } }}
         style={{ top: 16 }}
         width={1100}
-        zIndex={1200}
+        zIndex={1400}
         destroyOnHidden
         onCancel={() => setPreview(null)}
       >
@@ -273,33 +424,37 @@ interface GiveProps {
   onClose: () => void
 }
 
-/** Picks the students and the start date, then creates one draft path per student. */
+/** Picks the students and the start date, then creates one draft path per student. The weekdays come from the template. */
 function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
   const { message } = App.useApp()
   const students = useClassStudentOptions(template ? classId : undefined)
   const apply = useApplyTemplate(classId)
   const [studentIds, setStudentIds] = useState<string[]>([])
-  const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
-  const [weekdays, setWeekdays] = useState<number[] | null>(null)
-  const days = weekdays ?? template?.weekdays ?? []
+  const [startDate, setStartDate] = useState<Dayjs | null>(null)
+  const [search, setSearch] = useState('')
+  const all = students.data ?? []
+  const shown = all.filter((s) => s.fullName.toLowerCase().includes(search.trim().toLowerCase()))
+  const allShownPicked = shown.length > 0 && shown.every((s) => studentIds.includes(s.studentId))
 
   function close() {
     setStudentIds([])
-    setWeekdays(null)
+    setStartDate(null)
+    setSearch('')
     onClose()
   }
 
+  function toggleShown(checked: boolean) {
+    const shownIds = shown.map((s) => s.studentId)
+    setStudentIds(checked ? [...new Set([...studentIds, ...shownIds])] : studentIds.filter((id) => !shownIds.includes(id)))
+  }
+
   async function submit() {
-    if (!template) return
+    if (!template || !startDate) return
     let done = 0
     const failed: string[] = []
     for (const studentId of studentIds) {
       try {
-        await apply.mutateAsync({
-          templateId: template.templateId,
-          studentId,
-          payload: { startDate: startDate.format('YYYY-MM-DD'), weekdays: [...days].sort((a, b) => a - b) },
-        })
+        await apply.mutateAsync({ templateId: template.templateId, studentId, payload: { startDate: startDate.format('YYYY-MM-DD') } })
         done += 1
       } catch (error) {
         failed.push(getApiErrorMessage(error, 'không tạo được'))
@@ -314,10 +469,11 @@ function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
     <Modal
       open={Boolean(template)}
       rootClassName="lp-modal lp-hero-modal"
-      title={title('Giao lộ trình mẫu')}
+      zIndex={1500}
+      title={title('Giao lộ trình')}
       okText={studentIds.length > 1 ? `Tạo ${studentIds.length} lộ trình` : 'Tạo lộ trình'}
       cancelText="Huỷ"
-      okButtonProps={{ disabled: studentIds.length === 0 || days.length === 0 }}
+      okButtonProps={{ disabled: studentIds.length === 0 || !startDate }}
       confirmLoading={apply.isPending}
       onOk={() => void submit()}
       onCancel={close}
@@ -326,35 +482,54 @@ function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
       {template && (
         <div className="lp-live-form-section">
           <p>
-            <b>{template.name}</b> · {template.sessionCount} buổi, {template.activityCount} nhiệm vụ. Lộ trình mới ở trạng thái nháp, bạn xem lại rồi công bố cho học sinh.
+            <b>{template.name}</b> · {template.sessionCount} buổi, {template.activityCount} nhiệm vụ, học vào {weekdaysText(template.weekdays)}. Lộ trình mới ở trạng thái nháp, bạn xem lại rồi công bố cho học sinh.
           </p>
-          <label className="lp-live-field" htmlFor="lp-give-students">
-            <span>Học sinh</span>
-            <Select
-              id="lp-give-students"
-              mode="multiple"
+          <div className="lp-live-field">
+            <span>Học sinh {studentIds.length > 0 && <b>({studentIds.length} đã chọn)</b>}</span>
+            <Input
               allowClear
-              showSearch
-              optionFilterProp="label"
-              loading={students.isLoading}
-              placeholder="Chọn học sinh trong lớp"
-              value={studentIds}
-              onChange={setStudentIds}
-              options={(students.data ?? []).map((s) => ({ value: s.studentId, label: s.fullName }))}
+              prefix={<SearchOutlined />}
+              placeholder="Tìm học sinh"
+              aria-label="Tìm học sinh"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-          </label>
+            <div className="lp-give-list">
+              {students.isLoading ? (
+                <Skeleton active paragraph={{ rows: 3 }} title={false} />
+              ) : shown.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có học sinh" />
+              ) : (
+                <>
+                  <Checkbox className="lp-give-all" checked={allShownPicked} onChange={(e) => toggleShown(e.target.checked)}>
+                    Chọn tất cả ({shown.length})
+                  </Checkbox>
+                  {shown.map((s) => (
+                    <Checkbox
+                      key={s.studentId}
+                      checked={studentIds.includes(s.studentId)}
+                      onChange={(e) =>
+                        setStudentIds(e.target.checked ? [...studentIds, s.studentId] : studentIds.filter((id) => id !== s.studentId))
+                      }
+                    >
+                      {s.fullName}
+                    </Checkbox>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
           <label className="lp-live-field" htmlFor="lp-give-start">
             <span>Ngày bắt đầu</span>
-            <DatePicker id="lp-give-start" value={startDate} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v && setStartDate(v)} />
-          </label>
-          <div className="lp-live-field">
-            <span>Học vào các ngày</span>
-            <Checkbox.Group
-              options={weekdayOptions.map((o) => ({ label: o.label, value: o.value }))}
-              value={days}
-              onChange={(values) => setWeekdays(values as number[])}
+            <DatePicker
+              id="lp-give-start"
+              value={startDate}
+              format="DD/MM/YYYY"
+              placeholder="Chọn ngày bắt đầu"
+              disabledDate={(d) => d.isBefore(dayjs().startOf('day'))}
+              onChange={setStartDate}
             />
-          </div>
+          </label>
         </div>
       )}
     </Modal>

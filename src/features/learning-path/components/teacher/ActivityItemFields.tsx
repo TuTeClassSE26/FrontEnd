@@ -1,3 +1,4 @@
+import { AssignmentRichTextEditor } from '@/shared/components/question-content/rich-editor/AssignmentRichTextEditor'
 import { useState } from 'react'
 import { Button, Input, Select } from 'antd'
 import type { EditorItem, ItemKind } from '../../types/activityItems.types'
@@ -27,14 +28,14 @@ export function ActivityItemFields({
   const id = (name: string) => `lp-ai-${item.key}-${name}`
   return (
     <div className="lp-kc-form">
-      <label className="lp-live-field" htmlFor={id('left')}>
+      <div className="lp-live-field lp-kc-rich">
         <span>{words.left}</span>
-        <Input id={id('left')} autoFocus maxLength={LIMITS.left} value={item.left} onChange={(e) => onChange({ left: e.target.value })} />
-      </label>
-      <label className="lp-live-field" htmlFor={id('right')}>
+        <AssignmentRichTextEditor label={words.left} value={item.left} onChange={(left) => onChange({ left })} compact enableAttachments={false} />
+      </div>
+      <div className="lp-live-field lp-kc-rich">
         <span>{words.right}</span>
-        <Input.TextArea id={id('right')} rows={2} maxLength={LIMITS.right} value={item.right} onChange={(e) => onChange({ right: e.target.value })} />
-      </label>
+        <AssignmentRichTextEditor label={words.right} value={item.right} onChange={(right) => onChange({ right })} compact enableAttachments={false} />
+      </div>
       {kind === 'FLASHCARD' && (
         <>
           <Button type="link" size="small" className="lp-live-back" onClick={() => setMore((v) => !v)}>

@@ -11,6 +11,12 @@ import { learningPathApi } from '@/features/learning-path/api/learningPath.api'
 import type { KnowledgeCardLesson, PublishResult, QuizQuestionView } from '@/features/learning-path/types/learningPathApi.types'
 import { activity, detail, stage } from './fixtures'
 
+vi.mock('@/shared/components/question-content/rich-editor/AssignmentRichTextEditor', () => ({
+  AssignmentRichTextEditor: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
+    <textarea aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}))
+
 vi.mock('@/shared/components/question-content/AssignmentRichContent', () => ({
   AssignmentRichContent: ({ content }: { content: string }) => <span>{content}</span>,
 }))
@@ -159,13 +165,13 @@ describe('knowledge card drawer', () => {
     expect(screen.getByText('Nháp')).toBeTruthy()
     expect(screen.getByText(/Chưa có thẻ/)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: /Duyệt 1 thẻ nháp/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Duyệt 1 thẻ chờ duyệt/ }))
     await waitFor(() => expect(approve).toHaveBeenCalledWith(['card-1']))
 
     const node = screen.getByRole('region', { name: 'Nghiệm kép' })
     fireEvent.click(within(node).getByRole('button', { name: /Thêm thẻ/ }))
-    fireEvent.change(await screen.findByLabelText('Thuật ngữ (mặt trước)'), { target: { value: 'Nghiệm kép' } })
-    fireEvent.change(screen.getByLabelText('Định nghĩa (mặt sau)'), { target: { value: 'Khi Δ = 0' } })
+    fireEvent.change(await screen.findByLabelText('Mặt trước (thuật ngữ)'), { target: { value: 'Nghiệm kép' } })
+    fireEvent.change(screen.getByLabelText('Mặt sau (định nghĩa)'), { target: { value: 'Khi Δ = 0' } })
     fireEvent.change(screen.getByLabelText('Từ khoá để điền (tuỳ chọn)'), { target: { value: 'Δ = 0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() =>
@@ -183,8 +189,8 @@ describe('knowledge card drawer', () => {
     renderDrawer()
     const node = await screen.findByRole('region', { name: 'Nghiệm kép' })
     fireEvent.click(within(node).getByRole('button', { name: /Thêm thẻ/ }))
-    fireEvent.change(await screen.findByLabelText('Thuật ngữ (mặt trước)'), { target: { value: 'x' } })
-    fireEvent.change(screen.getByLabelText('Định nghĩa (mặt sau)'), { target: { value: 'định nghĩa' } })
+    fireEvent.change(await screen.findByLabelText('Mặt trước (thuật ngữ)'), { target: { value: 'x' } })
+    fireEvent.change(screen.getByLabelText('Mặt sau (định nghĩa)'), { target: { value: 'định nghĩa' } })
     fireEvent.change(screen.getByLabelText('Từ khoá để điền (tuỳ chọn)'), { target: { value: 'không có' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByText(/phải nằm trong định nghĩa/)).toBeTruthy()
