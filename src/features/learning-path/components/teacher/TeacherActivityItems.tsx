@@ -275,6 +275,7 @@ function ItemsEditor({
                 <Empty description="Kho thẻ chưa có thẻ đã duyệt nào chưa dùng ở đây. Soạn hoặc duyệt thẻ ở Bổ sung nội dung → Kho thẻ kiến thức." />
               ) : (
                 <div className="lp-qm-bank">
+                  <div className="lp-qm-scroll">
                   {available.map((k) => (
                     <section key={k.knowledgeNodeId} aria-label={k.name}>
                       <b>{k.name}</b>
@@ -301,6 +302,7 @@ function ItemsEditor({
                       </ul>
                     </section>
                   ))}
+                  </div>
                   <div className="lp-qm-footer">
                     <span className="lp-live-muted">Đã chọn {picked.length}</span>
                     <Button type="primary" disabled={picked.length === 0} onClick={addFromCards}>

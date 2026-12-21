@@ -279,10 +279,6 @@ export function TeacherActivityQuestions({ pathId, templateId, activity, onClose
                   <Alert type="error" showIcon message={getApiErrorMessage(bank.error, 'Không tải được kho đề.')} />
                 ) : (
                   <div className="lp-qm-bank">
-                    <p className="lp-live-muted">
-                      Kho gồm các câu trắc nghiệm trong đề bạn đã giao, đã gắn kiến thức thuộc bài này. Câu tốt nhất (chưa dùng, học sinh chưa làm)
-                      xếp trước.
-                    </p>
                     <div className="lp-qm-filters">
                       <Segmented<CognitiveLevelName | 'ALL'>
                         value={level}
