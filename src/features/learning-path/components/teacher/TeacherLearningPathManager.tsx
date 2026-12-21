@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   CheckCircleFilled,
+  EnvironmentOutlined,
   ExclamationCircleFilled,
   FileTextFilled,
   InboxOutlined,
@@ -129,6 +130,15 @@ export function TeacherLearningPathManager() {
   const list = useTeacherLearningPathList({ classId }, { enabled: Boolean(classId) })
 
   const rows = useMemo(() => list.data ?? [], [list.data])
+  const openedRow = opened ? rows.find((r) => r.summary.learningPathId === opened.pathId) : undefined
+  const openedStudent = openedRow
+    ? {
+        name: openedRow.studentName,
+        avatarUrl: resolveAvatarUrl(openedRow.studentAvatarUrl) ?? undefined,
+        completedStages: openedRow.completedStages,
+        totalStages: openedRow.totalStages,
+      }
+    : undefined
   const stats = useMemo(
     () => ({
       total: rows.length,
@@ -385,10 +395,10 @@ export function TeacherLearningPathManager() {
         style={{ top: 24 }}
         styles={{ body: { maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' } }}
         zIndex={1100}
-        footer={null}
+        footer={<Button onClick={() => setOpened(null)}>Đóng</Button>}
         destroyOnClose
         rootClassName="lp-detail-modal"
-        title="Chi tiết lộ trình"
+        title={<span className="lp-detail-title"><EnvironmentOutlined /> Chi tiết lộ trình</span>}
         onCancel={() => setOpened(null)}
       >
         {opened && (
@@ -397,6 +407,7 @@ export function TeacherLearningPathManager() {
               pathId={opened.pathId}
               classId={opened.classId}
               studentId={opened.studentId}
+              student={openedStudent}
               onBack={() => setOpened(null)}
             />
           </div>

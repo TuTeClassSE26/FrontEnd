@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import {
   ArrowLeftOutlined,
+  BarChartOutlined,
+  CalendarOutlined,
+  ClockCircleOutlined,
+  CheckCircleFilled,
+  StarFilled,
   DatabaseOutlined,
   DownOutlined,
   EditOutlined,
@@ -12,7 +17,7 @@ import {
   UpOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Alert, App, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
@@ -30,11 +35,9 @@ import {
   formatShortDate,
   groupGapsByStage,
   kindLabel,
-  pathStatusColor,
   pathStatusLabel,
   publishGaps,
   questionsWithoutHints,
-  tierColor,
   totalMissing,
   weekdaysText,
 } from '../../utils/learningPathPresentation'
@@ -73,6 +76,8 @@ interface Props {
   pathId: string
   classId: string
   studentId: string
+  /** Shown in the header when the caller knows the student (the list does). */
+  student?: { name: string; avatarUrl?: string; completedStages: number; totalStages: number }
   onBack: () => void
 }
 
@@ -87,7 +92,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   archive: { done: 'Đã lưu trữ lộ trình.', fail: 'Không lưu trữ được.' },
 }
 
-export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }: Props) {
+export function TeacherLearningPathDetail({ pathId, classId, studentId, student, onBack }: Props) {
   const { message } = App.useApp()
   const detail = useTeacherLearningPath(pathId)
   const action = useTeacherPathAction(pathId, classId, studentId)
@@ -227,57 +232,77 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       </Button>
 
       <header className="lp-live-detail-head">
-        <div className="lp-live-detail-title">
-          <h3>{summary.title}</h3>
-          <span className="lp-live-tags">
-            <Tag color={pathStatusColor[summary.status]}>{pathStatusLabel[summary.status]}</Tag>
-            <Tag color={tierColor[summary.learnerTier]}>Học lực: {summary.learnerTierLabel}</Tag>
-            {summary.advancedTests && (
-              <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
-                <Tag color="magenta">Lộ trình nâng cao</Tag>
-              </Tooltip>
-            )}
-          </span>
-          <span className="lp-live-muted">
-            {formatShortDate(summary.startDate)} → {summary.endDate ? formatShortDate(summary.endDate) : '—'} · {summary.weeks} tuần ·{' '}
-            {weekdaysText(summary.weekdays)} · {summary.sessionMinutes} phút/buổi
-            {summary.hasPreTest ? ' · có kiểm tra đầu vào' : ''}
-            {summary.aiEnriched ? ' · đã dùng AI' : ''}
-            {rationale && (
-              <>
-                {' · '}
+        <section className="lp-dh-card">
+          {student && (
+            <Avatar size={96} src={student.avatarUrl} className="lp-dh-avatar">
+              {student.name.trim().slice(0, 1).toUpperCase()}
+            </Avatar>
+          )}
+          <div className="lp-dh-main">
+            <h3>{summary.title}</h3>
+            <span className="lp-dh-pills">
+              <span className="lp-dh-pill lp-dh-pill--status"><CheckCircleFilled /> {pathStatusLabel[summary.status]}</span>
+              <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {summary.learnerTierLabel}</span>
+              {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
+              {summary.advancedTests && (
+                <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
+                  <span className="lp-dh-pill lp-dh-pill--adv">Lộ trình nâng cao</span>
+                </Tooltip>
+              )}
+            </span>
+            <span className="lp-dh-meta">
+              <span><CalendarOutlined /> {formatShortDate(summary.startDate)} – {summary.endDate ? formatShortDate(summary.endDate) : '—'}</span>
+              <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
+              <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
+              <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
+              {summary.aiEnriched && <span>Đã dùng AI</span>}
+              {rationale && (
                 <button type="button" className="lp-live-link" aria-expanded={rationaleOpen} onClick={() => setRationaleOpen((open) => !open)}>
                   Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
                 </button>
-              </>
-            )}
-          </span>
-          {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
-        </div>
-        <div className="lp-live-toolbar">
-          {isDraft && (
-            <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-              <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
-                Công bố cho học sinh
-              </Button>
-            </Tooltip>
+              )}
+            </span>
+            <div className="lp-live-toolbar">
+              {isDraft && (
+                <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+                  <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
+                    Công bố cho học sinh
+                  </Button>
+                </Tooltip>
+              )}
+              {moreItems.length > 0 && (
+                <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
+                  <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+                </Dropdown>
+              )}
+              {canArchive && (
+                <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
+                  Lưu trữ
+                </Button>
+              )}
+              {canDelete && (
+                <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
+                  Xoá
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+        <aside className="lp-dh-progress" aria-label="Tiến độ chung">
+          <span className="lp-dh-progress-label">Tiến độ chung</span>
+          {summary.status === 'DRAFT' ? (
+            <b className="lp-dh-progress-draft">Chưa công bố</b>
+          ) : (
+            <>
+              <b className="lp-dh-progress-value">{Math.round(summary.progressPercent)}%</b>
+              <Progress percent={Math.round(summary.progressPercent)} size="small" showInfo={false} className="lp-live-progress" />
+              <span className="lp-dh-progress-note">
+                {summary.completedActivities} / {summary.totalActivities} hoạt động
+                {student && student.totalStages > 0 ? ` · Chặng ${Math.min(student.completedStages + 1, student.totalStages)}/${student.totalStages}` : ''}
+              </span>
+            </>
           )}
-          {moreItems.length > 0 && (
-            <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
-              <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
-            </Dropdown>
-          )}
-          {canArchive && (
-            <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
-              Lưu trữ
-            </Button>
-          )}
-          {canDelete && (
-            <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
-              Xoá
-            </Button>
-          )}
-        </div>
+        </aside>
       </header>
 
       {canReview && needsReview && (
