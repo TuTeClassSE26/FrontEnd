@@ -37,7 +37,7 @@ describe('student tuition payment states', () => {
     invoice.status = 'Review'; invoice.reviewDeadline = '2026-11-02T00:00:00Z'
     mount(<StudentTuitionCard classId="class-1" />)
     await screen.findByText('Hạn sửa')
-    fireEvent.click(screen.getByText('Xem học phí'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     await screen.findByText('Học phí tạm tính — chưa yêu cầu thanh toán')
     expect(screen.queryByText('Mở VietQR')).toBeNull()
     expect(screen.queryByText('Tôi đã chuyển khoản')).toBeNull()
@@ -49,7 +49,7 @@ describe('student tuition payment states', () => {
     mount(<StudentTuitionCard classId="class-1" />)
     await screen.findByText('500.000đ')
     expect(screen.queryByText('300.000đ')).toBeNull()
-    fireEvent.click(screen.getByText('Xem học phí'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     await screen.findByText('300.000đ')
     expect(screen.getAllByText('Mở VietQR')).toHaveLength(1)
   })
@@ -63,8 +63,8 @@ describe('student tuition payment states', () => {
   it('shows pending without an open-QR button or another report action', async () => {
     invoice.status = 'Pending'
     mount(<StudentTuitionCard classId="class-1" />)
-    await screen.findByText('Chờ giáo viên xác nhận')
-    fireEvent.click(screen.getByText('Xem học phí'))
+    await screen.findByText('Chờ xác nhận')
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     await screen.findByRole('dialog')
     expect(screen.queryByText('Mở VietQR')).toBeNull()
     expect(screen.queryByText('Tôi đã chuyển khoản')).toBeNull()
@@ -74,7 +74,7 @@ describe('student tuition payment states', () => {
   it('reports a transfer then closes QR and locks further payment', async () => {
     mount(<StudentTuitionCard classId="class-1" />)
     await screen.findByText('Chưa nộp')
-    fireEvent.click(screen.getByText('Xem học phí'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     fireEvent.click(await screen.findByText('Mở VietQR'))
     await screen.findByAltText('Mã VietQR chuyển khoản học phí')
     expect(screen.getByText('Toan9A-T10/2026-MinhAnh')).toBeInTheDocument()
@@ -90,8 +90,8 @@ describe('student tuition payment states', () => {
   it('unlocks QR after rejection and shows paid after teacher confirmation', async () => {
     invoice.status = 'Pending'
     const { cache } = mount(<StudentTuitionCard classId="class-1" />)
-    await screen.findByText('Chờ giáo viên xác nhận')
-    fireEvent.click(screen.getByText('Xem học phí'))
+    await screen.findByText('Chờ xác nhận')
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     invoice = { ...invoice, status: 'Unpaid' }
     await cache.invalidateQueries({ queryKey: ['tuition'] })
     await screen.findByText('Mở VietQR')
@@ -104,7 +104,7 @@ describe('student tuition payment states', () => {
   it('never exposes cash submission to a student', async () => {
     mount(<StudentTuitionCard classId="class-1" />)
     await screen.findByText('Chưa nộp')
-    fireEvent.click(screen.getByText('Xem học phí'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xem học phí' }))
     await screen.findByText('Mở VietQR')
     expect(screen.queryByText('Thu tiền mặt')).toBeNull()
     expect(screen.queryByText('Tôi đã nộp tiền mặt')).toBeNull()

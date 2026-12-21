@@ -1,4 +1,4 @@
-import { ReloadOutlined } from '@ant-design/icons'
+import { RefreshCw } from 'lucide-react'
 import { Alert, Button, Card, Segmented, Skeleton } from 'antd'
 import { useState } from 'react'
 import {
@@ -29,13 +29,13 @@ export default function AdminOverviewPage() {
     <div className="admin-page__refresh">
       <Segmented aria-label="Khoảng thời gian" options={PERIOD_OPTIONS} value={period} onChange={(v) => setPeriod(v as ResultPeriod)} />
       {dataUpdatedAt ? <span>Cập nhật {clock(dataUpdatedAt)}</span> : null}
-      <Button icon={<ReloadOutlined />} loading={isFetching} onClick={() => void refetch()} aria-label="Làm mới" />
+      <Button icon={<RefreshCw />} loading={isFetching} onClick={() => void refetch()} aria-label="Làm mới" />
     </div>
   )
 
   return (
     <main className="admin-page">
-      <AdminPageHeader title="Tổng quan" description="Thu, chi và lãi/lỗ của TuteClass." extra={controls} />
+      <AdminPageHeader title="Tổng quan" description="Thu và chi của TuteClass." extra={controls} />
       {error ? <Alert type="error" showIcon title={getApiErrorMessage(error, 'Không tải được số liệu tổng quan.')} /> : null}
       {isLoading || !data ? (
         !error && <Card><Skeleton active paragraph={{ rows: 8 }} /></Card>
@@ -48,7 +48,7 @@ export default function AdminOverviewPage() {
         ]
         return (
           <>
-            <ResultSummary totals={totalsFor(data, period)} period={period} />
+            <ResultSummary totals={totalsFor(data, period)} />
             <AdminTaskQueue tasks={tasks} />
 
             <div className="admin-grid">

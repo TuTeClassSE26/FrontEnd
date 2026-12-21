@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { getStudentClassStatus, type StudentClassFilter } from '@/features/enrollments';
-import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
-import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+import { ScheduleClassSwitcher } from './ScheduleClassSwitcher';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
 interface StudentScheduleHeaderProps {
@@ -22,10 +19,6 @@ interface StudentScheduleHeaderProps {
   onToday?: () => void;
 }
 
-const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
-const filterLabels: Record<StudentClassFilter, string> = { All: 'Tất cả', Active: 'Đang học', Completed: 'Hoàn thành' };
-const nextFilter: Record<StudentClassFilter, StudentClassFilter> = { All: 'Active', Active: 'Completed', Completed: 'All' };
-
 export function StudentScheduleHeader({
   selectedClassId,
   classes,
@@ -42,57 +35,30 @@ export function StudentScheduleHeader({
   onNextDateRange,
   onToday: _onToday,
 }: StudentScheduleHeaderProps) {
-  const selectedClass = classes.find((c) => c.classId === selectedClassId);
-  const selectedName = selectedClass ? selectedClass.className : 'Tất cả lớp';
-  const [filter, setFilter] = useState<StudentClassFilter>('Active');
-  const visibleClasses = filter === 'All' ? classes : classes.filter((item) => getStudentClassStatus(item) === filter);
-
-  const switcherItems = [
-    {
-      id: 'all',
-      name: 'Tất cả lớp',
-      description: 'Lịch học của toàn bộ các lớp bạn tham gia',
-      tone: 'blue' as const,
-      status: 'active' as const,
-      statusLabel: 'Chung',
-    },
-    ...visibleClasses.map((item) => ({
-      id: item.classId,
-      name: item.className,
-      meta: item.subjectName || undefined,
-      imageUrl: item.imageUrl || undefined,
-      tone: item.tone || defaultTones[classes.indexOf(item) % defaultTones.length],
-      status: getStudentClassStatus(item) === 'Completed' ? ('completed' as const) : ('active' as const),
-      statusLabel: getStudentClassStatus(item) === 'Completed' ? 'Hoàn thành' : 'Đang học',
-    })),
-  ];
-
   return (
     <header className="teacher-schedule-header">
-      <div className="teacher-schedule-header__top">
+      <div className="teacher-schedule-header__top tc-page-header">
         <div className="teacher-schedule-header__brand">
-          <ClassSwitcher
+          <ScheduleClassSwitcher
+            role="student"
             heading="Lịch học"
-            drawerTitle="Lớp của tôi"
-            selectedName={selectedName}
-            selectedId={selectedClassId || 'all'}
-            items={switcherItems}
-            isOpen={isOpenDrawer}
+            subtitle="Theo dõi thời khóa biểu các lớp học của bạn"
+            allDescription="Lịch học của toàn bộ các lớp bạn tham gia"
+            emptyMessage="Không có lớp phù hợp với bộ lọc."
+            selectedClassId={selectedClassId}
+            classes={classes}
             isLoading={isLoadingClasses}
             error={classesError}
-            emptyMessage="Bạn chưa đăng ký lớp học nào."
-            variant="push"
-            triggerPosition="left"
-            subtitle="Theo dõi thời khóa biểu các lớp học của bạn"
-            filter={{ label: filterLabels[filter], onCycle: () => setFilter((current) => nextFilter[current]) }}
-            action={{ label: 'Đóng', onClick: onCloseDrawer }}
+            isOpen={isOpenDrawer}
             onOpen={onOpenDrawer}
             onClose={onCloseDrawer}
-            onSelect={(id) => onSelectClass(id === 'all' ? '' : id)}
+            onSelect={onSelectClass}
+            action={{ label: 'Đóng', onClick: onCloseDrawer }}
+            triggerPosition="left"
           />
         </div>
 
-        <div className="teacher-schedule-header__actions">
+        <div className="teacher-schedule-header__actions tc-page-header__actions">
           <div className="teacher-schedule-nav">
             <button
               type="button"

@@ -1,12 +1,4 @@
-import {
-  BookOutlined,
-  CreditCardOutlined,
-  DashboardOutlined,
-  LogoutOutlined,
-  ReadOutlined,
-  SafetyCertificateFilled,
-  UserOutlined,
-} from '@ant-design/icons'
+import { BookOpen, CreditCard, LayoutDashboard, LogOut, Library, ShieldCheck, Users } from 'lucide-react'
 import { Avatar, Breadcrumb, Dropdown, Layout, Menu, Tag, Typography } from 'antd'
 import type { MenuProps } from 'antd'
 import { useState, type ReactNode } from 'react'
@@ -22,11 +14,11 @@ const LOGO_SRC = '/assets/lam/logo-rmbg.png'
 interface AdminSection { key: string; label: string; icon: ReactNode; group: string }
 
 const SECTIONS: AdminSection[] = [
-  { key: ROUTES.adminOverview, label: 'Tổng quan', icon: <DashboardOutlined />, group: 'Tổng quan' },
-  { key: ROUTES.adminUsers, label: 'Người dùng', icon: <UserOutlined />, group: 'Quản lý' },
-  { key: ROUTES.adminClasses, label: 'Lớp học', icon: <BookOutlined />, group: 'Quản lý' },
-  { key: ROUTES.adminSubjects, label: 'Môn học', icon: <ReadOutlined />, group: 'Quản lý' },
-  { key: ROUTES.adminBilling, label: 'Gói đăng ký & AI', icon: <CreditCardOutlined />, group: 'Doanh thu & dịch vụ' },
+  { key: ROUTES.adminOverview, label: 'Tổng quan', icon: <LayoutDashboard />, group: 'Tổng quan' },
+  { key: ROUTES.adminUsers, label: 'Người dùng', icon: <Users />, group: 'Quản lý' },
+  { key: ROUTES.adminClasses, label: 'Lớp học', icon: <BookOpen />, group: 'Quản lý' },
+  { key: ROUTES.adminSubjects, label: 'Môn học', icon: <Library />, group: 'Quản lý' },
+  { key: ROUTES.adminBilling, label: 'Gói đăng ký & AI', icon: <CreditCard />, group: 'Doanh thu & dịch vụ' },
 ]
 
 const GROUPS = [...new Set(SECTIONS.map((section) => section.group))]
@@ -72,7 +64,7 @@ function AdminAccount() {
     { type: 'divider' },
     {
       key: 'logout',
-      icon: <LogoutOutlined />,
+      icon: <LogOut />,
       danger: true,
       disabled: controls.isPending,
       label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất',
@@ -112,7 +104,7 @@ export function AdminLayout() {
       >
         <Link to={ROUTES.adminOverview} className="admin-brand" aria-label="TuteClass Admin">
           {collapsed ? (
-            <SafetyCertificateFilled className="admin-brand__mark" />
+            <ShieldCheck className="admin-brand__mark" />
           ) : (
             <>
               <img src={LOGO_SRC} alt="TuteClass" />
@@ -122,11 +114,11 @@ export function AdminLayout() {
         </Link>
         <Menu mode="inline" selectedKeys={[current.key]} items={menuItems} className="admin-menu" />
       </Layout.Sider>
-      <Layout>
+      <Layout className="admin-main">
         <Layout.Header className="admin-header">
           <Breadcrumb
             items={[
-              { title: <span className="admin-header__root"><SafetyCertificateFilled /> TuteClass Admin</span> },
+              { title: <span className="admin-header__root"><ShieldCheck /> TuteClass Admin</span> },
               { title: current.group === current.label ? undefined : current.group },
               { title: <Typography.Text strong>{current.label}</Typography.Text> },
             ].filter((item) => item.title)}

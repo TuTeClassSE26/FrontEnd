@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { env } from '@/config/env.config'
 import { getTokens, removeTokens, setTokens, type AuthTokens } from './tokenStorage'
+import { accountLockedMessage, endSessionForLockedAccount, isAccountLockedError } from './accountLock'
 
 const REFRESH_BEFORE_MS = 60_000
 let refreshInFlight: Promise<AuthTokens> | null = null
@@ -51,6 +52,10 @@ export async function ensureFreshTokens(force = false): Promise<AuthTokens | nul
       } catch (error) {
         const latest = getTokens()
         if (latest?.refreshToken && latest.refreshToken !== originalRefreshToken) return latest
+        if (isAccountLockedError(error)) {
+          endSessionForLockedAccount(accountLockedMessage(error))
+          throw new RefreshRejectedError('Account locked')
+        }
         if (axios.isAxiosError(error) && [400, 401, 403].includes(error.response?.status ?? 0)) {
           removeTokens()
           throw new RefreshRejectedError('Refresh session rejected')

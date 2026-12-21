@@ -16,7 +16,11 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
   const initials = profile.fullName.split(' ').slice(-2).map((part) => part[0]).join('').toUpperCase()
-  const selected = location.pathname === ROUTES.teacherSubscriptions
+  const selected = location.pathname === ROUTES.studentMaterials
+    ? 'student-materials'
+    : location.pathname === ROUTES.teacherMaterials
+      ? 'materials'
+      : location.pathname === ROUTES.teacherSubscriptions
     ? 'subscriptions'
     : location.pathname === ROUTES.teacherDashboard
       ? 'teacher-dashboard'
@@ -28,7 +32,10 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
     { key: 'password', icon: <LockOutlined />, label: 'Đổi mật khẩu', onClick: () => controls.navigateTo(`${profilePath}?tab=password`) },
     { key: 'sessions', icon: <DesktopOutlined />, label: 'Phiên đăng nhập', onClick: () => controls.navigateTo(`${profilePath}?tab=sessions`) },
     ...(profile.roleName === 'Student'
-      ? [{ key: 'dashboard', icon: <BarChartOutlined />, label: 'Thống kê học tập', onClick: () => controls.navigateTo(ROUTES.studentDashboard) }]
+      ? [
+          { key: 'student-materials', icon: <FolderOutlined />, label: 'Kho tài liệu', onClick: () => controls.navigateTo(ROUTES.studentMaterials) },
+          { key: 'dashboard', icon: <BarChartOutlined />, label: 'Thống kê học tập', onClick: () => controls.navigateTo(ROUTES.studentDashboard) },
+        ]
       : []),
     ...(profile.roleName === 'Teacher'
       ? [

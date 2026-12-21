@@ -22,7 +22,7 @@ function requiredCount(value: unknown, field: string) {
 }
 
 function requiredStatus(value: unknown, field: string): TeacherClassStatus {
-  if (value === 'Active' || value === 'Completed') return value
+  if (value === 'Active' || value === 'Completed' || value === 'Cancelled') return value
   throw new Error(`Phản hồi máy chủ có ${field} không hợp lệ.`)
 }
 
@@ -39,5 +39,6 @@ export function mapTeacherClasses(response: readonly TeacherClassMineDto[]): Tea
       : 0,
     subjectId: item.subjectId,
     gradeLevel: item.gradeLevel,
+    cancelReason: typeof item.cancelReason === 'string' && item.cancelReason ? item.cancelReason : null,
   }))
 }

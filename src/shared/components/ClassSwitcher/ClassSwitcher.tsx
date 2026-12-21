@@ -2,8 +2,9 @@ import { CloseOutlined, FilterOutlined, LoadingOutlined, UnorderedListOutlined }
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import './class-switcher.css'
+import './page-header.css'
 
-export type ClassSwitcherTone = 'amber' | 'blue' | 'rose' | 'violet'
+export type ClassSwitcherTone = 'amber' | 'blue' | 'rose' | 'violet' | 'green' | 'teal' | 'indigo' | 'lime' | 'slate'
 
 export interface ClassSwitcherItem {
   id: string
@@ -14,6 +15,7 @@ export interface ClassSwitcherItem {
   status?: 'active' | 'completed' | 'pending'
   statusLabel?: string
   tone: ClassSwitcherTone
+  unreadCount?: number
 }
 
 interface ClassSwitcherAction {
@@ -40,13 +42,38 @@ interface ClassSwitcherProps {
   emptyMessage?: string
   filter?: ClassSwitcherFilter
   action?: ClassSwitcherAction
-  variant?: 'overlay' | 'push'
   triggerPosition?: 'left' | 'right'
   subtitle?: ReactNode
+  /** Tổng tin chưa đọc ở các lớp khác, hiện chấm đỏ trên nút mở danh sách lớp. */
+  triggerBadge?: number
+  /** Thay danh sách thẻ phẳng bằng nội dung riêng (ví dụ cây kỳ → khối → lớp). Trạng thái tải/lỗi/rỗng vẫn do ClassSwitcher xử lý theo `items`. */
+  listContent?: ReactNode
   onOpen: () => void
   onClose: () => void
   onRetry?: () => void
   onSelect: (id: string) => void
+}
+
+export function ClassSwitcherCard({ item, selected, onSelect }: { item: ClassSwitcherItem; selected: boolean; onSelect: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      className={`class-switcher__card class-switcher__card--${item.tone}${item.imageUrl ? ' has-image' : ''}${selected ? ' is-selected' : ''}`}
+      onClick={() => onSelect(item.id)}
+    >
+      <span className="class-switcher__pin" />
+      <div className="class-switcher__details">
+        <strong>
+          {item.name}
+          {item.unreadCount ? <span className="class-switcher__unread" aria-label={`${item.unreadCount} tin chưa đọc`}>{item.unreadCount > 99 ? '99+' : item.unreadCount}</span> : null}
+        </strong>
+        {item.description && <span>{item.description}</span>}
+        {item.meta && <small>{item.meta}</small>}
+      </div>
+      {item.status && <span className={`class-switcher__status class-switcher__status--${item.status}`}>{item.statusLabel}</span>}
+      {item.imageUrl && <img className="class-switcher__image" src={item.imageUrl} alt="" />}
+    </button>
+  )
 }
 
 function Action({ action }: { action: ClassSwitcherAction }) {
@@ -67,9 +94,10 @@ export function ClassSwitcher({
   emptyMessage = 'Không có lớp phù hợp.',
   filter,
   action,
-  variant = 'overlay',
   triggerPosition = 'left',
   subtitle,
+  triggerBadge = 0,
+  listContent,
   onOpen,
   onClose,
   onRetry,
@@ -92,22 +120,8 @@ export function ClassSwitcher({
   } else if (items.length === 0) {
     list = <div className="class-switcher__state">{emptyMessage}</div>
   } else {
-    list = items.map((item) => (
-      <button
-        key={item.id}
-        type="button"
-        className={`class-switcher__card class-switcher__card--${item.tone}${item.imageUrl ? ' has-image' : ''}${item.id === selectedId ? ' is-selected' : ''}`}
-        onClick={() => onSelect(item.id)}
-      >
-        <span className="class-switcher__pin" />
-        <div className="class-switcher__details">
-          <strong>{item.name}</strong>
-          {item.description && <span>{item.description}</span>}
-          {item.meta && <small>{item.meta}</small>}
-        </div>
-        {item.status && <span className={`class-switcher__status class-switcher__status--${item.status}`}>{item.statusLabel}</span>}
-        {item.imageUrl && <img className="class-switcher__image" src={item.imageUrl} alt="" />}
-      </button>
+    list = listContent ?? items.map((item) => (
+      <ClassSwitcherCard key={item.id} item={item} selected={item.id === selectedId} onSelect={onSelect} />
     ))
   }
 
@@ -121,9 +135,10 @@ export function ClassSwitcher({
             onClick={onOpen}
             aria-expanded={isOpen}
             aria-controls="class-switcher-drawer"
-            aria-label="Mở danh sách lớp"
+            aria-label={triggerBadge > 0 ? `Mở danh sách lớp, ${triggerBadge} tin chưa đọc ở lớp khác` : 'Mở danh sách lớp'}
           >
             <UnorderedListOutlined />
+            {triggerBadge > 0 ? <span className="class-switcher__dot" aria-hidden="true" /> : null}
           </button>
           <div className="class-switcher__title-block">
             <h1 className="class-switcher__title-heading">
@@ -143,6 +158,7 @@ export function ClassSwitcher({
           <h1>
             {heading} <strong>{selectedName}</strong>
           </h1>
+          {triggerBadge > 0 ? <span className="class-switcher__dot class-switcher__dot--inline" aria-hidden="true" /> : null}
           <span className="class-switcher__chevron" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m6 9 6 6 6-6" />
@@ -153,12 +169,12 @@ export function ClassSwitcher({
       {isOpen && (
         <button
           type="button"
-          className={`class-switcher__overlay${variant === 'push' ? ' class-switcher__overlay--push' : ''}`}
+          className="class-switcher__overlay"
           aria-hidden="true"
           onClick={onClose}
         />
       )}
-      <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
+      <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}
         <div className="class-switcher__list">{list}{action && <Action action={action} />}</div>

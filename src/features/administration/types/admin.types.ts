@@ -13,6 +13,22 @@ export interface AdminPageQuery {
   status?: string
 }
 
+export interface AdminClassesQuery extends AdminPageQuery { year?: number; month?: number; subject?: string }
+
+export interface AdminClassMonthStat { month: number; opened: number; completed: number; cancelled: number; activeAtEnd: number }
+export interface AdminClassSubjectStat { subjectName: string; openedByMonth: number[]; total: number }
+export interface AdminClassGradeStat { gradeLevel: string; count: number; studentCount: number }
+export interface AdminClassStats {
+  year: number
+  availableYears: number[]
+  months: AdminClassMonthStat[]
+  previousYearMonths: AdminClassMonthStat[]
+  subjects: AdminClassSubjectStat[]
+  grades: AdminClassGradeStat[]
+  averageStudentsPerClass: number
+  teacherCount: number
+}
+
 export interface AdminRevenuePoint { month: string; revenueVnd: number; aiCostVnd: number }
 export interface AdminUserGrowthPoint { month: string; teachers: number; students: number }
 
@@ -49,6 +65,20 @@ export interface AdminPlanSummary {
 
 export type AdminUserStatus = 'Active' | 'Inactive' | 'Banned'
 
+export interface AdminRoleStat {
+  count: number
+  newThisWeek: number
+  trend: number[]
+  recent: string[]
+}
+
+export interface AdminUserStats {
+  teachers: AdminRoleStat
+  students: AdminRoleStat
+  unverified: number
+  banned: number
+}
+
 export interface AdminUser {
   userId: string
   fullName: string
@@ -68,13 +98,7 @@ export interface AdminUser {
 }
 
 export interface AdminUserDetail extends AdminUser {
-  bankName: string | null
-  bankAccountNumber: string | null
-  bankAccountHolderName: string | null
   totalClassesTaught: number | null
-  schoolName: string | null
-  parentName: string | null
-  parentPhone: string | null
   totalClassesEnrolled: number | null
 }
 
@@ -111,7 +135,7 @@ export interface AdminCreateUserValues {
   phone?: string
 }
 
-export type AdminClassStatus = 'Draft' | 'Active' | 'Completed' | 'Archived'
+export type AdminClassStatus = 'Active' | 'Completed' | 'Cancelled'
 
 export interface AdminClass {
   classId: string

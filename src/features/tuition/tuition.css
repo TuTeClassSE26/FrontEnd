@@ -11,7 +11,7 @@
 .teacher-tuition .class-switcher__title-heading{margin:0;color:var(--tc-text);font-size:32px}
 .teacher-tuition .class-switcher__title-heading strong{color:var(--tc-primary-600)}
 .teacher-tuition .class-switcher__subtitle{margin:5px 0 0;color:var(--tc-muted);font-size:16px}
-@media(min-width:901px){.teacher-tuition.has-left-drawer .teacher-tuition__content{width:calc(100% - 345px);margin-left:345px}}
+
 @media(max-width:700px){.tuition-page-head{align-items:flex-start;flex-direction:column}.teacher-tuition .class-switcher__title-heading{font-size:26px}}
 
 /* Top 4 Stats Cards Grid on Tuition Page */
@@ -251,118 +251,7 @@
 }
 
 
-/* Student Tuition Card on Overview page */
-.student-tuition-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid var(--tc-border);
-  background: var(--tc-bg);
-  box-shadow: 0 8px 20px rgba(52, 68, 85, 0.06);
-  min-height: 140px;
-}
 
-.student-card-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-}
-
-.student-card-icon-box {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: #fff1e2;
-  color: var(--tc-primary-600);
-  font-size: 20px;
-  flex-shrink: 0;
-}
-
-.student-card-title-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: #5d7592;
-}
-
-.student-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 4px 0;
-}
-
-.student-card-amount {
-  font-size: 24px;
-  font-weight: 800;
-  color: var(--tc-text);
-  line-height: 1.25;
-}
-
-.student-card-sub {
-  font-size: 12px;
-  color: #8090a6;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.student-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.student-card-footer .ant-btn {
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tc-text);
-  border-color: #d9d9d9;
-}
-
-.student-card-status-badge {
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.student-card-status-badge.unpaid {
-  background: #fff1f0;
-  color: #cf1322;
-  border: 1px solid #ffa39e;
-}
-
-.student-card-status-badge.pending {
-  background: #fffbe6;
-  color: #d46b08;
-  border: 1px solid #ffe58f;
-}
-
-.student-card-status-badge.paid {
-  background: #f6ffed;
-  color: #389e0d;
-  border: 1px solid #b7eb8f;
-}
-
-.student-card-status-badge.none {
-  background: #f5f5f5;
-  color: #8c8c8c;
-  border: 1px solid #d9d9d9;
-}
 
 /* Student Tuition Modal Styling */
 .student-tuition-modal-content {
@@ -1173,4 +1062,32 @@
   .student-tuition-panel__head .ant-select { width: 100%; }
   .student-tuition-range { justify-content: stretch; }
   .student-tuition-range .ant-select, .student-tuition-range .ant-picker { flex: 1 1 100%; width: 100%; }
+}
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.teacher-tuition.teacher-tuition {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Giới hạn bề rộng 1400px làm header lệch so với các tab khác. */
+.teacher-tuition .teacher-tuition__content {
+  max-width: none;
+}
+
+/* Thẻ phải co lại được khi panel chọn lớp đẩy nội dung sang phải (không tràn ra ngoài màn hình). */
+.teacher-tuition .tuition-dashboard {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+}
+
+.teacher-tuition .tuition-dashboard > *,
+.teacher-tuition .tuition-card {
+  min-width: 0;
+}
+
+.teacher-tuition .tuition-card .ant-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
 }

@@ -7,6 +7,9 @@ import {
 } from './mathpixMarkdown'
 import { AssignmentDocumentPreviewContext, interceptAssignmentDocumentClick } from './assignmentDocumentPreview'
 import './assignment-rich-content.css'
+import { createLogger } from '@/services/logger'
+
+const logger = createLogger('AssignmentRichContent')
 
 interface AssignmentRichContentProps {
   content: string
@@ -34,7 +37,7 @@ export function AssignmentRichContent({ content, imageKey, imageUrl, figureUrls,
         if (!cancelled) setHtml(renderAssignmentHtml(content, imageKey, imageUrl, figureUrls) ?? escapeAssignmentHtml(content || ''))
       })
       .catch((error) => {
-        console.error('Failed to load mathpix-markdown-it', error)
+        logger.error('mathpix_load_failed', { error })
         if (!cancelled) setHtml(escapeAssignmentHtml(content || ''))
       })
     return () => {

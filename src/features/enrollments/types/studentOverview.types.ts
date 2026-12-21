@@ -13,6 +13,7 @@ export interface EnrolledClass {
   teacherDisplayName?: string
   enrollmentStatus?: string
   classStatus?: string
+  cancelReason?: string | null
   imageUrl?: string | null
 }
 

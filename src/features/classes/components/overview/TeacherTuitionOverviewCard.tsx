@@ -8,7 +8,7 @@ import { buildTuitionOverviewScope } from '../../utils/tuitionOverviewScope'
 import { useTuition, useTuitionClock, money, formatTuitionCountdown, tuitionOverviewFigures, tuitionReleaseChip } from '@/features/tuition'
 import '@/features/tuition/tuition.css'
 
-export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
+export function TeacherTuitionOverviewCard({ classId, onOpen }: { classId: string; onOpen?: () => void }) {
   const settings = useClassSettingsQuery(classId)
   const { query } = useTuition(classId)
   const data = settings.data
@@ -38,7 +38,14 @@ export function TeacherTuitionOverviewCard({ classId }: { classId: string }) {
       : chip?.kind === 'published'
         ? <Link className="teacher-tuition-review-window is-published" to={tuitionLink}>Đã phát hành</Link>
         : null
-  return <article className="teacher-overview-kpi teacher-overview-kpi--tuition">
+  return <article
+    className="teacher-overview-kpi teacher-overview-kpi--tuition"
+    role="link"
+    tabIndex={0}
+    style={{ cursor: onOpen ? 'pointer' : undefined }}
+    onClick={event => { if (!(event.target as HTMLElement).closest('a')) onOpen?.() }}
+    onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpen?.() }}
+  >
     <span className="teacher-overview-icon teacher-overview-icon--amber"><CreditCardOutlined /></span>
     <Link className="teacher-overview-kpi-action" to={`/classes/${encodeURIComponent(classId)}/settings#tuition-settings`}>Sửa</Link>
     <span className="teacher-overview-kpi-label">Học phí</span>

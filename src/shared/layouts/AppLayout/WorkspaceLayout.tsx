@@ -6,6 +6,8 @@ import {
   HomeOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
+import { Alert } from 'antd'
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useProfileDetails } from '@/features/profile'
 import { UserDropdown } from '@/shared/layouts/AppLayout/UserDropdown'
@@ -14,6 +16,7 @@ import '@/shared/layouts/AppLayout/workspace.css'
 
 export function WorkspaceLayout({ role }: { role: 'teacher' | 'student' }) {
   const profile = useProfileDetails()
+  const [reminderDismissed, setReminderDismissed] = useState(false)
   const location = useLocation()
   const headerHidden = useScrollAwareHeader(location.pathname)
   const teacher = role === 'teacher'
@@ -40,6 +43,15 @@ export function WorkspaceLayout({ role }: { role: 'teacher' | 'student' }) {
         </div>
       </header>
       <div className="workspace-body">
+        {profile.data?.passwordChangeSuggested && !reminderDismissed ? (
+          <Alert
+            banner
+            closable
+            type="info"
+            onClose={() => setReminderDismissed(true)}
+            message={<>Tài khoản này do quản trị viên tạo. Bạn nên <NavLink to={profilePath}>đổi mật khẩu</NavLink> để bảo mật hơn.</>}
+          />
+        ) : null}
         <main className={`workspace-content${isProfile ? ' workspace-content--profile' : ''}`}><Outlet /></main>
       </div>
     </div>

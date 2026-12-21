@@ -321,6 +321,12 @@ Khẳng định đúng?`
     expect(restoreImportedContent(corrupted, original)).toBe(original)
   })
 
+  it('does not bring back a table or image the teacher deleted (scanned school-name header)', () => {
+    const original = '<table><tr><td>SỞ GD&ĐT</td><td>ĐỀ KIỂM TRA</td></tr></table>\n\nCâu 1. Tính $1+1$.'
+    expect(restoreImportedContent('Câu 1. Tính $1+1$.', original)).toBe('Câu 1. Tính $1+1$.')
+    expect(restoreImportedContent('Đề bài', 'Đề bài\n![](fig_1.png)')).toBe('Đề bài')
+  })
+
   it('compacts leftover spaced dollars so bảng biến thiên math can render', () => {
     const spaced = String.raw`Cho hàm số $ y=f(x) $ có bảng biến thiên sau.\begin{tabular}[t]{|c|c|}\hline $ x $ & $ y $\end{tabular}`
     const restored = restoreImportedContent(spaced, spaced)

@@ -1,6 +1,6 @@
 import type { ChatChangedPayload } from '@/services/realtime/appHubConnection'
 
-const COALESCE_MS = 3000
+const COALESCE_MS = 1000
 
 export type ChatAlertBatchItem = {
   conversationId: string
@@ -74,11 +74,10 @@ export function enqueueChatAlert(payload: ChatChangedPayload) {
     return
   }
 
-  const afterSequence = watermarks.get(conversationId) ?? 0
-  if (afterSequence <= 0) {
-    noteChatSequence(conversationId, latestSequence)
-    return
-  }
+  // Chưa có mốc cho hội thoại này (chưa từng nhận tin trong phiên) thì chỉ lấy đúng tin vừa đến,
+  // nếu không tin đầu tiên của mỗi hội thoại sẽ không bao giờ được báo.
+  const afterSequence = watermarks.get(conversationId) ?? Math.max(latestSequence - 1, 0)
+  if (latestSequence <= 0) return
 
   let item = pending.get(conversationId)
   if (!item) {
@@ -86,7 +85,8 @@ export function enqueueChatAlert(payload: ChatChangedPayload) {
     pending.set(conversationId, item)
   }
   if (latestSequence > item.latestSequence) item.latestSequence = latestSequence
-  window.clearTimeout(item.timer)
+  // Gom theo cửa sổ cố định từ tin đầu tiên, không đếm lại mỗi tin để thông báo không bị trễ dần.
+  if (item.timer) return
   item.timer = window.setTimeout(() => {
     pending.delete(conversationId)
     ready.push({

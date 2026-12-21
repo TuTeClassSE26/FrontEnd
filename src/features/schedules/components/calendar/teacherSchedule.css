@@ -84,45 +84,7 @@
 }
 
 /* Push Layout (Split View) for Left Drawer (ClassSwitcher) */
-@media (min-width: 769px) {
-  .teacher-schedule.has-left-drawer .teacher-schedule-card-wrapper {
-    margin-left: 345px;
-  }
 
-  /* When ALL 3 columns are open simultaneously */
-  .teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card-wrapper {
-    margin-left: 265px;
-  }
-
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__drawer--push {
-    width: 250px;
-    min-width: 250px;
-    padding: 18px 12px;
-  }
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__card {
-    display: flex;
-    min-height: auto;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 14px;
-  }
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__status {
-    align-self: flex-start;
-    justify-self: start;
-    padding: 3px 8px;
-    font-size: 10px;
-  }
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details { width: 100%; gap: 4px; }
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details strong {
-    color: #1e2a3a;
-    font-size: 15px;
-    line-height: 1.35;
-    word-break: break-word;
-  }
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details span,
-  .teacher-schedule.has-left-drawer.is-split-view .class-switcher__details small { color: #52677f; font-size: 13px; }
-}
 
 .teacher-schedule__main-panel {
   display: flex;
@@ -655,6 +617,41 @@
   color: #881337;
 }
 
+.teacher-schedule-card--green {
+  background: #e3f6ea;
+  border-color: #bbe6cb;
+  border-left-color: #16a34a;
+  color: #14532d;
+}
+
+.teacher-schedule-card--teal {
+  background: #dcf4f2;
+  border-color: #b0e3df;
+  border-left-color: #0d9488;
+  color: #134e4a;
+}
+
+.teacher-schedule-card--indigo {
+  background: #e4e5fb;
+  border-color: #c3c6f4;
+  border-left-color: #4f46e5;
+  color: #312e81;
+}
+
+.teacher-schedule-card--lime {
+  background: #eef7d6;
+  border-color: #d4e8a0;
+  border-left-color: #65a30d;
+  color: #3f6212;
+}
+
+.teacher-schedule-card--slate {
+  background: #e8edf3;
+  border-color: #cbd5e1;
+  border-left-color: #64748b;
+  color: #334155;
+}
+
 /* Highlighting vs Dimming states */
 .teacher-schedule-card.is-focused {
   opacity: 1;
@@ -669,39 +666,9 @@
 }
 
 /* Completed session styling matching Image 2 */
+/* Completed: keeps the class colour; only the green tick badge marks it. */
 .teacher-schedule-card.is-completed {
-  background: #f1f6f2 !important;
-  border: 1px solid #e1ebe3 !important;
-  border-left: 6px solid #2e7d32 !important;
-  color: #1b431e !important;
-  opacity: 1 !important;
-  filter: none !important;
-  box-shadow: 0 2px 8px rgba(46, 125, 50, 0.08) !important;
   padding-right: 36px;
-}
-
-/* A completed session outside the selected class remains identifiable, but muted. */
-.teacher-schedule-card.is-completed.is-muted {
-  opacity: 0.35 !important;
-  filter: grayscale(40%) !important;
-}
-
-.teacher-schedule-card.is-completed:hover {
-  background: #e8f2ea !important;
-  box-shadow: 0 4px 12px rgba(46, 125, 50, 0.14) !important;
-}
-
-.teacher-schedule-card.is-completed .teacher-schedule-card__title {
-  color: #1b431e;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.teacher-schedule-card.is-completed .teacher-schedule-card__time,
-.teacher-schedule-card.is-completed .teacher-schedule-card__location {
-  color: #2b452d;
-  font-size: 0.75rem;
-  font-weight: 500;
 }
 
 .teacher-schedule-card.is-completed.is-absent {
@@ -742,12 +709,12 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #c8e6c9;
-  color: #2e7d32;
+  background: #16a34a;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 5px rgba(46, 125, 50, 0.15);
+  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.3);
   flex: none;
 }
 
@@ -756,32 +723,9 @@
   height: 14px;
 }
 
+/* Cancelled: keeps the class colour; only the red-pink X badge marks it. */
 .teacher-schedule-card.is-cancelled {
-  background: #fff1f2 !important;
-  border: 1px solid #fecdd3 !important;
-  border-left: 6px solid #e11d48 !important;
-  color: #881337 !important;
-  opacity: 1 !important;
-  filter: none !important;
-  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.08) !important;
   padding-right: 36px;
-}
-
-/* A cancelled session outside the selected class remains identifiable, but muted. */
-.teacher-schedule-card.is-cancelled.is-muted {
-  opacity: 0.35 !important;
-  filter: grayscale(40%) !important;
-}
-
-.teacher-schedule-card.is-cancelled:hover {
-  background: #ffe4e6 !important;
-  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.14) !important;
-}
-
-.teacher-schedule-card.is-cancelled .teacher-schedule-card__title,
-.teacher-schedule-card.is-cancelled .teacher-schedule-card__time,
-.teacher-schedule-card.is-cancelled .teacher-schedule-card__location {
-  color: #881337;
 }
 
 .teacher-schedule-card__cancelled-circle {
@@ -791,12 +735,12 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #fecdd3;
-  color: #be123c;
+  background: #f43f5e;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 5px rgba(190, 18, 60, 0.15);
+  box-shadow: 0 2px 5px rgba(244, 63, 94, 0.35);
   z-index: 10;
 }
 
@@ -1000,6 +944,11 @@
 .teacher-schedule-legend__item--amber .teacher-schedule-legend__dot { background: var(--tc-primary-600); }
 .teacher-schedule-legend__item--blue .teacher-schedule-legend__dot { background: #3b82f6; }
 .teacher-schedule-legend__item--rose .teacher-schedule-legend__dot { background: #f43f5e; }
+.teacher-schedule-legend__item--green .teacher-schedule-legend__dot { background: #16a34a; }
+.teacher-schedule-legend__item--teal .teacher-schedule-legend__dot { background: #0d9488; }
+.teacher-schedule-legend__item--indigo .teacher-schedule-legend__dot { background: #4f46e5; }
+.teacher-schedule-legend__item--lime .teacher-schedule-legend__dot { background: #65a30d; }
+.teacher-schedule-legend__item--slate .teacher-schedule-legend__dot { background: #64748b; }
 
 .teacher-schedule-legend__name {
   font-size: 0.85rem;
@@ -1024,12 +973,6 @@
   position: sticky;
   top: 1.5rem;
   transition: width 0.25s ease, min-width 0.25s ease !important;
-}
-
-/* Compact 310px width ONLY when all 3 columns are open simultaneously */
-.teacher-schedule.has-left-drawer.is-split-view .teacher-create-panel {
-  width: 310px !important;
-  min-width: 310px !important;
 }
 
 .edit-session-panel {
@@ -1308,17 +1251,6 @@
 .edit-session-panel .teacher-create-panel__footer {
   margin-top: auto;
   flex-shrink: 0;
-}
-
-/* Compact typography for schedule cards in 3-column split view */
-.teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card {
-  padding: 4px 6px !important;
-}
-
-.teacher-schedule.has-left-drawer.is-split-view .teacher-schedule-card__title {
-  font-size: 11.5px !important;
-  line-height: 1.25 !important;
-  word-break: break-word !important;
 }
 
 .teacher-create-panel__btn {

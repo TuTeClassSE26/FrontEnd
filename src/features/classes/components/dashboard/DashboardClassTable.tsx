@@ -7,7 +7,7 @@ import { ROUTES, teacherOverviewPath, teacherTuitionPath } from '@/shared/consta
 import { statusPalette } from '@/shared/utils/chartTheme'
 import type { TeacherDashboardClassRow, TeacherDashboardData } from '../../hooks/useTeacherDashboard'
 import { compactMoney, issueCount, percentOf, relativeSessionLabel, type DashboardRange, type DashboardTaskKind } from '../../utils/teacherDashboard.utils'
-import { taskLabels } from './dashboardTasks'
+import { taskLabels, taskPath } from './dashboardTasks'
 import { DashboardSessionsModal } from './DashboardSessionsModal'
 import { DashboardWidget } from './DashboardWidget'
 
@@ -45,7 +45,7 @@ export function DashboardClassTable({ dashboard, periodLabel, range }: { dashboa
         pagination={rows.length > 10 ? { pageSize: 10, showSizeChanger: false } : false}
         dataSource={rows}
         tableLayout="fixed"
-        scroll={{ x: 1180 }}
+        scroll={{ x: 1210 }}
         locale={{ emptyText: 'Bạn chưa có lớp nào' }}
         rowClassName={row => `tdash-trow${isMuted(row) ? ' is-muted' : ''}`}
         onRow={row => ({
@@ -154,14 +154,24 @@ export function DashboardClassTable({ dashboard, periodLabel, range }: { dashboa
           },
           {
             title: 'Cần xử lý',
+            width: 210,
+            // Lớp không có việc gì thì ô "Ổn" không dẫn đi đâu, kể cả bấm-cả-dòng.
+            onCell: row => issueCount(row.issues) === 0
+              ? { onClick: (event: MouseEvent) => event.stopPropagation(), style: { cursor: 'default' } }
+              : {},
             render: (_, row) => issueCount(row.issues) === 0
               ? <span className="tdash-ok"><CheckOutlined /> Ổn</span>
               : (
                 <span className="tdash-chips">
                   {chipOrder.filter(kind => row.issues[kind] > 0).map(kind => (
-                    <span key={kind} className={`tdash-chip is-${kind}`}>
-                      {kind === 'overdue' ? '! ' : ''}{row.issues[kind]} {taskLabels[kind].short}
-                    </span>
+                    <CellButton
+                      key={kind}
+                      className={`tdash-chip is-${kind}`}
+                      hint={`${taskLabels[kind].action} lớp ${row.className}`}
+                      onActivate={() => navigate(taskPath({ kind, classes: [] }, row.classId))}
+                    >
+                      {kind === 'overdue' ? '! ' : ''}{row.issues[kind]} {taskLabels[kind].chip ?? taskLabels[kind].short}
+                    </CellButton>
                   ))}
                 </span>
               ),
@@ -187,14 +197,14 @@ export function DashboardClassTable({ dashboard, periodLabel, range }: { dashboa
 }
 
 /** Ô bấm được trong dòng bấm được: chặn sự kiện để không mở trang lớp của cả dòng. */
-function CellButton({ hint, onActivate, children }: { hint: string; onActivate: () => void; children: ReactNode }) {
+function CellButton({ hint, onActivate, children, className = 'tdash-cell-btn' }: { hint: string; onActivate: () => void; children: ReactNode; className?: string }) {
   const stop = (event: MouseEvent | KeyboardEvent) => event.stopPropagation()
   return (
     <button
       type="button"
-      className="tdash-cell-btn"
+      className={className}
       title={hint}
-      aria-label={hint}
+      aria-label={className === 'tdash-cell-btn' ? hint : undefined}
       onClick={event => { stop(event); onActivate() }}
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') stop(event) }}
     >

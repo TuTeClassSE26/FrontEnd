@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createOptimisticMessage,
   mapConversationDto,
@@ -8,7 +8,7 @@ import {
   messageDirection,
   resolveLibraryPreviewGroup,
 } from '@/features/chat/services/chatMapper'
-import { filterConversations, findRoomByClassName, pickLatestConversation, shouldClearOlderLoading, sortConversations, buildChatContentParts, mergeMentionCandidates } from '@/features/chat/utils/chat.utils'
+import { filterConversations, findRoomByClassName, pickDefaultConversation, pickLatestConversation, shouldClearOlderLoading, sortConversations, buildChatContentParts, mergeMentionCandidates } from '@/features/chat/utils/chat.utils'
 import type { ChatConversation } from '@/features/chat/types/chat.types'
 import type { ChatConversationDto, ChatMessageDto } from '@/features/chat/types/chat.api'
 import {
@@ -94,6 +94,8 @@ describe('chat conversations', () => {
       { ...olderDirect, lastSequence: 2, lastMessageAt: classRoom.lastMessageAt },
     ])?.id).toBe('class')
     expect(pickLatestConversation([])).toBeNull()
+    expect(pickDefaultConversation([olderDirect, newestDirect, classRoom])?.id).toBe('class')
+    expect(pickDefaultConversation([olderDirect, newestDirect])?.id).toBe('new')
   })
 
   it('builds mentionAll parts and prepends the class-wide candidate', () => {
@@ -327,12 +329,18 @@ describe('chat in-app alerts', () => {
       doNotDisturb: false,
       recording: false,
       audioPlaying: false,
-      pathname: '/teacher/chat',
-      activeConversationId: 'c1',
+      pathname: '/teacher/dashboard',
+      activeConversationId: null,
+      activeClassId: null,
       nearBottom: true,
     }
-    expect(shouldToastForConversation('c1', context)).toBe(false)
     expect(shouldToastForConversation('c2', context)).toBe(true)
+    expect(shouldToastForConversation('c1', { ...context, activeConversationId: 'c1' })).toBe(false)
+    const onChat = { ...context, pathname: '/teacher/chat', activeClassId: 'classA' }
+    expect(shouldToastForConversation('c2', onChat, 'classA')).toBe(false)
+    expect(shouldToastForConversation('c2', onChat, 'classB')).toBe(true)
+    expect(shouldToastForConversation('c2', { ...onChat, pathname: '/student/chat' }, 'classA')).toBe(false)
+    expect(shouldToastForConversation('c2', { ...context, activeClassId: 'classA' }, 'classA')).toBe(true)
     expect(shouldToastForConversation('c2', { ...context, doNotDisturb: true })).toBe(false)
     expect(shouldToastForConversation('c2', { ...context, pathname: '/student/assignments/a/attempts/b' })).toBe(false)
   })
@@ -386,5 +394,64 @@ describe('chat load older guards', () => {
     expect(shouldClearOlderLoading('room-a', 'room-a')).toBe(true)
     expect(shouldClearOlderLoading('room-a', 'room-b')).toBe(false)
     expect(shouldClearOlderLoading('room-a', null)).toBe(false)
+  })
+})
+
+describe('chat merged toast', () => {
+  const direct = (name: string, className = 'Hóa 12A', classId = 'a') => ({
+    conversation: { kind: 'Direct', peerDisplayName: name, classId } as never,
+    messages: [{ senderDisplayName: name }] as never,
+    className,
+  })
+  const group = (name: string, className = 'Hóa 12A', classId = 'a') => ({
+    conversation: { kind: 'Class', peerDisplayName: null, classId } as never,
+    messages: [{ senderDisplayName: name }] as never,
+    className,
+  })
+
+  it('titles with the class and says who wrote, in the class or privately', async () => {
+    const { buildMergedToast } = await import('@/features/chat/services/chatAlertPolicy')
+    expect(buildMergedToast([group('Lê Lâm')])).toEqual({ message: 'Hóa 12A', lines: ['Lê Lâm đã nhắn trong lớp'] })
+    expect(buildMergedToast([direct('Lê Lâm')])).toEqual({ message: 'Hóa 12A', lines: ['Lê Lâm đã nhắn riêng cho bạn'] })
+    expect(buildMergedToast([group('An'), group('Bình'), group('Chi')]).lines)
+      .toEqual(['An, Bình và 1 người khác đã nhắn trong lớp'])
+    expect(buildMergedToast([direct('An'), direct('Bình')]).lines).toEqual(['An và Bình đã nhắn riêng cho bạn'])
+    expect(buildMergedToast([group('An'), direct('Bình')]).lines)
+      .toEqual(['An đã nhắn trong lớp; Bình đã nhắn riêng cho bạn'])
+  })
+
+  it('merges several classes into one toast with a line per class', async () => {
+    const { buildMergedToast } = await import('@/features/chat/services/chatAlertPolicy')
+    const toast = buildMergedToast([
+      group('An', 'Hóa 12A', 'a'), direct('Bình', 'Toán 9', 'b'), group('Chi', 'Lý 10', 'c'), group('Dũng', 'Sử 11', 'd'),
+    ])
+    expect(toast.message).toBe('Tin nhắn mới ở 4 lớp')
+    expect(toast.lines).toEqual([
+      'Hóa 12A: An đã nhắn trong lớp',
+      'Toán 9: Bình đã nhắn riêng cho bạn',
+      'Lý 10: Chi đã nhắn trong lớp',
+      'và 1 lớp khác',
+    ])
+  })
+})
+
+describe('chat alert dispatcher', () => {
+  it('alerts on the very first message of a conversation and coalesces a burst', async () => {
+    vi.useFakeTimers()
+    const dispatcher = await import('@/features/chat/services/chatAlertDispatcher')
+    dispatcher.resetChatAlerts()
+    const handler = vi.fn()
+    dispatcher.setChatAlertFlushHandler(handler)
+    dispatcher.markChatAlertBaseline()
+
+    dispatcher.enqueueChatAlert({ conversationId: 'c1', latestSequence: 5, changeType: 'message-created' })
+    dispatcher.enqueueChatAlert({ conversationId: 'c1', latestSequence: 6, changeType: 'message-created' })
+    expect(handler).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenCalledWith([{ conversationId: 'c1', afterSequence: 4, latestSequence: 6 }])
+
+    dispatcher.resetChatAlerts()
+    vi.useRealTimers()
   })
 })

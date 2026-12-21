@@ -44,6 +44,24 @@ export interface StudentDashboardScoreRow {
   classId?: string
 }
 
+export interface StudentDashboardGroupClass {
+  classId: string
+  className: string
+  averageScore: number
+  scoreCount: number
+}
+
+/** Average of one subject in one grade level; never pooled across subjects or grade levels. */
+export interface StudentDashboardSubjectGroup {
+  subjectId: string
+  subjectName: string
+  gradeLevel: string
+  gradeLabel: string
+  averageScore: number
+  scoreCount: number
+  classes: StudentDashboardGroupClass[]
+}
+
 export interface StudentDashboard {
   classId?: string | null
   range: StudentDashboardRange
@@ -57,4 +75,5 @@ export interface StudentDashboard {
   averageScore?: number | null
   previousAverageScore?: number | null
   visibleScoreCount: number
+  subjectGroups?: StudentDashboardSubjectGroup[]
 }

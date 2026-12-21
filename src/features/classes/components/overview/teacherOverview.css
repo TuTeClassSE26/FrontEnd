@@ -14,9 +14,7 @@
 .teacher-overview-invite__state { display:grid; justify-items:center; gap:12px; padding:22px 0 6px; color:#647895; }.teacher-overview-invite__state p { margin:0; }.teacher-overview-invite__state button { border:1px solid #ead6bb; border-radius:10px; padding:9px 14px; color:var(--tc-text); background:var(--tc-bg); font-weight:700; cursor:pointer; }
 
 .teacher-overview__content { transition: margin-left .26s cubic-bezier(.4, 0, .2, 1), width .26s cubic-bezier(.4, 0, .2, 1); }
-@media (min-width: 769px) {
-  .teacher-overview.has-left-drawer .teacher-overview__content { width: calc(100% - 345px); margin-left: 345px; }
-}
+
 .teacher-overview-activity-head-actions { display:flex; align-items:center; gap:9px; }.teacher-overview-add-activity,.teacher-overview-activity-actions button,.teacher-overview-task-toggle { display:grid; place-items:center; border:0; color:#547291; background:transparent; cursor:pointer; }.teacher-overview-add-activity { width:30px; height:30px; border:1px solid var(--to-line); border-radius:9px; color:var(--to-orange); background:var(--tc-bg); }.teacher-overview-add-activity:hover,.teacher-overview-activity-actions button:hover { color:var(--to-orange); }.teacher-overview-task-list li,.teacher-overview-note-list li { position:relative; }.teacher-overview-task-toggle { width:18px; height:18px; flex:0 0 18px; padding:0; border:2px solid #aab9ca; border-radius:4px; color:#fff; }.teacher-overview-task-toggle.is-completed { border-color:var(--tc-text); background:var(--tc-text); }.teacher-overview-task-toggle svg { font-size:11px; }.teacher-overview-task-toggle:disabled { cursor:wait; opacity:.55; }.teacher-overview-activity-actions { display:flex; align-items:center; margin-left:auto; opacity:0; transition:opacity .15s; }.teacher-overview-task-list li:hover .teacher-overview-activity-actions,.teacher-overview-note-list li:hover .teacher-overview-activity-actions,.teacher-overview-activity-actions:focus-within { opacity:1; }.teacher-overview-activity-actions button { width:27px; height:27px; padding:0; font-size:14px; }.teacher-overview-note-list li > span { min-width:0; flex:1; }.teacher-overview-activity-empty { display:block!important; color:#7185a0!important; font-style:italic; }.teacher-overview-activity-empty::before { display:none!important; }.teacher-overview-activity-state { display:flex; min-height:130px; align-items:center; justify-content:center; gap:12px; color:#7185a0; font-size:13px; }.teacher-overview-activity-state button { border:1px solid var(--to-line); border-radius:9px; padding:6px 10px; color:var(--tc-text); background:var(--tc-bg); font-weight:700; cursor:pointer; }.teacher-overview-activity-error { margin:10px 0 0; color:#d24a4a; font-size:12px; }.teacher-overview-form { display:grid; gap:8px; padding-bottom:8px; }.teacher-overview-form label { color:#385879; font-size:13px; font-weight:700; }.teacher-overview-form__count { justify-self:end; margin-top:-4px; color:#7185a0; font-size:12px; line-height:1.2; }.teacher-overview-form input[type='datetime-local'] { width:100%; border:1px solid #d9d9d9; border-radius:6px; padding:8px 11px; color:#173f6f; font:inherit; }
 .teacher-overview-approval-link { position:relative; display:inline-flex; height:42px; align-items:center; gap:7px; padding:0 13px; border:1px solid var(--tc-border); border-radius:14px; color:var(--tc-text); background:var(--tc-bg); font-size:13px; font-weight:700; text-decoration:none; }.teacher-overview-approval-link:hover { color:var(--tc-primary-600); border-color:#f7bd7d; }.teacher-overview-approval-link b { display:grid; min-width:18px; height:18px; place-items:center; border-radius:50%; color:#fff; background:#ef4c68; font-size:11px; line-height:1; }
 .teacher-overview-class-meta-error button,.teacher-overview-schedule-state button { padding:0; border:0; color:var(--to-orange); background:transparent; font:inherit; font-weight:750; cursor:pointer; }.teacher-overview-schedule-state { display:flex; min-height:120px; align-items:center; justify-content:center; gap:7px; color:#7186a3; font-size:13px; text-align:center; }
@@ -70,4 +68,26 @@ button.teacher-overview-kpi { cursor: pointer; appearance: none; }
   main.teacher-overview .teacher-overview__content { display:flex; flex:1; flex-direction:column; min-height:0; }
   main.teacher-overview .teacher-overview-panels { flex:1; grid-template-rows:minmax(0,1fr); min-height:0; }
   main.teacher-overview .teacher-overview-panel { min-height:0; overflow-y:auto; scrollbar-width:thin; }
+}
+
+/* Mọi card KPI đều bấm được: cùng hiệu ứng hover/focus với trang chủ học sinh. */
+.teacher-overview-kpi { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.teacher-overview-kpi:hover { border-color: var(--to-orange); box-shadow: 0 10px 24px rgb(52 68 85 / 12%); }
+.teacher-overview-kpi:focus-visible { outline: 2px solid var(--to-orange); outline-offset: 2px; }
+
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.teacher-overview.teacher-overview {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.tc-page-header .tc-page-header__actions .teacher-overview-settings-link {
+  width: 40px;
+  padding: 0;
+}
+
+.tc-page-header .tc-page-header__actions .teacher-overview-approval-link b {
+  margin-left: 0;
 }

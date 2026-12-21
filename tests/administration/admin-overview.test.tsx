@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { chartRows, totalsFor, verdictOf } from '@/features/administration/components/AdminBusinessResult'
+import { chartRows, totalsFor } from '@/features/administration/components/AdminBusinessResult'
 import { describe, expect, it } from 'vitest'
 import {
   AdminTaskQueue, Delta, newUsersByMonth, percentChange,
@@ -59,29 +59,12 @@ describe('business result', () => {
   }
 
   it('sums money in and out for the chosen period', () => {
-    expect(totalsFor(data, 'month')).toEqual({ revenue: 0, cost: 10, profit: -10 })
-    expect(totalsFor(data, 'quarter')).toEqual({ revenue: 150, cost: 120, profit: 30 })
-    expect(totalsFor(data, 'all')).toEqual({ revenue: 400, cost: 200, profit: 200 })
+    expect(totalsFor(data, 'month')).toEqual({ revenue: 0, cost: 10 })
+    expect(totalsFor(data, 'quarter')).toEqual({ revenue: 150, cost: 120 })
+    expect(totalsFor(data, 'all')).toEqual({ revenue: 400, cost: 200 })
   })
 
-  it('runs the balance from what was earned and spent before the window', () => {
-    // lifetime profit is 200 and the 3 months in the window add up to 30, so the balance opens at 170
-    expect(chartRows(data).map((r) => r.balance)).toEqual([240, 210, 200])
-  })
-
-  it('explains a loss with no revenue in plain words', () => {
-    const verdict = verdictOf({ revenue: 0, cost: 3460, profit: -3460 }, 'month')
-    expect(verdict.tone).toBe('bad')
-    expect(verdict.text).toMatch(/chưa thu được đồng nào/)
-  })
-
-  it('reports profit with the AI cost share of revenue', () => {
-    const verdict = verdictOf({ revenue: 1000, cost: 250, profit: 750 }, 'half')
-    expect(verdict.tone).toBe('good')
-    expect(verdict.text).toMatch(/chiếm 25% doanh thu/)
-  })
-
-  it('stays neutral when nothing happened', () => {
-    expect(verdictOf({ revenue: 0, cost: 0, profit: 0 }, 'month').tone).toBe('neutral')
+  it('lists money in and out per month', () => {
+    expect(chartRows(data)[1]).toEqual({ month: '11/2026', revenue: 50, cost: 80 })
   })
 })

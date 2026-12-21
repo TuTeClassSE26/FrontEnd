@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Empty, Pagination, Skeleton } from 'antd'
 import {
   BarChartOutlined,
+  CloseCircleOutlined,
   FileAddOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
@@ -14,7 +15,8 @@ import {
 import type { TeacherAssignmentSummary } from '../../../types/assignment.types'
 import type { TeacherExamImportDraft } from '../../../types/assignmentImport.types'
 import { DeletedAssignmentRow, TeacherAssignmentTable } from './TeacherAssignmentTable'
-import { TeacherAssignmentFilters } from './TeacherAssignmentFilters'
+import { TeacherAssignmentSearch, TeacherAssignmentSort, TeacherAssignmentStatusChips, type TeacherAssignmentSortOrder } from './TeacherAssignmentFilters'
+import { matchesSearch, searchTokens } from '../../../utils/teacherAssignmentSearch'
 import { AssignmentEmptyState } from '../../common/AssignmentEmptyState'
 import './teacher-assignment-list.css'
 import './teacher-assignment-theme.css'
@@ -39,44 +41,59 @@ export interface TeacherAssignmentListScreenProps {
   onRetry: () => void
 }
 
+function ClassCardAvatar({ className, imageUrl }: { className: string; imageUrl: string | null }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = Boolean(imageUrl) && !failed
+  return (
+    <div className={`teacher-assignments__class-avatar${showImage ? ' has-image' : ''}`}>
+      {showImage
+        ? <img src={imageUrl ?? undefined} alt="" onError={() => setFailed(true)} />
+        : className.slice(0, 2).toUpperCase()}
+    </div>
+  )
+}
+
 export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenProps) {
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
   const [isSourceChooserOpen, setIsSourceChooserOpen] = useState(false)
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('newest')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortOrder, setSortOrder] = useState<TeacherAssignmentSortOrder>('newest')
   const [deletedPage, setDeletedPage] = useState(1)
   const selectedClass = props.classes.find((item) => item.classId === props.selectedClassId)
-  const visibleAssignments = useMemo(() => {
-    const filtered = props.assignments.filter((item) => {
-      if (statusFilter === 'deleted') return false
-      if (statusFilter === 'draft') return item.status === 'DRAFT'
-      if (statusFilter === 'published') return item.status === 'PUBLISHED'
-      if (statusFilter === 'needs-grading') return item.status !== 'DRAFT' && item.needsGradingCount > 0
-      if (statusFilter === 'missing') return item.status === 'PUBLISHED' && item.submittedCount < item.totalStudentCount
-      if (statusFilter === 'closed') return item.status === 'CLOSED'
-      return true
-    })
-    return [...filtered].sort((a, b) => {
-      if (sortBy === 'deadline') {
-        const deadlineA = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER
-        const deadlineB = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER
-        return deadlineA - deadlineB
-      }
-      if (sortBy === 'name') return a.title.localeCompare(b.title, 'vi')
-      return (b.session ? new Date(b.session.startDateTime).getTime() : 0)
-        - (a.session ? new Date(a.session.startDateTime).getTime() : 0)
-    })
-  }, [props.assignments, sortBy, statusFilter])
-  const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? props.drafts : []
+  const tokens = useMemo(() => searchTokens(searchQuery), [searchQuery])
+  const isSearching = tokens.length > 0
+  const searchedAssignments = useMemo(
+    () => props.assignments.filter((item) => matchesSearch(tokens, item.title, item.session)),
+    [props.assignments, tokens],
+  )
+  const searchedDrafts = useMemo(
+    () => props.drafts.filter((draft) => matchesSearch(tokens, draft.examName, draft.session)),
+    [props.drafts, tokens],
+  )
+  const visibleAssignments = useMemo(() => searchedAssignments.filter((item) => {
+    if (statusFilter === 'deleted') return false
+    if (statusFilter === 'draft') return item.status === 'DRAFT'
+    if (statusFilter === 'needs-grading') return item.status !== 'DRAFT' && item.needsGradingCount > 0
+    return true
+  }), [searchedAssignments, statusFilter])
+  const visibleDrafts = statusFilter === 'all' || statusFilter === 'draft' ? searchedDrafts : []
   const draftJobIds = new Set(props.drafts.map((draft) => draft.jobId))
   const draftCount = props.drafts.length + props.assignments.filter((item) => item.status === 'DRAFT' && (!item.importJobId || !draftJobIds.has(item.importJobId))).length
+  const searchedDraftJobIds = new Set(searchedDrafts.map((draft) => draft.jobId))
+  const chipCounts = {
+    all: searchedAssignments.length + searchedDrafts.length,
+    'needs-grading': searchedAssignments.filter((item) => item.status !== 'DRAFT' && item.needsGradingCount > 0).length,
+    draft: searchedDrafts.length + searchedAssignments.filter((item) => item.status === 'DRAFT' && (!item.importJobId || !searchedDraftJobIds.has(item.importJobId))).length,
+  }
+  const visibleCount = visibleAssignments.length + visibleDrafts.length
   const deletedAssignments = props.deletedAssignments ?? []
   const deletedPageSize = 6
   const currentDeletedPage = Math.min(deletedPage, Math.max(1, Math.ceil(deletedAssignments.length / deletedPageSize)))
   return (
     <main className={`teacher-assignments${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
       <div className="teacher-assignments__content">
-        <header className="teacher-assignments__header">
+        <header className="teacher-assignments__header tc-page-header">
           <div className="teacher-assignments__heading">
             <TeacherClassSelector
               heading="Bài tập"
@@ -85,7 +102,6 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
               classes={props.classes}
               filter={props.classFilter}
               isOpen={isClassDrawerOpen}
-              variant="push"
               onOpen={() => setIsClassDrawerOpen(true)}
               onClose={() => setIsClassDrawerOpen(false)}
               onSelect={(classId) => {
@@ -94,10 +110,10 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
               }}
             />
           </div>
-          <div className="teacher-assignments__header-actions">
+          <div className="teacher-assignments__header-actions tc-page-header__actions">
             <button
               type="button"
-              className={`teacher-assignments__create${!props.selectedClassId ? ' is-disabled' : ''}`}
+              className={`teacher-assignments__create tc-page-header__btn tc-page-header__btn--primary${!props.selectedClassId ? ' is-disabled' : ''}`}
               disabled={!props.selectedClassId}
               onClick={() => setIsSourceChooserOpen(true)}
             >
@@ -119,8 +135,20 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         <div className="teacher-assignments__layout">
         <section className="teacher-assignments__main-panel">
           <div className="teacher-assignments__toolbar">
-            <div><strong>Danh sách bài tập</strong><span>{statusFilter === 'deleted' ? deletedAssignments.length : visibleAssignments.length + visibleDrafts.length} bài</span></div>
-            <TeacherAssignmentFilters status={statusFilter} sort={sortBy} onStatusChange={setStatusFilter} onSortChange={setSortBy} />
+            <div className="teacher-assignments__toolbar-title">
+              <strong>Danh sách bài tập</strong>
+              <span>{statusFilter === 'deleted' ? `${deletedAssignments.length} bài` : visibleCount === chipCounts.all ? `${visibleCount} bài` : `${visibleCount} / ${chipCounts.all} bài`}</span>
+            </div>
+          </div>
+          <div className="teacher-assignments__controls">
+            <div className="teacher-assignments__toolbar-controls">
+              <TeacherAssignmentSearch value={searchQuery} onChange={setSearchQuery} />
+              <TeacherAssignmentSort value={sortOrder} onChange={setSortOrder} />
+            </div>
+            <div className="teacher-assignments__filter-row">
+              <TeacherAssignmentStatusChips status={statusFilter} counts={chipCounts} onStatusChange={setStatusFilter} />
+              {(isSearching || statusFilter !== 'all') && <button type="button" className="teacher-assignments__clear" onClick={() => { setSearchQuery(''); setStatusFilter('all') }}><CloseCircleOutlined /> Xóa bộ lọc</button>}
+            </div>
           </div>
           {props.isAssignmentsLoading
             ? <Skeleton active paragraph={{ rows: 8 }} />
@@ -132,11 +160,15 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
                   : <div className="teacher-assignments__empty">Chưa có bài tập đã xóa.</div>
                 : props.assignments.length === 0 && props.drafts.length === 0
                 ? <AssignmentEmptyState />
-                : <TeacherAssignmentTable key={`${props.selectedClassId}-${statusFilter}-${sortBy}`} assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} />}
+                : visibleCount === 0 && (isSearching || statusFilter !== 'all')
+                ? <Empty description={isSearching ? `Không tìm thấy bài khớp “${searchQuery.trim()}”` : 'Không có bài tập nào trong mục này'}>
+                    <Button onClick={() => { setSearchQuery(''); setStatusFilter('all') }}>{isSearching ? 'Xoá tìm kiếm' : 'Xem tất cả'}</Button>
+                  </Empty>
+                : <TeacherAssignmentTable key={`${props.selectedClassId}-${statusFilter}-${searchQuery}-${sortOrder}`} sortOrder={sortOrder} assignments={visibleAssignments} drafts={visibleDrafts} openingDraftId={props.openingDraftId} onOpenDraft={props.onOpenDraft} searchTokens={tokens} />}
         </section>
         <aside className="teacher-assignments__sidebar">
           {selectedClass && <section className="teacher-assignments__class-card">
-            <div className="teacher-assignments__class-avatar">{selectedClass.className.slice(0, 2).toUpperCase()}</div>
+            <ClassCardAvatar key={selectedClass.classId} className={selectedClass.className} imageUrl={selectedClass.imageUrl} />
             <div><span>Lớp đang chọn</span><h2 title={selectedClass.className}>{selectedClass.className}</h2><p><TeamOutlined /> {selectedClass.studentCount} học viên</p></div>
           </section>}
           <section className="teacher-assignments__overview-card">

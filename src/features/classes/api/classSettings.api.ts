@@ -73,7 +73,7 @@ function parseFeeType(value: unknown): FeeType {
   return 'Monthly';
 }
 
-function parseClassStatus(value: unknown): ClassStatus {
+function parseClassStatus(value: unknown): ClassStatus | 'Cancelled' {
   if (typeof value === 'number') {
     if (value === 1) return 'Completed';
     return 'Active';
@@ -81,6 +81,7 @@ function parseClassStatus(value: unknown): ClassStatus {
   if (typeof value === 'string') {
     const val = value.trim().toLowerCase();
     if (val === '1' || val === 'completed') return 'Completed';
+    if (val === 'cancelled') return 'Cancelled';
     return 'Active';
   }
   return 'Active';
@@ -130,6 +131,7 @@ export function normalizeClassSettingsDetail(data: unknown): ClassSettingsDetail
     feeAmount: feeType === 'Free' ? 0 : rawFeeAmount,
     status: parseClassStatus(record.status),
     settings: normalizeSettings(record.settings),
+    cancelReason: typeof record.cancelReason === 'string' && record.cancelReason ? record.cancelReason : null,
   };
 }
 
@@ -160,7 +162,8 @@ export function toClassSettingsApiError(error: unknown, fallback: string): Class
   let message = title || fallback;
   if (status === 409) {
     message = 'Bạn đã có một lớp khác với tên này.';
-  } else if (status === 403) {
+  } else if (status === 403 && data?.code !== 'ClassCancelled') {
+    // A cancelled class is a different refusal: keep the server's message, which carries the admin's reason.
     message = 'Bạn không có quyền quản lý cài đặt của lớp học này.';
   } else if (status === 404) {
     message = 'Lớp học không tồn tại hoặc đã bị xóa.';

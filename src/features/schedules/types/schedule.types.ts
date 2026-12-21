@@ -9,6 +9,7 @@ export interface MyScheduleClassDto {
   imageUrl?: string | null;
   tone?: ClassSwitcherTone;
   classStatus?: string | null;
+  gradeLevel?: string | null;
 }
 
 export type ScheduleSessionStatus = 'Scheduled' | 'Completed' | 'Cancelled';
@@ -255,8 +256,7 @@ export interface TeacherSessionStatsSummaryDto {
   classCount: number;
   activeClassCount: number;
   completedClassCount: number;
-  draftClassCount: number;
-  archivedClassCount: number;
+  cancelledClassCount: number;
   rangeTotal: number;
   rangeTaught: number;
   rangeUpcoming: number;

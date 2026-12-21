@@ -209,7 +209,7 @@ export function TeacherLearningPathManager() {
 
   return (
     <div className={`lp-live lp-live-page lp-mgr${isClassDrawerOpen ? ' has-left-drawer' : ''}`}>
-      <header className="lp-live-list-head">
+      <header className="lp-live-list-head tc-page-header">
         <div>
           <TeacherClassSelector
             heading="Lộ trình"
@@ -217,7 +217,6 @@ export function TeacherLearningPathManager() {
             selectedClass={selectedClass}
             classes={classes.data ?? []}
             filter={classFilter}
-            variant="push"
             isOpen={isClassDrawerOpen}
             onOpen={() => setIsClassDrawerOpen(true)}
             onClose={() => setIsClassDrawerOpen(false)}
@@ -227,14 +226,16 @@ export function TeacherLearningPathManager() {
             }}
           />
         </div>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          disabled={!classId}
-          onClick={() => setCreate({ classId, studentIds: [], names: {}, step: 'pick' })}
-        >
-          Tạo lộ trình
-        </Button>
+        <div className="tc-page-header__actions">
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={!classId}
+            onClick={() => setCreate({ classId, studentIds: [], names: {}, step: 'pick' })}
+          >
+            Tạo lộ trình
+          </Button>
+        </div>
       </header>
 
       <div className="lp-mgr-stats">
