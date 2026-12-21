@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Avatar, Button, Input, Table, Tag, Tooltip } from 'antd'
+import { Alert, Avatar, Button, Input, Modal, Popover, Progress, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { SearchOutlined } from '@ant-design/icons'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -8,7 +8,8 @@ import { useClassStudentOptions } from '@/features/classes'
 import { useClassSuggestions } from '../../hooks/useLearningPathQueries'
 import type { LearningPathSuggestion, LearningPathTracking } from '../../types/learningPathApi.types'
 import { isAdvancedCandidate, openPathsOf, strongLessonIds, weakLessonIds } from '../../utils/bulkLearningPath'
-import { formatPercent, pathStatusColor, pathStatusLabel, strategyColor, tierColor } from '../../utils/learningPathPresentation'
+import { formatPercent, scoreLevel, strategyColor, timeAgo } from '../../utils/learningPathPresentation'
+import { PathStatusPills } from './PathStatusPills'
 
 interface Props {
   classId: string
@@ -31,6 +32,68 @@ interface Row {
   weakCount: number
   strongCount: number
   open: LearningPathTracking[]
+}
+
+/** Clicks inside popups must not toggle the table row behind them (React events bubble through portals). */
+const stop = (event: { stopPropagation: () => void }) => event.stopPropagation()
+
+const openPathColumns: ColumnsType<LearningPathTracking> = [
+  {
+    title: 'Lộ trình',
+    key: 'path',
+    render: (_, row) => <b className="lp-mgr-path-title" title={row.summary.title}>{row.summary.title}</b>,
+  },
+  {
+    title: 'Tiến độ',
+    key: 'progress',
+    width: 200,
+    render: (_, row) => <Progress percent={Math.round(row.summary.progressPercent)} size="small" />,
+  },
+  { title: 'Trạng thái', key: 'status', width: 190, render: (_, row) => <PathStatusPills row={row} /> },
+  {
+    title: 'Học gần nhất',
+    key: 'last',
+    width: 120,
+    render: (_, row) => <span className="lp-live-muted">{row.summary.status === 'DRAFT' ? '—' : timeAgo(row.lastActivityAt)}</span>,
+  },
+]
+
+/** "Lộ trình hiện có" cell: the number of open paths; clicking it lists them like the main table (without the student). */
+function OpenPathsCell({ name, paths }: { name: string; paths: LearningPathTracking[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    // Clicks (also those coming through the portal) must not toggle the student row behind.
+    <span onClick={stop} onKeyDown={stop}>
+      <button
+        type="button"
+        className="lp-picker-num"
+        aria-label={`${paths.length} lộ trình hiện có, bấm để xem danh sách`}
+        onClick={() => setOpen(true)}
+      >
+        {paths.length}
+      </button>
+      <Modal
+        open={open}
+        width={860}
+        style={{ top: 40 }}
+        footer={null}
+        destroyOnClose
+        title={`Lộ trình hiện có của ${name}`}
+        rootClassName="lp-mgr lp-open-paths"
+        onCancel={() => setOpen(false)}
+      >
+        <Table<LearningPathTracking>
+          rowKey={(row) => row.summary.learningPathId}
+          columns={openPathColumns}
+          dataSource={paths}
+          pagination={false}
+          tableLayout="fixed"
+          // A long list scrolls inside the dialog (header stays) instead of pushing it past the bottom of the window.
+          scroll={{ y: 'max(200px, min(520px, calc(100vh - 260px)))' }}
+        />
+      </Modal>
+    </span>
+  )
 }
 
 /**
@@ -91,14 +154,16 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
             <Tag color="error">Lỗi dữ liệu</Tag>
           </Tooltip>
         ) : r.suggestion ? (
-          <span className="lp-mgr-stack">
-            <Tag color={tierColor[r.suggestion.learnerTier]}>{r.suggestion.learnerTierLabel}</Tag>
-            <span className="lp-live-muted">
-              {r.suggestion.averageScoreOn10 !== null
-                ? `${r.suggestion.averageScoreOn10.toFixed(1)}/10 · ${r.suggestion.gradedAssignmentCount} bài`
-                : 'Chưa có bài chấm'}
+          r.suggestion.averageScoreOn10 !== null ? (
+            <span className="lp-picker-score">
+              <b>{r.suggestion.averageScoreOn10.toFixed(1)}</b>
+              <span className={`lp-picker-level lp-picker-level--${scoreLevel(r.suggestion.averageScoreOn10).modifier}`}>
+                {scoreLevel(r.suggestion.averageScoreOn10).label}
+              </span>
             </span>
-          </span>
+          ) : (
+            <Tag>Chưa đủ dữ liệu</Tag>
+          )
         ) : null,
     },
     {
@@ -117,13 +182,31 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
             <span className="lp-live-muted">—</span>
           )
         return (
-          <span className="lp-live-tags">
+          <span className="lp-live-tags lp-picker-weak">
             {weak.slice(0, 2).map((l) => (
               <Tag key={l.lessonNodeId} color={strategyColor[l.strategy]} title={l.reason}>
                 {l.name} · {formatPercent(l.percent)}
               </Tag>
             ))}
-            {weak.length > 2 && <span className="lp-live-muted">+{weak.length - 2} bài</span>}
+            {weak.length > 2 && (
+              <Popover
+                trigger="click"
+                placement="bottomLeft"
+                title={`Bài cần cải thiện của ${r.fullName} (${weak.length})`}
+                content={
+                  <div className="lp-picker-pop" onClick={stop}>
+                    {weak.map((l) => (
+                      <div key={l.lessonNodeId} className="lp-picker-pop-row" title={l.reason}>
+                        <span>{l.name}</span>
+                        <Tag color={strategyColor[l.strategy]}>{formatPercent(l.percent)}</Tag>
+                      </div>
+                    ))}
+                  </div>
+                }
+              >
+                <button type="button" className="lp-picker-more" onClick={stop}>+{weak.length - 2} bài</button>
+              </Popover>
+            )}
           </span>
         )
       },
@@ -136,16 +219,7 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
         r.open.length === 0 ? (
           <span className="lp-live-muted">—</span>
         ) : (
-          <Tooltip title={r.open.map((p) => p.summary.title).join(' · ')}>
-            <span className="lp-live-tags">
-              {r.open.slice(0, 1).map((p) => (
-                <Tag key={p.summary.learningPathId} color={pathStatusColor[p.summary.status]}>
-                  {pathStatusLabel[p.summary.status]}
-                </Tag>
-              ))}
-              {r.open.length > 1 && <span className="lp-live-muted">+{r.open.length - 1}</span>}
-            </span>
-          </Tooltip>
+          <OpenPathsCell name={r.fullName} paths={r.open} />
         ),
     },
   ]
@@ -165,12 +239,12 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
           onChange={(e) => setSearch(e.target.value)}
           className="lp-picker-search"
         />
-        <Tooltip title="Các em có bài cần cải thiện và chưa có lộ trình nháp / đang học">
+        <Tooltip title="Các em có bài cần cải thiện và chưa có lộ trình">
           <Button disabled={needing.length === 0} onClick={() => set(needing, 'IMPROVE')}>
             Chọn các em cần cải thiện{needing.length > 0 ? ` (${needing.length})` : ''}
           </Button>
         </Tooltip>
-        <Tooltip title="Các em giỏi, hoặc đã vững các bài (không còn bài cần cải thiện), chưa có lộ trình nháp / đang học: lộ trình nâng cao">
+        <Tooltip title="Các em giỏi, hoặc đã vững các bài (không còn bài cần cải thiện), chưa có lộ trình">
           <Button disabled={advanced.length === 0} onClick={() => set(advanced, 'ADVANCE')}>
             Chọn các em khá giỏi{advanced.length > 0 ? ` (${advanced.length})` : ''}
           </Button>
@@ -185,7 +259,7 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
         dataSource={visible}
         pagination={false}
         // Sized from the window so the dialog footer ("Tiếp tục") always stays on screen.
-        scroll={{ y: 'max(180px, calc(100vh - 470px))' }}
+        scroll={{ y: 'max(240px, calc(100vh - 360px))' }}
         rowSelection={{
           selectedRowKeys: selected,
           onChange: (keys) => {

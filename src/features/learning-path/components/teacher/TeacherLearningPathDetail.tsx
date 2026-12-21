@@ -166,7 +166,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const dropped = emptyPractice(detail.data)
   const lessons = cardLessons(detail.data)
   const busy = action.isPending
-<<<<<<< HEAD
   const managed = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
   // Flashcard and matching tasks have cards / pairs instead of questions: they open their own editor.
   const itemsActivity = managed && (managed.kind === 'FLASHCARD' || managed.kind === 'MATCHING') ? managed : null
@@ -176,15 +175,12 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       ? (detail.data.stages.find((s) => s.sessions.some((se) => se.activities.some((a) => a.activityId === itemsActivity.activityId)))
           ?.curriculumNodeId ?? null)
       : null
-=======
-  const questionsActivity = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
   const isDraft = summary.status === 'DRAFT'
   // The review serves a new draft and a running path being edited (the API only touches what the student has not started).
   const canReview = isDraft || (summary.status === 'PUBLISHED' && inEdit)
   const needsReview = gaps.length > 0 || dropped.length > 0 || questionsWithoutHints(detail.data) > 0
   // Decided once, when the draft first loads: open the review only if there is something to fix. Later edits do not reopen it.
   if (review === 'auto') setReview(isDraft && needsReview ? 'open' : 'closed')
->>>>>>> 8bb424145514f94d458df628e71be6b2585ad3b1
 
   function publish() {
     if (gaps.length > 0 || dropped.length > 0) setChecklistOpen(true)

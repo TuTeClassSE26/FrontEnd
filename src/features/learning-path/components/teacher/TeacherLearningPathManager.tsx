@@ -1,20 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Avatar, Button, Drawer, Empty, Input, Modal, Progress, Table, Tag, Tooltip } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import {
+  CheckCircleFilled,
+  ExclamationCircleFilled,
+  FileTextFilled,
+  InboxOutlined,
+  MoreOutlined,
+  PlayCircleFilled,
+  PlusOutlined,
+  ProfileFilled,
+  SearchOutlined,
+  SwapOutlined,
+} from '@ant-design/icons'
+import { Alert, Avatar, Button, Dropdown, Empty, Input, Modal, Progress, Select, Table, Tooltip } from 'antd'
+import type { ColumnsType, TableProps } from 'antd/es/table'
+import type { SortOrder } from 'antd/es/table/interface'
 import { pickDefaultTeacherClass, TeacherClassSelector, useTeacherClasses, useTeacherClassFilter } from '@/features/classes'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useTeacherLearningPathList } from '../../hooks/useLearningPathQueries'
 import type { LearningPathStatus, LearningPathTracking } from '../../types/learningPathApi.types'
-import {
-  formatPercent,
-  formatShortDate,
-  pathStatusColor,
-  pathStatusLabel,
-  timeAgo,
-} from '../../utils/learningPathPresentation'
+import { timeAgo } from '../../utils/learningPathPresentation'
+import { PathStatusPills } from './PathStatusPills'
 import { TeacherLearningPathBulkForm } from './TeacherLearningPathBulkForm'
 import { TeacherLearningPathCreateForm } from './TeacherLearningPathCreateForm'
 import { TeacherLearningPathStudentPicker, type PickIntent } from './TeacherLearningPathStudentPicker'
@@ -45,21 +52,43 @@ function matchesStatus(row: LearningPathTracking, filter: StatusFilter) {
   return row.summary.status === filter
 }
 
-function scheduleTag(row: LearningPathTracking) {
-  switch (row.summary.status) {
-    case 'DRAFT':
-      return <Tag>Chưa công bố</Tag>
-    case 'COMPLETED':
-      return <Tag color="success">Đã xong</Tag>
-    case 'ARCHIVED':
-      return <Tag>Đã lưu trữ</Tag>
-    default:
-      return row.behindActivities > 0 ? (
-        <Tag color="warning">Chậm {row.behindActivities} hoạt động</Tag>
-      ) : (
-        <Tag color="success">Đúng tiến độ</Tag>
-      )
-  }
+/** Decorative corner art of the header (graduation cap on books). */
+function HeaderArt() {
+  return <img className="lp-mgr-art" src="/assets/learning-path/header-art.webp" alt="" aria-hidden="true" draggable={false} />
+}
+
+const PAGE_SIZE = 15
+
+type SortKey = 'created' | 'student' | 'progress' | 'attention' | 'last'
+
+const sortOptions: { value: SortKey; label: string }[] = [
+  { value: 'created', label: 'Ngày tạo' },
+  { value: 'student', label: 'Tên học sinh' },
+  { value: 'progress', label: 'Tiến độ' },
+  { value: 'attention', label: 'Cần chú ý trước' },
+  { value: 'last', label: 'Học gần nhất' },
+]
+
+/** Sort that each stat card switches the dropdown to (the first card, "all", restores the default). */
+const statCardSort = {
+  ALL: 'created',
+  PUBLISHED: 'progress',
+  ATTENTION: 'attention',
+  COMPLETED: 'created',
+  DRAFT: 'created',
+  ARCHIVED: 'created',
+} as const satisfies Record<string, SortKey>
+
+const byNewest = (a: LearningPathTracking, b: LearningPathTracking) => b.summary.createdAt.localeCompare(a.summary.createdAt)
+const attentionScore = (r: LearningPathTracking) => (r.failedCheckpoints > 0 ? 4 : 0) + (r.behindActivities > 0 ? 2 : 0) + (r.needsAttention ? 1 : 0)
+
+/** Natural order of each option: newest first, A→Z, lowest progress first, most urgent first, most recent study first. */
+const sortComparators: Record<SortKey, (a: LearningPathTracking, b: LearningPathTracking) => number> = {
+  created: byNewest,
+  student: (a, b) => a.studentName.localeCompare(b.studentName, 'vi') || byNewest(a, b),
+  progress: (a, b) => a.summary.progressPercent - b.summary.progressPercent || byNewest(a, b),
+  attention: (a, b) => attentionScore(b) - attentionScore(a) || byNewest(a, b),
+  last: (a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? '') || byNewest(a, b),
 }
 
 function initial(name: string) {
@@ -111,16 +140,39 @@ export function TeacherLearningPathManager() {
     }),
     [rows],
   )
+  const [sortKey, setSortKey] = useState<SortKey>('created')
+  const [reversed, setReversed] = useState(false)
   const visible = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase('vi')
-    return rows.filter(
+    const filtered = rows.filter(
       (r) =>
         matchesStatus(r, status) &&
         (!needle ||
           r.studentName.toLocaleLowerCase('vi').includes(needle) ||
           r.summary.title.toLocaleLowerCase('vi').includes(needle)),
     )
-  }, [rows, status, search])
+    const sorted = filtered.sort(sortComparators[sortKey])
+    return reversed ? sorted.reverse() : sorted
+  }, [rows, status, search, sortKey, reversed])
+
+  /** Header arrow of a sortable column: shown only while that column is the active sort; `natural` is the dropdown's own direction. */
+  const columnOrder = (key: SortKey, natural: 'ascend' | 'descend'): SortOrder | null => {
+    if (sortKey !== key) return null
+    if (!reversed) return natural
+    return natural === 'ascend' ? 'descend' : 'ascend'
+  }
+  /** Clicking a column header drives the same state as the "Sắp xếp theo" dropdown; the third click goes back to the default. */
+  const onTableChange: TableProps<LearningPathTracking>['onChange'] = (_pagination, _filters, sorter) => {
+    const active = Array.isArray(sorter) ? sorter[0] : sorter
+    const key = active?.columnKey as SortKey | undefined
+    if (!key || !active.order) {
+      setSortKey('created')
+      setReversed(false)
+      return
+    }
+    setSortKey(key)
+    setReversed(active.order !== (key === 'last' ? 'descend' : 'ascend'))
+  }
 
   const open = (row: LearningPathTracking) =>
     setOpened({ pathId: row.summary.learningPathId, classId: row.summary.classId, studentId: row.summary.studentId })
@@ -130,10 +182,11 @@ export function TeacherLearningPathManager() {
       title: 'Học sinh',
       key: 'student',
       width: 220,
-      sorter: (a, b) => a.studentName.localeCompare(b.studentName, 'vi'),
+      sorter: true,
+      sortOrder: columnOrder('student', 'ascend'),
       render: (_, row) => (
         <span className="lp-mgr-student">
-          <Avatar size={32} src={resolveAvatarUrl(row.studentAvatarUrl) ?? undefined}>
+          <Avatar size={40} src={resolveAvatarUrl(row.studentAvatarUrl) ?? undefined}>
             {initial(row.studentName)}
           </Avatar>
           <b>{row.studentName}</b>
@@ -144,67 +197,59 @@ export function TeacherLearningPathManager() {
       title: 'Lộ trình',
       key: 'path',
       render: (_, row) => (
-        <span className="lp-mgr-stack">
-          <b>{row.summary.title}</b>
-          <span className="lp-live-tags">
-            <Tag color={pathStatusColor[row.summary.status]}>{pathStatusLabel[row.summary.status]}</Tag>
-            <span className="lp-live-muted">
-              {formatShortDate(row.summary.startDate)} → {row.summary.endDate ? formatShortDate(row.summary.endDate) : '—'}
-            </span>
-          </span>
-        </span>
+        <b className="lp-mgr-path-title" title={row.summary.title}>{row.summary.title}</b>
       ),
     },
     {
       title: 'Tiến độ',
       key: 'progress',
-      width: 210,
-      sorter: (a, b) => a.summary.progressPercent - b.summary.progressPercent,
-      render: (_, row) => (
-        <span className="lp-mgr-stack">
-          <Progress percent={Math.round(row.summary.progressPercent)} size="small" />
-          <span className="lp-live-muted">
-            {row.summary.completedActivities}/{row.summary.totalActivities} hoạt động · chặng {row.completedStages}/{row.totalStages}
-          </span>
-        </span>
-      ),
+      width: 260,
+      sorter: true,
+      sortOrder: columnOrder('progress', 'ascend'),
+      render: (_, row) => <Progress percent={Math.round(row.summary.progressPercent)} size="small" />,
     },
     {
-      title: 'Lịch / kết quả',
+      title: 'Trạng thái',
       key: 'schedule',
-      width: 200,
-      render: (_, row) => (
-        <span className="lp-mgr-stack">
-          <span className="lp-live-tags">
-            {scheduleTag(row)}
-            {row.failedCheckpoints > 0 && (
-              <Tooltip title="Không đạt checkpoint sau số lần làm cho phép; hệ thống đã thêm buổi bổ sung.">
-                <Tag color="error">Trượt {row.failedCheckpoints} checkpoint</Tag>
-              </Tooltip>
-            )}
-          </span>
-          <span className="lp-live-muted">Điểm TB: {formatPercent(row.averageScorePercent)}</span>
-        </span>
-      ),
+      width: 240,
+      render: (_, row) => <PathStatusPills row={row} />,
     },
     {
       title: 'Học gần nhất',
       key: 'last',
       width: 130,
-      sorter: (a, b) => (a.lastActivityAt ?? '').localeCompare(b.lastActivityAt ?? ''),
+      sorter: true,
+      sortOrder: columnOrder('last', 'descend'),
       render: (_, row) => (
         <span className="lp-live-muted">{row.summary.status === 'DRAFT' ? '—' : timeAgo(row.lastActivityAt)}</span>
       ),
     },
+    {
+      title: '',
+      key: 'actions',
+      width: 48,
+      align: 'right',
+      render: (_, row) => (
+        // The whole row already opens the path; the menu is the visible affordance for it.
+        <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+          <Dropdown
+            trigger={['click']}
+            menu={{ items: [{ key: 'open', label: 'Xem chi tiết' }], onClick: () => open(row) }}
+          >
+            <Button type="text" shape="circle" icon={<MoreOutlined />} aria-label={`Thao tác với lộ trình của ${row.studentName}`} />
+          </Dropdown>
+        </span>
+      ),
+    },
   ]
 
-  const statCards: { key: StatusFilter; label: string; value: number; warn?: boolean }[] = [
-    { key: 'ALL', label: 'Tổng lộ trình', value: stats.total },
-    { key: 'PUBLISHED', label: 'Đang học', value: stats.running },
-    { key: 'ATTENTION', label: 'Cần chú ý', value: stats.attention, warn: stats.attention > 0 },
-    { key: 'COMPLETED', label: 'Hoàn thành', value: stats.completed },
-    { key: 'DRAFT', label: 'Nháp chưa gửi', value: stats.drafts },
-    { key: 'ARCHIVED', label: 'Lưu trữ', value: stats.archived },
+  const statCards: { key: StatusFilter; label: string; value: number; tone: string; icon: ReactNode; warn?: boolean }[] = [
+    { key: 'ALL', label: 'Tổng lộ trình', value: stats.total, tone: 'total', icon: <ProfileFilled /> },
+    { key: 'PUBLISHED', label: 'Đang học', value: stats.running, tone: 'running', icon: <PlayCircleFilled /> },
+    { key: 'ATTENTION', label: 'Cần chú ý', value: stats.attention, tone: 'attention', icon: <ExclamationCircleFilled />, warn: stats.attention > 0 },
+    { key: 'COMPLETED', label: 'Hoàn thành', value: stats.completed, tone: 'done', icon: <CheckCircleFilled /> },
+    { key: 'DRAFT', label: 'Nháp chưa gửi', value: stats.drafts, tone: 'draft', icon: <FileTextFilled /> },
+    { key: 'ARCHIVED', label: 'Lưu trữ', value: stats.archived, tone: 'archive', icon: <InboxOutlined /> },
   ]
 
   return (
@@ -213,7 +258,7 @@ export function TeacherLearningPathManager() {
         <div>
           <TeacherClassSelector
             heading="Lộ trình"
-            subtitle="Lộ trình học riêng của từng học sinh: tiến độ, ai chậm lịch và ai cần hỗ trợ."
+            subtitle="Lộ trình học riêng của từng học sinh."
             selectedClass={selectedClass}
             classes={classes.data ?? []}
             filter={classFilter}
@@ -226,6 +271,7 @@ export function TeacherLearningPathManager() {
             }}
           />
         </div>
+        <HeaderArt />
         <div className="tc-page-header__actions">
           <Button
             type="primary"
@@ -244,11 +290,18 @@ export function TeacherLearningPathManager() {
             key={card.key}
             type="button"
             aria-pressed={status === card.key}
-            className={`lp-mgr-stat${status === card.key ? ' is-active' : ''}${card.warn ? ' is-warn' : ''}`}
-            onClick={() => setStatus(card.key)}
+            className={`lp-mgr-stat tone-${card.tone}${status === card.key ? ' is-active' : ''}${card.warn ? ' is-warn' : ''}`}
+            onClick={() => {
+              setStatus(card.key)
+              setSortKey(statCardSort[card.key])
+              setReversed(false)
+            }}
           >
-            <span className="lp-mgr-stat-value">{card.value}</span>
-            <span className="lp-live-muted">{card.label}</span>
+            <span className="lp-mgr-stat-icon" aria-hidden="true">{card.icon}</span>
+            <span className="lp-mgr-stat-text">
+              <span className="lp-mgr-stat-label">{card.label}</span>
+              <span className="lp-mgr-stat-value">{card.value}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -256,6 +309,7 @@ export function TeacherLearningPathManager() {
       <div className="lp-mgr-filters">
         <Input
           allowClear
+          size="large"
           prefix={<SearchOutlined />}
           placeholder="Tìm học sinh hoặc tên lộ trình"
           aria-label="Tìm học sinh hoặc tên lộ trình"
@@ -263,6 +317,27 @@ export function TeacherLearningPathManager() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <Select<SortKey>
+          size="large"
+          className="lp-mgr-sort"
+          aria-label="Sắp xếp theo"
+          value={sortKey}
+          onChange={(next) => {
+            setSortKey(next)
+            setReversed(false)
+          }}
+          options={sortOptions}
+        />
+        <Tooltip title={reversed ? 'Đang đảo ngược thứ tự' : 'Đảo ngược thứ tự'}>
+          <Button
+            size="large"
+            className={`lp-mgr-sort-reverse${reversed ? ' is-active' : ''}`}
+            icon={<SwapOutlined rotate={90} />}
+            aria-label="Đảo ngược thứ tự sắp xếp"
+            aria-pressed={reversed}
+            onClick={() => setReversed((v) => !v)}
+          />
+        </Tooltip>
       </div>
 
       {!classes.isLoading && !classId ? (
@@ -275,9 +350,11 @@ export function TeacherLearningPathManager() {
           columns={columns}
           dataSource={visible}
           loading={classes.isLoading || list.isLoading}
-          scroll={{ x: 900 }}
-          pagination={{ pageSize: 20, hideOnSinglePage: true }}
-          rowClassName={(row) => (row.needsAttention ? 'lp-mgr-row is-attention' : 'lp-mgr-row')}
+          onChange={onTableChange}
+          tableLayout="fixed"
+          scroll={{ x: 1000 }}
+          pagination={{ pageSize: PAGE_SIZE, hideOnSinglePage: true, showSizeChanger: false }}
+          rowClassName={() => 'lp-mgr-row'}
           onRow={(row) => ({
             onClick: () => open(row),
             onKeyDown: (event) => {
@@ -287,6 +364,9 @@ export function TeacherLearningPathManager() {
             'aria-label': `Mở lộ trình ${row.summary.title} của ${row.studentName}`,
           })}
           locale={{
+            triggerAsc: 'Nhấn để sắp xếp',
+            triggerDesc: 'Nhấn để sắp xếp',
+            cancelSort: 'Nhấn để sắp xếp',
             emptyText: (
               <Empty
                 description={
@@ -299,7 +379,18 @@ export function TeacherLearningPathManager() {
       )}
 
       {/* Above the create modal: a path created in bulk opens on top of the results. */}
-      <Drawer open={Boolean(opened)} width={980} zIndex={1100} destroyOnClose rootClassName="lp-detail-drawer" title="Chi tiết lộ trình" onClose={() => setOpened(null)}>
+      <Modal
+        open={Boolean(opened)}
+        width={1120}
+        style={{ top: 24 }}
+        styles={{ body: { maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' } }}
+        zIndex={1100}
+        footer={null}
+        destroyOnClose
+        rootClassName="lp-detail-modal"
+        title="Chi tiết lộ trình"
+        onCancel={() => setOpened(null)}
+      >
         {opened && (
           <div className="lp-live">
             <TeacherLearningPathDetail
@@ -310,11 +401,13 @@ export function TeacherLearningPathManager() {
             />
           </div>
         )}
-      </Drawer>
+      </Modal>
 
       <Modal
         open={Boolean(create)}
-        width={create?.step === 'pick' ? 900 : 980}
+        width={create?.step === 'pick' ? 1120 : 1040}
+        style={{ top: 24 }}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
         destroyOnClose
         rootClassName="lp-modal"
         maskClosable={create?.step === 'pick'}
@@ -330,7 +423,7 @@ export function TeacherLearningPathManager() {
           create?.step === 'pick'
             ? [
                 <span key="count" className="lp-live-muted lp-picker-count">
-                  {create.studentIds.length > 0 ? `Đã chọn ${create.studentIds.length} học sinh` : 'Tick một hoặc nhiều học sinh'}
+                  {create.studentIds.length > 0 ? `Đã chọn ${create.studentIds.length} học sinh` : ''}
                 </span>,
                 <Button key="cancel" onClick={() => setCreate(null)}>
                   Huỷ
@@ -349,10 +442,6 @@ export function TeacherLearningPathManager() {
       >
         {create?.step === 'pick' && (
           <div className="lp-live-form-section">
-            <p className="lp-live-muted">
-              Học sinh lớp <b>{selectedClass?.className}</b>. Mỗi lộ trình dành riêng cho một học sinh, dựa trên điểm các bài đã chấm
-              của em đó. Chọn nhiều em để tạo cùng lúc với một lịch học chung.
-            </p>
             {create.classId && (
               <TeacherLearningPathStudentPicker
                 classId={create.classId}
