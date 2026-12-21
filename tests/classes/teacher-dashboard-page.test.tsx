@@ -132,7 +132,8 @@ describe('teacher dashboard page', () => {
     expect(screen.getByText(/Chủ Nhật, 06\/12\/2026/)).toBeInTheDocument()
     expect(screen.getByText('15:30')).toBeInTheDocument()
 
-    expect(screen.getByText('Học phí quá hạn').closest('a')).toHaveAttribute('href', '/teacher/tuition?classId=c-1')
+    // Đang lọc tất cả lớp thì ô này không bấm được.
+    expect(screen.getByText('Học phí quá hạn').closest('a')).toBeNull()
     expect(screen.getByText('1 hóa đơn · 1 lớp · lâu nhất 41 ngày')).toBeInTheDocument()
     expect(screen.getByText(/Đạt 50%/)).toBeInTheDocument()
 
@@ -201,6 +202,31 @@ describe('teacher dashboard page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở trang học phí lớp Toán 8A' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/teacher/tuition?classId=c-2')
+  })
+
+  it('lọc một lớp thì ô học phí quá hạn mở trang học phí lớp đó', () => {
+    renderPage('/teacher/dashboard?classId=c-1')
+
+    expect(screen.getByText('Học phí quá hạn').closest('a')).toHaveAttribute('href', '/teacher/tuition?classId=c-1')
+  })
+
+  it.each([
+    [/1 quá hạn nộp học phí/, '/teacher/tuition?classId=c-1'],
+    [/5 chờ chấm/, '/teacher/assignments?classId=c-1'],
+  ])('bấm nhãn %s trong cột Cần xử lý mở đúng trang của lớp', async (label, path) => {
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: label }))
+    expect(screen.getByTestId('location')).toHaveTextContent(path)
+  })
+
+  it('bấm ô "Ổn" không chuyển trang', async () => {
+    renderPage()
+    await screen.findByText('5 bài chờ chấm')
+
+    fireEvent.click(within(screen.getByRole('table')).getAllByText('Ổn')[0])
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/teacher\/dashboard$/)
   })
 
   it('bấm ô buổi mở popup danh sách buổi, mở rộng buổi đã dạy để xem điểm danh', async () => {
