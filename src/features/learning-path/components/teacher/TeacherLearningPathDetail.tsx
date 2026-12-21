@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import {
   ArrowLeftOutlined,
+  BarChartOutlined,
+  CalendarOutlined,
+  ClockCircleOutlined,
+  CheckCircleFilled,
+  StarFilled,
   DatabaseOutlined,
-  DownOutlined,
   EditOutlined,
   ExclamationCircleOutlined,
   LineChartOutlined,
   DeleteOutlined,
   InboxOutlined,
   MoreOutlined,
-  UpOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Alert, App, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tag, Tooltip } from 'antd'
+import { Alert, App, Avatar, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
 import type { MenuProps } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import {
@@ -30,14 +33,13 @@ import {
   formatShortDate,
   groupGapsByStage,
   kindLabel,
-  pathStatusColor,
   pathStatusLabel,
   publishGaps,
   questionsWithoutHints,
-  tierColor,
   totalMissing,
   weekdaysText,
 } from '../../utils/learningPathPresentation'
+import { assignLiveGames } from '../../utils/liveExtraGames'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
 import { ActivityGamePreview } from './ActivityGamePreview'
@@ -73,6 +75,8 @@ interface Props {
   pathId: string
   classId: string
   studentId: string
+  /** Shown in the header when the caller knows the student (the list does). */
+  student?: { name: string; avatarUrl?: string; completedStages: number; totalStages: number }
   onBack: () => void
 }
 
@@ -87,7 +91,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   archive: { done: 'Đã lưu trữ lộ trình.', fail: 'Không lưu trữ được.' },
 }
 
-export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }: Props) {
+export function TeacherLearningPathDetail({ pathId, classId, studentId, student, onBack }: Props) {
   const { message } = App.useApp()
   const detail = useTeacherLearningPath(pathId)
   const action = useTeacherPathAction(pathId, classId, studentId)
@@ -102,7 +106,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
   const [published, setPublished] = useState<PublishResult | null>(null)
-  const [rationaleOpen, setRationaleOpen] = useState(false)
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
   // A draft with gaps opens in the review first; 'closed' = the teacher finished it or chose to do it later.
   const [review, setReview] = useState<'auto' | 'open' | 'closed'>('auto')
@@ -156,7 +159,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   if (detail.isError || !detail.data)
     return <Alert type="error" showIcon message={getApiErrorMessage(detail.error, 'Không tải được lộ trình.')} />
 
-  const { summary, rationale } = detail.data
+  const { summary } = detail.data
   const editable = summary.status === 'DRAFT' || summary.status === 'PUBLISHED'
   // Draft: only editing makes sense; finished paths: only tracking; a running path switches between both.
   const mode: PlanMode = summary.status === 'DRAFT' ? 'edit' : summary.status === 'PUBLISHED' ? (chosenMode ?? 'track') : 'track'
@@ -187,17 +190,25 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     else void run('publish')
   }
 
+  // Archive is a button of its own; delete lives in the "more" menu so it is not one click away.
+  const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
+  const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const moreItems: NonNullable<MenuProps['items']> = [
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
+    ...(canDelete
+      ? [
+          ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
+          { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' },
+        ]
+      : []),
   ]
-  // Archive and delete are single, rare actions: a button of their own instead of a menu with one entry.
-  const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
-  const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const gapGroups = groupGapsByStage(detail.data, gaps)
+  const assignedGames = assignLiveGames(detail.data)
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
+    else if (key === 'delete') setConfirm('delete')
   }
 
   if (review === 'open' && canReview) {
@@ -220,6 +231,28 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     )
   }
 
+  const toolbar = (
+    <div className="lp-live-toolbar">
+      {isDraft && (
+        <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+          <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
+            Công bố cho học sinh
+          </Button>
+        </Tooltip>
+      )}
+      {moreItems.length > 0 && (
+        <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
+          <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
+        </Dropdown>
+      )}
+      {canArchive && (
+        <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
+          Lưu trữ
+        </Button>
+      )}
+    </div>
+  )
+
   return (
     <div className="lp-live-detail">
       <Button type="link" icon={<ArrowLeftOutlined />} onClick={onBack} className="lp-live-back">
@@ -227,57 +260,49 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       </Button>
 
       <header className="lp-live-detail-head">
-        <div className="lp-live-detail-title">
-          <h3>{summary.title}</h3>
-          <span className="lp-live-tags">
-            <Tag color={pathStatusColor[summary.status]}>{pathStatusLabel[summary.status]}</Tag>
-            <Tag color={tierColor[summary.learnerTier]}>Học lực: {summary.learnerTierLabel}</Tag>
-            {summary.advancedTests && (
-              <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
-                <Tag color="magenta">Lộ trình nâng cao</Tag>
-              </Tooltip>
+        <section className="lp-dh-card">
+          <div className="lp-dh-top">
+            {student && (
+              <Avatar size={64} src={student.avatarUrl} className="lp-dh-avatar">
+                {student.name.trim().slice(0, 1).toUpperCase()}
+              </Avatar>
             )}
+            <div className="lp-dh-main">
+              <h3>{summary.title}</h3>
+              <span className="lp-dh-pills">
+                <span className="lp-dh-pill lp-dh-pill--status"><CheckCircleFilled /> {pathStatusLabel[summary.status]}</span>
+                <span className="lp-dh-pill lp-dh-pill--tier"><BarChartOutlined /> Học lực: {summary.learnerTierLabel}</span>
+                {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
+                {summary.advancedTests && (
+                  <Tooltip title="Bài đầu vào và tổng kết dùng ma trận khó hơn (10% Nhận biết, 30% Thông hiểu, 60% Vận dụng) để thấy tiến bộ của học sinh khá giỏi.">
+                    <span className="lp-dh-pill lp-dh-pill--adv">Lộ trình nâng cao</span>
+                  </Tooltip>
+                )}
+              </span>
+            </div>
+          </div>
+          <span className="lp-dh-meta">
+            <span><CalendarOutlined /> {formatShortDate(summary.startDate)} – {summary.endDate ? formatShortDate(summary.endDate) : '—'}</span>
+            <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
+            <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
+            <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
           </span>
-          <span className="lp-live-muted">
-            {formatShortDate(summary.startDate)} → {summary.endDate ? formatShortDate(summary.endDate) : '—'} · {summary.weeks} tuần ·{' '}
-            {weekdaysText(summary.weekdays)} · {summary.sessionMinutes} phút/buổi
-            {summary.hasPreTest ? ' · có kiểm tra đầu vào' : ''}
-            {summary.aiEnriched ? ' · đã dùng AI' : ''}
-            {rationale && (
-              <>
-                {' · '}
-                <button type="button" className="lp-live-link" aria-expanded={rationaleOpen} onClick={() => setRationaleOpen((open) => !open)}>
-                  Vì sao lộ trình như vậy {rationaleOpen ? <UpOutlined /> : <DownOutlined />}
-                </button>
-              </>
-            )}
-          </span>
-          {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
-        </div>
-        <div className="lp-live-toolbar">
-          {isDraft && (
-            <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
-              <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
-                Công bố cho học sinh
-              </Button>
-            </Tooltip>
+        </section>
+        <aside className="lp-dh-progress" aria-label="Tiến độ">
+          <span className="lp-dh-progress-label">Tiến độ</span>
+          {summary.status === 'DRAFT' ? (
+            <b className="lp-dh-progress-draft">Chưa công bố</b>
+          ) : (
+            <>
+              <b className="lp-dh-progress-value">{Math.round(summary.progressPercent)}%</b>
+              <Progress percent={Math.round(summary.progressPercent)} size="small" showInfo={false} className="lp-live-progress" />
+              <span className="lp-dh-progress-note">
+                {summary.completedActivities} / {summary.totalActivities} hoạt động
+                {student && student.totalStages > 0 ? ` · Chặng ${Math.min(student.completedStages + 1, student.totalStages)}/${student.totalStages}` : ''}
+              </span>
+            </>
           )}
-          {moreItems.length > 0 && (
-            <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
-              <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
-            </Dropdown>
-          )}
-          {canArchive && (
-            <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
-              Lưu trữ
-            </Button>
-          )}
-          {canDelete && (
-            <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
-              Xoá
-            </Button>
-          )}
-        </div>
+        </aside>
       </header>
 
       {canReview && needsReview && (
@@ -290,7 +315,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           </Tooltip>
         </div>
       )}
-      {rationale && rationaleOpen && <p className="lp-live-rationale">{rationale}</p>}
 
       {summary.status === 'PUBLISHED' && (
         <div className="lp-live-mode">
@@ -331,6 +355,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
       </Modal>
 
       <Tabs
+        tabBarExtraContent={{ right: toolbar }}
         items={[
           {
             key: 'plan',
@@ -361,9 +386,20 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
 
       <Modal
         open={Boolean(preview)}
-        rootClassName="lp-modal lp-preview-modal"
-        title={preview ? `${kindLabel[preview.kind]}: ${preview.title}` : ''}
+        rootClassName="lp-modal lp-preview-modal lp-hero-modal"
+        title={
+          preview ? (
+            <span className="lp-detail-title">
+              <img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} />
+              <span className="lp-pv-title">{`${kindLabel[preview.kind]}: ${preview.title}`}</span>
+            </span>
+          ) : (
+            ''
+          )
+        }
         footer={null}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
+        style={{ top: 24 }}
         width={1100}
         destroyOnHidden
         onCancel={() => setPreview(null)}
@@ -376,7 +412,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
               {
                 key: 'game',
                 label: 'Học sinh sẽ thấy',
-                children: <ActivityGamePreview key={preview.activityId} activity={preview} onClose={() => setPreview(null)} />,
+                children: (
+                  <ActivityGamePreview
+                    key={preview.activityId}
+                    activity={preview}
+                    assignedGame={assignedGames.get(preview.activityId)}
+                    onClose={() => setPreview(null)}
+                  />
+                ),
               },
               { key: 'content', label: 'Nội dung & đáp án', children: <ActivityContentPreview activity={preview} /> },
             ]}

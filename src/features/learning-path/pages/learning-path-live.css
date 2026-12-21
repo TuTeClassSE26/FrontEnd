@@ -75,11 +75,10 @@
 .lp-live-split-side .ant-segmented-item { flex: 1 1 0; min-width: 0; }
 .lp-live-split-side .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding-block: 4px; }
 .lp-live-split-main, .lp-live-split-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-/* Bulk create: the lesson modes share the left column; the tree stays short so the preview table keeps room. */
-.lp-bulk .lp-live-split-main .ant-segmented { display: flex; width: 100%; }
-.lp-bulk .lp-live-split-main .ant-segmented-item { flex: 1 1 0; min-width: 0; }
-.lp-bulk .lp-live-split-main .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding-block: 4px; }
-.lp-bulk .lp-live-split .lp-live-tree { max-height: 200px; }
+/* Bulk create: compact so the whole dialog fits the window without scrolling the page. */
+.lp-bulk { gap: 12px; }
+.lp-bulk .lp-live-form-section { gap: 8px; }
+.lp-bulk .lp-live-tree { max-height: 160px; }
 .lp-live-split .lp-live-tree { max-height: max(260px, calc(100vh - 400px)); }
 @media (max-width: 860px) {
   .lp-live-split { grid-template-columns: minmax(0, 1fr); }
@@ -581,3 +580,93 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-live-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--lp-accent); text-decoration: underline; cursor: pointer; }
 .lp-live-link:focus-visible { outline: 2px solid var(--lp-ink); outline-offset: 2px; }
 .lp-live-rationale { max-width: 720px; }
+
+/* ── Path detail popup ── */
+.lp-hero-modal .ant-modal-content { padding: 0; overflow: hidden; border-radius: 24px; }
+.lp-hero-modal .ant-modal-header { position: relative; margin: 0; padding: 6px 24px; border-bottom: 1px solid #e8edf5; background: #fff; overflow: hidden; }
+.lp-hero-modal .ant-modal-header::after {
+  content: ''; position: absolute; top: -2px; right: 64px; width: 330px; height: 96px; pointer-events: none;
+  background: url('/assets/learning-path/roadmap-header-deco.svg') right top / contain no-repeat;
+}
+.lp-hero-modal .ant-modal-title { position: relative; z-index: 1; }
+.lp-hero-modal .ant-modal-title { font-size: 24px; font-weight: 700; }
+.lp-detail-title { display: inline-flex; align-items: center; gap: 12px; }
+.lp-detail-title img { flex: none; width: 40px; height: 40px; }
+.lp-hero-modal .ant-modal-body { padding: 10px 24px 16px; }
+.lp-detail-modal .lp-live-detail { gap: 10px; }
+.lp-detail-modal .lp-live-back { height: auto; padding-block: 0; }
+.lp-hero-modal .ant-modal-footer { margin: 0; padding: 8px 28px 20px; }
+.lp-hero-modal .ant-modal-footer .ant-btn { height: 44px; padding-inline: 28px; border-radius: 12px; font-weight: 600; }
+.lp-detail-modal .lp-live-detail-head { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; align-items: stretch; }
+@media (max-width: 760px) { .lp-detail-modal .lp-live-detail-head { grid-template-columns: minmax(0, 1fr); } }
+.lp-dh-card, .lp-dh-progress { border: 1px solid #e3e9f5; border-radius: 16px; background: #f6f9ff; padding: 14px 18px; }
+.lp-dh-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lp-dh-top { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+.lp-dh-avatar { flex: none; border: 3px solid #fff; box-shadow: 0 2px 10px rgba(40, 118, 239, 0.15); }
+.lp-dh-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+.lp-dh-main h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; color: #111827; overflow-wrap: anywhere; }
+.lp-dh-pills { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+.lp-dh-pill { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.lp-dh-pill--status { background: #e5f8ee; color: #14804a; }
+.lp-dh-pill--tier { background: #e8f1ff; color: #2876ef; }
+.lp-dh-pill--test { background: #f1e8ff; color: #6d3fc9; }
+.lp-dh-pill--adv { background: #ffe8f3; color: #b4235f; }
+.lp-dh-meta { display: flex; flex-wrap: nowrap; gap: 6px 0; font-size: 13px; color: #374151; }
+.lp-dh-meta > span { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.lp-dh-meta .anticon { font-size: 18px; color: #6b7280; }
+.lp-dh-card .lp-live-toolbar { flex: none; margin-left: auto; justify-content: flex-end; flex-wrap: nowrap; }
+.lp-dh-progress { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.lp-dh-progress-label { font-size: 14px; font-weight: 600; color: #111827; }
+.lp-dh-progress-value { font-size: 30px; line-height: 1.1; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
+.lp-dh-progress-draft { font-size: 20px; color: #6b7280; }
+.lp-dh-progress .lp-live-progress { flex: none; width: 100%; margin: 0; }
+.lp-dh-progress-note { font-size: 13px; color: #6b7280; }
+
+.lp-detail-modal .lp-live-detail .ant-tabs-extra-content .lp-live-toolbar { flex-wrap: nowrap; }
+.lp-dh-meta > span + span { margin-left: 18px; padding-left: 18px; border-left: 1px solid #d3dcec; }
+
+/* ── Teacher preview of an activity (student look) ── */
+.lp-pv { display: flex; flex-direction: column; gap: 12px; }
+.lp-pv-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.lp-pv-info { display: flex; align-items: flex-start; gap: 8px; flex: 1 1 360px; min-width: 0; padding: 8px 14px; border-radius: 12px; background: #eef5ff; color: #1d4ed8; font-size: 13px; line-height: 1.45; }
+.lp-pv-info .anticon { margin-top: 3px; }
+.lp-pv-games { display: inline-flex; gap: 6px; flex: none; }
+.lp-pv-game { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid #e3e9f5; border-radius: 999px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #475569; cursor: pointer; }
+.lp-pv-game:hover { border-color: #ea580c; color: #c2410c; }
+.lp-pv-game.is-active { border-color: #ea580c; background: #ea580c; color: #fff; }
+.lp-pv-stage { border-radius: 20px; overflow: hidden; background: #f6f9ff; border: 1px solid #e3e9f5; }
+.lp-pv-stage--matching, .lp-pv-stage--quiz, .lp-pv-stage--exam { max-height: calc(100vh - 330px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.lp-pv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 760px; }
+.lp-preview-modal .lp-detail-title { min-width: 0; }
+
+.lp-pv-fc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 440px; padding: 22px 24px 20px; background: #e9f2ff center / cover no-repeat; }
+.lp-pv-fc--empty { justify-content: center; color: #475569; }
+.lp-pv-fc-progress { display: flex; align-items: center; gap: 14px; align-self: stretch; padding: 8px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); font-size: 13px; color: #475569; }
+.lp-pv-fc-progress b { color: #111827; white-space: nowrap; }
+.lp-pv-fc-bar { flex: 1; height: 10px; border-radius: 999px; background: #e5eaf3; overflow: hidden; }
+.lp-pv-fc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fb923c, #ea580c); transition: width 0.25s ease; }
+.lp-pv-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: min(680px, 100%); min-height: 240px; padding: 28px 36px;
+  border: 0; border-radius: 28px; background: #fff; box-shadow: 0 14px 40px rgba(30, 64, 120, 0.2); font: inherit; text-align: center; cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.lp-pv-card:hover { transform: translateY(-2px); }
+.lp-pv-card.is-flipped { background: #f4f9ff; }
+.lp-pv-card:focus-visible { outline: 3px solid #ea580c; outline-offset: 3px; }
+.lp-pv-card-tag { padding: 3px 14px; border-radius: 999px; background: #ffedd5; color: #c2410c; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.lp-pv-card-text { font-size: 24px; line-height: 1.4; font-weight: 600; color: #111827; }
+.lp-pv-card-extra { max-width: 540px; font-size: 14px; color: #475569; }
+.lp-pv-card-extra.is-warn { color: #b42318; }
+.lp-pv-card-hint { font-size: 13px; color: #94a3b8; }
+.lp-pv-dots { display: flex; gap: 8px; }
+.lp-pv-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+.lp-pv-dots i.is-done { background: #fdba74; }
+.lp-pv-dots i.is-on { width: 24px; border-radius: 999px; background: #ea580c; }
+.lp-pv-fc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lp-pv-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 22px; border: 1px solid #dbe3f0; border-radius: 14px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: #334155; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); }
+.lp-pv-btn:hover:not(:disabled) { border-color: #ea580c; color: #c2410c; }
+.lp-pv-btn:disabled { opacity: 0.45; cursor: default; }
+.lp-pv-btn--warn { background: #fff4e5; border-color: #fed7aa; color: #c2410c; }
+.lp-pv-btn--ok { background: #ea580c; border-color: #ea580c; color: #fff; }
+.lp-pv-btn--ok:hover:not(:disabled) { background: #c2410c; border-color: #c2410c; color: #fff; }
+.lp-pv-fc-done { margin: 0; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-size: 14px; font-weight: 600; color: #14804a; }

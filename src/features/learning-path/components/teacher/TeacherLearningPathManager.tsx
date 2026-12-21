@@ -91,6 +91,14 @@ const sortComparators: Record<SortKey, (a: LearningPathTracking, b: LearningPath
   last: (a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? '') || byNewest(a, b),
 }
 
+function heroTitle(text: string) {
+  return (
+    <span className="lp-detail-title">
+      <img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} /> {text}
+    </span>
+  )
+}
+
 function initial(name: string) {
   return name.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? 'H'
 }
@@ -129,6 +137,15 @@ export function TeacherLearningPathManager() {
   const list = useTeacherLearningPathList({ classId }, { enabled: Boolean(classId) })
 
   const rows = useMemo(() => list.data ?? [], [list.data])
+  const openedRow = opened ? rows.find((r) => r.summary.learningPathId === opened.pathId) : undefined
+  const openedStudent = openedRow
+    ? {
+        name: openedRow.studentName,
+        avatarUrl: resolveAvatarUrl(openedRow.studentAvatarUrl) ?? undefined,
+        completedStages: openedRow.completedStages,
+        totalStages: openedRow.totalStages,
+      }
+    : undefined
   const stats = useMemo(
     () => ({
       total: rows.length,
@@ -383,12 +400,12 @@ export function TeacherLearningPathManager() {
         open={Boolean(opened)}
         width={1120}
         style={{ top: 24 }}
-        styles={{ body: { maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' } }}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
         zIndex={1100}
         footer={null}
         destroyOnClose
-        rootClassName="lp-detail-modal"
-        title="Chi tiết lộ trình"
+        rootClassName="lp-detail-modal lp-hero-modal"
+        title={heroTitle('Chi tiết lộ trình')}
         onCancel={() => setOpened(null)}
       >
         {opened && (
@@ -397,6 +414,7 @@ export function TeacherLearningPathManager() {
               pathId={opened.pathId}
               classId={opened.classId}
               studentId={opened.studentId}
+              student={openedStudent}
               onBack={() => setOpened(null)}
             />
           </div>
@@ -409,15 +427,15 @@ export function TeacherLearningPathManager() {
         style={{ top: 24 }}
         styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
         destroyOnClose
-        rootClassName="lp-modal"
+        rootClassName="lp-modal lp-hero-modal"
         maskClosable={create?.step === 'pick'}
-        title={
+        title={heroTitle(
           create?.step === 'single'
             ? `Tạo lộ trình cho ${create.names[create.studentIds[0]] ?? 'học sinh'}`
             : create?.step === 'bulk'
               ? `Tạo lộ trình cho ${create.studentIds.length} học sinh`
-              : 'Tạo lộ trình'
-        }
+              : 'Tạo lộ trình',
+        )}
         onCancel={() => setCreate(null)}
         footer={
           create?.step === 'pick'

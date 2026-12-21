@@ -151,11 +151,8 @@ describe('teacher learning path tab', () => {
     expect(screen.getByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Để sau' }))
 
-    // The explanation is one line that opens on demand; there is no "Bổ sung nội dung" menu on a draft any more.
-    const why = await screen.findByRole('button', { name: /Vì sao lộ trình như vậy/ })
-    expect(why).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(why)
-    expect(why).toHaveAttribute('aria-expanded', 'true')
+    // There is no "Bổ sung nội dung" menu on a draft any more.
+    await screen.findByRole('button', { name: /Công bố cho học sinh/ })
     expect(screen.queryByRole('button', { name: /Bổ sung nội dung/ })).not.toBeInTheDocument()
     expect(screen.getByText('4/6 câu')).toBeInTheDocument()
 
@@ -285,15 +282,16 @@ describe('teacher learning path tab', () => {
     expect(screen.queryByText(/Bước 1 \/ 1/)).not.toBeInTheDocument()
   })
 
-  it('deletes a draft from its own button, after a confirmation', async () => {
+  it('deletes a draft from the more menu, after a confirmation', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình cần xoá' })])
     vi.mocked(learningPathApi.remove).mockResolvedValue(undefined)
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cần xoá/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
-    // One action, one button: no "⋮" menu that holds only "Xoá lộ trình".
-    fireEvent.click(await screen.findByRole('button', { name: /Xoá/ }))
+    // Delete sits in the "⋮" menu, apart from the everyday actions.
+    fireEvent.click(await screen.findByRole('button', { name: 'Thao tác khác' }))
+    fireEvent.click(await screen.findByText('Xoá lộ trình'))
     expect(await screen.findByText('Xoá lộ trình?')).toBeInTheDocument()
     expect(learningPathApi.remove).not.toHaveBeenCalled()
     const dialog = screen.getByText('Xoá lộ trình?').closest('.ant-modal') as HTMLElement
