@@ -39,6 +39,7 @@ import {
   totalMissing,
   weekdaysText,
 } from '../../utils/learningPathPresentation'
+import { assignLiveGames } from '../../utils/liveExtraGames'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { LearningPathReportPanel } from '../shared/LearningPathReportPanel'
 import { ActivityGamePreview } from './ActivityGamePreview'
@@ -203,6 +204,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
       : []),
   ]
   const gapGroups = groupGapsByStage(detail.data, gaps)
+  const assignedGames = assignLiveGames(detail.data)
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
@@ -384,9 +386,20 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
 
       <Modal
         open={Boolean(preview)}
-        rootClassName="lp-modal lp-preview-modal"
-        title={preview ? `${kindLabel[preview.kind]}: ${preview.title}` : ''}
+        rootClassName="lp-modal lp-preview-modal lp-hero-modal"
+        title={
+          preview ? (
+            <span className="lp-detail-title">
+              <img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} />
+              <span className="lp-pv-title">{`${kindLabel[preview.kind]}: ${preview.title}`}</span>
+            </span>
+          ) : (
+            ''
+          )
+        }
         footer={null}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
+        style={{ top: 24 }}
         width={1100}
         destroyOnHidden
         onCancel={() => setPreview(null)}
@@ -399,7 +412,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
               {
                 key: 'game',
                 label: 'Học sinh sẽ thấy',
-                children: <ActivityGamePreview key={preview.activityId} activity={preview} onClose={() => setPreview(null)} />,
+                children: (
+                  <ActivityGamePreview
+                    key={preview.activityId}
+                    activity={preview}
+                    assignedGame={assignedGames.get(preview.activityId)}
+                    onClose={() => setPreview(null)}
+                  />
+                ),
               },
               { key: 'content', label: 'Nội dung & đáp án', children: <ActivityContentPreview activity={preview} /> },
             ]}

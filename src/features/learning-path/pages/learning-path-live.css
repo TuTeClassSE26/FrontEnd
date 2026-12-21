@@ -624,3 +624,49 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 
 .lp-detail-modal .lp-live-detail .ant-tabs-extra-content .lp-live-toolbar { flex-wrap: nowrap; }
 .lp-dh-meta > span + span { margin-left: 18px; padding-left: 18px; border-left: 1px solid #d3dcec; }
+
+/* ── Teacher preview of an activity (student look) ── */
+.lp-pv { display: flex; flex-direction: column; gap: 12px; }
+.lp-pv-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.lp-pv-info { display: flex; align-items: flex-start; gap: 8px; flex: 1 1 360px; min-width: 0; padding: 8px 14px; border-radius: 12px; background: #eef5ff; color: #1d4ed8; font-size: 13px; line-height: 1.45; }
+.lp-pv-info .anticon { margin-top: 3px; }
+.lp-pv-games { display: inline-flex; gap: 6px; flex: none; }
+.lp-pv-game { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid #e3e9f5; border-radius: 999px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: #475569; cursor: pointer; }
+.lp-pv-game:hover { border-color: #ea580c; color: #c2410c; }
+.lp-pv-game.is-active { border-color: #ea580c; background: #ea580c; color: #fff; }
+.lp-pv-stage { border-radius: 20px; overflow: hidden; background: #f6f9ff; border: 1px solid #e3e9f5; }
+.lp-pv-stage--matching, .lp-pv-stage--quiz, .lp-pv-stage--exam { max-height: calc(100vh - 330px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.lp-pv-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 760px; }
+.lp-preview-modal .lp-detail-title { min-width: 0; }
+
+.lp-pv-fc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; min-height: 440px; padding: 22px 24px 20px; background: #e9f2ff center / cover no-repeat; }
+.lp-pv-fc--empty { justify-content: center; color: #475569; }
+.lp-pv-fc-progress { display: flex; align-items: center; gap: 14px; align-self: stretch; padding: 8px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); font-size: 13px; color: #475569; }
+.lp-pv-fc-progress b { color: #111827; white-space: nowrap; }
+.lp-pv-fc-bar { flex: 1; height: 10px; border-radius: 999px; background: #e5eaf3; overflow: hidden; }
+.lp-pv-fc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fb923c, #ea580c); transition: width 0.25s ease; }
+.lp-pv-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: min(680px, 100%); min-height: 240px; padding: 28px 36px;
+  border: 0; border-radius: 28px; background: #fff; box-shadow: 0 14px 40px rgba(30, 64, 120, 0.2); font: inherit; text-align: center; cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.lp-pv-card:hover { transform: translateY(-2px); }
+.lp-pv-card.is-flipped { background: #f4f9ff; }
+.lp-pv-card:focus-visible { outline: 3px solid #ea580c; outline-offset: 3px; }
+.lp-pv-card-tag { padding: 3px 14px; border-radius: 999px; background: #ffedd5; color: #c2410c; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.lp-pv-card-text { font-size: 24px; line-height: 1.4; font-weight: 600; color: #111827; }
+.lp-pv-card-extra { max-width: 540px; font-size: 14px; color: #475569; }
+.lp-pv-card-extra.is-warn { color: #b42318; }
+.lp-pv-card-hint { font-size: 13px; color: #94a3b8; }
+.lp-pv-dots { display: flex; gap: 8px; }
+.lp-pv-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); }
+.lp-pv-dots i.is-done { background: #fdba74; }
+.lp-pv-dots i.is-on { width: 24px; border-radius: 999px; background: #ea580c; }
+.lp-pv-fc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lp-pv-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 22px; border: 1px solid #dbe3f0; border-radius: 14px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: #334155; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); }
+.lp-pv-btn:hover:not(:disabled) { border-color: #ea580c; color: #c2410c; }
+.lp-pv-btn:disabled { opacity: 0.45; cursor: default; }
+.lp-pv-btn--warn { background: #fff4e5; border-color: #fed7aa; color: #c2410c; }
+.lp-pv-btn--ok { background: #ea580c; border-color: #ea580c; color: #fff; }
+.lp-pv-btn--ok:hover:not(:disabled) { background: #c2410c; border-color: #c2410c; color: #fff; }
+.lp-pv-fc-done { margin: 0; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); font-size: 14px; font-weight: 600; color: #14804a; }
