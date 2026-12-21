@@ -1,6 +1,7 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
   ActivityBank,
+  ApplyTemplatePayload,
   AiFillResult,
   BankFillResult,
   CardRefreshResult,
@@ -11,12 +12,14 @@ import type {
   KnowledgeCardLesson,
   KnowledgeCardPayload,
   PublishResult,
+  SaveTemplatePayload,
   FlashcardReviewQueue,
   FlashcardReviewResult,
   LearningPathDetail,
   LearningPathReport,
   LearningPathSuggestion,
   LearningPathSummary,
+  LearningPathTemplate,
   LearningPathTracking,
   MatchingPairPayload,
   TeacherLearningPathFilters,
@@ -151,6 +154,30 @@ export const learningPathApi = {
 
   async remove(id: string): Promise<void> {
     await apiClient.delete(path(id))
+  },
+
+  // ── Templates ("Kho lộ trình mẫu") ──────────────────────────────────────
+
+  async saveAsTemplate(id: string, payload: SaveTemplatePayload): Promise<LearningPathTemplate> {
+    return (await apiClient.post<LearningPathTemplate>(`${path(id)}/template`, payload)).data
+  },
+
+  /** With a class: only the templates of its subject (the ones that can be given to it). */
+  async listTemplates(classId?: string): Promise<LearningPathTemplate[]> {
+    return (await apiClient.get<LearningPathTemplate[]>('/api/learning-path-templates', { params: { classId } })).data
+  },
+
+  async deleteTemplate(templateId: string): Promise<void> {
+    await apiClient.delete(`/api/learning-path-templates/${encodeURIComponent(templateId)}`)
+  },
+
+  async applyTemplate(templateId: string, classId: string, studentId: string, payload: ApplyTemplatePayload): Promise<LearningPathDetail> {
+    return (
+      await apiClient.post<LearningPathDetail>(
+        `/api/learning-path-templates/${encodeURIComponent(templateId)}/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}/learning-paths`,
+        payload,
+      )
+    ).data
   },
 
   async updateActivity(activityId: string, payload: UpdateActivityPayload): Promise<LearningPathDetail> {

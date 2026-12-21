@@ -20,6 +20,8 @@ vi.mock('@/features/learning-path/api/learningPath.api', () => ({
     fillPathFromBank: vi.fn(),
     getReport: vi.fn(),
     remove: vi.fn(),
+    saveAsTemplate: vi.fn(),
+    listTemplates: vi.fn(),
   },
 }))
 vi.mock('@/features/curriculum/curriculum.api', () => ({ curriculumApi: { listSeries: vi.fn(), getTree: vi.fn() } }))
@@ -298,6 +300,27 @@ describe('teacher learning path tab', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /Xoá/ }))
     await waitFor(() => expect(learningPathApi.remove).toHaveBeenCalledWith('path-1'))
   })
+
+  it('saves a path to the template library and lists the templates from the more menu', async () => {
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình đã giao' })])
+    vi.mocked(learningPathApi.saveAsTemplate).mockResolvedValue({} as never)
+    vi.mocked(learningPathApi.listTemplates).mockResolvedValue([])
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình đã giao/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
+    // No loose archive button any more: hide, template and delete all live in the "⋮" menu.
+    expect(screen.queryByRole('button', { name: /Lưu trữ/ })).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Thao tác khác' }))
+    fireEvent.click(screen.getByText('Lưu vào kho mẫu'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu vào kho' }))
+    await waitFor(() => expect(learningPathApi.saveAsTemplate).toHaveBeenCalledWith('path-1', { name: expect.any(String) }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
+    fireEvent.click(await screen.findByText('Kho lộ trình mẫu'))
+    await waitFor(() => expect(learningPathApi.listTemplates).toHaveBeenCalledWith('class-1'))
+    expect(await screen.findByText(/Chưa có lộ trình mẫu/)).toBeInTheDocument()
+  }, 40_000)
 
   it('lets the teacher skip the missing questions and says what is still short', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình bỏ qua' })])

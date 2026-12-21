@@ -266,7 +266,7 @@ export function TeacherLearningPathManager() {
     { key: 'ATTENTION', label: 'Cần chú ý', value: stats.attention, tone: 'attention', icon: <ExclamationCircleFilled />, warn: stats.attention > 0 },
     { key: 'COMPLETED', label: 'Hoàn thành', value: stats.completed, tone: 'done', icon: <CheckCircleFilled /> },
     { key: 'DRAFT', label: 'Nháp chưa gửi', value: stats.drafts, tone: 'draft', icon: <FileTextFilled /> },
-    { key: 'ARCHIVED', label: 'Lưu trữ', value: stats.archived, tone: 'archive', icon: <InboxOutlined /> },
+    { key: 'ARCHIVED', label: 'Đã ẩn', value: stats.archived, tone: 'archive', icon: <InboxOutlined /> },
   ]
 
   return (
