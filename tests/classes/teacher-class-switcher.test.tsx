@@ -16,7 +16,7 @@ const classes: TeacherOwnedClass[] = [
 ]
 
 describe('teacher class switcher push drawer', () => {
-  it('renders the shared push variant and selects another class', () => {
+  it('renders the shared drawer and selects another class', () => {
     const onSelect = vi.fn()
     const onClose = vi.fn()
     render(
@@ -33,8 +33,7 @@ describe('teacher class switcher push drawer', () => {
       </Providers>,
     )
 
-    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('class-switcher__drawer--push', 'is-open')
-    expect(document.querySelector('.class-switcher__overlay')).toHaveClass('class-switcher__overlay--push')
+    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('is-open')
     fireEvent.click(screen.getByText('Lớp Văn 8').closest('button')!)
     expect(onSelect).toHaveBeenCalledWith('class-2')
     fireEvent.click(document.querySelector<HTMLButtonElement>('.class-switcher__overlay')!)

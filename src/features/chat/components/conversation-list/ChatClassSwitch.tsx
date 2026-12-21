@@ -49,7 +49,6 @@ export function ChatClassSwitch(props: ChatClassSwitchProps) {
           selectedClass={props.selectedClass}
           classes={props.classes}
           filter={props.filter}
-          variant="overlay"
           isOpen={props.isOpen}
           onOpen={props.onOpen}
           onClose={props.onClose}

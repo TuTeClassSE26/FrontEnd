@@ -14,3 +14,10 @@
 .student-overview-panels{flex:1;grid-template-rows:minmax(0,1fr);min-height:0}
 .student-overview-panel{min-height:0;overflow-y:auto;scrollbar-width:thin}
 }
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.student-overview.student-overview {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}

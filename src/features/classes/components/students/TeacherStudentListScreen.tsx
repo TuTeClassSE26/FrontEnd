@@ -70,7 +70,7 @@ export function TeacherStudentListScreen({
 
   return (
     <main className={`teacher-student-list${flow.isClassDrawerOpen ? " has-left-drawer" : ""}`} aria-label="Danh sách học viên lớp">
-      <header className="teacher-student-list__header">
+      <header className="teacher-student-list__header tc-page-header">
         <div>
           <div>
             <TeacherClassSelector
@@ -79,7 +79,6 @@ export function TeacherStudentListScreen({
               selectedClass={flow.selectedClass}
               classes={flow.classes}
               filter={flow.classFilter}
-              variant="push"
               isOpen={flow.isClassDrawerOpen}
               onOpen={flow.openClassDrawer}
               onClose={flow.closeClassDrawer}
@@ -87,7 +86,7 @@ export function TeacherStudentListScreen({
             />
           </div>
         </div>
-        <div className="teacher-student-list__header-actions">
+        <div className="teacher-student-list__header-actions tc-page-header__actions">
           <Button
             icon={<UserAddOutlined />}
             onClick={() => navigate(ROUTES.teacherClassApprovals(classId))}

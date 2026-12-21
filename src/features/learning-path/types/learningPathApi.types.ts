@@ -133,6 +133,30 @@ export interface MatchingPairView {
   rightId: string
   left: string
   right: string
+  /** Teacher only. */
+  knowledgeNodeId?: string | null
+  /** Teacher only: knowledge card the pair was copied from. */
+  sourceCardId?: string | null
+}
+
+/** One flashcard as the teacher saves it (PUT activities/{id}/flashcards). */
+export interface FlashcardPayload {
+  knowledgeNodeId: string | null
+  front: string
+  back: string
+  example?: string | null
+  commonMistake?: string | null
+  hint?: string | null
+  keyword?: string | null
+  sourceCardId?: string | null
+}
+
+/** One matching pair as the teacher saves it (PUT activities/{id}/matching). */
+export interface MatchingPairPayload {
+  knowledgeNodeId: string | null
+  left: string
+  right: string
+  sourceCardId?: string | null
 }
 
 export interface MatchingSideItem {

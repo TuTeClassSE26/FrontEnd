@@ -11,7 +11,7 @@
 .teacher-tuition .class-switcher__title-heading{margin:0;color:var(--tc-text);font-size:32px}
 .teacher-tuition .class-switcher__title-heading strong{color:var(--tc-primary-600)}
 .teacher-tuition .class-switcher__subtitle{margin:5px 0 0;color:var(--tc-muted);font-size:16px}
-@media(min-width:901px){.teacher-tuition.has-left-drawer .teacher-tuition__content{width:calc(100% - 345px);margin-left:345px}}
+
 @media(max-width:700px){.tuition-page-head{align-items:flex-start;flex-direction:column}.teacher-tuition .class-switcher__title-heading{font-size:26px}}
 
 /* Top 4 Stats Cards Grid on Tuition Page */
@@ -1033,4 +1033,32 @@
   .student-tuition-panel__head .ant-select { width: 100%; }
   .student-tuition-range { justify-content: stretch; }
   .student-tuition-range .ant-select, .student-tuition-range .ant-picker { flex: 1 1 100%; width: 100%; }
+}
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.teacher-tuition.teacher-tuition {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Giới hạn bề rộng 1400px làm header lệch so với các tab khác. */
+.teacher-tuition .teacher-tuition__content {
+  max-width: none;
+}
+
+/* Thẻ phải co lại được khi panel chọn lớp đẩy nội dung sang phải (không tràn ra ngoài màn hình). */
+.teacher-tuition .tuition-dashboard {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+}
+
+.teacher-tuition .tuition-dashboard > *,
+.teacher-tuition .tuition-card {
+  min-width: 0;
+}
+
+.teacher-tuition .tuition-card .ant-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
 }

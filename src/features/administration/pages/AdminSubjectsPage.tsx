@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { App, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table } from 'antd'
+import { App, Button, Card, Form, Input, Modal, Select, Space, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -57,7 +57,6 @@ function SubjectFormModal({ open, subject, onClose }: { open: boolean; subject: 
 }
 
 function SubjectsTab() {
-  const { message } = App.useApp()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
@@ -67,16 +66,6 @@ function SubjectsTab() {
   const debouncedSearch = useDebounce(search.trim(), 400)
 
   const { data, isLoading, isFetching, error } = useAdminSubjects({ page, pageSize, search: debouncedSearch, status })
-  const deleteMutation = useAdminMutation((id: string) => adminApi.deleteSubject(id))
-
-  const remove = async (subject: AdminSubject) => {
-    try {
-      await deleteMutation.mutateAsync(subject.subjectId)
-      message.success('Đã xoá môn học.')
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể xoá môn học đang được sử dụng.'))
-    }
-  }
 
   const columns: ColumnsType<AdminSubject> = [
     { title: 'Môn học', dataIndex: 'subjectName', render: (v: string, s) => <div><strong>{v}</strong>{s.description ? <div style={{ color: '#58708e', fontSize: 12 }}>{s.description}</div> : null}</div> },
@@ -90,9 +79,6 @@ function SubjectsTab() {
       render: (_, s) => (
         <Space size={4}>
           <Button size="small" type="link" onClick={() => { setEditing(s); setFormOpen(true) }}>Sửa</Button>
-          <Popconfirm title="Xoá môn học này?" okText="Xoá" cancelText="Huỷ" okButtonProps={{ danger: true }} onConfirm={() => remove(s)}>
-            <Button size="small" type="link" danger>Xoá</Button>
-          </Popconfirm>
         </Space>
       ),
     },

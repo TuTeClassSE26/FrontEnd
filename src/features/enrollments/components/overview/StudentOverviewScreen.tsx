@@ -127,7 +127,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
         {selectedClass.classStatus?.toLowerCase() === 'cancelled' && (
           <ClassCancelledBanner audience="student" reason={selectedClass.cancelReason} />
         )}
-        <header className="student-overview__head">
+        <header className="student-overview__head tc-page-header">
           <div>
             <StudentClassSwitcher
               subtitle={`Nhịp học hôm nay với ${overview.teacherDisplayName || 'giáo viên của bạn'}.`}
@@ -143,7 +143,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               onJoin={openJoinClass}
             />
           </div>
-          <div className="student-overview__head-actions">
+          <div className="student-overview__head-actions tc-page-header__actions">
             <Button
               icon={<TeamOutlined />}
               onClick={() => setMembersOpen(true)}

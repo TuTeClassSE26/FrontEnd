@@ -36,7 +36,15 @@ const kindIcon: Record<ActivityKind, ReactNode> = {
 }
 
 const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
-const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST']
+/** Kinds whose items the teacher can open and change: questions (quiz and tests), cards (flashcard), pairs (matching). */
+const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST', 'FLASHCARD', 'MATCHING']
+
+const manageTitle = (kind: ActivityKind) =>
+  kind === 'FLASHCARD'
+    ? 'Xem, sửa, bỏ thẻ hoặc thêm thẻ từ Kho thẻ'
+    : kind === 'MATCHING'
+      ? 'Xem, sửa, bỏ cặp hoặc thêm cặp từ Kho thẻ'
+      : 'Xem, đổi, bỏ câu hoặc thêm câu từ kho đề'
 
 interface WeekSession {
   session: LearningSession
@@ -318,8 +326,14 @@ function PlanTask({
           </Tooltip>
         )}
         {editable && untouched && QUESTION_KINDS.includes(activity.kind) && (
-          <Tooltip title="Xem, đổi, bỏ câu hoặc thêm câu từ kho đề">
-            <Button size="small" type="text" icon={<UnorderedListOutlined />} aria-label="Quản lý câu hỏi" onClick={() => onQuestions(activity)} />
+          <Tooltip title={manageTitle(activity.kind)}>
+            <Button
+              size="small"
+              type="text"
+              icon={<UnorderedListOutlined />}
+              aria-label={activity.kind === 'FLASHCARD' ? 'Quản lý thẻ' : activity.kind === 'MATCHING' ? 'Quản lý cặp nối' : 'Quản lý câu hỏi'}
+              onClick={() => onQuestions(activity)}
+            />
           </Tooltip>
         )}
       </span>

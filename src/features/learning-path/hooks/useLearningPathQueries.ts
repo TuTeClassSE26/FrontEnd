@@ -2,8 +2,10 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { learningPathApi } from '../api/learningPath.api'
 import type {
   CreateLearningPathPayload,
+  FlashcardPayload,
   KnowledgeCardPayload,
   LearningPathDetail,
+  MatchingPairPayload,
   PublishResult,
   SubmitActivityPayload,
   TeacherLearningPathFilters,
@@ -228,6 +230,21 @@ export function useActivityQuestions(pathId: string, activityId: string | null) 
     onSuccess: write,
   })
   return { add, fill, swap, resize, matchText }
+}
+
+/** Save the whole card list of a flashcard activity, or the whole pair list of a matching activity. */
+export function useActivityItems(pathId: string, activityId: string | null) {
+  const queryClient = useQueryClient()
+  const write = (detail: LearningPathDetail) => queryClient.setQueryData(learningPathKeys.teacherDetail(pathId), detail)
+  const saveCards = useMutation({
+    mutationFn: (cards: FlashcardPayload[]) => learningPathApi.setFlashcards(activityId!, cards),
+    onSuccess: write,
+  })
+  const savePairs = useMutation({
+    mutationFn: (pairs: MatchingPairPayload[]) => learningPathApi.setMatching(activityId!, pairs),
+    onSuccess: write,
+  })
+  return { saveCards, savePairs }
 }
 
 // ── Knowledge cards ────────────────────────────────────────────────────────

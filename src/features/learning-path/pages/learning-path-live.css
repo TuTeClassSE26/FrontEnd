@@ -270,9 +270,7 @@
 .lp-mgr-stat.is-warn .lp-mgr-stat-value { color: var(--lp-warn); }
 .lp-mgr-stat-value { font-size: 24px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
 /* The class switcher drawer pushes the page, as on the other teacher pages. */
-@media (min-width: 769px) {
-  .lp-live-page.lp-mgr.has-left-drawer { padding-left: 361px; }
-}
+
 .lp-mgr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lp-mgr-search { flex: 1 1 240px; max-width: 360px; }
 .lp-mgr-student { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
@@ -400,4 +398,17 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
+}
+
+/* Cùng lề với header chuẩn của các tab. */
+.lp-live-page.lp-mgr {
+  max-width: none;
+  margin: 0;
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.lp-qm-error {
+  color: #dc2626;
 }

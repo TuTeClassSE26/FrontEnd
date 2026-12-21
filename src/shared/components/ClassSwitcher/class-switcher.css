@@ -414,47 +414,6 @@
   }
 }
 
-/* Shared push drawer: pages only decide how far their content moves. */
-@media (min-width: 769px) {
-  .class-switcher__overlay--push {
-    display: none;
-  }
-  .class-switcher__drawer--push {
-    top: 86px;
-    bottom: 24px;
-    left: 24px;
-    z-index: 36;
-    width: 320px;
-    min-width: 320px;
-    height: auto;
-    max-height: calc(100vh - 110px);
-    padding: 22px 20px;
-    border: 1px solid var(--tc-border);
-    border-radius: 20px;
-    background: var(--tc-bg);
-    box-shadow: 0 8px 24px rgb(52 68 85 / 10%);
-    transform: translateX(-370px);
-    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
-    pointer-events: none;
-    opacity: 0;
-  }
-  .class-switcher__drawer--push.is-open {
-    transform: translateX(0);
-    pointer-events: auto;
-    opacity: 1;
-  }
-  .class-switcher__drawer--push .class-switcher__list {
-    gap: 16px;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-  .class-switcher__drawer--push .class-switcher__card {
-    min-height: 120px;
-    padding: 18px;
-  }
-}
-
 .class-switcher__dot {
   position: absolute;
   top: 1px;

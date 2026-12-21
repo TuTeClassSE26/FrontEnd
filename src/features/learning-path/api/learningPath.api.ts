@@ -5,6 +5,7 @@ import type {
   BankFillResult,
   CardRefreshResult,
   CreateLearningPathPayload,
+  FlashcardPayload,
   KnowledgeCard,
   KnowledgeCardDraftResult,
   KnowledgeCardLesson,
@@ -17,6 +18,7 @@ import type {
   LearningPathSuggestion,
   LearningPathSummary,
   LearningPathTracking,
+  MatchingPairPayload,
   TeacherLearningPathFilters,
   CheckedItem,
   SubmitActivityPayload,
@@ -106,6 +108,16 @@ export const learningPathApi = {
         { matchText },
       )
     ).data
+  },
+
+  /** Replaces all cards of an untouched flashcard activity (1–30). */
+  async setFlashcards(activityId: string, cards: FlashcardPayload[]): Promise<LearningPathDetail> {
+    return (await apiClient.put<LearningPathDetail>(`${activity(activityId)}/flashcards`, { cards })).data
+  },
+
+  /** Replaces all pairs of an untouched matching activity (2–30, right texts all different). */
+  async setMatching(activityId: string, pairs: MatchingPairPayload[]): Promise<LearningPathDetail> {
+    return (await apiClient.put<LearningPathDetail>(`${activity(activityId)}/matching`, { pairs })).data
   },
 
   // ── Knowledge cards ──
