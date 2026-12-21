@@ -5,7 +5,6 @@ import {
   CheckCircleFilled,
   EditOutlined,
   FileDoneOutlined,
-  InfoCircleOutlined,
   LeftOutlined,
   LinkOutlined,
   ReadOutlined,
@@ -14,7 +13,6 @@ import {
 import type { ReactNode } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import type { FlashcardCard, LearningActivity } from '../../types/learningPathApi.types'
-import { liveGamesFor } from '../../utils/liveExtraGames'
 import { matchingFromActivity } from '../../utils/matchingGame'
 import { ExamPlayer, isTestKind } from '../shared/ExamPlayer'
 import { LearningPathRichText } from '../shared/LearningPathRichText'
@@ -71,40 +69,25 @@ export function ActivityGamePreview({ activity, assignedGame, onClose }: Props) 
   const [game, setGame] = useState<PreviewGame>(games[0])
   const matching = game === 'matching' ? matchingFromActivity(activity) : null
   const student = assignedGame ? STUDENT_GAME[assignedGame] : null
-  const possible = activity.kind === 'QUIZ' ? liveGamesFor(activity).map((g) => STUDENT_GAME[g].label) : []
-  // Bingo and Điền ô trống have no teacher preview yet: say which one stands in.
-  const standIn = assignedGame === 'bingo' || assignedGame === 'fill-blank'
 
   return (
     <div className="lp-pv">
-      {(student || games.length > 1) && (
+      {!student && games.length > 1 && (
         <div className="lp-pv-top">
-          {student && (
-            <div className="lp-pv-info">
-              <InfoCircleOutlined />
-              <span>
-                Học sinh sẽ chơi nhiệm vụ này bằng <b>{student.label}</b>
-                {standIn && <> (bản xem trước hiển thị dạng {LABEL[student.shownAs]})</>}. Kết quả xem thử không được ghi.
-                {possible.length > 1 && <> Các trò có thể gặp: {possible.join(', ')}.</>}
-              </span>
-            </div>
-          )}
-          {games.length > 1 && (
-            <div className="lp-pv-games" role="tablist" aria-label="Chọn trò để xem thử">
-              {games.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  role="tab"
-                  aria-selected={g === game}
-                  className={`lp-pv-game${g === game ? ' is-active' : ''}`}
-                  onClick={() => setGame(g)}
-                >
-                  {ICON[g]} {LABEL[g]}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="lp-pv-games" role="tablist" aria-label="Chọn trò để xem thử">
+            {games.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={g === game}
+                className={`lp-pv-game${g === game ? ' is-active' : ''}`}
+                onClick={() => setGame(g)}
+              >
+                {ICON[g]} {LABEL[g]}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
