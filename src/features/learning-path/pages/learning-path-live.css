@@ -582,21 +582,21 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-live-rationale { max-width: 720px; }
 
 /* ── Path detail popup ── */
-.lp-detail-modal .ant-modal-content { padding: 0; overflow: hidden; border-radius: 24px; }
-.lp-detail-modal .ant-modal-header { position: relative; margin: 0; padding: 6px 24px; border-bottom: 1px solid #e8edf5; background: #fff; overflow: hidden; }
-.lp-detail-modal .ant-modal-header::after {
+.lp-hero-modal .ant-modal-content { padding: 0; overflow: hidden; border-radius: 24px; }
+.lp-hero-modal .ant-modal-header { position: relative; margin: 0; padding: 6px 24px; border-bottom: 1px solid #e8edf5; background: #fff; overflow: hidden; }
+.lp-hero-modal .ant-modal-header::after {
   content: ''; position: absolute; top: -4px; right: 56px; width: 560px; height: 163px; pointer-events: none;
   background: url('/assets/learning-path/roadmap-header-deco.svg') right top / contain no-repeat;
 }
-.lp-detail-modal .ant-modal-title { position: relative; z-index: 1; }
-.lp-detail-modal .ant-modal-title { font-size: 24px; font-weight: 700; }
+.lp-hero-modal .ant-modal-title { position: relative; z-index: 1; }
+.lp-hero-modal .ant-modal-title { font-size: 24px; font-weight: 700; }
 .lp-detail-title { display: inline-flex; align-items: center; gap: 12px; }
 .lp-detail-title img { flex: none; width: 40px; height: 40px; }
-.lp-detail-modal .ant-modal-body { padding: 10px 24px 16px; }
+.lp-hero-modal .ant-modal-body { padding: 10px 24px 16px; }
 .lp-detail-modal .lp-live-detail { gap: 10px; }
 .lp-detail-modal .lp-live-back { height: auto; padding-block: 0; }
-.lp-detail-modal .ant-modal-footer { margin: 0; padding: 8px 28px 20px; }
-.lp-detail-modal .ant-modal-footer .ant-btn { height: 44px; padding-inline: 28px; border-radius: 12px; font-weight: 600; }
+.lp-hero-modal .ant-modal-footer { margin: 0; padding: 8px 28px 20px; }
+.lp-hero-modal .ant-modal-footer .ant-btn { height: 44px; padding-inline: 28px; border-radius: 12px; font-weight: 600; }
 .lp-detail-modal .lp-live-detail-head { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; align-items: stretch; }
 @media (max-width: 760px) { .lp-detail-modal .lp-live-detail-head { grid-template-columns: minmax(0, 1fr); } }
 .lp-dh-card, .lp-dh-progress { border: 1px solid #e3e9f5; border-radius: 16px; background: #f6f9ff; padding: 14px 18px; }
