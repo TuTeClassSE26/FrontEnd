@@ -75,6 +75,11 @@
 .lp-live-split-side .ant-segmented-item { flex: 1 1 0; min-width: 0; }
 .lp-live-split-side .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding-block: 4px; }
 .lp-live-split-main, .lp-live-split-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* Bulk create: the lesson modes share the left column; the tree stays short so the preview table keeps room. */
+.lp-bulk .lp-live-split-main .ant-segmented { display: flex; width: 100%; }
+.lp-bulk .lp-live-split-main .ant-segmented-item { flex: 1 1 0; min-width: 0; }
+.lp-bulk .lp-live-split-main .ant-segmented-item-label { white-space: normal; line-height: 1.3; padding-block: 4px; }
+.lp-bulk .lp-live-split .lp-live-tree { max-height: 200px; }
 .lp-live-split .lp-live-tree { max-height: max(260px, calc(100vh - 400px)); }
 @media (max-width: 860px) {
   .lp-live-split { grid-template-columns: minmax(0, 1fr); }

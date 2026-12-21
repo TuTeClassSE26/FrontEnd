@@ -407,6 +407,7 @@ export function TeacherLearningPathManager() {
         open={Boolean(create)}
         width={create?.step === 'pick' ? 1120 : 1040}
         style={{ top: 24 }}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
         destroyOnClose
         rootClassName="lp-modal"
         maskClosable={create?.step === 'pick'}
