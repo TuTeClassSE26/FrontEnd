@@ -84,7 +84,8 @@ export function DashboardKpiRow({ dashboard, periodLabel, previousLabel, classId
         tone={overdue.amount > 0 ? 'critical' : undefined}
         loading={tuition.isLoading}
         error={tuition.isError}
-        to={overdue.amount > 0 ? teacherTuitionPath(singleClass(classId, [...overdue.byClass.keys()])) : undefined}
+        // Trang học phí xem theo từng lớp, nên chỉ bấm được khi đang lọc một lớp.
+        to={classId && overdue.amount > 0 ? teacherTuitionPath(classId) : undefined}
       >
         <strong className="tdash-kpi__value" title={money(overdue.amount)}>{overdue.amount > 0 ? compactMoney(overdue.amount) : '0đ'}</strong>
         <p>
@@ -107,10 +108,6 @@ export function DashboardKpiRow({ dashboard, periodLabel, previousLabel, classId
       </Kpi>
     </div>
   )
-}
-
-function singleClass(classId: string | null, classIds: string[]) {
-  return classId ?? (classIds.length === 1 ? classIds[0] : undefined)
 }
 
 function classSummary(classes: readonly { status: string }[]) {

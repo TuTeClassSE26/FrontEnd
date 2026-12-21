@@ -142,7 +142,9 @@
 .tdash-task__body { display: flex; flex-direction: column; min-width: 0; }
 .tdash-task__body strong { font-size: 13.5px; }
 .tdash-task__body small { overflow: hidden; color: var(--tc-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.tdash-task.is-critical .ant-btn-primary { background: var(--tc-primary-600); }
+.tdash-task .ant-btn { width: 112px; }
+.tdash-task .ant-btn-primary { background: var(--tc-primary-600); }
+.tdash-task .ant-btn-primary:hover { background: var(--tc-primary-700); }
 
 .tdash-bar-label { fill: var(--tc-text); font-size: 12px; font-weight: 700; }
 
@@ -180,8 +182,6 @@
   box-sizing: border-box;
 }
 .tdash-cell-btn:hover { background: var(--tc-primary-50); }
-.tdash-cell-btn:hover .tdash-mini__label,
-.tdash-cell-btn:hover > :not(.tdash-mini) { text-decoration: underline; text-decoration-color: var(--tc-primary-500); }
 .tdash-cell-btn:focus-visible { outline: 2px solid var(--tc-primary-500); outline-offset: 0; }
 
 /* ---------- Popup buổi học ---------- */
@@ -215,6 +215,9 @@
 .tdash-ok { color: #0a7d1c; font-weight: 700; }
 .tdash-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .tdash-chip { padding: 1px 7px; border-radius: 6px; color: #475569; background: #eef1f5; font-size: 12px; font-weight: 700; white-space: nowrap; }
+button.tdash-chip { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.tdash-chip:hover { filter: brightness(0.94); }
+button.tdash-chip:focus-visible { outline: 2px solid var(--tc-primary-500); }
 .tdash-chip.is-overdue { color: var(--tdash-critical); background: #fdecec; }
 .tdash-chip.is-payment,
 .tdash-chip.is-review { color: #7a5300; background: #fff4d6; }

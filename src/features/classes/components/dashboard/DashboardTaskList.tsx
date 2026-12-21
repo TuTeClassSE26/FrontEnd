@@ -55,7 +55,7 @@ export function DashboardTaskList({ dashboard, classId }: { dashboard: TeacherDa
               </div>
               <Button
                 size="small"
-                type={task.severity === 'critical' ? 'primary' : 'default'}
+                type="primary"
                 onClick={() => navigate(taskPath(task, classId))}
               >
                 {taskLabels[task.kind].action}

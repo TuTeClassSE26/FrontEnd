@@ -9,12 +9,13 @@ import {
   FlagOutlined,
   FormOutlined,
   LockOutlined,
+  MoreOutlined,
   ReadOutlined,
   TrophyOutlined,
   UnorderedListOutlined,
   WarningFilled,
 } from '@ant-design/icons'
-import { Button, Progress, Tag, Tooltip } from 'antd'
+import { Button, Dropdown, Progress, Tag, Tooltip } from 'antd'
 import type { ActivityKind, LearningActivity, LearningPathDetail, LearningSession, LearningStage } from '../../types/learningPathApi.types'
 import {
   formatPercent,
@@ -179,26 +180,18 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
             Tuần {current.week} · {formatShortDate(current.start)} – {formatShortDate(current.end)}
           </span>
           <h4 id="lp-plan-week-title">{current.topics.join(' · ')}</h4>
-          <dl className="lp-plan-facts">
-            <div>
-              <dt>Buổi học</dt>
-              <dd>{current.sessions.length}</dd>
-            </div>
-            <div>
-              <dt>Nhiệm vụ</dt>
-              <dd>{current.activities.length}</dd>
-            </div>
-            <div>
-              <dt>Thời lượng</dt>
-              <dd>{current.minutes} phút</dd>
-            </div>
-            <div>
-              <dt>{started ? 'Đã xong' : 'Câu thiếu'}</dt>
-              <dd className={!started && current.missing > 0 ? 'is-warn' : undefined}>
-                {started ? `${current.finished}/${current.activities.length}` : current.missing}
-              </dd>
-            </div>
-          </dl>
+          <p className="lp-plan-facts" aria-label="Tóm tắt tuần">
+            <span>{current.sessions.length} buổi</span>
+            <span>{current.activities.length} nhiệm vụ</span>
+            <span>{current.minutes} phút</span>
+            {started ? (
+              <span>
+                Đã xong {current.finished}/{current.activities.length}
+              </span>
+            ) : (
+              current.missing > 0 && <span className="is-warn">Thiếu {current.missing} câu</span>
+            )}
+          </p>
         </header>
 
         <ol className="lp-plan-sessions">
@@ -226,6 +219,7 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
                     <PlanTask
                       key={activity.activityId}
                       activity={activity}
+                      lesson={stage.title}
                       started={started}
                       editable={editable}
                       onPreview={onPreview}
@@ -245,6 +239,7 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
 
 function PlanTask({
   activity,
+  lesson,
   started,
   editable,
   onPreview,
@@ -252,6 +247,8 @@ function PlanTask({
   onQuestions,
 }: {
   activity: LearningActivity
+  /** Name of the lesson the task belongs to; the week and session already show it, so the task title drops it. */
+  lesson: string
   started: boolean
   editable: boolean
   onPreview: (activity: LearningActivity) => void
@@ -279,7 +276,7 @@ function PlanTask({
         {activity.status === 'LOCKED' && started ? <LockOutlined /> : kindIcon[activity.kind]}
       </span>
       <div className="lp-plan-task-main">
-        <span className="lp-plan-task-title">{activity.title}</span>
+        <span className="lp-plan-task-title">{activity.title.endsWith(`: ${lesson}`) ? activity.title.slice(0, -lesson.length - 2) : activity.title}</span>
         <span className="lp-live-activity-meta">
           {activity.isChallenge && (
             <Tooltip title="Câu Vận dụng khó, không gợi ý, không chặn. Học sinh đạt bài kiểm tra trước vẫn làm phần này.">
@@ -321,6 +318,7 @@ function PlanTask({
           <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem trước" onClick={() => onPreview(activity)} />
         </Tooltip>
         {editable && untouched && (
+<<<<<<< HEAD
           <Tooltip title="Sửa tên, hướng dẫn, ngưỡng qua, số lần làm">
             <Button size="small" type="text" icon={<EditOutlined />} aria-label="Sửa hoạt động" onClick={() => onEdit(activity)} />
           </Tooltip>
@@ -335,6 +333,20 @@ function PlanTask({
               onClick={() => onQuestions(activity)}
             />
           </Tooltip>
+=======
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                { key: 'edit', icon: <EditOutlined />, label: 'Sửa tên, hướng dẫn, ngưỡng qua' },
+                ...(QUESTION_KINDS.includes(activity.kind) ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: 'Quản lý câu hỏi' }] : []),
+              ],
+              onClick: ({ key }) => (key === 'edit' ? onEdit(activity) : onQuestions(activity)),
+            }}
+          >
+            <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác với nhiệm vụ" />
+          </Dropdown>
+>>>>>>> 8bb424145514f94d458df628e71be6b2585ad3b1
         )}
       </span>
     </li>
