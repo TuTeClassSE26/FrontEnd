@@ -674,6 +674,7 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 
 /* Preview popup: tabs sit right under the header, the game right under the tabs. */
 .lp-preview-modal .ant-modal-body { padding-top: 14px; }
-.lp-preview-modal .ant-modal-close { z-index: 3; top: 14px; }
+.lp-preview-modal .ant-modal-close { z-index: 3; top: 14px; inset-inline-end: 34px; }
+.lp-preview-modal .ant-modal-body { scrollbar-gutter: stable; }
 .lp-preview-modal .ant-tabs > .ant-tabs-nav { margin-bottom: 10px; }
 .lp-preview-modal .ant-tabs .ant-tabs-tab { padding-block: 8px; }
