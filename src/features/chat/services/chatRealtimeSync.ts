@@ -36,6 +36,18 @@ export function invalidateChatMediaLibrary(queryClient: QueryClient, conversatio
   void queryClient.invalidateQueries({ queryKey: chatQueryKeys.links(conversationId) })
 }
 
+const LIST_REFRESH_GUARD_MS = 250
+let lastListRefreshAt = 0
+
+// Tin mới phải đẩy hội thoại lên đầu và bật dấu chưa đọc ngay, không chờ debounce của luồng tin nhắn.
+// Bản debounce trong flushConversation vẫn chạy sau đó để bắt các tin đến dồn dập.
+function refreshConversationListNow(queryClient: QueryClient, userId: string) {
+  const now = Date.now()
+  if (now - lastListRefreshAt < LIST_REFRESH_GUARD_MS) return
+  lastListRefreshAt = now
+  invalidateChatConversationLists(queryClient, userId)
+}
+
 export function applyChatChanged(
   queryClient: QueryClient,
   userId: string,
@@ -64,7 +76,10 @@ export function applyChatChanged(
     pending.latestSequence = payload.latestSequence
   }
   const changeType = payload.changeType ?? 'message-created'
-  if (changeType === 'message-created') pending.created = true
+  if (changeType === 'message-created') {
+    pending.created = true
+    refreshConversationListNow(queryClient, userId)
+  }
   if ((changeType === 'message-recalled' || changeType === 'reaction-changed' || changeType === 'message-pinned' || changeType === 'message-unpinned') && payload.messageId) {
     pending.refreshIds.add(payload.messageId)
   }

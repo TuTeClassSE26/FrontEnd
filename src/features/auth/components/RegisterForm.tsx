@@ -41,7 +41,7 @@ export function RegisterForm({
       }}
       layout="vertical"
       onFinish={(values) => void auth.submit(values)}
-      className="auth-form"
+      className="auth-form auth-form--register"
     >
       {auth.error && (
         <Alert
@@ -131,7 +131,6 @@ export function RegisterForm({
       <Form.Item
         name="password"
         label="Mật khẩu"
-        extra="8–100 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt; không dùng khoảng trắng."
         rules={[
           {
             validator: (_, value) => {
@@ -171,6 +170,10 @@ export function RegisterForm({
           placeholder="Nhập lại mật khẩu"
         />
       </Form.Item>
+      <p className="auth-form__hint">
+        Mật khẩu 8–100 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt;
+        không dùng khoảng trắng.
+      </p>
       <Form.Item
         className="auth-form__terms"
         name="termsAccepted"

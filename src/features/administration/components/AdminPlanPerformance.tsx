@@ -17,7 +17,6 @@ export interface PlanRow {
   revenueVnd: number
   aiCostVnd: number
   aiCostUsd: number
-  marginVnd: number
   /** Credits granted and used by the plan's current periods; null for the free tier, which has none. */
   credits: { granted: number; used: number } | null
 }
@@ -31,7 +30,7 @@ export function buildPlanRows(plans: AdminPlanSummary, report: AdminRevenueRepor
     const aiCostVnd = found?.aiCostVnd ?? 0
     return {
       key, label: PLAN_NAMES[key], teachers, credits,
-      orders: found?.paidOrders ?? 0, revenueVnd, aiCostVnd, aiCostUsd: found?.aiCostUsd ?? 0, marginVnd: revenueVnd - aiCostVnd,
+      orders: found?.paidOrders ?? 0, revenueVnd, aiCostVnd, aiCostUsd: found?.aiCostUsd ?? 0,
     }
   }
   return [
@@ -50,10 +49,6 @@ export const paidShare = (plans: AdminPlanSummary) => {
 
 const number = (value: number) => new Intl.NumberFormat('vi-VN').format(value)
 
-function Margin({ value }: { value: number }) {
-  return <Typography.Text type={value < 0 ? 'danger' : value > 0 ? 'success' : undefined} strong>{formatCurrency(value)}</Typography.Text>
-}
-
 function CreditBar({ credits }: { credits: PlanRow['credits'] }) {
   if (!credits || credits.granted <= 0) return <span className="admin-muted">—</span>
   const percent = Math.min(100, Math.round((credits.used / credits.granted) * 100))
@@ -65,7 +60,7 @@ function CreditBar({ credits }: { credits: PlanRow['credits'] }) {
   )
 }
 
-/** One table to answer "which plan earns, which loses, and how much of what was sold is being used". */
+/** One table to answer "how much each plan earns and spends, and how much of what was sold is being used". */
 export function AdminPlanPerformance({ plans }: { plans: AdminPlanSummary }) {
   const [month, setMonth] = useState<string | undefined>(undefined)
   const { data, isLoading, error } = useAdminRevenueReport(month)
@@ -86,7 +81,6 @@ export function AdminPlanPerformance({ plans }: { plans: AdminPlanSummary }) {
       title: 'Chi ra (AI)', key: 'cost', align: 'right',
       render: (_, row) => <span>{formatCurrency(row.aiCostVnd)}<small className="admin-muted admin-planperf__usd">${row.aiCostUsd.toFixed(2)}</small></span>,
     },
-    { title: 'Lãi / Lỗ', dataIndex: 'marginVnd', align: 'right', render: (value: number) => <Margin value={value} /> },
     { title: 'Điểm AI đã dùng', key: 'credits', width: 210, render: (_, row) => <CreditBar credits={row.credits} /> },
   ]
 
@@ -128,8 +122,7 @@ export function AdminPlanPerformance({ plans }: { plans: AdminPlanSummary }) {
                 <Table.Summary.Cell index={2} align="right"><strong>{rows.reduce((sum, row) => sum + row.orders, 0)}</strong></Table.Summary.Cell>
                 <Table.Summary.Cell index={3} align="right"><strong>{formatCurrency(data.totalRevenueVnd)}</strong></Table.Summary.Cell>
                 <Table.Summary.Cell index={4} align="right"><strong>{formatCurrency(data.totalAiCostVnd)}</strong></Table.Summary.Cell>
-                <Table.Summary.Cell index={5} align="right"><Margin value={data.totalMarginVnd} /></Table.Summary.Cell>
-                <Table.Summary.Cell index={6} />
+                <Table.Summary.Cell index={5} />
               </Table.Summary.Row>
             )}
           />

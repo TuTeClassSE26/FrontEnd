@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { getStudentClassStatus, type StudentClassFilter } from '@/features/enrollments';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
-import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+import { getScheduleClassTone } from '../../utils/scheduleClassTone';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
 interface StudentScheduleHeaderProps {
@@ -22,7 +22,6 @@ interface StudentScheduleHeaderProps {
   onToday?: () => void;
 }
 
-const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
 const filterLabels: Record<StudentClassFilter, string> = { All: 'Tất cả', Active: 'Đang học', Completed: 'Hoàn thành' };
 const nextFilter: Record<StudentClassFilter, StudentClassFilter> = { All: 'Active', Active: 'Completed', Completed: 'All' };
 
@@ -61,7 +60,7 @@ export function StudentScheduleHeader({
       name: item.className,
       meta: item.subjectName || undefined,
       imageUrl: item.imageUrl || undefined,
-      tone: item.tone || defaultTones[classes.indexOf(item) % defaultTones.length],
+      tone: getScheduleClassTone(item.classId),
       status: getStudentClassStatus(item) === 'Completed' ? ('completed' as const) : ('active' as const),
       statusLabel: getStudentClassStatus(item) === 'Completed' ? 'Hoàn thành' : 'Đang học',
     })),

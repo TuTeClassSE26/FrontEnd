@@ -80,8 +80,8 @@ const plans: AdminPlanSummary = {
 describe('AdminPlanPerformance', () => {
   it('joins the month money with teachers and credits per plan', () => {
     const rows = buildPlanRows(plans, report)
-    expect(rows.map((r) => [r.key, r.teachers, r.marginVnd])).toEqual([
-      ['Free', 8, 0], ['Monthly', 4, 349000], ['Yearly', 1, -530000],
+    expect(rows.map((r) => [r.key, r.teachers, r.revenueVnd])).toEqual([
+      ['Free', 8, 0], ['Monthly', 4, 400000], ['Yearly', 1, 1000000],
     ])
     expect(rows[0].credits).toBeNull()
     expect(rows[2].credits).toEqual({ granted: 240000, used: 120000 })
@@ -91,20 +91,18 @@ describe('AdminPlanPerformance', () => {
     const withPack = { ...report, rows: [...report.rows, { planCode: 'CreditPack', paidOrders: 3, revenueVnd: 150000, aiCostUsd: 0, aiCostVnd: 0, marginVnd: 150000 }] }
     const rows = buildPlanRows(plans, withPack)
     const pack = rows.find((r) => r.key === 'CreditPack')
-    expect(pack).toMatchObject({ label: 'Điểm AI mua thêm', teachers: null, orders: 3, revenueVnd: 150000, marginVnd: 150000, credits: null })
+    expect(pack).toMatchObject({ label: 'Điểm AI mua thêm', teachers: null, orders: 3, revenueVnd: 150000, credits: null })
     expect(buildPlanRows(plans, report).some((r) => r.key === 'CreditPack')).toBe(false)
   })
 
-  it('shows profit or loss per plan, including a plan whose AI costs more than it earns', async () => {
+  it('shows money in and out per plan without profit or loss', async () => {
     vi.mocked(adminApi.revenueReport).mockResolvedValue(report)
     renderWithClient(<AdminPlanPerformance plans={plans} />)
 
     const table = await screen.findByRole('table')
     const rows = within(table).getAllByRole('row')
     expect(rows.some((row) => within(row).queryByText('Gói Tháng'))).toBe(true)
-    expect(within(table).getByText(/^-530\.000/)).toBeInTheDocument()
-    expect(within(table).getByText(/^349\.000/)).toBeInTheDocument()
-    expect(within(table).getByText(/^-181\.000/)).toBeInTheDocument()
+    expect(within(table).queryByText(/Lãi/)).not.toBeInTheDocument()
     expect(within(table).getByText(/50% · 120\.000\/240\.000/)).toBeInTheDocument()
     expect(screen.getByText(/25\.500đ\/USD/)).toBeInTheDocument()
     expect(screen.getByText(/38% giáo viên đang trả phí/)).toBeInTheDocument()

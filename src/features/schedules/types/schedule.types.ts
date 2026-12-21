@@ -255,8 +255,7 @@ export interface TeacherSessionStatsSummaryDto {
   classCount: number;
   activeClassCount: number;
   completedClassCount: number;
-  draftClassCount: number;
-  archivedClassCount: number;
+  cancelledClassCount: number;
   rangeTotal: number;
   rangeTaught: number;
   rangeUpcoming: number;

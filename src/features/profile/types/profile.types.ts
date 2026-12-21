@@ -28,6 +28,7 @@ export interface UserProfile {
   teacherBank?: TeacherBank | null;
   teachingWindow?: TeachingWindow | null;
   studentProfile?: StudentProfile | null;
+  passwordChangeSuggested?: boolean;
 }
 
 export interface ProfileUpdate {

@@ -26,6 +26,7 @@ export interface TeacherOverviewClass {
   studentCount: number;
   status: TeacherClassStatus;
   tone: TeacherClassTone;
+  cancelReason?: string | null;
 }
 
 export interface TeacherClassInvitation {

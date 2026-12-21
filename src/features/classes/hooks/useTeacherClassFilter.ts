@@ -5,6 +5,7 @@ import { useTeacherClasses } from './useTeacherClasses'
 function nextClassStatus(current: ClassStatusFilter): ClassStatusFilter {
   if (current === 'All') return 'Active'
   if (current === 'Active') return 'Completed'
+  if (current === 'Completed') return 'Cancelled'
   return 'All'
 }
 

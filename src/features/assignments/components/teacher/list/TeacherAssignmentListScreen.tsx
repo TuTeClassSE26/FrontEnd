@@ -39,6 +39,18 @@ export interface TeacherAssignmentListScreenProps {
   onRetry: () => void
 }
 
+function ClassCardAvatar({ className, imageUrl }: { className: string; imageUrl: string | null }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = Boolean(imageUrl) && !failed
+  return (
+    <div className={`teacher-assignments__class-avatar${showImage ? ' has-image' : ''}`}>
+      {showImage
+        ? <img src={imageUrl ?? undefined} alt="" onError={() => setFailed(true)} />
+        : className.slice(0, 2).toUpperCase()}
+    </div>
+  )
+}
+
 export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenProps) {
   const [isClassDrawerOpen, setIsClassDrawerOpen] = useState(false)
   const [isSourceChooserOpen, setIsSourceChooserOpen] = useState(false)
@@ -136,7 +148,7 @@ export function TeacherAssignmentListScreen(props: TeacherAssignmentListScreenPr
         </section>
         <aside className="teacher-assignments__sidebar">
           {selectedClass && <section className="teacher-assignments__class-card">
-            <div className="teacher-assignments__class-avatar">{selectedClass.className.slice(0, 2).toUpperCase()}</div>
+            <ClassCardAvatar key={selectedClass.classId} className={selectedClass.className} imageUrl={selectedClass.imageUrl} />
             <div><span>Lớp đang chọn</span><h2 title={selectedClass.className}>{selectedClass.className}</h2><p><TeamOutlined /> {selectedClass.studentCount} học viên</p></div>
           </section>}
           <section className="teacher-assignments__overview-card">

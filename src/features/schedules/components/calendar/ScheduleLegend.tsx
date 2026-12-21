@@ -1,4 +1,4 @@
-import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+import { getScheduleClassTone } from '../../utils/scheduleClassTone';
 import type { MyScheduleClassDto } from '../../types/schedule.types';
 
 interface ScheduleLegendProps {
@@ -7,7 +7,6 @@ interface ScheduleLegendProps {
   onSelectClass: (classId: string) => void;
 }
 
-const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
 
 export function ScheduleLegend({
   classes,
@@ -19,8 +18,8 @@ export function ScheduleLegend({
   return (
     <footer className="teacher-schedule-legend" aria-label="Chú thích lớp học">
       <div className="teacher-schedule-legend__list">
-        {classes.map((cls, index) => {
-          const tone = cls.tone || defaultTones[index % defaultTones.length];
+        {classes.map((cls) => {
+          const tone = getScheduleClassTone(cls.classId);
           const isSelected = selectedClassId === cls.classId;
 
           return (

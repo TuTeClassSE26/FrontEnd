@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons'
+import { Search } from 'lucide-react'
 import { Input, Tag } from 'antd'
 import type { ReactNode } from 'react'
 import type { TablePaginationConfig } from 'antd'
@@ -8,6 +8,7 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   Active: { label: 'Hoạt động', color: 'success' },
   Inactive: { label: 'Tạm ngưng', color: 'default' },
   Banned: { label: 'Đã khoá', color: 'error' },
+  Unverified: { label: 'Chưa xác thực', color: 'orange' },
   Draft: { label: 'Nháp', color: 'default' },
   Completed: { label: 'Hoàn thành', color: 'blue' },
   Archived: { label: 'Lưu trữ', color: 'warning' },
@@ -32,6 +33,10 @@ export function StatusTag({ status }: { status: string }) {
   return <Tag color={meta?.color ?? 'default'}>{meta?.label ?? status}</Tag>
 }
 
+export function VerifyTag({ verified }: { verified: boolean }) {
+  return verified ? null : <Tag color="orange">Chưa xác thực</Tag>
+}
+
 export const statusOptions = (keys: string[]) => [
   { value: 'all', label: 'Tất cả trạng thái' },
   ...keys.map((key) => ({ value: key, label: STATUS_META[key]?.label ?? key })),
@@ -54,7 +59,7 @@ export function AdminSearchInput({ value, onChange, placeholder }: { value: stri
     <Input
       allowClear
       className="admin-page__search"
-      prefix={<SearchOutlined />}
+      prefix={<Search />}
       placeholder={placeholder}
       aria-label={placeholder}
       value={value}

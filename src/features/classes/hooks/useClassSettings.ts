@@ -100,7 +100,7 @@ export function useClassSettings(
       setDescription(data.description || "");
       setFeeTypeState(data.feeType);
       setFeeAmount(data.feeType === "Free" ? 0 : data.feeAmount);
-      setStatus(data.status);
+      setStatus(data.status === "Cancelled" ? "Active" : data.status);
       setSettings({
         ...data.settings,
         requireStudentApproval: Boolean(data.settings?.requireStudentApproval),
@@ -147,7 +147,7 @@ export function useClassSettings(
       setDescription(data.description || "");
       setFeeTypeState(data.feeType);
       setFeeAmount(data.feeAmount);
-      setStatus(data.status);
+      setStatus(data.status === "Cancelled" ? "Active" : data.status);
       setSettings(data.settings);
       setFieldErrors({});
     }

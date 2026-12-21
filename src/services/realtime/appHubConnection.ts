@@ -2,6 +2,10 @@ import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } fro
 import { normalizeAiEvent } from './normalizeAiEvent'
 import { env } from '@/config/env.config'
 import { getAccessToken } from '@/services/auth/tokenStorage'
+import { endSessionForLockedAccount } from '@/services/auth/accountLock'
+import { createLogger } from '@/services/logger'
+
+const logger = createLogger('AppHub')
 
 type Rubric = Record<string, unknown>
 
@@ -43,6 +47,12 @@ export interface EssayBatchCompletedPayload {
 type RubricBatchCompletedListener = (payload: RubricBatchCompletedPayload) => void
 type EssayBatchCompletedListener = (payload: EssayBatchCompletedPayload) => void
 
+// Listener sets survive hot reload by living on globalThis; typed here instead of casting to any.
+const hubGlobals = globalThis as typeof globalThis & {
+  __rubricCompletedListeners?: Set<RubricBatchCompletedListener>
+  __essayCompletedListeners?: Set<EssayBatchCompletedListener>
+}
+
 const reconnectDelays = [
   () => 0 + Math.random() * 2000,
   () => 2000 + Math.random() * 3000,
@@ -82,7 +92,7 @@ async function createConnection() {
 
   const notifyRubricBatchCompleted = (payload: RubricBatchCompletedPayload) => {
     payload = normalizeAiEvent(payload) as RubricBatchCompletedPayload
-    const rubricListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
+    const rubricListeners = hubGlobals.__rubricCompletedListeners
     if (rubricListeners) {
       rubricListeners.forEach(listener => listener(payload ?? { totalCount: 0, successCount: 0, rubrics: [] }))
     }
@@ -92,7 +102,7 @@ async function createConnection() {
     const normalized = normalizeAiEvent(payload)
     if (normalized.type.includes('RUBRIC')) return
     payload = normalized
-    const essayListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
+    const essayListeners = hubGlobals.__essayCompletedListeners
     if (essayListeners) {
       essayListeners.forEach(listener => listener(payload ?? {}))
     }
@@ -126,7 +136,12 @@ async function createConnection() {
   hub.on('EssayGradingCompleted', (p) => handleGenericNotificationPayload('EssayGradingCompleted', p))
   hub.on('SubmissionEssayGradingCompleted', (p) => handleGenericNotificationPayload('SubmissionEssayGradingCompleted', p))
 
-  hub.on('TuitionChanged', (payload: { classId?: string }) => {
+  hub.on('AccountLocked', (payload: { message?: string }) => {
+    stoppedForAuth = true
+    endSessionForLockedAccount(payload?.message)
+  })
+
+  hub.on('TuitionChanged',(payload: { classId?: string }) => {
     if (payload?.classId) tuitionListeners.forEach(listener => listener(payload.classId!))
   })
 
@@ -159,7 +174,7 @@ async function createConnection() {
   })
 
   hub.onclose(async error => {
-    console.warn('[SignalR HUB DEBUG] Connection closed:', error)
+    logger.warn('connection_closed', { error })
     if (stoppedForAuth || !getAccessToken()) return
     if (error && /401|403|Unauthorized/i.test(String(error))) {
       stoppedForAuth = true
@@ -248,7 +263,7 @@ export function startAppHub() {
       hubStartedListeners.forEach(listener => listener({ reconnect }))
     }
   }).catch(async error => {
-    console.error('[SignalR HUB DEBUG] Error starting SignalR connection:', error)
+    logger.error('connection_start_failed', { error })
     if (stoppedForAuth) return
     if (/401|403|Unauthorized/i.test(String(error))) {
       stoppedForAuth = true
@@ -272,20 +287,20 @@ export function stopAppHub() {
 }
 
 export function subscribeRubricBatchCompleted(listener: RubricBatchCompletedListener) {
-  let rubricCompletedListeners = (globalThis as any).__rubricCompletedListeners as Set<RubricBatchCompletedListener> | undefined
+  let rubricCompletedListeners = hubGlobals.__rubricCompletedListeners
   if (!rubricCompletedListeners) {
     rubricCompletedListeners = new Set()
-    ;(globalThis as any).__rubricCompletedListeners = rubricCompletedListeners
+    hubGlobals.__rubricCompletedListeners = rubricCompletedListeners
   }
   rubricCompletedListeners.add(listener)
   return () => rubricCompletedListeners.delete(listener)
 }
 
 export function subscribeEssayBatchCompleted(listener: EssayBatchCompletedListener) {
-  let essayCompletedListeners = (globalThis as any).__essayCompletedListeners as Set<EssayBatchCompletedListener> | undefined
+  let essayCompletedListeners = hubGlobals.__essayCompletedListeners
   if (!essayCompletedListeners) {
     essayCompletedListeners = new Set()
-    ;(globalThis as any).__essayCompletedListeners = essayCompletedListeners
+    hubGlobals.__essayCompletedListeners = essayCompletedListeners
   }
   essayCompletedListeners.add(listener)
   return () => essayCompletedListeners.delete(listener)

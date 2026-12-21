@@ -9,9 +9,10 @@ export interface TeacherClassMineDto {
   readonly studentCount?: number;
   readonly subjectId?: string;
   readonly gradeLevel?: string;
+  readonly cancelReason?: string | null;
 }
 export type TeacherClassTone = ClassSwitcherTone;
-export type ClassStatusFilter = 'All' | 'Active' | 'Completed';
+export type ClassStatusFilter = 'All' | 'Active' | 'Completed' | 'Cancelled';
 export type TeacherClassStatus = Exclude<ClassStatusFilter, 'All'>;
 
 export interface TeacherOwnedClass {
@@ -24,6 +25,7 @@ export interface TeacherOwnedClass {
   pendingApprovalCount?: number;
   subjectId?: string;
   gradeLevel?: string;
+  cancelReason?: string | null;
 }
 
 export interface TeacherClassFilterController {

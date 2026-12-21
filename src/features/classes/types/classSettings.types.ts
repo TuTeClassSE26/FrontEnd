@@ -44,8 +44,10 @@ export interface ClassSettingsDetail {
   description: string | null;
   feeType: FeeType;
   feeAmount: number;
-  status: ClassStatus;
+  /** Cancelled do quản trị viên đặt; giáo viên chỉ chọn được Active/Completed. */
+  status: ClassStatus | 'Cancelled';
   settings: ClassSettings;
+  cancelReason?: string | null;
 }
 
 export interface UpdateClassSettingsRequest {

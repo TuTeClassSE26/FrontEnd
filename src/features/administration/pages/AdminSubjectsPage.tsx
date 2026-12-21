@@ -1,5 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons'
-import { App, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs } from 'antd'
+import { Plus } from 'lucide-react'
+import { App, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
@@ -8,8 +8,8 @@ import { formatDate } from '@/shared/utils/formatDate'
 import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
 import { AdminPageHeader, AdminSearchInput, StatusTag, statusOptions, toPagination } from '../components/adminShared'
-import { useAdminMutation, useAdminSubjectRequests, useAdminSubjects } from '../hooks/useAdmin'
-import type { AdminSubject, AdminSubjectRequest, SubjectFormValues } from '../types/admin.types'
+import { useAdminMutation, useAdminSubjects } from '../hooks/useAdmin'
+import type { AdminSubject, SubjectFormValues } from '../types/admin.types'
 
 function SubjectFormModal({ open, subject, onClose }: { open: boolean; subject: AdminSubject | null; onClose: () => void }) {
   const { message } = App.useApp()
@@ -103,7 +103,7 @@ function SubjectsTab() {
       <div className="admin-page__toolbar">
         <AdminSearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Tìm theo tên môn học..." />
         <Select value={status} options={statusOptions(['Active', 'Inactive'])} onChange={(v) => { setStatus(v); setPage(1) }} style={{ width: 190 }} />
-        <Button type="primary" icon={<PlusOutlined />} style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setFormOpen(true) }}>Thêm môn học</Button>
+        <Button type="primary" icon={<Plus />} style={{ marginLeft: 'auto' }} onClick={() => { setEditing(null); setFormOpen(true) }}>Thêm môn học</Button>
       </div>
       <div className="admin-page__table">
         <Table<AdminSubject>
@@ -121,105 +121,12 @@ function SubjectsTab() {
   )
 }
 
-function RequestsTab() {
-  const { message } = App.useApp()
-  const [status, setStatus] = useState('Pending')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(10)
-  const [rejecting, setRejecting] = useState<AdminSubjectRequest | null>(null)
-  const [note, setNote] = useState('')
-
-  const { data, isLoading, isFetching, error } = useAdminSubjectRequests({ page, pageSize, status })
-  const approve = useAdminMutation((id: string) => adminApi.approveSubjectRequest(id))
-  const reject = useAdminMutation((v: { id: string; note?: string }) => adminApi.rejectSubjectRequest(v.id, v.note))
-
-  const doApprove = async (r: AdminSubjectRequest) => {
-    try {
-      await approve.mutateAsync(r.subjectRequestId)
-      message.success('Đã duyệt yêu cầu và tạo môn học.')
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể duyệt yêu cầu.'))
-    }
-  }
-
-  const doReject = async () => {
-    if (!rejecting) return
-    try {
-      await reject.mutateAsync({ id: rejecting.subjectRequestId, note: note.trim() || undefined })
-      message.success('Đã từ chối yêu cầu.')
-      setRejecting(null)
-      setNote('')
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể từ chối yêu cầu.'))
-    }
-  }
-
-  const columns: ColumnsType<AdminSubjectRequest> = [
-    { title: 'Môn học đề xuất', dataIndex: 'subjectName', render: (v: string, r) => <div><strong>{v}</strong>{r.description ? <div style={{ color: '#58708e', fontSize: 12 }}>{r.description}</div> : null}</div> },
-    { title: 'Giáo viên', key: 'teacher', render: (_, r) => <div><div>{r.teacherName}</div><div style={{ color: '#58708e', fontSize: 12 }}>{r.teacherEmail}</div></div> },
-    { title: 'Ngày gửi', dataIndex: 'createdAt', render: (v: string) => formatDate(v, 'DD/MM/YYYY HH:mm') },
-    { title: 'Trạng thái', dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
-    { title: 'Ghi chú duyệt', dataIndex: 'reviewNote', render: (v: string | null) => v || '—' },
-    {
-      title: 'Thao tác',
-      key: 'actions',
-      render: (_, r) =>
-        r.status === 'Pending' ? (
-          <Space size={4}>
-            <Popconfirm title="Duyệt yêu cầu và tạo môn học?" okText="Duyệt" cancelText="Huỷ" onConfirm={() => doApprove(r)}>
-              <Button size="small" type="link" loading={approve.isPending}>Duyệt</Button>
-            </Popconfirm>
-            <Button size="small" type="link" danger onClick={() => setRejecting(r)}>Từ chối</Button>
-          </Space>
-        ) : '—',
-    },
-  ]
-
-  return (
-    <>
-      <div className="admin-page__toolbar">
-        <Select value={status} options={statusOptions(['Pending', 'Approved', 'Rejected'])} onChange={(v) => { setStatus(v); setPage(1) }} style={{ width: 190 }} />
-      </div>
-      <div className="admin-page__table">
-        <Table<AdminSubjectRequest>
-          rowKey="subjectRequestId"
-          columns={columns}
-          dataSource={data?.items}
-          loading={isLoading || isFetching}
-          locale={{ emptyText: error ? getApiErrorMessage(error, 'Không tải được danh sách yêu cầu.') : 'Không có yêu cầu nào' }}
-          pagination={toPagination(data, (p, s) => { setPage(p); setPageSize(s) })}
-          scroll={{ x: 'max-content' }}
-        />
-      </div>
-      <Modal
-        open={!!rejecting}
-        title={`Từ chối môn "${rejecting?.subjectName ?? ''}"`}
-        okText="Từ chối"
-        cancelText="Huỷ"
-        okButtonProps={{ danger: true }}
-        confirmLoading={reject.isPending}
-        onOk={doReject}
-        onCancel={() => { setRejecting(null); setNote('') }}
-        destroyOnHidden
-      >
-        <Input.TextArea rows={3} maxLength={500} showCount value={note} onChange={(e) => setNote(e.target.value)} placeholder="Lý do từ chối (không bắt buộc)" />
-      </Modal>
-    </>
-  )
-}
-
 export default function AdminSubjectsPage() {
   return (
     <main className="admin-page">
-      <AdminPageHeader title="Quản lý môn học" description="Quản lý danh mục môn học và duyệt yêu cầu tạo môn từ giáo viên." />
+      <AdminPageHeader title="Quản lý môn học" description="Quản lý danh mục môn học trong hệ thống." />
       <Card className="admin-page__card" styles={{ body: { padding: 0 } }}>
-        <Tabs
-          style={{ padding: '0 20px' }}
-          items={[
-            { key: 'subjects', label: 'Danh mục môn học', children: <SubjectsTab /> },
-            { key: 'requests', label: 'Yêu cầu từ giáo viên', children: <RequestsTab /> },
-          ]}
-        />
+        <SubjectsTab />
       </Card>
     </main>
   )

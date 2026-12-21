@@ -1,5 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons'
-import { App, Avatar, Button, Card, Drawer, Form, Input, Modal, Popconfirm, Select, Skeleton, Space, Table, Tag } from 'antd'
+import { Plus } from 'lucide-react'
+import { App, Avatar, Button, Card, Drawer, Form, Input, Modal, Select, Skeleton, Space, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -13,26 +13,20 @@ import '@/features/administration/administration.css'
 import { adminApi } from '../api/admin.api'
 import { TeacherAiCreditsSection } from '../components/AdminAiCredits'
 import {
-  AdminPageHeader, AdminSearchInput, ROLE_LABELS, StatusTag, statusOptions, toPagination,
+  AdminPageHeader, AdminSearchInput, ROLE_LABELS, StatusTag, VerifyTag, statusOptions, toPagination,
 } from '../components/adminShared'
+import { AdminUserStats } from '../components/AdminUserStats'
 import { CreditCell, PLAN_FILTER_OPTIONS, PlanExpiry, PlanTag } from '../components/AdminPlanColumns'
 import { useAdminMutation, useAdminUserDetail, useAdminUsers } from '../hooks/useAdmin'
 import type { AdminCreateUserValues, AdminUser } from '../types/admin.types'
 
-const ROLE_OPTIONS = [
-  { value: 'all', label: 'Tất cả vai trò' },
-  { value: 'Teacher', label: ROLE_LABELS.Teacher },
-  { value: 'Student', label: ROLE_LABELS.Student },
-]
-
 const dateTime = (value: string | null) => (value ? formatDate(value, 'DD/MM/YYYY HH:mm') : '—')
 
 function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose: () => void }) {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const { data, isLoading } = useAdminUserDetail(userId)
   const myId = useProfileDetails().data?.userId
   const statusMutation = useAdminMutation((v: { id: string; status: 'Active' | 'Banned' }) => adminApi.updateUserStatus(v.id, v.status))
-  const resetMutation = useAdminMutation((id: string) => adminApi.sendPasswordReset(id))
 
   const rows: Array<[string, string | number | null | undefined]> = data
     ? [
@@ -45,16 +39,10 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
         ...(data.roleName === 'Teacher'
           ? ([
               ['Số lớp đã dạy', data.totalClassesTaught],
-              ['Ngân hàng', data.bankName],
-              ['Số tài khoản', data.bankAccountNumber],
-              ['Chủ tài khoản', data.bankAccountHolderName],
             ] as Array<[string, string | number | null | undefined]>)
           : []),
         ...(data.roleName === 'Student'
           ? ([
-              ['Trường', data.schoolName],
-              ['Phụ huynh', data.parentName],
-              ['SĐT phụ huynh', data.parentPhone],
               ['Số lớp tham gia', data.totalClassesEnrolled],
             ] as Array<[string, string | number | null | undefined]>)
           : []),
@@ -75,14 +63,16 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
     }
   }
 
-  const sendReset = async () => {
-    if (!data) return
-    try {
-      const result = await resetMutation.mutateAsync(data.userId)
-      message.success(`Đã gửi mã đặt lại mật khẩu tới ${data.email} (hiệu lực ${result.expiresInMinutes} phút).`)
-    } catch (err) {
-      message.error(getApiErrorMessage(err, 'Không thể gửi mã đặt lại mật khẩu.'))
-    }
+  const confirmToggle = () => {
+    modal.confirm({
+      title: banned ? 'Mở khoá tài khoản này?' : 'Khoá tài khoản này?',
+      content: banned ? 'Người dùng đăng nhập lại được, dữ liệu giữ nguyên.' : 'Người dùng bị đăng xuất ngay và không đăng nhập được. Dữ liệu được giữ nguyên.',
+      okText: 'Xác nhận',
+      cancelText: 'Huỷ',
+      centered: true,
+      okButtonProps: { danger: !banned },
+      onOk: toggleStatus,
+    })
   }
 
   return (
@@ -93,30 +83,11 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
       title="Thông tin người dùng"
       destroyOnHidden
       footer={data ? (
-        <Space wrap>
-          <Popconfirm
-            title="Gửi mã đặt lại mật khẩu?"
-            description={`Mã sẽ được gửi tới ${data.email}. Người dùng tự đặt mật khẩu mới, admin không biết mật khẩu.`}
-            okText="Gửi mã"
-            cancelText="Huỷ"
-            okButtonProps={{ loading: resetMutation.isPending }}
-            onConfirm={sendReset}
-          >
-            <Button>Gửi mã đặt lại mật khẩu</Button>
-          </Popconfirm>
-          {canLock ? (
-            <Popconfirm
-              title={banned ? 'Mở khoá tài khoản này?' : 'Khoá tài khoản này?'}
-              description={banned ? 'Người dùng đăng nhập lại được, dữ liệu giữ nguyên.' : 'Người dùng bị đăng xuất ngay và không đăng nhập được. Dữ liệu được giữ nguyên.'}
-              okText="Xác nhận"
-              cancelText="Huỷ"
-              okButtonProps={{ loading: statusMutation.isPending }}
-              onConfirm={toggleStatus}
-            >
-              <Button danger={!banned}>{banned ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}</Button>
-            </Popconfirm>
-          ) : null}
-        </Space>
+        canLock ? (
+          <Button danger={!banned} loading={statusMutation.isPending} onClick={confirmToggle}>
+            {banned ? 'Mở khoá tài khoản' : 'Khoá tài khoản'}
+          </Button>
+        ) : null
       ) : null}
     >
       {isLoading || !data ? (
@@ -127,7 +98,7 @@ function UserDetailDrawer({ userId, onClose }: { userId: string | null; onClose:
             <Avatar size={56} src={data.avatarUrl ?? undefined}>{data.fullName.charAt(0)}</Avatar>
             <div>
               <strong>{data.fullName}</strong>
-              <div><StatusTag status={data.status} /></div>
+              <div><Space size={4} wrap><StatusTag status={data.status} /><VerifyTag verified={data.emailVerified} /></Space></div>
             </div>
           </Space>
           <dl className="admin-detail">
@@ -172,7 +143,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
         email: normalizeEmail(values.email),
         phone: values.phone?.trim() || undefined,
       })
-      message.success('Đã tạo tài khoản.')
+      message.success('Đã tạo tài khoản và gửi email xác thực.')
       close()
     } catch (error) {
       message.error(getApiErrorMessage(error, 'Không thể tạo tài khoản.'))
@@ -209,7 +180,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
         <Form.Item
           name="password"
           label="Mật khẩu"
-          extra="Tài khoản được kích hoạt ngay, không cần xác minh email. Hãy gửi mật khẩu cho người dùng."
+          extra="Hệ thống gửi email xác thực tới địa chỉ này. Người dùng phải bấm liên kết xác thực trước khi đăng nhập được. Hãy gửi mật khẩu cho người dùng."
           rules={[toRule(validatePassword)]}
         >
           <Input.Password autoComplete="new-password" />
@@ -242,22 +213,23 @@ export default function AdminUsersPage() {
     {
       title: 'Người dùng',
       key: 'user',
+      width: 240,
+      ellipsis: true,
       render: (_, u) => (
-        <Space>
+        <Space style={{ maxWidth: '100%' }}>
           <Avatar src={u.avatarUrl ?? undefined}>{u.fullName.charAt(0)}</Avatar>
-          <div>
-            <div><strong>{u.fullName}</strong></div>
-            <div style={{ color: '#58708e', fontSize: 12 }}>{u.email}</div>
+          <div style={{ minWidth: 0 }}>
+            <div className="admin-user-cell__text" title={u.fullName}><strong>{u.fullName}</strong></div>
+            <div className="admin-user-cell__text" style={{ color: '#58708e', fontSize: 12 }} title={u.email}>{u.email}</div>
           </div>
         </Space>
       ),
     },
     { title: 'Vai trò', dataIndex: 'roleName', render: (r: string) => <Tag>{ROLE_LABELS[r] ?? r}</Tag> },
-    { title: 'Trạng thái', dataIndex: 'status', render: (s: string) => <StatusTag status={s} /> },
+    { title: 'Trạng thái', dataIndex: 'status', render: (s: string, u) => (<Space size={4} wrap><StatusTag status={s} /><VerifyTag verified={u.emailVerified} /></Space>) },
     { title: 'Gói', dataIndex: 'planCode', render: (code: string | null | undefined) => <PlanTag planCode={code} /> },
     { title: 'Hết hạn', key: 'planEndsAt', render: (_, u) => <PlanExpiry user={u} /> },
     { title: 'Điểm AI còn lại', key: 'credits', render: (_, u) => <CreditCell user={u} /> },
-    { title: 'Ngày tạo', dataIndex: 'createdAt', render: (v: string) => formatDate(v) },
     { title: 'Đăng nhập gần nhất', dataIndex: 'lastLoginAt', render: dateTime },
   ]
 
@@ -265,12 +237,12 @@ export default function AdminUsersPage() {
     <main className="admin-page">
       <AdminPageHeader title="Quản lý người dùng" description="Xem và quản lý tài khoản giáo viên, học sinh trong hệ thống." />
       <Card className="admin-page__card" styles={{ body: { padding: 0 } }}>
+        <AdminUserStats role={role} status={status} onRole={(v) => reset(() => setRole(v))} onStatus={(v) => reset(() => setStatus(v))} />
         <div className="admin-page__toolbar">
           <AdminSearchInput value={search} onChange={(v) => reset(() => setSearch(v))} placeholder="Tìm theo tên hoặc email..." />
-          <Select value={role} options={ROLE_OPTIONS} onChange={(v) => reset(() => setRole(v))} style={{ width: 170 }} />
-          <Select value={status} options={statusOptions(['Active', 'Inactive', 'Banned'])} onChange={(v) => reset(() => setStatus(v))} style={{ width: 190 }} />
+          <Select value={status} options={statusOptions(['Active', 'Banned', 'Unverified'])} onChange={(v) => reset(() => setStatus(v))} style={{ width: 190 }} />
           <Select value={plan} options={PLAN_FILTER_OPTIONS} onChange={(v) => reset(() => setPlan(v))} style={{ width: 230 }} aria-label="Lọc theo gói" />
-          <Button type="primary" icon={<PlusOutlined />} style={{ marginLeft: 'auto' }} onClick={() => setCreateOpen(true)}>Tạo tài khoản</Button>
+          <Button type="primary" icon={<Plus />} style={{ marginLeft: 'auto' }} onClick={() => setCreateOpen(true)}>Tạo tài khoản</Button>
         </div>
         <div className="admin-page__table">
           <Table<AdminUser>
@@ -280,7 +252,9 @@ export default function AdminUsersPage() {
             loading={isLoading || isFetching}
             locale={{ emptyText: error ? getApiErrorMessage(error, 'Không tải được danh sách người dùng.') : 'Chưa có dữ liệu người dùng' }}
             pagination={toPagination(data, (p, s) => { setPage(p); setPageSize(s) })}
-            scroll={{ x: 'max-content' }}
+            size="small"
+            tableLayout="fixed"
+            scroll={{ x: 1100 }}
             rowClassName="admin-row-clickable"
             onRow={(u) => ({
               onClick: () => setDetailId(u.userId),

@@ -15,6 +15,9 @@ import { answerFiles,answerText,cleanMethodName,getRubricCacheKey,isValidPersist
 import { teacherGradingQueryKeys } from './teacherGradingQueryKeys'
 import { useRubricReferenceFiles } from './useRubricReferenceFiles'
 import { useRubricRequests } from './useRubricRequests'
+import { createLogger } from '@/services/logger'
+
+const logger = createLogger('RubricEditor')
 
 export function useRubricEditor({
   assignmentId='',
@@ -273,7 +276,7 @@ export function useRubricEditor({
             return
           }
         } catch(err: unknown) {
-          console.error('[RubricEditor] Failed to fetch rubric from backend:', err)
+          logger.error('rubric_fetch_failed', { error: err })
           message.error('Lỗi khi tải dữ liệu Barem từ máy chủ. Vui lòng kiểm tra kết nối!')
           if(forceReload) return
         }
@@ -718,7 +721,7 @@ export function useRubricEditor({
       }
     } catch(err: unknown) {
       if(!isCurrent(requestEpoch)) return
-      console.error('Error generating rubric from AI:', err)
+      logger.error('rubric_ai_generate_failed', { error: err })
       message.error(getApiErrorMessage(err, 'Lỗi khi lấy Barem từ AI.'))
     } finally {
       if(isCurrent(requestEpoch)) { generatingRef.current=false; setIsGenerating(false); onGenerationStateChange?.(false) }
@@ -904,7 +907,7 @@ export function useRubricEditor({
       }
     } catch(err: unknown) {
       if(!isCurrent(epoch)) return
-      console.error('Failed to save or confirm rubric:', err)
+      logger.error('rubric_save_failed', { error: err })
       if(savedRubric&&confirmationRequested&&persistedRubricId(savedRubric)) {
         confirmRetryRef.current={ rubric: savedRubric, applyRegrade: regradeChoice, reconcileFirst: true }
         setPendingRubricToSave(savedRubric)
