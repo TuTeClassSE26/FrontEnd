@@ -285,6 +285,22 @@ describe('teacher learning path tab', () => {
     expect(screen.queryByText(/Bước 1 \/ 1/)).not.toBeInTheDocument()
   })
 
+  it('deletes a draft from its own button, after a confirmation', async () => {
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình cần xoá' })])
+    vi.mocked(learningPathApi.remove).mockResolvedValue(undefined)
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cần xoá/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
+    // One action, one button: no "⋮" menu that holds only "Xoá lộ trình".
+    fireEvent.click(await screen.findByRole('button', { name: /Xoá/ }))
+    expect(await screen.findByText('Xoá lộ trình?')).toBeInTheDocument()
+    expect(learningPathApi.remove).not.toHaveBeenCalled()
+    const dialog = screen.getByText('Xoá lộ trình?').closest('.ant-modal') as HTMLElement
+    fireEvent.click(within(dialog).getByRole('button', { name: /Xoá/ }))
+    await waitFor(() => expect(learningPathApi.remove).toHaveBeenCalledWith('path-1'))
+  })
+
   it('lets the teacher skip the missing questions and says what is still short', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình bỏ qua' })])
     renderTab()

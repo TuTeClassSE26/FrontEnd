@@ -6,6 +6,8 @@ import {
   EditOutlined,
   ExclamationCircleOutlined,
   LineChartOutlined,
+  DeleteOutlined,
+  InboxOutlined,
   MoreOutlined,
   UpOutlined,
   WarningFilled,
@@ -179,14 +181,14 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const moreItems: NonNullable<MenuProps['items']> = [
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
-    ...(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED' ? [{ key: 'archive', label: 'Lưu trữ lộ trình' }] : []),
-    ...(summary.status === 'DRAFT' || summary.status === 'ARCHIVED' ? [{ key: 'delete', danger: true, label: 'Xoá lộ trình' }] : []),
   ]
+  // Archive and delete are single, rare actions: a button of their own instead of a menu with one entry.
+  const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
+  const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const gapGroups = groupGapsByStage(detail.data, gaps)
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
-    else setConfirm(key as 'archive' | 'delete')
   }
 
   if (review === 'open' && canReview) {
@@ -253,8 +255,18 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           )}
           {moreItems.length > 0 && (
             <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
-              <Button icon={<MoreOutlined />} aria-label="Thao tác khác" loading={remove.isPending} />
+              <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
             </Dropdown>
+          )}
+          {canArchive && (
+            <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
+              Lưu trữ
+            </Button>
+          )}
+          {canDelete && (
+            <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
+              Xoá
+            </Button>
           )}
         </div>
       </header>
