@@ -168,7 +168,7 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
   const practice = activity.status === 'COMPLETED' || activity.status === 'SKIPPED'
 
   return (
-    <div className="lpx" role="region" aria-label={activity.title}>
+    <div className="lpx lpx--play" role="region" aria-label={activity.title}>
       <header className="lpx-top">
         <Button type="text" icon={<ArrowLeftOutlined />} onClick={confirmExit} className="lpx-exit">
           {preview ? 'Đóng' : 'Thoát'}

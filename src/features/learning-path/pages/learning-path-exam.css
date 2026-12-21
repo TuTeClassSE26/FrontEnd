@@ -194,3 +194,87 @@
 @media (prefers-reduced-motion: reduce) {
   .lpx-option { transition: none; }
 }
+
+/* ── Player in the look of the Quiz game: lake balcony, wood banner, white board, soft answer cards. ──
+   Answers are only marked as chosen: right and wrong are never shown while the test is running. */
+.lpx--play {
+  background: #e9f2ff url('/assets/gamification/flashcard-balcony-bg.jpg?v=4') center / cover no-repeat;
+  background-attachment: local;
+}
+.lpx--play .lpx-top {
+  position: static; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; padding: 14px max(16px, calc((100% - 1180px) / 2)) 4px;
+  background: transparent; border-bottom: 0;
+}
+.lpx--play .lpx-exit.ant-btn {
+  height: 44px; padding-inline: 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.95); color: #0f2952;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+.lpx--play .lpx-title {
+  justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: min(560px, 100%); height: 84px; padding: 14px 56px 8px; text-align: center; overflow: hidden;
+  background: url('/assets/gamification/fill-wood-banner.png?v=5') center / 100% 100% no-repeat;
+}
+.lpx--play .lpx-title h2 { max-width: 100%; font-size: 16px; font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(69, 26, 3, 0.8); }
+.lpx--play .lpx-eyebrow { font-size: 12px; color: #fef3c7; text-shadow: 0 1px 3px rgba(69, 26, 3, 0.8); }
+.lpx--play .lpx-clock {
+  gap: 8px; padding: 10px 18px; border: 1.5px solid #fff; border-radius: 18px; background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16); font-size: 20px; font-weight: 800; color: #0f2952;
+}
+.lpx--play .lpx-clock .anticon { color: #2563eb; }
+.lpx--play .lpx-clock.is-low { color: #dc2626; border-color: #fecaca; background: #fff1f1; }
+.lpx--play .lpx-progress.ant-progress {
+  width: auto; margin: 6px max(16px, calc((100% - 1180px) / 2)) 0 !important; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.88); line-height: 1;
+}
+.lpx--play .lpx-progress .ant-progress-inner { border-radius: 999px; background: #e5eaf3; }
+.lpx--play .lpx-progress .ant-progress-bg { background: linear-gradient(90deg, #22d3ee, #06b6d4); }
+.lpx--play .lpx-preview-ribbon {
+  width: fit-content; margin: 8px auto 0; border: 0; border-radius: 999px; padding: 4px 16px; background: rgba(255, 255, 255, 0.92); font-size: 12.5px;
+}
+
+.lpx--play .lpx-body { padding-top: 14px; }
+.lpx--play .lpx-card {
+  gap: 14px; padding: 18px 20px; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 18px 42px rgba(15, 23, 42, 0.2);
+}
+.lpx--play .lpx-card-head { gap: 8px; }
+.lpx--play .lpx-qno { margin: 0; padding: 5px 12px; border-radius: 999px; background: #e8f1ff; font-size: 13px; font-weight: 800; color: #1d4ed8; }
+.lpx--play .lpx-qno small { font-size: 13px; color: #1d4ed8; }
+.lpx--play .lpx-card-head .ant-tag { margin: 0; padding: 4px 12px; border: 0; border-radius: 999px; background: #f3e8ff; font-size: 12.5px; font-weight: 800; color: #7e22ce; }
+.lpx--play .lpx-card-head .ant-tag-blue { background: #e0f2fe; color: #0369a1; }
+.lpx--play .lpx-flag.ant-btn {
+  height: auto; padding: 5px 12px; border: 1.5px solid #dbe5f3; border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; color: #0f2952 !important;
+}
+.lpx--play .lpx-flag.ant-btn[aria-pressed='true'] { background: #fef3c7; border-color: #f59e0b; color: #b45309 !important; }
+.lpx--play .lpx-stem { font-size: 17px; font-weight: 600; color: #0f2952; }
+
+.lpx--play .lpx-options { gap: 12px; }
+.lpx--play .lpx-option {
+  align-items: center; min-height: 60px; padding: 14px; border: 2px solid transparent; border-radius: 16px; background: #eaf3ff; font-weight: 600; color: #0f2952;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.lpx--play .lpx-option:hover { transform: translateY(-1px); border-color: var(--tc-accent, #06b6d4); background: #eaf3ff; }
+.lpx--play .lpx-option .lpx-letter { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--tc-accent, #06b6d4); font-weight: 800; color: #fff; }
+.lpx--play .lpx-option-text { padding-top: 0; font-size: 15px; }
+.lpx--play .lpx-option.is-on { border-color: #0f2952; background: #dbeafe; box-shadow: 0 0 0 3px rgba(15, 41, 82, 0.12); }
+.lpx--play .lpx-option.is-on .lpx-letter { background: #0f2952; border-color: #0f2952; }
+
+.lpx--play .lpx-statement { border: 0; border-radius: 16px; background: #eaf3ff; }
+.lpx--play .lpx-statement .lpx-letter { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--tc-accent, #06b6d4); color: #fff; }
+.lpx--play .lpx-tf { border: 0; border-radius: 12px; box-shadow: 0 0 0 1.5px #bcd2ee; }
+.lpx--play .lpx-tf button.is-on.is-true, .lpx--play .lpx-tf button.is-on.is-false { background: #0f2952; color: #fff; }
+
+.lpx--play .lpx-hints { border-radius: 14px; }
+.lpx--play .lpx-nav .ant-btn { border-radius: 14px; font-weight: 700; }
+.lpx--play .lpx-side-card, .lpx--play .lpx-grid { background: rgba(255, 255, 255, 0.92); }
+.lpx--play .lpx-side-card { border: 0; border-radius: 20px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14); }
+.lpx--play .lpx-grid { padding: 14px; border-radius: 20px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14); }
+.lpx--play .lpx-cell { border: 0; border-radius: 12px; background: #eaf3ff; color: #0f2952; }
+.lpx--play .lpx-cell.is-done { background: var(--tc-accent, #06b6d4); color: #fff; }
+.lpx--play .lpx-cell.is-current { box-shadow: 0 0 0 3px #0f2952; }
+.lpx--play .lpx-legend, .lpx--play .lpx-keys { padding-inline: 4px; border-radius: 10px; background: rgba(255, 255, 255, 0.85); }
+.lpx--play .lpx-legend { padding: 6px 10px; }
+.lpx--play .lpx-keys { padding: 6px 10px; }
+.lpx--play .lpx-side > .ant-btn { border-radius: 14px; font-weight: 700; }
+@media (max-width: 600px) {
+  .lpx--play .lpx-top { grid-template-columns: auto minmax(0, 1fr); }
+  .lpx--play .lpx-title { grid-column: 1 / -1; order: 3; }
+}
