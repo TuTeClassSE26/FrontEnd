@@ -298,7 +298,7 @@ export function TeacherLearningPathManager() {
       )}
 
       {/* Above the create modal: a path created in bulk opens on top of the results. */}
-      <Drawer open={Boolean(opened)} width={980} zIndex={1100} destroyOnClose title="Chi tiết lộ trình" onClose={() => setOpened(null)}>
+      <Drawer open={Boolean(opened)} width={980} zIndex={1100} destroyOnClose rootClassName="lp-detail-drawer" title="Chi tiết lộ trình" onClose={() => setOpened(null)}>
         {opened && (
           <div className="lp-live">
             <TeacherLearningPathDetail
@@ -315,6 +315,7 @@ export function TeacherLearningPathManager() {
         open={Boolean(create)}
         width={create?.step === 'pick' ? 900 : 980}
         destroyOnClose
+        rootClassName="lp-modal"
         maskClosable={create?.step === 'pick'}
         title={
           create?.step === 'single'
