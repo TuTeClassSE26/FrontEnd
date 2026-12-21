@@ -7,7 +7,7 @@ import { curriculumApi } from '@/features/curriculum/curriculum.api'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useCreateLearningPath, useLearningPathSuggestion } from '../../hooks/useLearningPathQueries'
 import type { LearningPathGoal, LessonSuggestion } from '../../types/learningPathApi.types'
-import { DEFAULT_SESSION_MINUTES, lessonEvidence, lessonLevelLabel, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, lessonEvidence, lessonLevelLabel, scoreLevel, strategyColor, strategyLabel, tierColor, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -38,7 +38,7 @@ const goalOptions: { label: string; value: LearningPathGoal }[] = [
   { label: 'Ưu tiên nâng cao', value: 'ADVANCE' },
 ]
 
-export function TeacherLearningPathCreateForm({ classId, studentId, studentName, advanced = false, onCreated, onCancel }: Props) {
+export function TeacherLearningPathCreateForm({ classId, studentId, advanced = false, onCreated, onCancel }: Props) {
   const { message } = App.useApp()
   const suggestion = useLearningPathSuggestion(classId, studentId)
   const subjectId = suggestion.data?.subjectId
@@ -169,12 +169,22 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
   return (
     <div className="lp-live-form">
       <div className="lp-live-form-head">
-        <h3>Tạo lộ trình cho {studentName}</h3>
+        {/* The dialog title already says who the path is for: the head starts with the name field instead. */}
+        <label className="lp-live-field" htmlFor="lp-title">
+          <span>Tên lộ trình (không bắt buộc)</span>
+          <Input id="lp-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Để trống để hệ thống tự đặt tên" />
+        </label>
         <span className="lp-live-tags">
-          <Tag color={tierColor[data.learnerTier]}>Học lực: {data.learnerTierLabel}</Tag>
+          {data.averageScoreOn10 !== null ? (
+            <span className={`lp-picker-level lp-picker-level--${scoreLevel(data.averageScoreOn10).modifier}`}>
+              Học lực: {scoreLevel(data.averageScoreOn10).label}
+            </span>
+          ) : (
+            <Tag color={tierColor[data.learnerTier]}>Học lực: {data.learnerTierLabel}</Tag>
+          )}
           <span className="lp-live-muted">
             {data.averageScoreOn10 !== null
-              ? `Điểm TB ${data.averageScoreOn10.toFixed(1)}/10 trên ${data.gradedAssignmentCount} bài`
+              ? `Điểm TB ${data.averageScoreOn10.toFixed(1)} trên ${data.gradedAssignmentCount} bài`
               : 'Chưa có bài đã chấm, nên bật kiểm tra đầu vào'}
           </span>
         </span>
@@ -248,7 +258,6 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
                 />
               </div>
             )}
-            <p className="lp-live-muted">Nhãn bên cạnh bài là đề xuất từ điểm đã chấm. Bài chưa có nhãn sẽ được phân loại theo học lực chung hoặc bài đầu vào.</p>
           </section>
         </div>
         <div className="lp-live-split-side">
@@ -289,11 +298,7 @@ export function TeacherLearningPathCreateForm({ classId, studentId, studentName,
             <Segmented<LearningPathGoal> options={goalOptions} value={goal} onChange={setGoal} />
             <label className="lp-live-switch" htmlFor="lp-pretest">
               <Switch id="lp-pretest" checked={includePreTest} onChange={setIncludePreTest} />
-              <span>Kiểm tra đầu vào (cùng ma trận với bài tổng kết, hệ thống tự điều chỉnh theo kết quả)</span>
-            </label>
-            <label className="lp-live-field" htmlFor="lp-title">
-              <span>Tên lộ trình (không bắt buộc)</span>
-              <Input id="lp-title" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Để trống để hệ thống tự đặt tên" />
+              <span>Kiểm tra đầu vào</span>
             </label>
           </section>
 

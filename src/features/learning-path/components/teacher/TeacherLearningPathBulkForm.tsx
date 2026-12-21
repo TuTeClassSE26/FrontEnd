@@ -12,7 +12,7 @@ import { learningPathKeys, useClassSuggestions } from '../../hooks/useLearningPa
 import type { LearningPathGoal, LearningPathSuggestion } from '../../types/learningPathApi.types'
 import { bulkSkipLabel, planBulk, type BulkLessonMode } from '../../utils/bulkLearningPath'
 import type { PickIntent } from './TeacherLearningPathStudentPicker'
-import { DEFAULT_SESSION_MINUTES, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import { DEFAULT_SESSION_MINUTES, scoreLevel, tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
 
 interface Props {
   classId: string
@@ -230,7 +230,10 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
       key: 'tier',
       render: (_, p) => {
         const s = suggestions.get(p.studentId)
-        return s ? <Tag>{s.learnerTierLabel}</Tag> : null
+        if (!s) return null
+        if (s.averageScoreOn10 === null) return <Tag>{s.learnerTierLabel}</Tag>
+        const level = scoreLevel(s.averageScoreOn10)
+        return <span className={`lp-picker-level lp-picker-level--${level.modifier}`}>{level.label}</span>
       },
     },
     { title: 'Số bài', key: 'count', width: 80, render: (_, p) => p.nodeIds.length || '—' },
@@ -243,116 +246,122 @@ export function TeacherLearningPathBulkForm({ classId, studentIds, names, intent
   ]
 
   return (
-    <div className="lp-live-form">
-      <section className="lp-live-form-section" aria-labelledby="lp-bulk-lessons">
-        <h4 id="lp-bulk-lessons">1. Bài học</h4>
-        <Segmented<BulkLessonMode>
-          value={mode}
-          onChange={changeMode}
-          options={[
-            { value: 'WEAK', label: 'Bài cần cải thiện của từng em' },
-            { value: 'STRONG', label: 'Bài thế mạnh để nâng cao' },
-            { value: 'COMMON', label: 'Chọn chung cho cả nhóm' },
-          ]}
-        />
-        <p className="lp-live-muted">
-          {mode === 'WEAK'
-            ? 'Mỗi em nhận đúng các bài cần cải thiện theo trang Đánh giá học sinh. Em chưa có bài cần cải thiện sẽ được bỏ qua.'
-            : mode === 'STRONG'
-              ? 'Mỗi em nhận các bài đã vững để đi xa hơn: kiểm tra trước, đạt thì bỏ phần luyện tập và vào thẳng phần Thử thách; bài đầu vào và tổng kết dùng ma trận khó hơn.'
-              : 'Mọi em học cùng các bài này; mỗi bài vẫn được phân hoá (lấp lỗ hổng / củng cố / nâng cao) theo điểm riêng của từng em.'}
-        </p>
-        {mode === 'COMMON' &&
-          (!subjectId ? (
-            <Skeleton active paragraph={{ rows: 2 }} />
-          ) : (
-            <>
-              <Select
-                aria-label="Bộ sách"
-                loading={series.isLoading}
-                value={activeSeriesId}
-                onChange={(value) => {
-                  setSeriesId(value)
-                  setCommonIds([])
-                }}
-                options={(series.data ?? []).map((s) => ({ value: s.textbookSeriesId, label: s.name }))}
-                placeholder="Chọn bộ sách"
-              />
-              {tree.isLoading ? (
-                <Skeleton active paragraph={{ rows: 4 }} />
-              ) : treeData.length === 0 ? (
-                <Empty description="Chưa có chương trình cho môn và khối này." />
+    <div className="lp-live-form lp-bulk">
+      {/* Two columns so the dialog fits the window: lessons + preview on the left, schedule + goal + actions on the right. */}
+      <div className="lp-live-split">
+        <div className="lp-live-split-main">
+          <section className="lp-live-form-section" aria-labelledby="lp-bulk-lessons">
+            <h4 id="lp-bulk-lessons">1. Bài học</h4>
+            <Segmented<BulkLessonMode>
+              value={mode}
+              onChange={changeMode}
+              options={[
+                { value: 'WEAK', label: 'Bài cần cải thiện của từng em' },
+                { value: 'STRONG', label: 'Bài thế mạnh để nâng cao' },
+                { value: 'COMMON', label: 'Chọn chung cho cả nhóm' },
+              ]}
+            />
+            <p className="lp-live-muted">
+              {mode === 'WEAK'
+                ? 'Mỗi em nhận đúng các bài cần cải thiện theo phần đã đánh giá. Em chưa có bài cần cải thiện sẽ được bỏ qua.'
+                : mode === 'STRONG'
+                  ? 'Mỗi em nhận các bài đã vững để đi xa hơn.'
+                  : 'Mỗi em học sinh cùng học các bài này.'}
+            </p>
+            {mode === 'COMMON' &&
+              (!subjectId ? (
+                <Skeleton active paragraph={{ rows: 2 }} />
               ) : (
-                <div className="lp-live-tree">
-                  <Tree
-                    checkable
-                    selectable={false}
-                    treeData={treeData}
-                    checkedKeys={commonIds}
-                    onCheck={(checked) => {
-                      const keys = (Array.isArray(checked) ? checked : checked.checked).map(String)
-                      setCommonIds(keys.filter((key) => !key.startsWith('chapter:')))
+                <>
+                  <Select
+                    aria-label="Bộ sách"
+                    loading={series.isLoading}
+                    value={activeSeriesId}
+                    onChange={(value) => {
+                      setSeriesId(value)
+                      setCommonIds([])
                     }}
+                    options={(series.data ?? []).map((s) => ({ value: s.textbookSeriesId, label: s.name }))}
+                    placeholder="Chọn bộ sách"
                   />
-                </div>
-              )}
-            </>
-          ))}
-      </section>
+                  {tree.isLoading ? (
+                    <Skeleton active paragraph={{ rows: 4 }} />
+                  ) : treeData.length === 0 ? (
+                    <Empty description="Chưa có chương trình cho môn và khối này." />
+                  ) : (
+                    <div className="lp-live-tree">
+                      <Tree
+                        checkable
+                        selectable={false}
+                        treeData={treeData}
+                        checkedKeys={commonIds}
+                        onCheck={(checked) => {
+                          const keys = (Array.isArray(checked) ? checked : checked.checked).map(String)
+                          setCommonIds(keys.filter((key) => !key.startsWith('chapter:')))
+                        }}
+                      />
+                    </div>
+                  )}
+                </>
+              ))}
+          </section>
 
-      <section className="lp-live-form-section" aria-labelledby="lp-bulk-schedule">
-        <h4 id="lp-bulk-schedule">2. Lịch học (chung)</h4>
-        <div className="lp-live-grid">
-          <label className="lp-live-field" htmlFor="lp-bulk-start">
-            <span>Ngày bắt đầu</span>
-            <DatePicker id="lp-bulk-start" value={startDate} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v && setStartDate(v)} />
-          </label>
-          <label className="lp-live-field" htmlFor="lp-bulk-weeks">
-            <span>Số tuần</span>
-            <InputNumber id="lp-bulk-weeks" min={1} max={26} value={weeks} onChange={(v) => setWeeks(v ?? 1)} />
-          </label>
-          <label className="lp-live-field" htmlFor="lp-bulk-minutes">
-            <span>Phút mỗi buổi</span>
-            <InputNumber id="lp-bulk-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? DEFAULT_SESSION_MINUTES)} />
-          </label>
+          <section className="lp-live-form-section" aria-labelledby="lp-bulk-preview">
+            <h4 id="lp-bulk-preview">
+              Xem trước: tạo {ready.length}/{studentIds.length} lộ trình
+            </h4>
+            {loadingSuggestions && <Alert type="info" showIcon message="Đang tải dữ liệu học sinh…" />}
+            <Table size="small" rowKey="studentId" columns={previewColumns} dataSource={plans} pagination={false} scroll={{ y: mode === 'COMMON' ? 'max(100px, calc(100vh - 640px))' : 'max(140px, calc(100vh - 400px))' }} />
+          </section>
         </div>
-        <div className="lp-live-field">
-          <span>Học vào các ngày</span>
-          <Checkbox.Group
-            options={weekdayOptions.map((o) => ({ label: o.label, value: o.value }))}
-            value={weekdays}
-            onChange={(values) => setWeekdays(values as number[])}
-          />
+        <div className="lp-live-split-side">
+          <section className="lp-live-form-section" aria-labelledby="lp-bulk-schedule">
+            <h4 id="lp-bulk-schedule">2. Lịch học (chung)</h4>
+            <div className="lp-live-grid">
+              <label className="lp-live-field" htmlFor="lp-bulk-start">
+                <span>Ngày bắt đầu</span>
+                <DatePicker id="lp-bulk-start" value={startDate} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v && setStartDate(v)} />
+              </label>
+              <label className="lp-live-field" htmlFor="lp-bulk-weeks">
+                <span>Số tuần</span>
+                <InputNumber id="lp-bulk-weeks" min={1} max={26} value={weeks} onChange={(v) => setWeeks(v ?? 1)} />
+              </label>
+              <label className="lp-live-field" htmlFor="lp-bulk-minutes">
+                <span>Phút mỗi buổi</span>
+                <InputNumber id="lp-bulk-minutes" min={15} max={180} step={5} value={minutes} onChange={(v) => setMinutes(v ?? DEFAULT_SESSION_MINUTES)} />
+              </label>
+            </div>
+            <div className="lp-live-field">
+              <span>Học vào các ngày</span>
+              <Checkbox.Group
+                options={weekdayOptions.map((o) => ({ label: o.label, value: o.value }))}
+                value={weekdays}
+                onChange={(values) => setWeekdays(values as number[])}
+              />
+            </div>
+            <p className="lp-live-muted">Tổng {totalSessions} buổi. Mỗi em cần ít nhất (số bài + 1) buổi.</p>
+          </section>
+
+          <section className="lp-live-form-section" aria-labelledby="lp-bulk-goal">
+            <h4 id="lp-bulk-goal">3. Mục tiêu</h4>
+            <Segmented<LearningPathGoal> options={goalOptions} value={goal} onChange={setGoal} />
+            <label className="lp-live-switch" htmlFor="lp-bulk-pretest">
+              <Switch id="lp-bulk-pretest" checked={includePreTest} onChange={setIncludePreTest} />
+              <span>Kiểm tra đầu vào (hệ thống tự điều chỉnh theo kết quả của từng em)</span>
+            </label>
+          </section>
+
+          <div className="lp-live-actions">
+            <Button onClick={onBack}>Chọn lại học sinh</Button>
+            <Button
+              type="primary"
+              disabled={ready.length === 0 || weekdays.length === 0 || loadingSuggestions}
+              onClick={() => void createAll()}
+            >
+              Tạo {ready.length} lộ trình nháp
+            </Button>
+          </div>
         </div>
-        <p className="lp-live-muted">Tổng {totalSessions} buổi. Mỗi em cần ít nhất (số bài + 1) buổi.</p>
-      </section>
-
-      <section className="lp-live-form-section" aria-labelledby="lp-bulk-goal">
-        <h4 id="lp-bulk-goal">3. Mục tiêu</h4>
-        <Segmented<LearningPathGoal> options={goalOptions} value={goal} onChange={setGoal} />
-        <label className="lp-live-switch" htmlFor="lp-bulk-pretest">
-          <Switch id="lp-bulk-pretest" checked={includePreTest} onChange={setIncludePreTest} />
-          <span>Kiểm tra đầu vào (hệ thống tự điều chỉnh theo kết quả của từng em)</span>
-        </label>
-      </section>
-
-      <section className="lp-live-form-section" aria-labelledby="lp-bulk-preview">
-        <h4 id="lp-bulk-preview">
-          4. Xem trước: tạo {ready.length}/{studentIds.length} lộ trình
-        </h4>
-        {loadingSuggestions && <Alert type="info" showIcon message="Đang tải dữ liệu học sinh…" />}
-        <Table size="small" rowKey="studentId" columns={previewColumns} dataSource={plans} pagination={false} scroll={{ y: 240 }} />
-      </section>
-
-      <div className="lp-live-actions">
-        <Button onClick={onBack}>Chọn lại học sinh</Button>
-        <Button
-          type="primary"
-          disabled={ready.length === 0 || weekdays.length === 0 || loadingSuggestions}
-          onClick={() => void createAll()}
-        >
-          Tạo {ready.length} lộ trình nháp
-        </Button>
       </div>
     </div>
   )

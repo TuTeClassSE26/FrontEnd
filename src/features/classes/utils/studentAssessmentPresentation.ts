@@ -12,7 +12,7 @@ const ACADEMIC_LEVEL_LABEL: Record<AcademicLevel, string> = {
   Good: 'Giỏi',
   Fair: 'Khá',
   Average: 'Trung bình',
-  Weak: 'Kém',
+  Weak: 'Yếu',
 };
 
 const TREND_LABEL: Record<ScoreTrend, string> = {

@@ -114,7 +114,7 @@ describe('teacher learning path management page', () => {
     expect(screen.getByRole('heading', { name: 'Lộ trình 10A1' })).toBeInTheDocument()
     expect(learningPathApi.listForTeacher).toHaveBeenCalledWith({ classId: 'class-1' })
     expect(screen.getByText('Chậm 3 hoạt động')).toBeInTheDocument()
-    expect(screen.getByText('2/10 hoạt động · chặng 1/4')).toBeInTheDocument()
+    expect(screen.queryByText('2/10 hoạt động · chặng 1/4')).not.toBeInTheDocument()
     expect(screen.getByText('2 giờ trước')).toBeInTheDocument()
     // No "Đang ở" column, no refresh button (the list refreshes itself), and the stat cards are the only status filter.
     expect(screen.queryByText('Đang ở')).not.toBeInTheDocument()
@@ -185,7 +185,7 @@ describe('creating paths for several students', () => {
 
     // The picker shows each student's level and lessons to improve, and who already has an open path.
     expect(await within(dialog).findByText('Minh Anh')).toBeInTheDocument()
-    await waitFor(() => expect(within(dialog).getAllByText('Trung bình – Khá')).toHaveLength(4))
+    await waitFor(() => expect(within(dialog).getAllByText('Khá')).toHaveLength(4))
     expect(within(dialog).getByText('Bài l1 · 40%')).toBeInTheDocument()
     // Bảo Khang has a running path and Tuấn Kiệt nothing to improve: neither is picked.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Chọn các em cần cải thiện (2)' }))
@@ -213,7 +213,7 @@ describe('creating paths for several students', () => {
     await screen.findByText('Lộ trình nháp')
     fireEvent.click(screen.getByRole('button', { name: /Tạo lộ trình/ }))
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(within(dialog).getAllByText('Trung bình – Khá')).toHaveLength(4))
+    await waitFor(() => expect(within(dialog).getAllByText('Khá')).toHaveLength(4))
     // Tuấn Kiệt only has a mastered lesson: he is the one candidate (Minh Anh still has a lesson to fix).
     expect(within(dialog).getByText('Vững 1 bài · có thể nâng cao')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Chọn các em khá giỏi (1)' }))

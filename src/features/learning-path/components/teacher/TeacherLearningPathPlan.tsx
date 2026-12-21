@@ -40,13 +40,6 @@ const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 /** Kinds whose items the teacher can open and change: questions (quiz and tests), cards (flashcard), pairs (matching). */
 const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST', 'FLASHCARD', 'MATCHING']
 
-const manageTitle = (kind: ActivityKind) =>
-  kind === 'FLASHCARD'
-    ? 'Xem, sửa, bỏ thẻ hoặc thêm thẻ từ Kho thẻ'
-    : kind === 'MATCHING'
-      ? 'Xem, sửa, bỏ cặp hoặc thêm cặp từ Kho thẻ'
-      : 'Xem, đổi, bỏ câu hoặc thêm câu từ kho đề'
-
 interface WeekSession {
   session: LearningSession
   stage: LearningStage
@@ -179,7 +172,11 @@ export function TeacherLearningPathPlan({ detail, mode, onPreview, onEdit, onQue
           <span className="lp-live-eyebrow">
             Tuần {current.week} · {formatShortDate(current.start)} – {formatShortDate(current.end)}
           </span>
-          <h4 id="lp-plan-week-title">{current.topics.join(' · ')}</h4>
+          <h4 id="lp-plan-week-title" className="lp-plan-week-lines">
+            {current.topics.map((topic, i) => (
+              <span key={`${i}-${topic}`}>{topic}</span>
+            ))}
+          </h4>
           <p className="lp-plan-facts" aria-label="Tóm tắt tuần">
             <span>{current.sessions.length} buổi</span>
             <span>{current.activities.length} nhiệm vụ</span>
@@ -324,7 +321,7 @@ function PlanTask({
               items: [
                 { key: 'edit', icon: <EditOutlined />, label: 'Sửa tên, hướng dẫn, ngưỡng qua' },
                 ...(QUESTION_KINDS.includes(activity.kind)
-                  ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: manageTitle(activity.kind) }]
+                  ? [{ key: 'questions', icon: <UnorderedListOutlined />, label: activity.kind === 'FLASHCARD' ? 'Quản lý thẻ' : activity.kind === 'MATCHING' ? 'Quản lý cặp nối' : 'Quản lý câu hỏi' }]
                   : []),
               ],
               onClick: ({ key }) => (key === 'edit' ? onEdit(activity) : onQuestions(activity)),
