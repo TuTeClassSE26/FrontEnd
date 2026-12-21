@@ -13,6 +13,7 @@ import {
 import { Alert, App, Button, Progress, Tag } from 'antd'
 import type { ActivityKind, LearningActivity, QuizQuestionView, SubmitActivityPayload, SubmitActivityResult } from '../../types/learningPathApi.types'
 import {
+  attemptsLeftOf,
   buildQuizSubmission,
   formatPercent,
   isTrueFalse,
@@ -163,7 +164,7 @@ export function ExamPlayer({ activity, preview = false, submitting = false, onSu
   const trueFalse = isTrueFalse(question)
   const hintCount = shownHints[question.id] ?? 0
   const lowTime = secondsLeft <= 60
-  const attemptsLeft = Math.max(0, activity.maxAttempts - activity.attemptCount)
+  const attemptsLeft = attemptsLeftOf(activity)
   const practice = activity.status === 'COMPLETED' || activity.status === 'SKIPPED'
 
   return (

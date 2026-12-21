@@ -5,7 +5,7 @@
   --ta-surface: var(--tc-bg);
   --ta-line: #e5e0d8;
   min-height: calc(100dvh - 62px);
-  padding: 18px 24px 24px;
+  padding: 24px 32px 24px;
   color: var(--tc-text);
   background: var(--ta-paper);
 }
@@ -26,8 +26,7 @@
 .teacher-assignments__header {
   justify-content: space-between;
   gap: 20px;
-  max-width: 1480px;
-  margin: 0 auto 20px;
+  margin: 0 0 18px;
 }
 
 .teacher-assignments__heading { display: flex; align-items: flex-start; flex-direction: column; gap: 4px; }
@@ -93,8 +92,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
   gap: 18px;
-  max-width: 1480px;
-  margin: auto;
+  margin: 0;
 }
 .teacher-assignments__main-panel,
 .teacher-assignments__sidebar > section {
@@ -475,7 +473,7 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
     flex: 1;
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
-    margin: 0 auto;
+    margin: 0;
   }
   .teacher-assignments__main-panel {
     display: flex;

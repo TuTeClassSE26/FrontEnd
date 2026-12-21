@@ -10,7 +10,8 @@ import './user-dropdown.css'
 
 export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; profilePath: string }) {
   const [open, setOpen] = useState(false)
-  const [avatarFailed, setAvatarFailed] = useState(false)
+  // The header never remounts: remember WHICH url failed, so a new or reloaded avatar is tried again.
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null)
   const controls = useSessionControls()
   const location = useLocation()
   if (!profile) return <div className="workspace-user-skeleton" />
@@ -40,7 +41,7 @@ export function UserDropdown({ profile, profilePath }: { profile?: UserProfile; 
     { key: 'logout', icon: <LogoutOutlined />, danger: true, disabled: controls.isPending, label: controls.isPending ? 'Đang đăng xuất...' : 'Đăng xuất', onClick: () => void controls.signOut() },
   ]
   const avatarSrc = resolveAvatarUrl(profile.avatarUrl)
-  const showPhoto = Boolean(avatarSrc) && !avatarFailed
+  const showPhoto = Boolean(avatarSrc) && avatarSrc !== failedAvatarSrc
 
-  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu" open={open} onOpenChange={setOpen}><button type="button" className="workspace-user" aria-label={`Tài khoản ${profile.fullName}`} aria-expanded={open} aria-haspopup="menu" title={profile.fullName}><span className="workspace-avatar">{showPhoto ? <img src={avatarSrc!} alt="" onError={() => setAvatarFailed(true)} /> : initials}</span></button></Dropdown>
+  return <Dropdown menu={{ items, selectedKeys: [selected] }} trigger={['click']} placement="bottomRight" overlayClassName="workspace-user-menu" open={open} onOpenChange={setOpen}><button type="button" className="workspace-user" aria-label={`Tài khoản ${profile.fullName}`} aria-expanded={open} aria-haspopup="menu" title={profile.fullName}><span className="workspace-avatar">{showPhoto ? <img key={avatarSrc} src={avatarSrc!} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatarSrc(avatarSrc)} /> : initials}</span></button></Dropdown>
 }

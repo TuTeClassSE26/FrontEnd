@@ -3967,30 +3967,53 @@
   pointer-events: none;
 }
 
+/*
+ * The text box covers only the plain brown plank of matching-title-banner.png (measured on the 326×90 art):
+ * leaves fill the top ~24%, the flower the left ~25%, the shadow the bottom ~11%. Text never runs over them.
+ */
 .slp-match-wood-banner__content {
-  position: relative;
+  position: absolute;
   z-index: 2;
-  padding-left: 54px;
-  padding-right: 22px;
+  top: 27%;
+  bottom: 12%;
+  left: 26%;
+  right: 7%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 1px;
 }
 
+/* Long lesson titles: at most 2 lines inside the fixed-height wood sign, the rest is cut with "…". */
 .slp-match-wood-banner__content h1 {
   margin: 0;
-  font-size: 27px;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 15px;
   font-weight: 800;
   color: #ffffff;
-  text-shadow: 0 2px 4px rgba(69, 26, 3, 0.75);
-  line-height: 1.1;
+  text-shadow: 0 1px 3px rgba(69, 26, 3, 0.75);
+  line-height: 1.15;
 }
 
 .slp-match-wood-banner__content p {
   margin: 0;
-  font-size: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
   font-weight: 700;
   color: #fef3c7;
   text-shadow: 0 1px 3px rgba(69, 26, 3, 0.75);
@@ -4964,28 +4987,52 @@
   pointer-events: none;
 }
 
+/*
+ * The text box covers only the plain brown plank of fill-wood-banner.png (measured on the 426×119 art):
+ * leaves sit on the top ~14% and on both ends, the shadow on the bottom ~3%. Text never runs over them.
+ */
 .slp-fb-wood-banner__content {
-  position: relative;
+  position: absolute;
   z-index: 2;
-  padding: 0 28px;
+  top: 17%;
+  bottom: 7%;
+  left: 9%;
+  right: 9%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 2px;
 }
 
+/* Long lesson titles: at most 2 lines inside the fixed-height wood sign, the rest is cut with "…". */
 .slp-fb-wood-banner__content h1 {
   margin: 0;
-  font-size: 27px;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 16px;
   font-weight: 800;
   color: #ffffff;
   text-shadow: 0 2px 4px rgba(69, 26, 3, 0.8);
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .slp-fb-wood-banner__content p {
   margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 12.5px;
   font-weight: 700;
   color: #fef3c7;

@@ -3,13 +3,11 @@ import {
   CalendarOutlined,
   CheckCircleOutlined,
   CheckOutlined,
-  EyeOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { useMemo } from "react";
 import { money } from "../utils/tuitionPresentation";
 import { useTuitionDates } from "../hooks/useTuitionDates";
-import { useTuition } from "../hooks/useTuition";
 
 export function TuitionDatesModal({
   classId,
@@ -17,7 +15,7 @@ export function TuitionDatesModal({
   onClose,
 }: {
   classId: string;
-  student: { studentId: string; studentName: string } | null;
+  student: { studentId: string; studentName: string; invoiceId?: string | null } | null;
   onClose: () => void;
 }) {
   const {
@@ -27,42 +25,19 @@ export function TuitionDatesModal({
     setEnd,
     reason,
     setReason,
-    busy,
+    isLoading,
+    isPreviewing,
+    isSaving,
     preview,
     setPreview,
+    minStartDate,
+    cycleNumber,
+    editable,
+    lockedReason,
+    canSave,
     error,
     submit,
   } = useTuitionDates(classId, student, onClose);
-
-  const { query: tuitionQuery } = useTuition(classId);
-  const studentInvoices = useMemo(() => {
-    if (!student?.studentId || !tuitionQuery.data) return [];
-    return tuitionQuery.data.filter((i) => i.studentId === student.studentId);
-  }, [student?.studentId, tuitionQuery.data]);
-
-  const lockedStudentInvoices = useMemo(() => {
-    return studentInvoices.filter((i) => i.status !== "Draft");
-  }, [studentInvoices]);
-
-
-
-  const studentLockedEnd = useMemo(() => {
-    if (lockedStudentInvoices.length === 0) return null;
-    let maxDate: dayjs.Dayjs | null = null;
-    for (const inv of lockedStudentInvoices) {
-      if (inv.periodEnd) {
-        const pEnd = dayjs(inv.periodEnd);
-        if (pEnd.isValid() && (!maxDate || pEnd.isAfter(maxDate))) maxDate = pEnd;
-      }
-      if (inv.sessions && inv.sessions.length > 0) {
-        for (const s of inv.sessions) {
-          const sDate = dayjs(s.startDateTime);
-          if (sDate.isValid() && (!maxDate || sDate.isAfter(maxDate))) maxDate = sDate;
-        }
-      }
-    }
-    return maxDate;
-  }, [lockedStudentInvoices]);
 
   return (
     <Modal
@@ -95,17 +70,9 @@ export function TuitionDatesModal({
         <div className="tuition-dates-footer">
           <Button onClick={onClose}>Hủy</Button>
           <Button
-            disabled={!startDate || !reason.trim()}
-            loading={busy}
-            icon={<EyeOutlined />}
-            onClick={() => void submit(false)}
-          >
-            Xem trước
-          </Button>
-          <Button
             type="primary"
-            disabled={!preview}
-            loading={busy}
+            disabled={!canSave}
+            loading={isSaving}
             icon={<CheckOutlined />}
             onClick={() => void submit(true)}
           >
@@ -114,33 +81,40 @@ export function TuitionDatesModal({
         </div>
       }
     >
-      <Spin spinning={busy}>
+      <Spin spinning={isLoading || isSaving}>
         <div className="tuition-dates-container">
-
+          {!editable && !isLoading && lockedReason && (
+            <Alert type="warning" showIcon message={lockedReason} className="tuition-form-error" />
+          )}
 
           <div className="tuition-dates-grid">
             <div className="tuition-form-item">
               <label className="tuition-form-label">
-                Ngày bắt đầu học thực tế <span className="req">*</span>
+                Ngày bắt đầu kỳ{cycleNumber ? ` (kỳ ${cycleNumber})` : ""}
               </label>
               <DatePicker
                 className="tuition-date-picker"
                 value={startDate ? dayjs(startDate) : null}
                 format="DD/MM/YYYY"
                 allowClear={false}
-                placeholder="Chọn ngày bắt đầu"
+                disabled={!editable}
                 disabledDate={(current) => {
-                  if (!current || !studentLockedEnd) return false;
-                  return current.isBefore(studentLockedEnd, "day") || current.isSame(studentLockedEnd, "day");
+                  if (!current) return false;
+                  if (minStartDate && current.isBefore(dayjs(minStartDate), "day")) return true;
+                  if (endDate && current.isAfter(dayjs(endDate), "day")) return true;
+                  return false;
                 }}
                 onChange={(value) => {
-                  setStart(value?.format("YYYY-MM-DD") ?? "");
+                  if (!value) return;
+                  setStart(value.format("YYYY-MM-DD"));
                   setPreview(null);
                 }}
               />
-                <span className="tuition-form-help">
-                  Mặc định lấy từ buổi đầu tiên tham gia lớp
-                </span>
+              <span className="tuition-form-help">
+                {minStartDate
+                  ? `Học phí của kỳ tính từ ngày này (sau ${dayjs(minStartDate).subtract(1, "day").format("DD/MM/YYYY")})`
+                  : "Học phí của kỳ tính từ ngày này"}
+              </span>
             </div>
 
             <div className="tuition-form-item">
@@ -153,21 +127,17 @@ export function TuitionDatesModal({
                 format="DD/MM/YYYY"
                 placeholder="Để trống nếu đang học"
                 allowClear
-                disabledDate={(current) => {
-                  if (!current) return false;
-                  if (startDate && current.isBefore(dayjs(startDate), "day")) return true;
-                  if (studentLockedEnd && (current.isBefore(studentLockedEnd, "day") || current.isSame(studentLockedEnd, "day"))) {
-                    return true;
-                  }
-                  return false;
-                }}
+                disabled={!editable}
+                disabledDate={(current) =>
+                  Boolean(current && startDate && current.isBefore(dayjs(startDate), "day"))
+                }
                 onChange={(value) => {
                   setEnd(value?.format("YYYY-MM-DD") ?? null);
                   setPreview(null);
                 }}
               />
               <span className="tuition-form-help">
-                Bỏ trống nếu học viên vẫn đang theo học bình thường
+                Học phí tính các buổi đã hoàn thành từ ngày bắt đầu kỳ đến ngày này. Bỏ trống nếu học viên vẫn đang theo học
               </span>
             </div>
           </div>
@@ -181,7 +151,8 @@ export function TuitionDatesModal({
               maxLength={1000}
               rows={3}
               showCount
-              placeholder="Nhập lý do thay đổi ngày tính học phí (VD: Học sinh vào học muộn, bảo lưu, chuyển lớp...)"
+              disabled={!editable}
+              placeholder="Nhập lý do thay đổi ngày tính học phí (VD: Học sinh nghỉ học, bận việc, bảo lưu, chuyển lớp...)"
               onChange={(e) => {
                 setReason(e.target.value);
                 setPreview(null);
@@ -198,7 +169,13 @@ export function TuitionDatesModal({
             />
           )}
 
-          {preview && (
+          {isPreviewing && (
+            <p className="preview-empty-text">
+              <LoadingOutlined /> Đang tính lại học phí…
+            </p>
+          )}
+
+          {preview && !isPreviewing && (
             <div className="tuition-preview-box">
               <div className="preview-header">
                 <CheckCircleOutlined style={{ color: "#16a34a" }} />

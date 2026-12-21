@@ -129,6 +129,7 @@ export function TeacherActivityQuestions({ pathId, activity, onClose }: Props) {
   return (
     <Modal
       open={Boolean(activity)}
+      rootClassName="lp-modal"
       title={activity ? `Câu hỏi: ${activity.title}` : ''}
       width={980}
       footer={null}

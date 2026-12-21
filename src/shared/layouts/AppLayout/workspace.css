@@ -128,7 +128,7 @@
   height: 42px;
   border: 3px solid transparent;
   border-radius: 50%;
-  background: linear-gradient(var(--tc-text), var(--tc-text)) padding-box,
+  background: linear-gradient(135deg, var(--tc-primary-600) 0%, var(--tc-primary-500) 100%) padding-box,
     conic-gradient(#4285f4 0deg, #a142f4 55deg, #ea4335 115deg, #fbbc05 180deg, #34a853 245deg, #00bcd4 305deg, #4285f4 360deg) border-box;
 }
 .workspace-user .workspace-avatar img { border-radius: 50%; }

@@ -212,7 +212,7 @@ export function StudentQuizView({ flow }: StudentQuizViewProps) {
           <div className="slp-fb-wood-banner">
             <img src={GAMIFICATION_ASSETS.fillWoodBanner} alt="" className="slp-fb-wood-banner__bg" aria-hidden="true" />
             <div className="slp-fb-wood-banner__content">
-              <h1>{exercise.title}</h1>
+              <h1 title={exercise.title}>{exercise.title}</h1>
               <p>Chọn đáp án đúng, giữ chuỗi trả lời đúng để nhận thưởng.</p>
             </div>
           </div>

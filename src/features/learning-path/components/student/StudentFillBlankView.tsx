@@ -407,7 +407,7 @@ export function StudentFillBlankView({ flow }: StudentFillBlankViewProps) {
             aria-hidden="true"
           />
           <div className="slp-fb-wood-banner__content">
-            <h1>
+            <h1 title={exercise.title}>
               {exercise.title}
             </h1>
             <p>

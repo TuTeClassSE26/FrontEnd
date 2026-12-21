@@ -844,7 +844,7 @@ export function StudentStageDetailView({
               </div>
               <div className="slp-task-popup__info-item">
                 <span>Điểm thưởng</span>
-                <strong className="slp-task-popup__xp">⭐ +50 XP</strong>
+                <strong className="slp-task-popup__xp">⭐ +{currentTask.xpReward ?? 50} XP</strong>
               </div>
             </div>
 
