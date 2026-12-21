@@ -89,7 +89,6 @@ export function LearningPathReportPanel({ pathId }: { pathId: string }) {
           },
           { title: 'Trước lộ trình', render: (_, r) => `${formatPercent(r.baselinePercent)} · ${r.baselineQuestionCount} câu` },
           { title: 'Đầu vào', render: (_, r) => `${formatPercent(r.preTestPercent)} · ${r.preTestQuestionCount} câu` },
-          { title: 'Checkpoint tốt nhất', render: (_, r) => formatPercent(r.checkpointBestPercent) },
           { title: 'Tổng kết', render: (_, r) => `${formatPercent(r.finalTestPercent)} · ${r.finalTestQuestionCount} câu` },
           { title: 'So với đầu vào', render: (_, r) => formatDelta(r.deltaFromPreTest) },
         ]}
