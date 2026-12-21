@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, Empty, Progress, Skeleton, Tag } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
-import { useStudentLearningPaths } from '../../hooks/useLearningPathQueries'
-import { formatShortDate, pathStatusColor, pathStatusLabel, tierColor } from '../../utils/learningPathPresentation'
+import { useLearningPathSuggestion, useStudentLearningPaths } from '../../hooks/useLearningPathQueries'
+import { formatShortDate, learnerLevelLabel, pathStatusColor, pathStatusLabel, tierColor } from '../../utils/learningPathPresentation'
 import { TeacherLearningPathCreateForm } from './TeacherLearningPathCreateForm'
 import { TeacherLearningPathDetail } from './TeacherLearningPathDetail'
 import '../../pages/learning-path-live.css'
@@ -20,6 +20,7 @@ interface Props {
 export function TeacherLearningPathTab({ classId, studentId, studentName }: Props) {
   const [view, setView] = useState<View>({ mode: 'list' })
   const paths = useStudentLearningPaths(classId, studentId)
+  const suggestion = useLearningPathSuggestion(classId, studentId)
 
   if (view.mode === 'create') {
     return (
@@ -70,7 +71,7 @@ export function TeacherLearningPathTab({ classId, studentId, studentName }: Prop
                   <b>{path.title}</b>
                   <span className="lp-live-tags">
                     <Tag color={pathStatusColor[path.status]}>{pathStatusLabel[path.status]}</Tag>
-                    <Tag color={tierColor[path.learnerTier]}>{path.learnerTierLabel}</Tag>
+                    <Tag color={tierColor[path.learnerTier]}>{learnerLevelLabel(suggestion.data?.averageScoreOn10, path.learnerTierLabel)}</Tag>
                   </span>
                 </span>
                 <span className="lp-live-muted">

@@ -78,6 +78,11 @@ export function scoreLevel(score: number): { label: string; modifier: 'good' | '
   return { label: 'Yếu', modifier: 'weak' }
 }
 
+/** Học lực shown to the teacher: the four levels from the average score, else the API's own label. */
+export function learnerLevelLabel(score: number | null | undefined, fallback: string): string {
+  return score === null || score === undefined ? fallback : scoreLevel(score).label
+}
+
 export const levelLabel: Record<CognitiveLevelName, string> = {
   Recognize: 'Nhận biết',
   Understand: 'Thông hiểu',
