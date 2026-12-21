@@ -11,8 +11,10 @@ import {
   ExclamationCircleOutlined,
   LineChartOutlined,
   DeleteOutlined,
-  InboxOutlined,
+  EyeInvisibleOutlined,
+  FolderOpenOutlined,
   MoreOutlined,
+  SaveOutlined,
   WarningFilled,
 } from '@ant-design/icons'
 import { Alert, App, Avatar, Button, Dropdown, Empty, InputNumber, Input, Modal, Progress, Segmented, Skeleton, Tabs, Tooltip } from 'antd'
@@ -46,6 +48,7 @@ import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherActivityItems } from './TeacherActivityItems'
 import { TeacherActivityQuestions } from './TeacherActivityQuestions'
 import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
+import { SaveTemplateModal, TemplateLibraryModal } from './TeacherLearningPathTemplates'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
 import { TeacherLearningPathReview } from './TeacherLearningPathReview'
 
@@ -88,7 +91,7 @@ const actionText: Record<TeacherPathAction, { done: string; fail: string }> = {
   cards: { done: 'Đã cập nhật thẻ từ kho thẻ kiến thức.', fail: 'Không cập nhật được thẻ.' },
   publish: { done: 'Đã công bố. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
   publishAsIs: { done: 'Đã công bố với câu hiện có. Học sinh đã nhận thông báo.', fail: 'Không công bố được.' },
-  archive: { done: 'Đã lưu trữ lộ trình.', fail: 'Không lưu trữ được.' },
+  archive: { done: 'Đã ẩn lộ trình.', fail: 'Không ẩn được lộ trình.' },
 }
 
 export function TeacherLearningPathDetail({ pathId, classId, studentId, student, onBack }: Props) {
@@ -105,6 +108,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const [chosenMode, setChosenMode] = useState<PlanMode | null>(null)
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [published, setPublished] = useState<PublishResult | null>(null)
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
   // A draft with gaps opens in the review first; 'closed' = the teacher finished it or chose to do it later.
@@ -190,24 +195,27 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     else void run('publish')
   }
 
-  // Archive is a button of its own; delete lives in the "more" menu so it is not one click away.
+  // Hide, template and delete all live in the "more" menu so none of them is one click away.
   const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
   const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const moreItems: NonNullable<MenuProps['items']> = [
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
-    ...(canDelete
-      ? [
-          ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
-          { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' },
-        ]
-      : []),
+    ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
+    { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho mẫu' },
+    { key: 'library', icon: <FolderOpenOutlined />, label: 'Kho lộ trình mẫu' },
+    ...(canArchive || canDelete ? [{ type: 'divider' as const }] : []),
+    ...(canArchive ? [{ key: 'archive', icon: <EyeInvisibleOutlined />, label: 'Ẩn lộ trình' }] : []),
+    ...(canDelete ? [{ key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' }] : []),
   ]
   const gapGroups = groupGapsByStage(detail.data, gaps)
   const assignedGames = assignLiveGames(detail.data)
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
+    else if (key === 'saveTemplate') setSaveTemplateOpen(true)
+    else if (key === 'library') setLibraryOpen(true)
+    else if (key === 'archive') setConfirm('archive')
     else if (key === 'delete') setConfirm('delete')
   }
 
@@ -244,11 +252,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         <Dropdown trigger={['click']} disabled={busy || remove.isPending} menu={{ items: moreItems, onClick: ({ key }) => onMoreItem(key) }}>
           <Button icon={<MoreOutlined />} aria-label="Thao tác khác" />
         </Dropdown>
-      )}
-      {canArchive && (
-        <Button type="text" icon={<InboxOutlined />} disabled={busy} onClick={() => setConfirm('archive')}>
-          Lưu trữ
-        </Button>
       )}
     </div>
   )
@@ -337,8 +340,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
       <Modal
         open={confirm !== null}
         rootClassName="lp-modal"
-        title={confirm === 'archive' ? 'Lưu trữ lộ trình?' : 'Xoá lộ trình?'}
-        okText={confirm === 'archive' ? 'Lưu trữ' : 'Xoá'}
+        title={confirm === 'archive' ? 'Ẩn lộ trình?' : 'Xoá lộ trình?'}
+        okText={confirm === 'archive' ? 'Ẩn lộ trình' : 'Xoá'}
         okButtonProps={{ danger: confirm === 'delete' }}
         cancelText="Huỷ"
         confirmLoading={busy || remove.isPending}
@@ -350,7 +353,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         }}
       >
         {confirm === 'archive'
-          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ.'
+          ? 'Học sinh sẽ không còn thấy lộ trình này. Kết quả đã làm vẫn được giữ. Muốn dùng lại nội dung cho học sinh khác, hãy dùng “Lưu vào kho mẫu”.'
           : 'Lộ trình bị xoá hẳn, không khôi phục được.'}
       </Modal>
 
@@ -557,6 +560,15 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
           </div>
         )}
       </Modal>
+
+      <SaveTemplateModal
+        open={saveTemplateOpen}
+        pathId={pathId}
+        pathTitle={summary.title}
+        classId={classId}
+        onClose={() => setSaveTemplateOpen(false)}
+      />
+      <TemplateLibraryModal open={libraryOpen} classId={classId} onClose={() => setLibraryOpen(false)} />
 
       <TeacherKnowledgeCards
         open={cardsOpen}

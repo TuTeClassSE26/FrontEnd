@@ -20,7 +20,7 @@ function scheduleTag(row: LearningPathTracking) {
     case 'COMPLETED':
       return <Pill tone="ok" icon={<CheckCircleFilled />}>Đã xong</Pill>
     case 'ARCHIVED':
-      return <Pill tone="muted">Đã lưu trữ</Pill>
+      return <Pill tone="muted">Đã ẩn</Pill>
     default:
       return row.behindActivities > 0 ? (
         <Pill tone="late" icon={<ClockCircleFilled />}>Chậm {row.behindActivities} hoạt động</Pill>

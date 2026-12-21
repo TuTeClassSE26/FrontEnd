@@ -682,3 +682,16 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-preview-modal .ant-modal-body::-webkit-scrollbar-thumb:hover { background: #9aa6b8; }
 .lp-preview-modal .ant-tabs > .ant-tabs-nav { margin-bottom: 10px; }
 .lp-preview-modal .ant-tabs .ant-tabs-tab { padding-block: 8px; }
+
+/* Template library ("Kho lộ trình mẫu") */
+.lp-tpl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 260px); overflow-y: auto; }
+.lp-tpl-item {
+  display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+  border: 1px solid #e2e8f4; border-radius: 14px; background: #fff;
+}
+.lp-tpl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.lp-tpl-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: #0f2952; }
+.lp-tpl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #64748b; }
+.lp-tpl-stages { display: flex; flex-wrap: wrap; gap: 4px; }
+.lp-tpl-stages .ant-tag { margin: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-tpl-actions { flex: none; display: flex; align-items: center; gap: 4px; }
