@@ -1,17 +1,21 @@
 import { useState } from 'react'
-import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, FileTextOutlined, SendOutlined } from '@ant-design/icons'
-import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Popconfirm, Select, Skeleton, Tag } from 'antd'
+import { CalendarOutlined, ClockCircleOutlined, FileTextOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
+import { App, Button, Checkbox, DatePicker, Empty, Input, Modal, Select, Skeleton, Tabs } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useClassStudentOptions } from '@/features/classes'
 import {
   useApplyTemplate,
-  useDeleteTemplate,
+  useLearningPathTemplateDetail,
   useLearningPathTemplates,
   useSaveAsTemplate,
 } from '../../hooks/useLearningPathQueries'
-import type { LearningPathTemplate } from '../../types/learningPathApi.types'
-import { tomorrowIso, weekdayOptions } from '../../utils/learningPathPresentation'
+import type { LearningActivity, LearningPathTemplate } from '../../types/learningPathApi.types'
+import { assignLiveGames } from '../../utils/liveExtraGames'
+import { tomorrowIso, weekdayOptions, weekdaysText } from '../../utils/learningPathPresentation'
+import { ActivityContentPreview } from '../shared/ActivityContentPreview'
+import { ActivityGamePreview } from './ActivityGamePreview'
+import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
 
 const title = (text: string) => (
   <span className="lp-detail-title">
@@ -75,21 +79,11 @@ interface LibraryProps {
   onClose: () => void
 }
 
-/** "Kho lộ trình mẫu": the saved templates of the teacher for this class's subject, with "give to students". */
+/** "Kho lộ trình mẫu": the saved templates of the teacher for this class's subject and grade. */
 export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
-  const { message } = App.useApp()
   const templates = useLearningPathTemplates(classId, open)
-  const remove = useDeleteTemplate(classId)
   const [giving, setGiving] = useState<LearningPathTemplate | null>(null)
-
-  async function removeTemplate(template: LearningPathTemplate) {
-    try {
-      await remove.mutateAsync(template.templateId)
-      void message.success('Đã xoá lộ trình mẫu.')
-    } catch (error) {
-      void message.error(getApiErrorMessage(error, 'Không xoá được lộ trình mẫu.'))
-    }
-  }
+  const [viewing, setViewing] = useState<LearningPathTemplate | null>(null)
 
   return (
     <>
@@ -107,49 +101,168 @@ export function TemplateLibraryModal({ open, classId, onClose }: LibraryProps) {
         ) : templates.isError ? (
           <Empty description={getApiErrorMessage(templates.error, 'Không tải được kho lộ trình mẫu.')} />
         ) : (templates.data ?? []).length === 0 ? (
-          <Empty description="Chưa có lộ trình mẫu. Mở một lộ trình, bấm ⋮ rồi chọn “Lưu vào kho mẫu”." />
+          <Empty description="Chưa có lộ trình mẫu" />
         ) : (
           <ul className="lp-tpl-list">
             {(templates.data ?? []).map((template) => (
-              <li key={template.templateId} className="lp-tpl-item">
-                <div className="lp-tpl-main">
-                  <b className="lp-tpl-name" title={template.name}>
-                    <FileTextOutlined /> {template.name}
-                  </b>
-                  <div className="lp-tpl-meta">
-                    <span><CalendarOutlined /> {template.weeks} tuần · {template.sessionCount} buổi</span>
-                    <span><ClockCircleOutlined /> {template.sessionMinutes} phút/buổi</span>
-                    <span>{template.stageCount} bài · {template.activityCount} nhiệm vụ</span>
-                    <span>Lưu {new Date(template.createdAt).toLocaleDateString('vi-VN')}</span>
+              <li key={template.templateId}>
+                <div
+                  className="lp-tpl-item"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Xem lộ trình mẫu ${template.name}`}
+                  onClick={() => setViewing(template)}
+                  onKeyDown={(event) => {
+                    if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault()
+                      setViewing(template)
+                    }
+                  }}
+                >
+                  <div className="lp-tpl-main">
+                    <b className="lp-tpl-name" title={template.name}>
+                      <FileTextOutlined /> {template.name}
+                    </b>
+                    <div className="lp-tpl-meta">
+                      <span><CalendarOutlined /> {template.weeks} tuần · {template.sessionCount} buổi</span>
+                      <span><ClockCircleOutlined /> {template.sessionMinutes} phút/buổi</span>
+                      <span>{template.stageCount} bài · {template.activityCount} nhiệm vụ</span>
+                      <span>Lưu {new Date(template.createdAt).toLocaleDateString('vi-VN')}</span>
+                    </div>
                   </div>
-                  <div className="lp-tpl-stages">
-                    {template.stageTitles.slice(0, 4).map((stage) => (
-                      <Tag key={stage}>{stage}</Tag>
-                    ))}
-                    {template.stageTitles.length > 4 && <Tag>+{template.stageTitles.length - 4}</Tag>}
+                  <div className="lp-tpl-actions">
+                    <Button
+                      type="primary"
+                      icon={<SendOutlined />}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setGiving(template)
+                      }}
+                    >
+                      Giao cho học sinh
+                    </Button>
                   </div>
-                </div>
-                <div className="lp-tpl-actions">
-                  <Button type="primary" icon={<SendOutlined />} onClick={() => setGiving(template)}>
-                    Giao cho học sinh
-                  </Button>
-                  <Popconfirm
-                    title="Xoá lộ trình mẫu này?"
-                    description="Các lộ trình đã giao từ mẫu này không bị ảnh hưởng."
-                    okText="Xoá"
-                    cancelText="Huỷ"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => void removeTemplate(template)}
-                  >
-                    <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Xoá mẫu ${template.name}`} />
-                  </Popconfirm>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </Modal>
+      <TemplateDetailModal template={viewing} onGive={(template) => setGiving(template)} onClose={() => setViewing(null)} />
       <GiveTemplateModal template={giving} classId={classId} onClose={() => setGiving(null)} />
+    </>
+  )
+}
+
+interface DetailProps {
+  template: LearningPathTemplate | null
+  onGive: (template: LearningPathTemplate) => void
+  onClose: () => void
+}
+
+/** "Chi tiết lộ trình" of a template: the same plan view as any path, read only (nothing to edit or track). */
+function TemplateDetailModal({ template, onGive, onClose }: DetailProps) {
+  const detail = useLearningPathTemplateDetail(template?.templateId ?? null)
+  const [preview, setPreview] = useState<LearningActivity | null>(null)
+  const [previewTab, setPreviewTab] = useState<'content' | 'game'>('game')
+  const summary = detail.data?.summary
+  const assignedGames = detail.data ? assignLiveGames(detail.data) : new Map()
+
+  return (
+    <>
+      <Modal
+        open={Boolean(template)}
+        width={1120}
+        style={{ top: 24 }}
+        styles={{ body: { maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' } }}
+        zIndex={1100}
+        footer={null}
+        destroyOnClose
+        rootClassName="lp-detail-modal lp-hero-modal"
+        title={title('Chi tiết lộ trình')}
+        onCancel={onClose}
+      >
+        {detail.isLoading ? (
+          <Skeleton active paragraph={{ rows: 6 }} />
+        ) : detail.isError || !detail.data || !summary || !template ? (
+          <Empty description={getApiErrorMessage(detail.error, 'Không tải được lộ trình mẫu.')} />
+        ) : (
+          <div className="lp-live">
+            <div className="lp-live-detail">
+              <header className="lp-live-detail-head">
+                <section className="lp-dh-card">
+                  <div className="lp-dh-top">
+                    <div className="lp-dh-main">
+                      <h3>{summary.title}</h3>
+                      <span className="lp-dh-pills">
+                        <span className="lp-dh-pill lp-dh-pill--status"><FileTextOutlined /> Lộ trình mẫu</span>
+                        {summary.hasPreTest && <span className="lp-dh-pill lp-dh-pill--test"><StarFilled /> Có kiểm tra đầu vào</span>}
+                        {summary.advancedTests && <span className="lp-dh-pill lp-dh-pill--adv">Lộ trình nâng cao</span>}
+                      </span>
+                    </div>
+                    <div className="lp-live-toolbar">
+                      <Button type="primary" icon={<SendOutlined />} onClick={() => onGive(template)}>
+                        Giao cho học sinh
+                      </Button>
+                    </div>
+                  </div>
+                  <span className="lp-dh-meta">
+                    <span><ClockCircleOutlined /> {summary.weeks} tuần</span>
+                    <span><CalendarOutlined /> {weekdaysText(summary.weekdays)}</span>
+                    <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
+                    <span>{template.stageCount} bài · {template.activityCount} nhiệm vụ</span>
+                  </span>
+                </section>
+              </header>
+              <TeacherLearningPathPlan
+                detail={detail.data}
+                mode="track"
+                onPreview={(activity) => {
+                  setPreview(activity)
+                  setPreviewTab('game')
+                }}
+                onEdit={() => {}}
+                onQuestions={() => {}}
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(preview)}
+        rootClassName="lp-modal lp-preview-modal lp-hero-modal"
+        title={null}
+        footer={null}
+        styles={{ body: { maxHeight: 'calc(100vh - 56px)', overflowY: 'auto' } }}
+        style={{ top: 16 }}
+        width={1100}
+        zIndex={1200}
+        destroyOnHidden
+        onCancel={() => setPreview(null)}
+      >
+        {preview && (
+          <Tabs
+            activeKey={previewTab}
+            onChange={(key) => setPreviewTab(key as 'content' | 'game')}
+            items={[
+              {
+                key: 'game',
+                label: 'Học sinh sẽ thấy',
+                children: (
+                  <ActivityGamePreview
+                    key={preview.activityId}
+                    activity={preview}
+                    assignedGame={assignedGames.get(preview.activityId)}
+                    onClose={() => setPreview(null)}
+                  />
+                ),
+              },
+              { key: 'content', label: 'Nội dung & đáp án', children: <ActivityContentPreview activity={preview} /> },
+            ]}
+          />
+        )}
+      </Modal>
     </>
   )
 }
