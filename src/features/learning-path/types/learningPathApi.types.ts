@@ -463,3 +463,35 @@ export interface LearningPathReport {
   note: string
   stages: StageImprovement[]
 }
+
+/** A path saved to the teacher's library ("Kho lộ trình mẫu"): content only, no student, dates or progress. */
+export interface LearningPathTemplate {
+  templateId: string
+  subjectId: string
+  name: string
+  description: string | null
+  goal: LearningPathGoal
+  weeks: number
+  weekdays: number[]
+  sessionMinutes: number
+  hasPreTest: boolean
+  advancedTests: boolean
+  stageCount: number
+  sessionCount: number
+  activityCount: number
+  stageTitles: string[]
+  sourceLearningPathId: string | null
+  createdAt: string
+}
+
+export interface SaveTemplatePayload {
+  name?: string | null
+  description?: string | null
+}
+
+export interface ApplyTemplatePayload {
+  startDate: string
+  /** Empty / missing = the weekdays the template was saved with. */
+  weekdays?: number[]
+  title?: string | null
+}

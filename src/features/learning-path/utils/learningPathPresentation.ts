@@ -50,7 +50,7 @@ export const pathStatusLabel: Record<LearningPathStatus, string> = {
   DRAFT: 'Nháp',
   PUBLISHED: 'Đang học',
   COMPLETED: 'Hoàn thành',
-  ARCHIVED: 'Đã lưu trữ',
+  ARCHIVED: 'Đã ẩn',
 }
 
 export const pathStatusColor: Record<LearningPathStatus, string> = {

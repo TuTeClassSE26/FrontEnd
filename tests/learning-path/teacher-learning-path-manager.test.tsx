@@ -121,7 +121,7 @@ describe('teacher learning path management page', () => {
     expect(screen.queryByText(/Luyện tập: Luyện Thông hiểu/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Làm mới/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Lưu trữ/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Đã ẩn/ })).toBeInTheDocument()
     // No more "saved on this browser" prototype.
     expect(screen.queryByText(/trình duyệt/)).not.toBeInTheDocument()
 

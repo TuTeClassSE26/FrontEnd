@@ -1,12 +1,14 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { learningPathApi } from '../api/learningPath.api'
 import type {
+  ApplyTemplatePayload,
   CreateLearningPathPayload,
   FlashcardPayload,
   KnowledgeCardPayload,
   LearningPathDetail,
   MatchingPairPayload,
   PublishResult,
+  SaveTemplatePayload,
   SubmitActivityPayload,
   TeacherLearningPathFilters,
   UpdateActivityPayload,
@@ -23,6 +25,7 @@ export const learningPathKeys = {
   report: (id: string) => ['learning-paths', 'report', id] as const,
   bank: (activityId: string) => ['learning-paths', 'bank', activityId] as const,
   cards: (lessonNodeId: string) => ['learning-paths', 'knowledge-cards', lessonNodeId] as const,
+  templates: (classId: string) => ['learning-paths', 'templates', classId] as const,
   mine: ['learning-paths', 'mine'] as const,
   mineDetail: (id: string) => ['learning-paths', 'mine', id] as const,
   due: (id: string) => ['learning-paths', 'mine', id, 'due'] as const,
@@ -171,6 +174,41 @@ export function useDeleteLearningPath(classId: string, studentId: string) {
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.forStudent(classId, studentId) })
       void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists })
     },
+  })
+}
+
+// ── Templates ("Kho lộ trình mẫu") ──────────────────────────────────────────
+
+export function useLearningPathTemplates(classId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: learningPathKeys.templates(classId),
+    enabled,
+    queryFn: () => learningPathApi.listTemplates(classId),
+  })
+}
+
+export function useSaveAsTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: SaveTemplatePayload }) => learningPathApi.saveAsTemplate(id, payload),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
+  })
+}
+
+export function useDeleteTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (templateId: string) => learningPathApi.deleteTemplate(templateId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.templates(classId) }),
+  })
+}
+
+export function useApplyTemplate(classId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ templateId, studentId, payload }: { templateId: string; studentId: string; payload: ApplyTemplatePayload }) =>
+      learningPathApi.applyTemplate(templateId, classId, studentId, payload),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: learningPathKeys.teacherLists }),
   })
 }
 
