@@ -14,7 +14,7 @@ function readSection(params: URLSearchParams): StudentDashboardSection {
 
 function readRange(params: URLSearchParams): StudentDashboardRange {
   const value = params.get('range')
-  return ranges.includes(value as StudentDashboardRange) ? value as StudentDashboardRange : '30d'
+  return ranges.includes(value as StudentDashboardRange) ? value as StudentDashboardRange : 'all'
 }
 
 export default function StudentDashboardPage() {
@@ -31,7 +31,7 @@ export default function StudentDashboardPage() {
     const search = new URLSearchParams()
     search.set('section', nextSection)
     if (nextClass) search.set('classId', nextClass)
-    if (nextRange !== '30d') search.set('range', nextRange)
+    if (nextRange !== 'all') search.set('range', nextRange)
     setParams(search, { replace: true })
   }
 
