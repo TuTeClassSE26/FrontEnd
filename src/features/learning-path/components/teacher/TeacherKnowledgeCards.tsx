@@ -21,7 +21,7 @@ interface Props {
   onClose: () => void
 }
 
-type CardForm = Omit<KnowledgeCardPayload, 'isApproved'> & { cardId?: string; isApproved: boolean }
+type CardForm = Omit<KnowledgeCardPayload, 'isApproved'> & { cardId?: string; isApproved: boolean; readOnly?: boolean }
 
 const LIMITS = { term: 300, definition: 600, matchText: 200, blankKeyword: 100, note: 600, hint: 300 }
 
@@ -52,7 +52,8 @@ const empty = (knowledgeNodeId: string): CardForm => ({
   isApproved: true,
 })
 
-const fromCard = (c: KnowledgeCard): CardForm => ({
+const fromCard = (c: KnowledgeCard, readOnly = false): CardForm => ({
+  readOnly,
   cardId: c.cardId,
   knowledgeNodeId: c.knowledgeNodeId,
   term: c.term,
@@ -124,9 +125,9 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
       <label className="lp-live-field" htmlFor={id}>
         <span>{label}</span>
         {multiline ? (
-          <Input.TextArea id={id} rows={2} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+          <Input.TextArea id={id} rows={2} maxLength={max} value={value} readOnly={form?.readOnly} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
         ) : (
-          <Input id={id} maxLength={max} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+          <Input id={id} maxLength={max} value={value} readOnly={form?.readOnly} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
         )}
       </label>
     )
@@ -135,10 +136,14 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
   return (
     <Modal
       open={open}
-      rootClassName="lp-modal lp-cards-modal"
+      rootClassName="lp-modal lp-cards-modal lp-hero-modal"
       zIndex={1500}
-      title="Kho thẻ kiến thức"
-      width={860}
+      title={
+        <span className="lp-detail-title">
+          <img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} /> Kho thẻ kiến thức
+        </span>
+      }
+      width={1100}
       onCancel={onClose}
       destroyOnHidden
       footer={
@@ -168,7 +173,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
             <b>{lessons[0]?.name}</b>
           )}
           <span className="lp-live-actions lp-live-actions--start">
-            <Tooltip title="AI soạn thẻ nháp theo yêu cầu cần đạt của từng kiến thức. Thẻ nháp cần bạn duyệt.">
+            <Tooltip title="AI soạn thẻ theo yêu cầu cần đạt của từng kiến thức. Thẻ nháp cần bạn duyệt.">
               <Button
                 icon={<RobotOutlined />}
                 loading={draft.isPending}
@@ -176,12 +181,12 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                 onClick={() =>
                   void run(
                     () => draft.mutateAsync(),
-                    (r) => (r.created > 0 ? `AI đã soạn ${r.created} thẻ nháp. Kiểm tra rồi duyệt.` : 'AI không có thẻ mới (trùng với thẻ đã có).'),
+                    (r) => (r.created > 0 ? `AI đã soạn ${r.created} thẻ. Kiểm tra rồi duyệt.` : 'AI không có thẻ mới (trùng với thẻ đã có).'),
                     'AI chưa soạn được thẻ.',
                   )
                 }
               >
-                AI soạn thẻ nháp
+                AI soạn thẻ
               </Button>
             </Tooltip>
             {drafts.length > 0 && (
@@ -191,7 +196,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                 disabled={busy}
                 onClick={() => void run(() => approve.mutateAsync(drafts.map((c) => c.cardId)), (n) => `Đã duyệt ${n} thẻ.`, 'Không duyệt được thẻ.')}
               >
-                Duyệt {drafts.length} thẻ nháp
+                Duyệt {drafts.length} thẻ chờ duyệt
               </Button>
             )}
           </span>
@@ -222,20 +227,30 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
               ) : (
                 <ul className="lp-kc-cards">
                   {k.cards.map((c, index) => (
-                    <li key={c.cardId} className={`lp-kc-card${c.isApproved ? '' : ' is-draft'}`}>
+                    <li
+                      key={c.cardId}
+                      className={`lp-kc-card${c.isApproved ? '' : ' is-draft'}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Xem thẻ ${c.term}`}
+                      onClick={() => setForm(fromCard(c, c.isShared))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && e.target === e.currentTarget) setForm(fromCard(c, c.isShared))
+                      }}
+                    >
                       <span className="lp-kc-num">{index + 1}</span>
                       <div className="lp-kc-col">
                         <div className="lp-kc-box">
                           <LearningPathRichText text={c.term} className="lp-live-strong" />
                         </div>
-                        <span className="lp-kc-label">Thuật ngữ</span>
+                        <span className="lp-kc-label">Mặt trước</span>
                       </div>
                       <div className="lp-kc-col">
                         <div className="lp-kc-box">
                           <LearningPathRichText text={c.definition} />
                         </div>
                         <span className="lp-kc-label">
-                          Định nghĩa
+                          Mặt sau
                           {c.isShared && (
                             <Tooltip title="Thẻ của kho chung, dùng cho mọi giáo viên. Không sửa được; thêm thẻ riêng nếu cần cách diễn đạt khác.">
                               <Tag color="blue">Kho chung</Tag>
@@ -243,11 +258,10 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                           )}
                           {!c.isApproved && <Tag color="warning">Nháp</Tag>}
                           {c.source === 'AI' && <Tag color="purple">AI</Tag>}
-                          {c.matchText && <span className="lp-kc-extra">Nối: {c.matchText}</span>}
-                          {c.blankKeyword && <span className="lp-kc-extra">Ô trống: {c.blankKeyword}</span>}
                         </span>
                       </div>
                       {!c.isShared ? (
+                        <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                         <Dropdown
                           trigger={['click']}
                           menu={{
@@ -273,6 +287,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                         >
                           <Button type="text" icon={<MoreOutlined />} disabled={busy} aria-label={`Thao tác với thẻ ${c.term}`} />
                         </Dropdown>
+                        </span>
                       ) : (
                         <span />
                       )}
@@ -289,8 +304,9 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
         open={Boolean(form)}
         rootClassName="lp-modal"
         zIndex={1600}
-        title={form?.cardId ? 'Sửa thẻ' : 'Thêm thẻ'}
+        title={form?.readOnly ? 'Chi tiết thẻ' : form?.cardId ? 'Sửa thẻ' : 'Thêm thẻ'}
         okText="Lưu"
+        okButtonProps={{ style: form?.readOnly ? { display: 'none' } : undefined }}
         cancelText="Huỷ"
         confirmLoading={save.isPending}
         onOk={() => void submit()}
@@ -308,7 +324,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
             {field('example', 'Ví dụ (tuỳ chọn)', LIMITS.note, true)}
             {field('commonMistake', 'Lỗi hay gặp (tuỳ chọn)', LIMITS.note, true)}
             {field('hint', 'Gợi ý (tuỳ chọn)', LIMITS.hint)}
-            <Checkbox checked={form.isApproved} onChange={(e) => setForm((f) => (f ? { ...f, isApproved: e.target.checked } : f))}>
+            <Checkbox disabled={form.readOnly} checked={form.isApproved} onChange={(e) => setForm((f) => (f ? { ...f, isApproved: e.target.checked } : f))}>
               Đã duyệt (đưa vào lộ trình)
             </Checkbox>
           </div>
