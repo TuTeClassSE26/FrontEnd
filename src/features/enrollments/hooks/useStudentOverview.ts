@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getStudentExams, mapStudentExamList, studentAssignmentKeys } from '@/features/assignments'
 import { getUpcomingScheduleRange, selectUpcomingWeekSessions, useScheduleCalendar } from '@/features/schedules'
 import { leaveClass } from '../api/studentOverview.api'
 import { useStudentClassSelection } from './useStudentClassSelection'
 import { useStudentTodos } from './useStudentTodos'
+import { gradesMetric, pendingAssignments, toUpcomingAssignmentItems } from '../utils/studentOverviewMetrics'
 
 export function useStudentOverview() {
   const client = useQueryClient()
@@ -22,8 +24,24 @@ export function useStudentOverview() {
     [scheduleQuery.data?.sessions, selectedClassId],
   )
 
+  const examsQuery = useQuery({
+    queryKey: studentAssignmentKeys.list(selectedClassId ?? null),
+    meta: { refreshOnAttemptSubmit: true },
+    queryFn: () => getStudentExams(selectedClassId),
+    enabled: Boolean(selectedClassId),
+  })
+  const derived = useMemo(() => {
+    const exams = mapStudentExamList(examsQuery.data ?? [])
+    const pending = pendingAssignments(exams)
+    return {
+      grades: gradesMetric(exams),
+      upcomingAssignments: toUpcomingAssignmentItems(pending),
+    }
+  }, [examsQuery.data])
+
   return {
     ...classSelection,
+    derived,
     upcomingSchedule,
     isScheduleLoading: scheduleQuery.isLoading,
     isScheduleError: scheduleQuery.isError,

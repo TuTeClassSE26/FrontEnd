@@ -172,8 +172,9 @@ export function restoreImportedContent(current: string, original?: string | null
   else if (looksLikeEscapedMathlive(current)) {
     restored = original && !looksLikeEscapedMathlive(original) ? original : repairAssignmentLatex(current)
   } else if (original && current !== original) {
-    if (needsMathpixLayout(original) && !needsMathpixLayout(current)) restored = original
-    else if (needsMathpixLayout(original) && /\$ [^$]+ \$/.test(current) && !/\$ [^$]+ \$/.test(original)) restored = original
+    // Only undo MathLive's damage (spaced dollars, layout lost with it). A table/image missing from clean text
+    // is a deliberate deletion by the teacher (e.g. the school-name header of a scanned exam): never restore it.
+    if (needsMathpixLayout(original) && /\$ [^$]+ \$/.test(current)) restored = original
   }
   return compactAssignmentMathDelimiters(restored ?? '')
 }

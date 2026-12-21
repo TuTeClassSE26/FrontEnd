@@ -32,7 +32,7 @@ import type {
   ChatThreadController,
   ChatViewer,
 } from '../types/chat.types'
-import { buildChatContentParts, filterConversations, pickLatestConversation, shouldClearOlderLoading, sortConversations } from '../utils/chat.utils'
+import { buildChatContentParts, filterConversations, pickDefaultConversation, shouldClearOlderLoading, sortConversations } from '../utils/chat.utils'
 import { chatQueryKeys } from './chatQueryKeys'
 
 const MAX_CHAT_FILES = 5
@@ -143,7 +143,7 @@ export function useClassChat({
     [conversations, search, unreadOnly],
   )
   const activeConversation = conversations.find(item => item.id === activeId)
-    ?? pickLatestConversation(conversations)
+    ?? pickDefaultConversation(conversations)
   const resolvedActiveId = activeConversation?.id ?? null
   const lastSequence = activeConversation?.lastSequence ?? 0
 
@@ -191,9 +191,9 @@ export function useClassChat({
 
   useEffect(() => {
     nearBottomRef.current = true
-    setChatViewState(resolvedActiveId, true)
+    setChatViewState(resolvedActiveId, true, classId ?? null)
     return () => setChatViewState(null)
-  }, [resolvedActiveId])
+  }, [resolvedActiveId, classId])
 
   useEffect(() => {
     setPendingAttachments(current => {

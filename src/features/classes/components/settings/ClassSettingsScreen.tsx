@@ -4,6 +4,7 @@ import {
   SettingOutlined,
 } from "@ant-design/icons";
 import { Button, Spin } from "antd";
+import { ClassCancelledBanner } from "@/shared/components/ClassCancelledBanner";
 import { ClassSettingsForm } from "@/features/classes/components/settings/ClassSettingsForm";
 import { InvitationSettingsTab } from "@/features/classes/components/settings/InvitationSettingsTab";
 import type { ClassSettingsFlowController } from "@/features/classes/types/classSettings.types";
@@ -62,6 +63,10 @@ export function ClassSettingsScreen({ flow }: ClassSettingsScreenProps) {
             </Button>
           </div>
         </header>
+
+        {flow.data?.status === "Cancelled" && (
+          <ClassCancelledBanner audience="teacher" reason={flow.data.cancelReason} />
+        )}
 
         <div className="teacher-class-settings-tabs" role="tablist">
           <button

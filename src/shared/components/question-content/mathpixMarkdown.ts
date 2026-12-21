@@ -1,3 +1,6 @@
+import { createLogger } from '@/services/logger'
+
+const logger = createLogger('MathpixMarkdown')
 const MATHPIX_STYLE_ID = 'Mathpix-styles'
 const MATHPIX_BUNDLE_ATTR = 'data-mathpix-bundle'
 
@@ -404,7 +407,7 @@ export function renderAssignmentHtml(
     const html = rewriteMarkdownImages(renderMathpixHtml(model, prepared), imageKey, imageUrl, figureUrls)
     return html.trim() ? html : escapeAssignmentHtml(prepared)
   } catch (error) {
-    console.error('Failed to render assignment markdown', error)
+    logger.error('markdown_render_failed', { error })
     return escapeAssignmentHtml(content || '')
   }
 }

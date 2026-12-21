@@ -71,3 +71,8 @@ button.teacher-overview-kpi { cursor: pointer; appearance: none; }
   main.teacher-overview .teacher-overview-panels { flex:1; grid-template-rows:minmax(0,1fr); min-height:0; }
   main.teacher-overview .teacher-overview-panel { min-height:0; overflow-y:auto; scrollbar-width:thin; }
 }
+
+/* Mọi card KPI đều bấm được: cùng hiệu ứng hover/focus với trang chủ học sinh. */
+.teacher-overview-kpi { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.teacher-overview-kpi:hover { border-color: var(--to-orange); box-shadow: 0 10px 24px rgb(52 68 85 / 12%); }
+.teacher-overview-kpi:focus-visible { outline: 2px solid var(--to-orange); outline-offset: 2px; }

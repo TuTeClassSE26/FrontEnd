@@ -28,6 +28,7 @@
     "axios": "^1.19.0",
     "dayjs": "^1.11.23",
     "katex": "^0.18.4",
+    "lucide-react": "^1.94.0",
     "mathlive": "^0.110.0",
     "mathpix-markdown-it": "^3.0.1",
     "pdfjs-dist": "^6.3.289",

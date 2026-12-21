@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+import { getScheduleClassTone } from '../../utils/scheduleClassTone';
 import { SessionActionMenu } from './SessionActionMenu';
 import type { DeleteSessionScope, ScheduleSessionDto } from '../../types/schedule.types';
 import type { CalendarPreviewSlot } from '../../types/scheduleEdit.types';
@@ -46,11 +46,6 @@ interface ScheduleGridProps {
 const ROW_HEIGHT = 44; // Vừa vặn để lịch chính hiển thị được 14-15 giờ trên cùng một màn hình
 const MIN_VISIBLE_HOURS = 14;
 const GRID_TOP_OFFSET = 18; // Offset để mốc giờ đầu tiên không bị che bởi sticky header
-const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
-
-function getClassTone(classId: string, index: number): ClassSwitcherTone {
-  return defaultTones[index % defaultTones.length];
-}
 
 function getSessionTimeRange(session: ScheduleSessionDto) {
   return getScheduleLocalTimeRange(session.startDateTime, session.endDateTime);
@@ -183,18 +178,6 @@ export function ScheduleGrid({
     return map;
   }, [currentWeekDays, draftSessions]);
 
-  // Unique class tone mapping
-  const classToneMap = useMemo(() => {
-    const map: Record<string, ClassSwitcherTone> = {};
-    let count = 0;
-    sessions.forEach((s) => {
-      if (!map[s.classId]) {
-        map[s.classId] = s.tone || getClassTone(s.classId, count);
-        count += 1;
-      }
-    });
-    return map;
-  }, [sessions]);
   const moveEffectiveDateIso = moveEffectiveFrom ? getScheduleLocalDateIso(moveEffectiveFrom) : null;
 
   if (isLoading) {
@@ -343,7 +326,7 @@ export function ScheduleGrid({
                       ? session.classId !== selectedClassId
                       : session.isMuted ?? false;
 
-                    const tone = session.tone || classToneMap[session.classId] || 'violet';
+                    const tone = getScheduleClassTone(session.classId);
 
                     const isCompleted = session.status === 'Completed';
                     const isCancelled = session.status === 'Cancelled';

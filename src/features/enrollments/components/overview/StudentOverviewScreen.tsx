@@ -1,8 +1,9 @@
 import { UpcomingScheduleList } from '@/features/schedules'
 import { StudentTuitionCard } from '@/features/tuition'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
+import { ClassCancelledBanner } from '@/shared/components/ClassCancelledBanner'
 import { GamificationIcon, syncStudentLoginStreak } from '@/shared/components/gamification'
-import { studentLearningPathPath } from '@/shared/constants/routes'
+import { studentAssignmentPath, studentLearningPathPath, studentSchedulePath } from '@/shared/constants/routes'
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -14,7 +15,8 @@ import {
 } from '@ant-design/icons'
 import { Alert, Button, Modal, Spin, message } from 'antd'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import type { StudentMetric } from '../../types/studentOverview.types'
 import type { useStudentOverview } from '../../hooks/useStudentOverview'
 import { useOpenJoinClass } from '@/shared/layouts/StudentLayout/StudentJoinClassContext'
 import { ClassMembersModal } from '../membership/ClassMembersModal'
@@ -80,12 +82,17 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
     )
   }
 
+  const assignmentsPath = studentAssignmentPath(selectedClassId)
+  const schedulePath = studentSchedulePath(selectedClassId)
+  const pick = (server: StudentMetric | undefined, local: StudentMetric) =>
+    server?.available ? server : local
   const metrics = [
-    ['Điểm học tập', overview.kpis?.grades, 'green'],
-    ['Hạn nộp bài', overview.kpis?.nextDueAssignment, 'violet'],
-    ['Lịch học', overview.kpis?.nextSession, 'blue'],
-    ['Điểm danh', overview.kpis?.attendance, 'rose'],
+    ['Điểm học tập', pick(overview.kpis?.grades, flow.derived.grades), 'green', assignmentsPath],
+    ['Điểm danh', overview.kpis?.attendance, 'rose', schedulePath],
   ] as const
+  const upcomingAssignments = overview.upcomingAssignments?.length
+    ? overview.upcomingAssignments
+    : flow.derived.upcomingAssignments
 
   const confirmLeave = () => {
     Modal.confirm({
@@ -117,6 +124,9 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
   return (
     <main className="student-overview">
       <div className="student-overview__content">
+        {selectedClass.classStatus?.toLowerCase() === 'cancelled' && (
+          <ClassCancelledBanner audience="student" reason={selectedClass.cancelReason} />
+        )}
         <header className="student-overview__head">
           <div>
             <StudentClassSwitcher
@@ -167,8 +177,16 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
         )}
         <section className="student-overview-kpis">
           <StudentTuitionCard key={selectedClassId} classId={selectedClassId} />
-          {metrics.map(([label, metric, tone]) => (
-            <article className={`tone-${tone}`} key={label}>
+          {metrics.map(([label, metric, tone, path]) => (
+            <article
+              className={`tone-${tone}`}
+              key={label}
+              role="link"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+              onClick={() => navigate(path)}
+              onKeyDown={(event) => { if (event.key === 'Enter') navigate(path) }}
+            >
               <span>
                 <StarOutlined />
               </span>
@@ -226,6 +244,7 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               <h2>
                 <CalendarOutlined /> Lịch sắp tới
               </h2>
+              <Link to={schedulePath}>Xem lịch</Link>
             </header>
             {flow.isScheduleLoading ? (
               <p className="student-panel-state">Đang tải lịch học sắp tới...</p>
@@ -250,11 +269,11 @@ export function StudentOverviewScreen({ flow }: { flow: Flow }) {
               <h2>
                 <CheckCircleOutlined /> Bài tập sắp nộp
               </h2>
-              <em>{overview.upcomingAssignments?.length ?? 0} việc</em>
+              <Link to={assignmentsPath}>{upcomingAssignments.length} việc</Link>
             </header>
-            {overview.upcomingAssignments?.length ? (
+            {upcomingAssignments.length ? (
               <ul>
-                {overview.upcomingAssignments.map((item) => (
+                {upcomingAssignments.map((item) => (
                   <li key={item.id}>
                     <ClockCircleOutlined />
                     <div>

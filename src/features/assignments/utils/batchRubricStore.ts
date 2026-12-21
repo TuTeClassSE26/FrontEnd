@@ -40,7 +40,7 @@ export function getBatchRubricProgress(scopeId: string, questions: Array<{ quest
     if (!raw) return 0
     const baseline = JSON.parse(raw) as Record<string, string>
     return Object.keys(baseline).filter(id => {
-      const rubric = questions.find(q => normalizeId(q.questionId) === id)?.rubric as any
+      const rubric = questions.find(q => normalizeId(q.questionId) === id)?.rubric as RubricShape | undefined
       return Boolean(rubric && (rubric.steps?.length || rubric.methods?.length || rubric.finalAnswer?.trim()))
         && JSON.stringify(rubric) !== baseline[id]
     }).length
@@ -57,7 +57,7 @@ export function reconcileBatchRubricSnapshot(scopeId: string, questions: Array<{
     const ids = Object.keys(baseline)
     if (!ids.length) return false
     const completed = ids.every(id => {
-      const rubric = questions.find(q => normalizeId(q.questionId) === id)?.rubric as any
+      const rubric = questions.find(q => normalizeId(q.questionId) === id)?.rubric as RubricShape | undefined
       return Boolean(rubric && (rubric.steps?.length || rubric.methods?.length || rubric.finalAnswer?.trim()))
         && JSON.stringify(rubric) !== baseline[id]
     })
@@ -150,4 +150,10 @@ export function setBatchRubricJobId(scopeId: string, batchJobId: string) {
 export function matchesBatchRubricJob(scopeId: string, batchJobId?: string) {
   const expected = sessionStorage.getItem(JOB_PREFIX + normalizeId(scopeId))
   return !expected || !batchJobId || expected === normalizeId(batchJobId)
+}
+
+interface RubricShape {
+  steps?: unknown[]
+  methods?: unknown[]
+  finalAnswer?: string
 }

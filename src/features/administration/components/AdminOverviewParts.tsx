@@ -1,4 +1,4 @@
-import { ArrowDownOutlined, ArrowUpOutlined, CheckCircleFilled, RightOutlined } from '@ant-design/icons'
+import { ArrowDown, ArrowUp, CircleCheck, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { AdminUserGrowthPoint } from '../types/admin.types'
 
@@ -25,7 +25,7 @@ export function Delta({ current, previous, label = 'so với tháng trước' }:
   const up = change > 0
   return (
     <span className={`admin-delta ${up ? 'admin-delta--up' : 'admin-delta--down'}`}>
-      {up ? <ArrowUpOutlined /> : <ArrowDownOutlined />} {Math.abs(change)}% {label}
+      {up ? <ArrowUp /> : <ArrowDown />} {Math.abs(change)}% {label}
     </span>
   )
 }
@@ -36,7 +36,7 @@ export interface AdminTask { key: string; count: number; title: string; hint: st
 export function AdminTaskQueue({ tasks }: { tasks: AdminTask[] }) {
   const open = tasks.filter((task) => task.count > 0)
   if (open.length === 0) {
-    return <p className="admin-taskbar admin-taskbar--clear" aria-label="Việc cần xử lý"><CheckCircleFilled /> Không có việc nào đang chờ. Hệ thống ổn.</p>
+    return <p className="admin-taskbar admin-taskbar--clear" aria-label="Việc cần xử lý"><CircleCheck /> Không có việc nào đang chờ. Hệ thống ổn.</p>
   }
   return (
     <section className="admin-taskbar" aria-label="Việc cần xử lý">
@@ -47,7 +47,7 @@ export function AdminTaskQueue({ tasks }: { tasks: AdminTask[] }) {
             <Link to={task.to} title={task.hint}>
               <span className="admin-taskbar__count">{task.count}</span>
               <b>{task.title}</b>
-              <RightOutlined />
+              <ChevronRight />
             </Link>
           </li>
         ))}

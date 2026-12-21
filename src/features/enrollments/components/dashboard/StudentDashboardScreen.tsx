@@ -265,6 +265,7 @@ function Scores({ data, classId, range, onClass, onRange }: {
           )}
         />
       </section>
+      <SubjectGroupTable groups={data.subjectGroups ?? []} />
       <AssignmentScoreChart
         rows={data.scores}
         classes={data.classes}
@@ -281,6 +282,43 @@ function Scores({ data, classId, range, onClass, onRange }: {
       />
       <ScoreTable rows={data.scores} classId={classId} range={range} classes={data.classes} onClass={onClass} onRange={onRange} />
     </>
+  )
+}
+
+function SubjectGroupTable({ groups }: { groups: NonNullable<StudentDashboard['subjectGroups']> }) {
+  return (
+    <section className="student-dashboard-table">
+      <h2>Điểm trung bình theo môn</h2>
+      <p className="student-dashboard-score-note">Mỗi môn được tính riêng theo từng khối. Bấm vào một dòng để xem từng lớp.</p>
+      <Table
+        rowKey={group => `${group.subjectId}-${group.gradeLevel}`}
+        pagination={false}
+        dataSource={groups}
+        locale={{ emptyText: 'Chưa có bài có điểm' }}
+        expandable={{
+          expandRowByClick: true,
+          expandedRowRender: group => (
+            <Table
+              size="small"
+              rowKey="classId"
+              pagination={false}
+              dataSource={group.classes}
+              columns={[
+                { title: 'Lớp', dataIndex: 'className', align: 'left' },
+                { title: 'Số bài', dataIndex: 'scoreCount', align: 'center' },
+                { title: 'Điểm TB', dataIndex: 'averageScore', align: 'center', render: (value: number) => value.toLocaleString('vi-VN') },
+              ]}
+            />
+          ),
+        }}
+        columns={[
+          { title: 'Môn', dataIndex: 'subjectName', align: 'left' },
+          { title: 'Khối', dataIndex: 'gradeLabel', align: 'center' },
+          { title: 'Số bài', dataIndex: 'scoreCount', align: 'center' },
+          { title: 'Điểm TB', dataIndex: 'averageScore', align: 'center', render: (value: number) => <strong>{value.toLocaleString('vi-VN')}</strong> },
+        ]}
+      />
+    </section>
   )
 }
 
@@ -310,16 +348,20 @@ function Metric({ label, value, note }: { label: string; value: string; note?: R
 
 function AverageMetric({ data }: { data: StudentDashboard }) {
   const change = scoreChange(data)
+  const groupCount = data.subjectGroups?.length ?? 0
+  const rangeNote = groupCount > 1
+    ? `Gộp ${groupCount} môn/khối, xem chi tiết ở tab Điểm`
+    : ranges.find(item => item.value === data.range)?.label ?? ''
   return (
     <Metric
       label="Điểm trung bình"
       value={formatScore(data.averageScore)}
       note={change ? (
         <>
-          Tháng 10
+          {rangeNote}
           <span className={change.delta < 0 ? 'is-down' : 'is-up'}>{formatDelta(change.delta)} {change.label}</span>
         </>
-      ) : data.averageScore == null ? 'Chưa có điểm được xem' : 'Tháng 10'}
+      ) : data.averageScore == null ? 'Chưa có điểm được xem' : rangeNote}
     />
   )
 }
@@ -396,16 +438,16 @@ function ScoreChart({ months, rows, classes = [], filters }: {
       {classNames.length > 0 && <ChartLegend items={classNames.map(name => ({ label: name, color: colorOf(name) }))} />}
       {rows && classNames.length === 0 && <p className="student-dashboard-score-note">Đường này là điểm trung bình gộp tất cả lớp.</p>}
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 28, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" />
           <XAxis dataKey="label" tickLine={false} />
-          <YAxis domain={[0, 10]} width={36} tickLine={false} axisLine={false} />
+          <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} width={36} tickLine={false} axisLine={false} />
           <Tooltip {...chartTooltipStyle} cursor={lineCursor} formatter={value => (value == null ? '—' : Number(value).toLocaleString('vi-VN'))} />
           {classNames.length > 0
             ? classNames.map(name => (
-                <Line key={name} type="monotone" dataKey={name} name={name} stroke={colorOf(name)} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} />
+                <Line key={name} type="monotone" dataKey={name} name={name} stroke={colorOf(name)} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls />
               ))
-            : <Line type="monotone" dataKey="averageScore" name="Điểm trung bình" stroke={studentChartPalette.primary} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls={false} />}
+            : <Line type="monotone" dataKey="averageScore" name="Điểm trung bình" stroke={studentChartPalette.primary} strokeWidth={2.5} dot={{ r: 4, fill: '#ffffff', strokeWidth: 2 }} activeDot={{ r: 6 }} connectNulls />}
         </LineChart>
       </ResponsiveContainer>
     </section>

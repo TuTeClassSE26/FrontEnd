@@ -24,6 +24,7 @@ function toOverviewClass(item: TeacherOwnedClass, teacherName?: string): Teacher
     studentCount: item.studentCount,
     status: item.status,
     tone: item.tone,
+    cancelReason: item.cancelReason,
   };
 }
 

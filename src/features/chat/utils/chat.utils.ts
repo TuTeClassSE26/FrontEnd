@@ -47,11 +47,25 @@ export function filterConversations(
   })
 }
 
+function conversationActivityTime(conversation: ChatConversation) {
+  if (!conversation.lastMessageAt) return 0
+  const value = Date.parse(conversation.lastMessageAt)
+  return Number.isNaN(value) ? 0 : value
+}
+
+// Lớp luôn ở đầu; các hội thoại còn lại theo tin nhắn mới nhất, chưa có tin nhắn thì xuống cuối (theo tên).
 export function sortConversations(conversations: ChatConversation[]) {
   return [...conversations].sort((left, right) => {
     if (left.kind === 'class' && right.kind !== 'class') return -1
     if (right.kind === 'class' && left.kind !== 'class') return 1
-    return 0
+
+    const timeDiff = conversationActivityTime(right) - conversationActivityTime(left)
+    if (timeDiff !== 0) return timeDiff
+
+    const sequenceDiff = (right.lastSequence ?? 0) - (left.lastSequence ?? 0)
+    if (sequenceDiff !== 0) return sequenceDiff
+
+    return left.name.localeCompare(right.name, 'vi')
   })
 }
 
@@ -71,6 +85,12 @@ export function pickLatestConversation(conversations: ChatConversation[]) {
     if (current.kind === 'class' && latest.kind !== 'class') return current
     return latest
   })
+}
+
+// Vào trang trao đổi thì mặc định mở đoạn chat cả lớp; lớp chưa có kênh lớp thì lấy hội thoại mới nhất.
+export function pickDefaultConversation(conversations: ChatConversation[]) {
+  return conversations.find(conversation => conversation.kind === 'class')
+    ?? pickLatestConversation(conversations)
 }
 
 export function findRoomByClassName<T extends { className: string }>(

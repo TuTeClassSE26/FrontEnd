@@ -31,7 +31,7 @@ import {
 } from './chatAlertDispatcher'
 import { createChatAlertLeader } from './chatAlertLeader'
 import {
-  buildToastPreview,
+  buildMergedToast,
   incomingMessages,
   isImportantEligible,
   shouldToastForConversation,
@@ -172,6 +172,7 @@ async function flushAlerts(
     audioPlaying: isChatAudioPlaying(),
     pathname: options.pathname(),
     activeConversationId: view.activeConversationId,
+    activeClassId: view.activeClassId,
     nearBottom: view.nearBottom,
   }
 
@@ -180,6 +181,7 @@ async function flushAlerts(
     if (!shouldToastForConversation(item.conversationId, context)) continue
     const conversation = await resolveConversation(item.conversationId, options.queryClient)
     if (!conversation) continue
+    if (!shouldToastForConversation(item.conversationId, context, conversation.classId)) continue
     let page
     try {
       page = await fetchChatMessages(item.conversationId, { afterSequence: item.afterSequence })
@@ -202,32 +204,26 @@ async function flushAlerts(
 
   if (eligible.length === 0) return
 
-  if (eligible.length > 2) {
-    notification.info({
-      message: `Có tin nhắn mới ở ${eligible.length} cuộc trò chuyện`,
-      placement: 'topRight',
-      duration: 5,
-    })
-    return
-  }
-
-  for (const item of eligible) {
-      const preview = buildToastPreview(
-        item.conversation,
-        item.messages,
-        classNameOf(item.conversation, options.queryClient, options.userId),
-      )
-    notification.info({
-      message: preview.title,
-      description: preview.description,
-      placement: 'topRight',
-      duration: 5,
-      onClick: () => {
-        notification.destroy()
-        options.navigate(chatConversationPath(options.roleName, item.conversation.classId, item.conversation.conversationId))
-      },
-    })
-  }
+  await ensureClassNames(eligible.map(item => item.conversation), options.queryClient, options.userId)
+  const toast = buildMergedToast(eligible.map(item => ({
+    conversation: item.conversation,
+    messages: item.messages,
+    className: classNameOf(item.conversation, options.queryClient, options.userId),
+  })))
+  const target = eligible[0].conversation
+  notification.info({
+    message: toast.message,
+    description: toast.lines.length > 0
+      ? <div>{toast.lines.map(line => <div key={line}>{line}</div>)}</div>
+      : undefined,
+    placement: 'topRight',
+    duration: 5,
+    // Bấm vào để chuyển thẳng tới đúng lớp và đúng cuộc trò chuyện (kể cả khi đang lọc lớp khác).
+    onClick: () => {
+      notification.destroy()
+      options.navigate(chatConversationPath(options.roleName, target.classId, target.conversationId))
+    },
+  })
 }
 
 async function resolveConversation(conversationId: string, queryClient: ReturnType<typeof useQueryClient>) {
@@ -285,6 +281,23 @@ async function collectReplyAuthors(
   return authors
 }
 
+async function ensureClassNames(
+  conversations: ChatConversationDto[],
+  queryClient: ReturnType<typeof useQueryClient>,
+  userId: string,
+) {
+  const known = (classId: string) => queryClient
+    .getQueryData<{ classes?: { classId: string }[] }>(chatQueryKeys.unreadSummary(userId))
+    ?.classes?.some(item => item.classId === classId)
+  if (conversations.every(item => known(item.classId))) return
+  try {
+    const summary = await fetchChatUnreadSummary()
+    queryClient.setQueryData(chatQueryKeys.unreadSummary(userId), summary)
+  } catch {
+    // Không lấy được tên lớp thì vẫn báo, chỉ thiếu tên lớp.
+  }
+}
+
 function classNameOf(
   conversation: ChatConversationDto,
   queryClient: ReturnType<typeof useQueryClient>,
@@ -294,5 +307,5 @@ function classNameOf(
     chatQueryKeys.unreadSummary(userId),
   )
   return summary?.classes?.find(item => item.classId === conversation.classId)?.className
-    ?? (conversation.kind === 'Class' ? 'lớp' : '')
+    ?? ''
 }

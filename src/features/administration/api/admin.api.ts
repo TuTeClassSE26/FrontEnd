@@ -1,8 +1,8 @@
 import { apiClient } from '@/services/api/apiClient'
 import type {
-  AdminAiCreditBalance, AdminAiRequest, AdminRevenueReport, AdminClass, AdminCreateUserValues, AdminServicePlan, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
+  AdminClassesQuery, AdminClassStats, AdminAiCreditBalance, AdminAiRequest, AdminRevenueReport, AdminClass, AdminCreateUserValues, AdminServicePlan, AdminClassStatus, AdminOverview, AdminPagedResult, AdminPageQuery,
   AdminSubject, AdminSubjectRequest, AdminSubscriptionOrder, AdminUser, AdminUserDetail,
-  AdminUserStatus, AdminUsersQuery, SubjectFormValues,
+  AdminUserStats, AdminUserStatus, AdminUsersQuery, SubjectFormValues,
 } from '../types/admin.types'
 
 const clean = (params: object) =>
@@ -15,6 +15,8 @@ export const adminApi = {
 
   users: async (q: AdminUsersQuery) =>
     (await apiClient.get<AdminPagedResult<AdminUser>>('/api/admin/users', { params: clean(q) })).data,
+  userStats: async (role?: string) =>
+    (await apiClient.get<AdminUserStats>('/api/admin/users/stats', { params: clean({ role }) })).data,
   userDetail: async (id: string) => (await apiClient.get<AdminUserDetail>(`/api/admin/users/${id}`)).data,
   updateUserStatus: async (id: string, status: AdminUserStatus) =>
     (await apiClient.put(`/api/admin/users/${id}/status`, { status })).data,
@@ -22,10 +24,12 @@ export const adminApi = {
     (await apiClient.post<{ success: boolean; expiresInMinutes: number; message: string }>(`/api/admin/users/${id}/send-password-reset`)).data,
   createUser: async (v: AdminCreateUserValues) => (await apiClient.post<AdminUser>('/api/admin/users', v)).data,
 
-  classes: async (q: AdminPageQuery) =>
+  classes: async (q: AdminClassesQuery) =>
     (await apiClient.get<AdminPagedResult<AdminClass>>('/api/admin/classes', { params: clean(q) })).data,
-  updateClassStatus: async (id: string, status: AdminClassStatus) =>
-    (await apiClient.put(`/api/admin/classes/${id}/status`, { status })).data,
+  classStats: async (year?: number) =>
+    (await apiClient.get<AdminClassStats>('/api/admin/classes/stats', { params: clean({ year }) })).data,
+  updateClassStatus: async (id: string, status: AdminClassStatus, reason?: string) =>
+    (await apiClient.put(`/api/admin/classes/${id}/status`, { status, reason })).data,
 
   subjects: async (q: AdminPageQuery) =>
     (await apiClient.get<AdminPagedResult<AdminSubject>>('/api/subjects', { params: clean(q) })).data,

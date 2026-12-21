@@ -1,10 +1,28 @@
+import { Alert } from "antd";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ACCOUNT_LOCKED_NOTICE_EVENT,
+  clearAccountLockedNotice,
+  readAccountLockedNotice,
+} from "@/services/auth/accountLock";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import { useLogin } from "@/features/auth/hooks/useLogin";
 import "@/features/auth/auth.css";
 
 export default function LoginPage() {
   const auth = useLogin();
+  // Set when an administrator locked the account while the user was signed in; stays until dismissed.
+  const [lockedNotice, setLockedNotice] = useState(readAccountLockedNotice);
+  useEffect(() => {
+    const sync = () => setLockedNotice(readAccountLockedNotice());
+    window.addEventListener(ACCOUNT_LOCKED_NOTICE_EVENT, sync);
+    return () => window.removeEventListener(ACCOUNT_LOCKED_NOTICE_EVENT, sync);
+  }, []);
+  const dismissLockedNotice = () => {
+    clearAccountLockedNotice();
+    setLockedNotice(null);
+  };
   return (
     <main className="auth-page">
       <div className="auth-card-split auth-card-split--login">
@@ -43,6 +61,17 @@ export default function LoginPage() {
           <p className="auth-right-subtitle">
             Vui lòng đăng nhập để truy cập tài khoản của bạn.
           </p>
+          {lockedNotice && (
+            <Alert
+              type="error"
+              showIcon
+              closable
+              message="Tài khoản đã bị khóa"
+              description={lockedNotice}
+              onClose={dismissLockedNotice}
+              className="auth-form__alert"
+            />
+          )}
           <LoginForm auth={auth} />
         </div>
       </div>

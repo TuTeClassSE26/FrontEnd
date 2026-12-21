@@ -12,7 +12,9 @@ import {
 } from "@ant-design/icons";
 import { Input, Modal, Popconfirm, QRCode } from "antd";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { ROUTES, teacherAssignmentsPath, teacherTuitionPath } from "@/shared/constants/routes";
+import { ClassCancelledBanner } from "@/shared/components/ClassCancelledBanner";
 import { ClassSummaryCard, OverviewToneIcon } from "./ClassSummaryCard";
 import { TeacherTuitionOverviewCard } from './TeacherTuitionOverviewCard';
 import { TeacherClassSelector } from "./TeacherClassSelector";
@@ -93,6 +95,7 @@ function toDateTimeInput(value: string | null) {
 }
 
 export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOverviewScreenProps) {
+  const navigate = useNavigate();
   const [copiedField, setCopiedField] = useState<"code" | "link" | null>(null);
   const [activityDialog, setActivityDialog] = useState<ActivityDialog>(null);
   const [todoValues, setTodoValues] = useState<TodoFormValues>({
@@ -139,6 +142,12 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
   const { activity } = flow;
   const classSettingsPath = `/classes/${encodeURIComponent(selectedClass.id)}/settings`;
   const inviteSettingsPath = `/classes/${encodeURIComponent(selectedClass.id)}/settings#invite-settings`;
+  const schedulePath = `${ROUTES.teacherSchedules}?classId=${encodeURIComponent(selectedClass.id)}`;
+  const kpiActions: Record<string, () => void> = {
+    "Mã mời vào lớp": flow.openInviteDialog,
+    "Bài cần chấm": () => navigate(teacherAssignmentsPath(classId)),
+    "Tiến độ dạy": () => navigate(schedulePath),
+  };
   const approvalsPath = `/classes/${encodeURIComponent(selectedClass.id)}/approval-requests`;
   const copyInviteValue = async (value: string, field: "code" | "link") => {
     if (!navigator.clipboard) return;
@@ -372,6 +381,9 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
   return (
     <OverviewFrame className={`teacher-overview${flow.isClassDrawerOpen ? " has-left-drawer" : ""}`} embedded={embedded} label="Tổng quan lớp giáo viên">
       <div className="teacher-overview__content">
+        {selectedClass.status === "Cancelled" && (
+          <ClassCancelledBanner audience="teacher" reason={selectedClass.cancelReason} />
+        )}
         <header className="teacher-overview-page-head">
           <div>
             <TeacherClassSelector
@@ -436,15 +448,11 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
         </header>
 
         <section className="teacher-overview-kpis" aria-label="Chỉ số lớp học">
-          {kpis.map((kpi) => kpi.label === 'Học phí đã nộp' ? <TeacherTuitionOverviewCard key={kpi.label} classId={classId} /> : (
+          {kpis.map((kpi) => kpi.label === 'Học phí đã nộp' ? <TeacherTuitionOverviewCard key={kpi.label} classId={classId} onOpen={() => navigate(teacherTuitionPath(classId))} /> : (
             <ClassSummaryCard
               key={kpi.label}
               item={kpi}
-              onClick={
-                kpi.label === "Mã mời vào lớp"
-                  ? flow.openInviteDialog
-                  : undefined
-              }
+              onClick={kpiActions[kpi.label]}
             />
           ))}
         </section>
@@ -459,6 +467,7 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
                 <OverviewToneIcon tone="violet" />
                 <h2 id="teacher-schedule-title">Lịch sắp tới</h2>
               </div>
+              <Link className="teacher-overview-panel-more" to={schedulePath}>Xem lịch</Link>
             </div>
             <div className="teacher-overview-schedule-list">
               {flow.isScheduleLoading ? (

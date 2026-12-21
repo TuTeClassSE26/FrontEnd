@@ -1,6 +1,6 @@
 import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
 import { ClassSwitcher } from '@/shared/components/ClassSwitcher/ClassSwitcher';
-import type { ClassSwitcherTone } from '@/shared/components/ClassSwitcher/ClassSwitcher';
+import { getScheduleClassTone } from '../../utils/scheduleClassTone';
 import type { MyScheduleClassDto, ScheduleViewMode } from '../../types/schedule.types';
 
 interface TeacherScheduleHeaderProps {
@@ -23,7 +23,6 @@ interface TeacherScheduleHeaderProps {
   onOpenCreateModal?: () => void;
 }
 
-const defaultTones: ClassSwitcherTone[] = ['violet', 'amber', 'blue', 'rose'];
 
 export function TeacherScheduleHeader({
   heading = 'Lịch dạy',
@@ -56,12 +55,12 @@ export function TeacherScheduleHeader({
       status: 'active' as const,
       statusLabel: 'Chung',
     },
-    ...classes.map((item, index) => ({
+    ...classes.map((item) => ({
       id: item.classId,
       name: item.className,
       meta: item.subjectName || undefined,
       imageUrl: item.imageUrl || undefined,
-      tone: item.tone || defaultTones[index % defaultTones.length],
+      tone: getScheduleClassTone(item.classId),
       status: 'active' as const,
       statusLabel: 'Đang hoạt động',
     })),

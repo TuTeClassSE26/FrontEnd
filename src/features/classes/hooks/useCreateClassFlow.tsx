@@ -273,6 +273,7 @@ export function useCreateClassFlow(): CreateClassFlowController {
               imageUrl: result.imageUrl,
               status: result.status === 'Completed' ? 'Completed' : 'Active',
               tone: tones[current.length % tones.length],
+              gradeLevel: result.gradeLevel,
             },
           ];
         },

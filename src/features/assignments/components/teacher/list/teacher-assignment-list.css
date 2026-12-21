@@ -198,6 +198,8 @@ button.teacher-assignments__assignment-row:disabled { cursor: wait; opacity: .68
 .teacher-assignments__sidebar p { color: #748499; font-size: 12px; }
 .teacher-assignments__class-card { display: flex; align-items: center; gap: 13px; background: var(--tc-bg); }
 .teacher-assignments__class-avatar { display: grid; width: 54px; height: 54px; flex: none; place-items: center; border-radius: 15px; color: #fff; background: var(--ta-navy); font-weight: 850; }
+.teacher-assignments__class-avatar.has-image { overflow: hidden; padding: 0; background: transparent; }
+.teacher-assignments__class-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .teacher-assignments__class-card > div:last-child { min-width: 0; }
 .teacher-assignments__class-card span { color: var(--ta-orange); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
 .teacher-assignments__class-card h2 { margin: 3px 0 5px; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
