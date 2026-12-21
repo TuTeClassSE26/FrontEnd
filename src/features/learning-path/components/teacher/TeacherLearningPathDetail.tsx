@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import {
   ArrowLeftOutlined,
-  BookOutlined,
   DatabaseOutlined,
   DownOutlined,
   EditOutlined,
   ExclamationCircleOutlined,
   LineChartOutlined,
   MoreOutlined,
-  RobotOutlined,
   UpOutlined,
   WarningFilled,
 } from '@ant-design/icons'
@@ -167,6 +165,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
   const busy = action.isPending
   const questionsActivity = questionsOf ? (allActivities(detail.data).find((a) => a.activityId === questionsOf) ?? null) : null
   const isDraft = summary.status === 'DRAFT'
+  // The review serves a new draft and a running path being edited (the API only touches what the student has not started).
+  const canReview = isDraft || (summary.status === 'PUBLISHED' && inEdit)
   const needsReview = gaps.length > 0 || dropped.length > 0 || questionsWithoutHints(detail.data) > 0
   // Decided once, when the draft first loads: open the review only if there is something to fix. Later edits do not reopen it.
   if (review === 'auto') setReview(isDraft && needsReview ? 'open' : 'closed')
@@ -176,37 +176,9 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     else void run('publish')
   }
 
-  // Running paths keep one menu for adding content (bank first, then AI). A draft uses the step-by-step review instead.
-  const contentItems: NonNullable<MenuProps['items']> = [
-    ...(inEdit && missing > 0
-      ? [{ key: 'bank', icon: <DatabaseOutlined />, label: <MenuLabel title={`Bổ sung ${missing} câu thiếu từ kho`} note="Đúng bài, đúng mức độ, không trùng câu đã có" /> }]
-      : []),
-    ...(lessons.length > 0
-      ? [{ key: 'cards', icon: <BookOutlined />, label: <MenuLabel title="Kho thẻ kiến thức" note="Thẻ cho thẻ ghi nhớ, nối câu, điền ô trống" /> }]
-      : []),
-    ...(inEdit
-      ? [
-          {
-            type: 'group' as const,
-            label: 'Nhờ AI',
-            children: [
-              { key: 'enrich', icon: <RobotOutlined />, label: <MenuLabel title="AI viết thẻ & mô tả" note="Chỉ đổi phần học sinh chưa làm" /> },
-              { key: 'hints', icon: <RobotOutlined />, label: <MenuLabel title="AI tạo gợi ý" note="Gợi ý cho câu luyện tập" /> },
-              ...(missing > 0
-                ? [{ key: 'fill', icon: <RobotOutlined />, label: <MenuLabel title={`AI sinh bù ${missing} câu thiếu`} note="Có kiểm chứng đáp án, có thể mất vài phút" /> }]
-                : []),
-            ],
-          },
-        ]
-      : []),
-  ]
-  function onContentItem(key: string) {
-    if (key === 'cards') setCardsOpen(true)
-    else void run(key as TeacherPathAction)
-  }
   const moreItems: NonNullable<MenuProps['items']> = [
-    ...(isDraft ? [{ key: 'review', label: 'Rà soát lại' }] : []),
-    ...(isDraft && lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
+    ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
+    ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(summary.status === 'PUBLISHED' || summary.status === 'COMPLETED' ? [{ key: 'archive', label: 'Lưu trữ lộ trình' }] : []),
     ...(summary.status === 'DRAFT' || summary.status === 'ARCHIVED' ? [{ key: 'delete', danger: true, label: 'Xoá lộ trình' }] : []),
   ]
@@ -217,7 +189,7 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
     else setConfirm(key as 'archive' | 'delete')
   }
 
-  if (review === 'open' && isDraft) {
+  if (review === 'open' && canReview) {
     return (
       <div className="lp-live-detail lp-review-page">
         <div className="lp-live-row">
@@ -272,17 +244,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           {summary.status !== 'DRAFT' && <Progress percent={Math.round(summary.progressPercent)} size="small" className="lp-live-progress" />}
         </div>
         <div className="lp-live-toolbar">
-          {!isDraft && contentItems.length > 0 && (
-            <Dropdown
-              trigger={['click']}
-              disabled={busy}
-              menu={{ items: contentItems, onClick: ({ key }) => onContentItem(key) }}
-            >
-              <Button icon={<DatabaseOutlined />} loading={busy && ['bank', 'cards', 'enrich', 'hints', 'fill'].includes(action.variables ?? '')}>
-                Bổ sung nội dung <DownOutlined />
-              </Button>
-            </Dropdown>
-          )}
           {isDraft && (
             <Tooltip title="Trước khi giao, hệ thống tự lấy thẻ từ kho thẻ, bổ sung câu từ kho đề rồi nhờ AI sinh phần còn thiếu.">
               <Button type="primary" loading={busy && action.variables === 'publish'} disabled={busy} onClick={publish}>
@@ -298,9 +259,9 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         </div>
       </header>
 
-      {isDraft && needsReview && (
+      {canReview && needsReview && (
         <div className="lp-live-notes">
-          <Tooltip title="Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.">
+          <Tooltip title={isDraft ? 'Không cần xử lý trước: khi công bố, hệ thống tự bổ sung từ kho đề rồi nhờ AI sinh phần còn thiếu.' : 'Chỉ bổ sung cho nhiệm vụ học sinh chưa làm.'}>
             <button type="button" className="lp-live-note lp-live-note--warn" onClick={() => setReview('open')}>
               <ExclamationCircleOutlined />{' '}
               {gaps.length > 0 ? `${gaps.length} nhiệm vụ còn thiếu câu hỏi` : 'Còn thẻ hoặc gợi ý chưa bổ sung'} · <b>Rà soát</b>
@@ -322,14 +283,10 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
           />
           <span className="lp-live-muted">
             {mode === 'track'
-              ? 'Học sinh đang ở đâu và điểm từng nhiệm vụ. Chuyển sang Chỉnh sửa để đổi nội dung.'
-              : 'Chỉ sửa được nhiệm vụ học sinh chưa làm; nhiệm vụ đã làm bị khoá để giữ kết quả.'}
+              ? 'Học sinh đang ở đâu và điểm từng nhiệm vụ.'
+              : 'Chỉ sửa được nhiệm vụ chưa làm.'}
           </span>
         </div>
-      )}
-
-      {summary.status === 'PUBLISHED' && inEdit && missing > 0 && (
-        <Alert type="warning" showIcon message={`Các nhiệm vụ chưa làm còn thiếu ${missing} câu.`} />
       )}
 
       <Modal
@@ -601,15 +558,5 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, onBack }
         )}
       </Modal>
     </div>
-  )
-}
-
-/** A menu entry with a short explanation under it (the menu replaces the buttons and their tooltips). */
-function MenuLabel({ title, note }: { title: string; note: string }) {
-  return (
-    <span className="lp-menu-label">
-      <span>{title}</span>
-      <small>{note}</small>
-    </span>
   )
 }

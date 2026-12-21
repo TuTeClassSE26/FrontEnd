@@ -267,6 +267,24 @@ describe('teacher learning path tab', () => {
     expect(screen.queryByRole('button', { name: /Rà soát/ })).not.toBeInTheDocument()
   })
 
+  it('does not open the review for a running path until the teacher edits it, then offers it from one chip', async () => {
+    const running = { ...draft, summary: { ...draft.summary, status: 'PUBLISHED' as const, publishedAt: '2026-11-14T01:00:00Z' } }
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'PUBLISHED', title: 'Lộ trình đang chạy' })])
+    vi.mocked(learningPathApi.getForTeacher).mockResolvedValue(running)
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình đang chạy/ }))
+    expect(await screen.findByRole('radio', { name: /Chỉnh sửa/ })).toBeInTheDocument()
+    expect(screen.queryByText('Rà soát lộ trình')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Bổ sung nội dung/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Chỉnh sửa/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Rà soát/ }))
+    expect(await screen.findByText('Rà soát lộ trình')).toBeInTheDocument()
+    // One step only, so there is no "Bước 1 / 1" counter.
+    expect(screen.queryByText(/Bước 1 \/ 1/)).not.toBeInTheDocument()
+  })
+
   it('lets the teacher skip the missing questions and says what is still short', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình bỏ qua' })])
     renderTab()

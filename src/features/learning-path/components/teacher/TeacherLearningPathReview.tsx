@@ -241,9 +241,11 @@ export function TeacherLearningPathReview({ detail, busy, canUseCards, onRun, on
           {current === 'gaps' ? (
             <>
               <div className="lp-review-head">
-                <span className="lp-live-eyebrow">
-                  Bước {index + 1} / {steps.length}
-                </span>
+                {steps.length > 1 && (
+                  <span className="lp-live-eyebrow">
+                    Bước {index + 1} / {steps.length}
+                  </span>
+                )}
                 <h3>{phase === 'pick' ? `${missing} câu hỏi còn thiếu` : 'Kho đề chưa đủ câu'}</h3>
                 <p className="lp-live-muted">
                   {phase === 'pick'
@@ -293,9 +295,11 @@ export function TeacherLearningPathReview({ detail, busy, canUseCards, onRun, on
           ) : (
             <>
               <div className="lp-review-head">
-                <span className="lp-live-eyebrow">
-                  Bước {index + 1} / {steps.length}
-                </span>
+                {steps.length > 1 && (
+                  <span className="lp-live-eyebrow">
+                    Bước {index + 1} / {steps.length}
+                  </span>
+                )}
                 <h3>Thẻ kiến thức và gợi ý</h3>
                 <p className="lp-live-muted">Hai phần giúp bài học sinh động hơn, có thể bỏ qua nếu bạn muốn giao ngay.</p>
               </div>
