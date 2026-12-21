@@ -139,7 +139,7 @@ function Overview({ data, classId, range, onClass, onRange }: {
           absent={data.attendance.absentSessions}
           completed={data.attendance.completedSessions}
         />
-        <ScoreChart months={data.scoreMonths} />
+        <ScoreChart months={data.scoreMonths} range={range} />
       </section>
       <ScoreTable rows={data.scores} classId={classId} range={range} classes={data.classes} onClass={onClass} onRange={onRange} />
     </>
@@ -252,6 +252,7 @@ function Scores({ data, classId, range, onClass, onRange }: {
         </section>
         <ScoreChart
           months={data.scoreMonths}
+          range={range}
           rows={classId ? undefined : data.scores}
           classes={data.classes}
           filters={(
@@ -414,8 +415,9 @@ function AttendanceDonut({ title = 'Điểm danh tất cả lớp', present, abs
 
 type MonthPoint = { label: string; averageScore?: number | null; [className: string]: string | number | null | undefined }
 
-function ScoreChart({ months, rows, classes = [], filters }: {
+function ScoreChart({ months, range, rows, classes = [], filters }: {
   months: StudentDashboard['scoreMonths']
+  range: StudentDashboardRange
   rows?: StudentDashboard['scores']
   classes?: StudentDashboard['classes']
   filters?: ReactNode
@@ -432,7 +434,7 @@ function ScoreChart({ months, rows, classes = [], filters }: {
   return (
     <section className="student-dashboard-panel">
       <div className="student-dashboard-panel__head">
-        <h2>Điểm trung bình theo tháng</h2>
+        <h2>Điểm trung bình theo {range === '30d' ? 'ngày' : range === '90d' ? 'tuần' : 'tháng'}</h2>
         {filters}
       </div>
       {classNames.length > 0 && <ChartLegend items={classNames.map(name => ({ label: name, color: colorOf(name) }))} />}
@@ -440,7 +442,7 @@ function ScoreChart({ months, rows, classes = [], filters }: {
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={data} margin={{ top: 8, right: 28, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="4 4" />
-          <XAxis dataKey="label" tickLine={false} />
+          <XAxis dataKey="label" tickLine={false} interval="preserveStartEnd" minTickGap={24} />
           <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} width={36} tickLine={false} axisLine={false} />
           <Tooltip {...chartTooltipStyle} cursor={lineCursor} formatter={value => (value == null ? '—' : Number(value).toLocaleString('vi-VN'))} />
           {classNames.length > 0
