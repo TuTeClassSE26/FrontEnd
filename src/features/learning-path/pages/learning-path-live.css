@@ -583,17 +583,20 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 
 /* ── Path detail popup ── */
 .lp-detail-modal .ant-modal-content { padding: 0; overflow: hidden; border-radius: 24px; }
-.lp-detail-modal .ant-modal-header {
-  margin: 0; padding: 18px 28px; border-bottom: 1px solid #e8edf5;
-  background: #fff url('/assets/learning-path/header-art.webp') right 56px center / auto 130% no-repeat;
+.lp-detail-modal .ant-modal-header { position: relative; margin: 0; padding: 18px 28px; border-bottom: 1px solid #e8edf5; background: #fff; overflow: hidden; }
+.lp-detail-modal .ant-modal-header::after {
+  content: ''; position: absolute; top: 0; bottom: 0; right: 72px; width: 300px; pointer-events: none;
+  background: url('/assets/learning-path/header-art.webp') right center / contain no-repeat;
 }
+.lp-detail-modal .ant-modal-title { position: relative; z-index: 1; }
 .lp-detail-modal .ant-modal-title { font-size: 24px; font-weight: 700; }
 .lp-detail-title { display: inline-flex; align-items: center; gap: 12px; }
 .lp-detail-title .anticon { font-size: 30px; color: #2876ef; }
-.lp-detail-modal .ant-modal-body { padding: 16px 28px 8px; }
+.lp-detail-modal .ant-modal-body { padding: 12px 28px 4px; }
+.lp-detail-modal .lp-live-detail { gap: 12px; }
 .lp-detail-modal .ant-modal-footer { margin: 0; padding: 8px 28px 20px; }
 .lp-detail-modal .ant-modal-footer .ant-btn { height: 44px; padding-inline: 28px; border-radius: 12px; font-weight: 600; }
-.lp-detail-modal .lp-live-detail-head { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: stretch; }
+.lp-detail-modal .lp-live-detail-head { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
 @media (max-width: 760px) { .lp-detail-modal .lp-live-detail-head { grid-template-columns: minmax(0, 1fr); } }
 .lp-dh-card, .lp-dh-progress { border: 1px solid #e3e9f5; border-radius: 20px; background: #f6f9ff; padding: 20px 24px; }
 .lp-dh-card { display: flex; gap: 20px; align-items: flex-start; min-width: 0; }
@@ -609,10 +612,10 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-dh-meta { display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 14px; color: #374151; }
 .lp-dh-meta > span { display: inline-flex; align-items: center; gap: 8px; }
 .lp-dh-meta .anticon { font-size: 18px; color: #6b7280; }
-.lp-dh-card .lp-live-toolbar { margin-top: 2px; }
+.lp-dh-card .lp-live-toolbar { margin-top: 2px; justify-content: flex-start; }
 .lp-dh-progress { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
 .lp-dh-progress-label { font-size: 16px; font-weight: 600; color: #111827; }
 .lp-dh-progress-value { font-size: 36px; line-height: 1.1; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
 .lp-dh-progress-draft { font-size: 20px; color: #6b7280; }
-.lp-dh-progress .lp-live-progress { width: 100%; margin: 0; }
+.lp-dh-progress .lp-live-progress { flex: none; width: 100%; margin: 0; }
 .lp-dh-progress-note { font-size: 13px; color: #6b7280; }
