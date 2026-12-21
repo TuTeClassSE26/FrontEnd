@@ -267,9 +267,7 @@
 .lp-mgr-stat.is-warn .lp-mgr-stat-value { color: var(--lp-warn); }
 .lp-mgr-stat-value { font-size: 24px; font-weight: 700; color: var(--lp-ink); font-variant-numeric: tabular-nums; }
 /* The class switcher drawer pushes the page, as on the other teacher pages. */
-@media (min-width: 769px) {
-  .lp-live-page.lp-mgr.has-left-drawer { padding-left: 361px; }
-}
+
 .lp-mgr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lp-mgr-search { flex: 1 1 240px; max-width: 360px; }
 .lp-mgr-student { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
@@ -399,6 +397,20 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
   padding-right: 4px;
 }
 
+<<<<<<< HEAD
+/* Cùng lề với header chuẩn của các tab. */
+.lp-live-page.lp-mgr {
+  max-width: none;
+  margin: 0;
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.lp-qm-error {
+  color: #dc2626;
+}
+=======
 /* Teacher review (step by step, after a draft is created) */
 .lp-live-note--action { border-color: var(--lp-accent); background: var(--lp-surface); color: var(--lp-accent); font-weight: 600; }
 .lp-review { display: flex; flex-direction: column; gap: 16px; max-width: 900px; }
@@ -445,3 +457,4 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-live-link { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--lp-accent); text-decoration: underline; cursor: pointer; }
 .lp-live-link:focus-visible { outline: 2px solid var(--lp-ink); outline-offset: 2px; }
 .lp-live-rationale { max-width: 720px; }
+>>>>>>> 8bb424145514f94d458df628e71be6b2585ad3b1

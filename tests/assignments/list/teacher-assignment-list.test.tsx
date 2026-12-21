@@ -279,7 +279,7 @@ describe('TeacherAssignmentListScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở danh sách lớp' }))
     expect(document.querySelector('.teacher-assignments')).toHaveClass('has-left-drawer')
-    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('class-switcher__drawer--push', 'is-open')
+    expect(document.querySelector('.class-switcher__drawer')).toHaveClass('is-open')
     expect(screen.getByRole('button', { name: /Lọc lớp: Tất cả lớp/ })).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Văn 8B').closest('button')!)
@@ -312,7 +312,7 @@ describe('TeacherAssignmentListScreen', () => {
 
     expect(screen.getByText('Bài đã giao').closest('div')?.querySelector('dd')).toHaveTextContent('1')
     expect(screen.getByText('Bản nháp', { selector: '.teacher-assignments__overview-card dt' }).closest('div')?.querySelector('dd')).toHaveTextContent('1')
-    expect(screen.getByText('Cần chấm').closest('div')?.querySelector('dd')).toHaveTextContent('3')
+    expect(screen.getByText('Cần chấm', { selector: '.teacher-assignments__overview-card dt' }).closest('div')?.querySelector('dd')).toHaveTextContent('3')
   })
 
   it('shows empty state when class has no assignments', () => {
@@ -339,6 +339,37 @@ describe('TeacherAssignmentListScreen', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
     expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  it('filters by search text ignoring Vietnamese accents and auto-expands matches', () => {
+    const assignments = [
+      assignment({ assignmentId: 'a1', sessionId: 's1', title: 'Ôn tập động từ', session: session('s1', '2026-08-25T01:00:00Z') }),
+      assignment({ assignmentId: 'a2', sessionId: 's2', title: 'Bài viết tuần 4', session: session('s2', '2026-08-01T01:00:00Z') }),
+    ]
+    render(<MemoryRouter><TeacherAssignmentListScreen {...listScreenProps} assignments={assignments} /></MemoryRouter>)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bài tập hoặc buổi học' }), { target: { value: 'dong tu' } })
+    expect(screen.getByText('động', { selector: 'mark' })).toBeInTheDocument()
+    expect(screen.queryByText('Bài viết tuần 4')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tất cả 1/ })).toBeInTheDocument()
+  })
+
+  it('shows an empty state with a clear button when nothing matches', () => {
+    render(<MemoryRouter><TeacherAssignmentListScreen {...listScreenProps} assignments={[assignment()]} /></MemoryRouter>)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bài tập hoặc buổi học' }), { target: { value: 'zzzz' } })
+    expect(screen.getByText(/Không tìm thấy bài khớp/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá tìm kiếm' }))
+    expect(screen.queryByText(/Không tìm thấy bài khớp/)).not.toBeInTheDocument()
+  })
+
+  it('filters by the needs-grading chip', () => {
+    const assignments = [
+      assignment({ assignmentId: 'g1', title: 'Cần chấm 1', status: 'PUBLISHED', needsGradingCount: 2 }),
+      assignment({ assignmentId: 'g2', title: 'Không cần chấm', status: 'PUBLISHED', needsGradingCount: 0 }),
+    ]
+    render(<MemoryRouter><TeacherAssignmentListScreen {...listScreenProps} assignments={assignments} /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /Cần chấm 1/ }))
+    expect(screen.getByText('Cần chấm 1')).toBeInTheDocument()
+    expect(screen.queryByText('Không cần chấm')).not.toBeInTheDocument()
   })
 })
 

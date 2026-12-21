@@ -1,8 +1,6 @@
 .student-assignment-page { min-height: calc(100vh - 72px); padding: 16px 28px 24px; color: var(--tc-color-ink); background: var(--tc-color-paper); font-size: 14px; }
 .student-assignment-page__header { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1500px; margin: 0 auto 12px; }
 .student-assignment-page__header > div:first-child > p { margin: 2px 0 0; color: #52698b; font-size: 14px; }
-.student-assignment-members-btn { height: 42px !important; border-radius: 12px !important; border-color: #fed7aa !important; background-color: #fffaf5 !important; color: #ea580c !important; font-weight: 600 !important; font-size: 13.5px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
-.student-assignment-members-btn:hover { border-color: #f97316 !important; background-color: #fff2e8 !important; color: #c2410c !important; }
 .student-assignment-page .class-switcher__trigger h1 { font-size: 22px; }
 .student-assignment-summary { display: flex; align-items: center; min-width: 160px; padding: 8px 14px; gap: 10px; border: 1px solid #efdcc7; border-radius: 14px; background: rgb(255 255 255 / 85%); box-shadow: 0 4px 14px rgb(11 47 102 / 6%); }
 .student-assignment-summary > span { display: grid; width: 34px; height: 34px; place-items: center; color: var(--tc-color-accent); font-size: 16px; border-radius: 10px; background: #fff3e4; }
@@ -80,4 +78,48 @@
   .student-assignment-row > div:nth-child(5) { grid-column: 2; grid-row: 2; }
   .student-assignment-row > div:nth-child(6) { grid-column: 1 / -1; }
   .student-assignment-pagination { align-items: flex-start; flex-direction: column; gap: 12px; }
+}
+
+/* Cùng lề với header chuẩn của các tab (xem shared/components/ClassSwitcher/page-header.css). */
+.student-assignment-page.student-assignment-page {
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Thẻ "tổng số bài tập" của học sinh: cùng chiều cao và kiểu viền với các nút header */
+.tc-page-header .tc-page-header__actions .student-assignment-summary {
+  box-sizing: border-box;
+  height: 40px;
+  min-width: 0;
+  padding: 0 1rem;
+  gap: 8px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.tc-page-header .tc-page-header__actions .student-assignment-summary > span {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.tc-page-header .tc-page-header__actions .student-assignment-summary div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tc-page-header .tc-page-header__actions .student-assignment-summary small {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.tc-page-header .tc-page-header__actions .student-assignment-summary strong {
+  font-size: 0.9rem;
+  font-weight: 700;
 }

@@ -384,7 +384,7 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
         {selectedClass.status === "Cancelled" && (
           <ClassCancelledBanner audience="teacher" reason={selectedClass.cancelReason} />
         )}
-        <header className="teacher-overview-page-head">
+        <header className="teacher-overview-page-head tc-page-header">
           <div>
             <TeacherClassSelector
               heading="Tổng quan lớp"
@@ -416,16 +416,16 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
               onSelect={flow.selectClass}
             />
           </div>
-          <div className="teacher-overview-header-actions">
+          <div className="teacher-overview-header-actions tc-page-header__actions">
             <Link
-              className="teacher-overview-settings-link"
+              className="teacher-overview-settings-link tc-page-header__btn"
               to={classSettingsPath}
               aria-label="Cài đặt lớp"
             >
               <SettingOutlined />
             </Link>
             <Link
-              className="teacher-overview-approval-link"
+              className="teacher-overview-approval-link tc-page-header__btn"
               to={approvalsPath}
               state={{ className: selectedClass.name }}
               aria-label={
@@ -440,7 +440,7 @@ export function TeacherOverviewScreen({ flow, embedded = false }: TeacherOvervie
                 <b aria-hidden="true">{flow.pendingApprovalCount}</b>
               ) : null}
             </Link>
-            <div className="teacher-overview-date-pill">
+            <div className="teacher-overview-date-pill tc-page-header__btn">
               <span>{formatCurrentDate()}</span>
               <CalendarOutlined />
             </div>

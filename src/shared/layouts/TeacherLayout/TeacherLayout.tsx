@@ -46,7 +46,6 @@ export function TeacherLayout() {
           <TeacherTopbarItem label="Học viên" icon={<WorkspaceIcon name="people" />} to={studentsPath} />
           <TeacherTopbarItem label="Học phí" icon={<WorkspaceIcon name="card" />} to={teacherTuitionPath(classId ?? undefined)} />
           <TeacherTopbarItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
-          <TeacherTopbarItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.teacherMaterials} />
           <TeacherTopbarItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={teacherLearningPathPath(classId ?? undefined)} />
           <TeacherTopbarItem label="Trao đổi" icon={<WorkspaceIcon name="message" />} to={teacherChatPath(classId ?? undefined)} badge={chatBadge} />
         </nav>

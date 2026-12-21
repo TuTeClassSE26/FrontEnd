@@ -24,3 +24,28 @@
 .slpl-open { font-weight: 700; color: var(--tc-primary-600, #ea580c); }
 .slpl-back { display: flex; align-items: center; gap: 8px; max-width: 1280px; margin: 12px auto 0; padding: 0 16px; }
 @media (prefers-reduced-motion: reduce) { .slpl-card { transition: none; } .slpl-card:hover { transform: none; } }
+
+/* Cùng lề và kiểu chữ tiêu đề với header chuẩn của các tab (danh sách không có bộ chọn lớp). */
+.slpl.slpl {
+  max-width: none;
+  margin: 0;
+  padding-top: 1rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.slpl .slpl-head h1 {
+  margin: 0;
+  color: var(--tc-text);
+  font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif);
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.slpl .slpl-head p {
+  margin: 4px 0 0;
+  color: #52698b;
+  font-size: 14px;
+  line-height: 1.4;
+}

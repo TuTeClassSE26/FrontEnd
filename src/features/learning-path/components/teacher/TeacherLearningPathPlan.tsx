@@ -37,7 +37,15 @@ const kindIcon: Record<ActivityKind, ReactNode> = {
 }
 
 const weekdayShort = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
-const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST']
+/** Kinds whose items the teacher can open and change: questions (quiz and tests), cards (flashcard), pairs (matching). */
+const QUESTION_KINDS: ActivityKind[] = ['QUIZ', 'CHECKPOINT', 'PRE_TEST', 'FINAL_TEST', 'FLASHCARD', 'MATCHING']
+
+const manageTitle = (kind: ActivityKind) =>
+  kind === 'FLASHCARD'
+    ? 'Xem, sửa, bỏ thẻ hoặc thêm thẻ từ Kho thẻ'
+    : kind === 'MATCHING'
+      ? 'Xem, sửa, bỏ cặp hoặc thêm cặp từ Kho thẻ'
+      : 'Xem, đổi, bỏ câu hoặc thêm câu từ kho đề'
 
 interface WeekSession {
   session: LearningSession
@@ -310,6 +318,22 @@ function PlanTask({
           <Button size="small" type="text" icon={<EyeOutlined />} aria-label="Xem trước" onClick={() => onPreview(activity)} />
         </Tooltip>
         {editable && untouched && (
+<<<<<<< HEAD
+          <Tooltip title="Sửa tên, hướng dẫn, ngưỡng qua, số lần làm">
+            <Button size="small" type="text" icon={<EditOutlined />} aria-label="Sửa hoạt động" onClick={() => onEdit(activity)} />
+          </Tooltip>
+        )}
+        {editable && untouched && QUESTION_KINDS.includes(activity.kind) && (
+          <Tooltip title={manageTitle(activity.kind)}>
+            <Button
+              size="small"
+              type="text"
+              icon={<UnorderedListOutlined />}
+              aria-label={activity.kind === 'FLASHCARD' ? 'Quản lý thẻ' : activity.kind === 'MATCHING' ? 'Quản lý cặp nối' : 'Quản lý câu hỏi'}
+              onClick={() => onQuestions(activity)}
+            />
+          </Tooltip>
+=======
           <Dropdown
             trigger={['click']}
             menu={{
@@ -322,6 +346,7 @@ function PlanTask({
           >
             <Button size="small" type="text" icon={<MoreOutlined />} aria-label="Thao tác với nhiệm vụ" />
           </Dropdown>
+>>>>>>> 8bb424145514f94d458df628e71be6b2585ad3b1
         )}
       </span>
     </li>

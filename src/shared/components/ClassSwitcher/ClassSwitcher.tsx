@@ -2,6 +2,7 @@ import { CloseOutlined, FilterOutlined, LoadingOutlined, UnorderedListOutlined }
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import './class-switcher.css'
+import './page-header.css'
 
 export type ClassSwitcherTone = 'amber' | 'blue' | 'rose' | 'violet' | 'green' | 'teal' | 'indigo' | 'lime' | 'slate'
 
@@ -41,7 +42,6 @@ interface ClassSwitcherProps {
   emptyMessage?: string
   filter?: ClassSwitcherFilter
   action?: ClassSwitcherAction
-  variant?: 'overlay' | 'push'
   triggerPosition?: 'left' | 'right'
   subtitle?: ReactNode
   /** Tổng tin chưa đọc ở các lớp khác, hiện chấm đỏ trên nút mở danh sách lớp. */
@@ -94,7 +94,6 @@ export function ClassSwitcher({
   emptyMessage = 'Không có lớp phù hợp.',
   filter,
   action,
-  variant = 'overlay',
   triggerPosition = 'left',
   subtitle,
   triggerBadge = 0,
@@ -170,12 +169,12 @@ export function ClassSwitcher({
       {isOpen && (
         <button
           type="button"
-          className={`class-switcher__overlay${variant === 'push' ? ' class-switcher__overlay--push' : ''}`}
+          className="class-switcher__overlay"
           aria-hidden="true"
           onClick={onClose}
         />
       )}
-      <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}${variant === 'push' ? ' class-switcher__drawer--push' : ''}`} aria-hidden={!isOpen}>
+      <aside id="class-switcher-drawer" className={`class-switcher__drawer${isOpen ? ' is-open' : ''}`} aria-hidden={!isOpen}>
         <header><h2>{drawerTitle}</h2><button type="button" onClick={onClose} aria-label="Đóng danh sách lớp"><CloseOutlined /></button></header>
         {filter && <button type="button" className="class-switcher__filter" onClick={filter.onCycle} aria-label={`Lọc lớp: ${filter.label}`}><FilterOutlined /> {filter.label}</button>}
         <div className="class-switcher__list">{list}{action && <Action action={action} />}</div>

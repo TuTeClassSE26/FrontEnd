@@ -48,7 +48,6 @@ export function StudentLayout() {
           <StudentNavItem label="Lộ trình" icon={<WorkspaceIcon name="route" />} to={learningPath} />
           <StudentNavItem label="Lịch học" icon={<WorkspaceIcon name="calendar" />} to={schedulesPath} />
           <StudentNavItem label="Bài tập" icon={<WorkspaceIcon name="file" />} to={assignmentsPath} />
-          <StudentNavItem label="Tài liệu" icon={<WorkspaceIcon name="folder" />} to={ROUTES.studentMaterials} />
           <StudentNavItem label="Trao đổi" icon={<WorkspaceIcon name="message" />} to={studentChatPath(classId ?? undefined)} badge={chatBadge} />
         </nav>
         <div className="student-workspace__actions">
