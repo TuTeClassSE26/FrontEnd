@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   CheckCircleFilled,
-  EnvironmentOutlined,
   ExclamationCircleFilled,
   FileTextFilled,
   InboxOutlined,
@@ -398,7 +397,7 @@ export function TeacherLearningPathManager() {
         footer={null}
         destroyOnClose
         rootClassName="lp-detail-modal"
-        title={<span className="lp-detail-title"><EnvironmentOutlined /> Chi tiết lộ trình</span>}
+        title={<span className="lp-detail-title"><img src="/assets/learning-path/roadmap-icon.svg" alt="" width={40} height={40} /> Chi tiết lộ trình</span>}
         onCancel={() => setOpened(null)}
       >
         {opened && (
