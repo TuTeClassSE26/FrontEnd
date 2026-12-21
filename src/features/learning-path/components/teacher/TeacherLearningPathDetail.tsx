@@ -189,17 +189,24 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     else void run('publish')
   }
 
+  // Archive is a button of its own; delete lives in the "more" menu so it is not one click away.
+  const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
+  const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const moreItems: NonNullable<MenuProps['items']> = [
     ...(canReview ? [{ key: 'review', label: 'Rà soát lại' }] : []),
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
+    ...(canDelete
+      ? [
+          ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
+          { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' },
+        ]
+      : []),
   ]
-  // Archive and delete are single, rare actions: a button of their own instead of a menu with one entry.
-  const canArchive = summary.status === 'PUBLISHED' || summary.status === 'COMPLETED'
-  const canDelete = summary.status === 'DRAFT' || summary.status === 'ARCHIVED'
   const gapGroups = groupGapsByStage(detail.data, gaps)
   function onMoreItem(key: string) {
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
+    else if (key === 'delete') setConfirm('delete')
   }
 
   if (review === 'open' && canReview) {
@@ -241,11 +248,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
           Lưu trữ
         </Button>
       )}
-      {canDelete && (
-        <Button type="text" danger icon={<DeleteOutlined />} disabled={busy} loading={remove.isPending} onClick={() => setConfirm('delete')}>
-          Xoá
-        </Button>
-      )}
     </div>
   )
 
@@ -284,8 +286,8 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
             <span><ClockCircleOutlined /> {summary.sessionMinutes} phút/buổi</span>
           </span>
         </section>
-        <aside className="lp-dh-progress" aria-label="Tiến độ chung">
-          <span className="lp-dh-progress-label">Tiến độ chung</span>
+        <aside className="lp-dh-progress" aria-label="Tiến độ">
+          <span className="lp-dh-progress-label">Tiến độ</span>
           {summary.status === 'DRAFT' ? (
             <b className="lp-dh-progress-draft">Chưa công bố</b>
           ) : (
