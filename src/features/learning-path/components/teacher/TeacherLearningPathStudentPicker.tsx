@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Alert, Avatar, Button, Input, Modal, Popover, Progress, Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { SearchOutlined } from '@ant-design/icons'
+import { FolderOpenOutlined, SearchOutlined } from '@ant-design/icons'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { resolveAvatarUrl } from '@/shared/utils/avatar'
 import { useClassStudentOptions } from '@/features/classes'
@@ -10,6 +10,7 @@ import type { LearningPathSuggestion, LearningPathTracking } from '../../types/l
 import { isAdvancedCandidate, openPathsOf, strongLessonIds, weakLessonIds } from '../../utils/bulkLearningPath'
 import { formatPercent, scoreLevel, strategyColor, timeAgo } from '../../utils/learningPathPresentation'
 import { PathStatusPills } from './PathStatusPills'
+import { TemplateLibraryModal } from './TeacherLearningPathTemplates'
 
 interface Props {
   classId: string
@@ -105,6 +106,7 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
   const list = useMemo(() => students.data ?? [], [students.data])
   const suggestions = useClassSuggestions(classId, list.map((s) => s.studentId))
   const [search, setSearch] = useState('')
+  const [libraryOpen, setLibraryOpen] = useState(false)
 
   const rows: Row[] = list.map((s, i) => {
     const q = suggestions[i]
@@ -250,7 +252,11 @@ export function TeacherLearningPathStudentPicker({ classId, paths, selected, onC
           </Button>
         </Tooltip>
         {selected.length > 0 && <Button onClick={() => set([])}>Bỏ chọn</Button>}
+        <Button className="lp-picker-library" icon={<FolderOpenOutlined />} onClick={() => setLibraryOpen(true)}>
+          Kho lộ trình
+        </Button>
       </div>
+      <TemplateLibraryModal open={libraryOpen} classId={classId} onClose={() => setLibraryOpen(false)} />
       <Table<Row>
         size="small"
         rowKey="studentId"

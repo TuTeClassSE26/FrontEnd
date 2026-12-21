@@ -12,7 +12,6 @@ import {
   LineChartOutlined,
   DeleteOutlined,
   EyeInvisibleOutlined,
-  FolderOpenOutlined,
   MoreOutlined,
   SaveOutlined,
   WarningFilled,
@@ -50,7 +49,7 @@ import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherActivityItems } from './TeacherActivityItems'
 import { TeacherActivityQuestions } from './TeacherActivityQuestions'
 import { TeacherKnowledgeCards, type CardLessonOption } from './TeacherKnowledgeCards'
-import { SaveTemplateModal, TemplateLibraryModal } from './TeacherLearningPathTemplates'
+import { SaveTemplateModal } from './TeacherLearningPathTemplates'
 import { TeacherLearningPathPlan, type PlanMode } from './TeacherLearningPathPlan'
 import { TeacherLearningPathReview } from './TeacherLearningPathReview'
 
@@ -112,7 +111,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
   const [checklistOpen, setChecklistOpen] = useState(false)
   const [cardsOpen, setCardsOpen] = useState(false)
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false)
-  const [libraryOpen, setLibraryOpen] = useState(false)
   const [published, setPublished] = useState<PublishResult | null>(null)
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null)
   // A draft with gaps opens in the review first; 'closed' = the teacher finished it or chose to do it later.
@@ -206,7 +204,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     ...(lessons.length > 0 ? [{ key: 'cards', label: 'Kho thẻ kiến thức' }] : []),
     ...(canReview || lessons.length > 0 ? [{ type: 'divider' as const }] : []),
     { key: 'saveTemplate', icon: <SaveOutlined />, label: 'Lưu vào kho mẫu' },
-    { key: 'library', icon: <FolderOpenOutlined />, label: 'Kho lộ trình mẫu' },
     ...(canArchive || canDelete ? [{ type: 'divider' as const }] : []),
     ...(canArchive ? [{ key: 'archive', icon: <EyeInvisibleOutlined />, label: 'Ẩn lộ trình' }] : []),
     ...(canDelete ? [{ key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá lộ trình' }] : []),
@@ -217,7 +214,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
     if (key === 'review') setReview('open')
     else if (key === 'cards') setCardsOpen(true)
     else if (key === 'saveTemplate') setSaveTemplateOpen(true)
-    else if (key === 'library') setLibraryOpen(true)
     else if (key === 'archive') setConfirm('archive')
     else if (key === 'delete') setConfirm('delete')
   }
@@ -571,7 +567,6 @@ export function TeacherLearningPathDetail({ pathId, classId, studentId, student,
         classId={classId}
         onClose={() => setSaveTemplateOpen(false)}
       />
-      <TemplateLibraryModal open={libraryOpen} classId={classId} onClose={() => setLibraryOpen(false)} />
 
       <TeacherKnowledgeCards
         open={cardsOpen}

@@ -438,6 +438,7 @@
 /* Create: pick several students, bulk results */
 .lp-picker { display: flex; flex-direction: column; gap: 8px; }
 .lp-picker-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lp-picker-tools .lp-picker-library { margin-left: auto; }
 .lp-picker-search { width: 240px; max-width: 100%; }
 .lp-picker .ant-table-row { cursor: pointer; }
 .lp-picker-count { margin-right: auto; align-self: center; }
