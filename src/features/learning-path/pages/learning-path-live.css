@@ -376,7 +376,7 @@
 .lp-qm-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 10px; background: #f8fafc; }
 .lp-qm-count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lp-qm-count b { font-size: 16px; margin-right: 4px; color: #0f172a; }
-.lp-qm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; width: 100%; }
+.lp-qm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; height: clamp(240px, calc(100vh - 520px), 520px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; width: 100%; }
 .lp-qm-item { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
 .lp-qm-item.is-pickable { cursor: pointer; }
 .lp-qm-item.is-pickable:hover { border-color: #fdba74; }
@@ -385,7 +385,7 @@
 .lp-qm-bank { display: flex; flex-direction: column; gap: 12px; }
 .lp-qm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .lp-qm-knowledge { min-width: 220px; }
-.lp-qm-footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
+.lp-qm-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; background: #fff; }
 
 /* ── Teacher: "Học sinh sẽ thấy" preview ── */
 .lp-gp { display: flex; flex-direction: column; gap: 12px; }
