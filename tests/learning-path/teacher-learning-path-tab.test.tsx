@@ -146,14 +146,17 @@ describe('teacher learning path tab', () => {
       }),
     )
 
-    // The explanation is one line that opens on demand; bank and AI tools sit in one menu.
+    // A new draft with gaps opens in the step-by-step review; "Để sau" goes straight to the plan.
+    expect(await screen.findByText('Rà soát lộ trình')).toBeInTheDocument()
+    expect(screen.getByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Để sau' }))
+
+    // The explanation is one line that opens on demand; there is no "Bổ sung nội dung" menu on a draft any more.
     const why = await screen.findByRole('button', { name: /Vì sao lộ trình như vậy/ })
     expect(why).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(why)
     expect(why).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(screen.getByRole('button', { name: /Bổ sung nội dung/ }))
-    expect(await screen.findByText('Bổ sung 2 câu thiếu từ kho')).toBeInTheDocument()
-    expect(screen.getByText('AI sinh bù 2 câu thiếu')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Bổ sung nội dung/ })).not.toBeInTheDocument()
     expect(screen.getByText('4/6 câu')).toBeInTheDocument()
 
     // A short quiz no longer blocks: the checklist explains that publishing fills it, then shows what it did.
@@ -205,6 +208,7 @@ describe('teacher learning path tab', () => {
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình thiếu câu/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Để sau' }))
     expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi · tự bổ sung khi công bố/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Công bố cho học sinh/ }))
     expect(await screen.findByText('Kiểm tra trước khi công bố')).toBeInTheDocument()
@@ -220,12 +224,62 @@ describe('teacher learning path tab', () => {
 
   it('opens an existing path from the list and shows API errors from AI', async () => {
     vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình cũ' })])
+    vi.mocked(learningPathApi.fillPathFromBank).mockResolvedValue({ path: draft, itemsAdded: 0, stillMissing: 2 })
     vi.mocked(learningPathApi.fillQuestions).mockRejectedValue(new Error('AI đang bận'))
     renderTab()
 
     fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cũ/ }))
-    fireEvent.click(await screen.findByRole('button', { name: /Bổ sung nội dung/ }))
-    fireEvent.click(await screen.findByText(/AI sinh bù/))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lấy từ kho đề' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo bằng AI và tiếp tục' }))
     expect(await screen.findByText('AI đang bận')).toBeInTheDocument()
+  })
+
+  it('reviews a draft step by step: bank first, then AI for what the bank lacks, then the overview', async () => {
+    const filled = {
+      ...draft,
+      stages: draft.stages.map((st) => ({
+        ...st,
+        sessions: st.sessions.map((se) => ({ ...se, activities: se.activities.map((a) => ({ ...a, missingItemCount: 0 })) })),
+      })),
+    }
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình cần rà soát' })])
+    vi.mocked(learningPathApi.fillPathFromBank).mockResolvedValue({ path: draft, itemsAdded: 1, stillMissing: 1 })
+    vi.mocked(learningPathApi.fillQuestions).mockResolvedValue({ path: filled, itemsAdded: 1, itemsRejected: 0 })
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình cần rà soát/ }))
+    // The bank is the default; the teacher is told when it cannot cover everything.
+    expect(await screen.findByText('2 câu hỏi còn thiếu')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Lấy từ kho đề/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy từ kho đề' }))
+    await waitFor(() => expect(learningPathApi.fillPathFromBank).toHaveBeenCalledWith('path-1'))
+    expect(await screen.findByText('Kho đề chưa đủ câu')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Để AI tạo bù/ })).toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo bằng AI và tiếp tục' }))
+    await waitFor(() => expect(learningPathApi.fillQuestions).toHaveBeenCalledWith('path-1'))
+    expect(await screen.findByText('Lộ trình đã sẵn sàng')).toBeInTheDocument()
+    expect(screen.getByText('Lấy 1 câu từ kho đề, AI tạo 1 câu')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tổng quan lộ trình' }))
+    expect(await screen.findByRole('button', { name: /Công bố cho học sinh/ })).toBeInTheDocument()
+    // Fixed gaps leave no warning and no review prompt behind.
+    expect(screen.queryByRole('button', { name: 'Rà soát' })).not.toBeInTheDocument()
+  })
+
+  it('lets the teacher skip the missing questions and says what is still short', async () => {
+    vi.mocked(learningPathApi.listForStudent).mockResolvedValue([summary({ status: 'DRAFT', title: 'Lộ trình bỏ qua' })])
+    renderTab()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Lộ trình bỏ qua/ }))
+    fireEvent.click(await screen.findByRole('radio', { name: /Bỏ qua/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ qua và tiếp tục' }))
+    expect(await screen.findByText('Giữ nguyên · thiếu 2 câu')).toBeInTheDocument()
+    expect(learningPathApi.fillPathFromBank).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tổng quan lộ trình' }))
+    // What was skipped stays visible, with the way back to the review.
+    expect(await screen.findByText(/1 nhiệm vụ còn thiếu câu hỏi/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Rà soát' })).toBeInTheDocument()
   })
 })
