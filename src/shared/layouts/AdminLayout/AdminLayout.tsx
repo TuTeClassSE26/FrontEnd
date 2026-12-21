@@ -114,7 +114,7 @@ export function AdminLayout() {
         </Link>
         <Menu mode="inline" selectedKeys={[current.key]} items={menuItems} className="admin-menu" />
       </Layout.Sider>
-      <Layout>
+      <Layout className="admin-main">
         <Layout.Header className="admin-header">
           <Breadcrumb
             items={[

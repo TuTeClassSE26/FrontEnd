@@ -1,6 +1,7 @@
-.admin-shell { min-height: 100dvh; background: #f6f8fb; }
+.admin-shell { height: 100vh; height: 100dvh; overflow: hidden; background: #f6f8fb; }
+.admin-main.ant-layout { min-width: 0; min-height: 0; overflow: hidden; }
 
-.admin-sider.ant-layout-sider { position: sticky; top: 0; align-self: flex-start; height: 100dvh; overflow: hidden; border-right: 1px solid var(--tc-border); background: var(--tc-bg); }
+.admin-sider.ant-layout-sider { height: 100%; overflow: hidden; border-right: 1px solid var(--tc-border); background: var(--tc-bg); }
 .admin-sider .ant-layout-sider-children { display: flex; flex-direction: column; height: calc(100% - 48px); }
 .admin-sider .ant-layout-sider-trigger { position: absolute; bottom: 0; left: 0; width: 100% !important; height: 48px; line-height: 48px; border-top: 1px solid var(--tc-border); color: var(--tc-navy); background: var(--tc-primary-50); }
 
@@ -22,7 +23,7 @@
 .admin-sider.ant-layout-sider-collapsed .admin-menu .ant-menu-item { display: flex; align-items: center; justify-content: center; padding: 0 !important; }
 .admin-sider.ant-layout-sider-collapsed .admin-menu .ant-menu-item .anticon { margin: 0; font-size: 18px; }
 
-.admin-header.ant-layout-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 28px; border-bottom: 1px solid var(--tc-border); background: var(--tc-bg); line-height: 1; }
+.admin-header.ant-layout-header { z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding: 0 28px; border-bottom: 1px solid var(--tc-border); background: var(--tc-bg); line-height: 1; }
 .admin-header__root { color: var(--tc-navy); font-weight: 700; }
 .admin-header__root .anticon { margin-right: 4px; color: var(--tc-primary-600); }
 .admin-header__right { display: flex; align-items: center; gap: 14px; }
@@ -38,7 +39,7 @@
 .admin-account__identity { display: grid; gap: 2px; min-width: 190px; cursor: default; }
 .admin-account__identity span { color: #7788a0; font-size: 12px; }
 
-.admin-content.ant-layout-content { min-width: 0; padding: 0; }
+.admin-content.ant-layout-content { min-width: 0; min-height: 0; padding: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
 
 @media (max-width: 900px) {
   .admin-header.ant-layout-header { padding: 0 14px; }
