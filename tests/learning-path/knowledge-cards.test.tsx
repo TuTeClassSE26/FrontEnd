@@ -159,7 +159,7 @@ describe('knowledge card drawer', () => {
     expect(screen.getByText('Nháp')).toBeTruthy()
     expect(screen.getByText(/Chưa có thẻ/)).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: /Duyệt 1 thẻ nháp/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Duyệt 1 thẻ chờ duyệt/ }))
     await waitFor(() => expect(approve).toHaveBeenCalledWith(['card-1']))
 
     const node = screen.getByRole('region', { name: 'Nghiệm kép' })
