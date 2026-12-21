@@ -401,3 +401,45 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
   overscroll-behavior: contain;
   padding-right: 4px;
 }
+
+/* Teacher review (step by step, after a draft is created) */
+.lp-live-note--action { border-color: var(--lp-accent); background: var(--lp-surface); color: var(--lp-accent); font-weight: 600; }
+.lp-review { display: flex; flex-direction: column; gap: 16px; max-width: 900px; }
+.lp-review-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.lp-review-step { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--lp-muted); }
+.lp-review-step.is-current, .lp-review-step.is-done { color: var(--lp-ink); }
+.lp-review-step-dot {
+  width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700;
+  border: 1.5px solid var(--lp-line); background: var(--lp-surface);
+}
+.lp-review-step.is-current .lp-review-step-dot { background: var(--lp-accent); border-color: var(--lp-accent); color: #fff; }
+.lp-review-step.is-done .lp-review-step-dot { border-color: transparent; background: transparent; color: var(--lp-mint); font-size: 22px; }
+.lp-review-card { display: flex; flex-direction: column; gap: 20px; padding: 24px; border: 1px solid var(--lp-line); border-radius: 12px; background: var(--lp-surface); }
+.lp-review-head { display: flex; flex-direction: column; gap: 6px; }
+.lp-review-head h3, .lp-review-done-head h3 { font-size: 20px; }
+.lp-review-list, .lp-review-summary { list-style: none; margin: 0; padding: 0; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); overflow: hidden; }
+.lp-review-list li, .lp-review-summary li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 14px; font-size: 14px;
+}
+.lp-review-list li + li, .lp-review-summary li + li { border-top: 1px solid var(--lp-line); }
+.lp-review-chip { flex: none; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.lp-review-chip.is-warn { background: #fef3e2; color: #8a4b08; }
+.lp-review-chip.is-ok { background: #e7f6ee; color: #11663f; }
+.lp-review-group { display: flex; flex-direction: column; gap: 10px; }
+.lp-review-group-label { font-size: 14px; font-weight: 600; color: var(--lp-ink); }
+.lp-review-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.lp-review-option {
+  flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; text-align: left;
+  border: 1px solid var(--lp-line); border-radius: 10px; background: var(--lp-surface); font: inherit; color: var(--lp-ink); cursor: pointer;
+}
+.lp-review-option:hover:not(:disabled) { border-color: var(--lp-accent); }
+.lp-review-option:focus-visible { outline: 2px solid var(--lp-ink); outline-offset: 2px; }
+.lp-review-option:disabled { cursor: default; opacity: 0.7; }
+.lp-review-option.is-selected { border: 2px solid var(--lp-accent); padding: 13px 15px; background: #fff6f0; }
+.lp-review-option-top { display: inline-flex; align-items: center; gap: 10px; }
+.lp-review-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #98a2b3; background: #fff; box-sizing: border-box; flex: none; }
+.lp-review-option.is-selected .lp-review-radio { border: 5px solid var(--lp-accent); }
+.lp-review-rec { padding: 1px 8px; border-radius: 999px; background: #e7f6ee; color: #11663f; font-size: 12px; font-weight: 600; }
+.lp-review-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--lp-line); }
+.lp-review-done-head { display: flex; align-items: center; gap: 14px; }
+.lp-review-done-head .lp-plan-ok { font-size: 32px; }
