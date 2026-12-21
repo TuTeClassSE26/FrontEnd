@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CheckOutlined, DeleteOutlined, EditOutlined, PlusOutlined, RobotOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Checkbox, Drawer, Empty, Input, Modal, Popconfirm, Select, Skeleton, Tag, Tooltip } from 'antd'
+import { CheckOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined, RobotOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Checkbox, Dropdown, Empty, Input, Modal, Select, Skeleton, Tag, Tooltip } from 'antd'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useKnowledgeCardEdit, useKnowledgeCards } from '../../hooks/useLearningPathQueries'
 import type { KnowledgeCard, KnowledgeCardPayload } from '../../types/learningPathApi.types'
@@ -73,7 +73,7 @@ const orNull = (text: string | null | undefined) => (text?.trim() ? text.trim() 
  * AI only drafts; drafts reach a path once approved.
  */
 export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClose }: Props) {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const [chosen, setChosen] = useState<string | null>(null)
   const lessonId = chosen ?? lessons[0]?.lessonNodeId ?? null
   const cards = useKnowledgeCards(open ? lessonId : null)
@@ -133,31 +133,28 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
   }
 
   return (
-    <Drawer
+    <Modal
       open={open}
-      rootClassName="lp-cards-drawer"
+      rootClassName="lp-modal lp-cards-modal"
       zIndex={1500}
       title="Kho thẻ kiến thức"
-      size={760}
-      onClose={onClose}
+      width={860}
+      onCancel={onClose}
       destroyOnHidden
-      extra={
-        onApply && (
-          <Tooltip title="Dựng lại các nhiệm vụ thẻ ghi nhớ / nối câu học sinh chưa làm từ các thẻ đã duyệt. Khi công bố hệ thống cũng tự làm bước này.">
-            <Button type="primary" loading={applying} disabled={busy} onClick={() => void onApply()}>
-              Áp dụng vào lộ trình
-            </Button>
-          </Tooltip>
-        )
+      footer={
+        <>
+          <Button onClick={onClose}>Đóng</Button>
+          {onApply && (
+            <Tooltip title="Dựng lại các nhiệm vụ thẻ ghi nhớ / nối câu học sinh chưa làm từ các thẻ đã duyệt. Khi công bố hệ thống cũng tự làm bước này.">
+              <Button type="primary" loading={applying} disabled={busy} onClick={() => void onApply()}>
+                Áp dụng vào lộ trình
+              </Button>
+            </Tooltip>
+          )}
+        </>
       }
     >
-      <div className="lp-kc">
-        <p className="lp-live-muted">
-          Mỗi thẻ dùng cho 3 trò chơi: <b>thẻ ghi nhớ</b> (thuật ngữ ↔ định nghĩa), <b>nối câu</b> (thuật ngữ ↔ đáp án ngắn, để trống thì
-          dùng định nghĩa) và <b>điền ô trống</b> (ẩn từ khoá trong định nghĩa). Chỉ thẻ đã duyệt mới được đưa vào lộ trình.
-          Thẻ <b>Kho chung</b> dùng chung cho mọi giáo viên và được lấy sau thẻ riêng của bạn.
-        </p>
-
+      <div className="lp-kc lp-kc-body">
         <div className="lp-kc-head">
           {lessons.length > 1 ? (
             <Select
@@ -224,11 +221,21 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                 <span className="lp-live-muted">Chưa có thẻ: lộ trình dùng yêu cầu cần đạt của chương trình cho kiến thức này.</span>
               ) : (
                 <ul className="lp-kc-cards">
-                  {k.cards.map((c) => (
+                  {k.cards.map((c, index) => (
                     <li key={c.cardId} className={`lp-kc-card${c.isApproved ? '' : ' is-draft'}`}>
-                      <div className="lp-kc-card-body">
-                        <span className="lp-live-tags">
+                      <span className="lp-kc-num">{index + 1}</span>
+                      <div className="lp-kc-col">
+                        <div className="lp-kc-box">
                           <LearningPathRichText text={c.term} className="lp-live-strong" />
+                        </div>
+                        <span className="lp-kc-label">Thuật ngữ</span>
+                      </div>
+                      <div className="lp-kc-col">
+                        <div className="lp-kc-box">
+                          <LearningPathRichText text={c.definition} />
+                        </div>
+                        <span className="lp-kc-label">
+                          Định nghĩa
                           {c.isShared && (
                             <Tooltip title="Thẻ của kho chung, dùng cho mọi giáo viên. Không sửa được; thêm thẻ riêng nếu cần cách diễn đạt khác.">
                               <Tag color="blue">Kho chung</Tag>
@@ -236,30 +243,38 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
                           )}
                           {!c.isApproved && <Tag color="warning">Nháp</Tag>}
                           {c.source === 'AI' && <Tag color="purple">AI</Tag>}
+                          {c.matchText && <span className="lp-kc-extra">Nối: {c.matchText}</span>}
+                          {c.blankKeyword && <span className="lp-kc-extra">Ô trống: {c.blankKeyword}</span>}
                         </span>
-                        <LearningPathRichText text={c.definition} />
-                        {(c.matchText || c.blankKeyword) && (
-                          <span className="lp-live-muted">
-                            {c.matchText && <>Nối: <LearningPathRichText text={c.matchText} className="lp-kc-inline" /></>}
-                            {c.matchText && c.blankKeyword && ' · '}
-                            {c.blankKeyword && <>Ô trống: {c.blankKeyword}</>}
-                          </span>
-                        )}
                       </div>
-                      {!c.isShared && (
-                        <span className="lp-live-activity-tools">
-                          {!c.isApproved && (
-                          <Button size="small" icon={<CheckOutlined />} disabled={busy} onClick={() => void run(() => approve.mutateAsync([c.cardId]), 'Đã duyệt thẻ.', 'Không duyệt được thẻ.')}>
-                            Duyệt
-                          </Button>
-                        )}
-                        <Button size="small" icon={<EditOutlined />} disabled={busy} onClick={() => setForm(fromCard(c))} aria-label={`Sửa thẻ ${c.term}`}>
-                          Sửa
-                        </Button>
-                        <Popconfirm title="Xoá thẻ này?" okText="Xoá" okButtonProps={{ danger: true }} cancelText="Huỷ" onConfirm={() => void run(() => remove.mutateAsync(c.cardId), 'Đã xoá thẻ.', 'Không xoá được thẻ.')}>
-                          <Button size="small" danger icon={<DeleteOutlined />} disabled={busy} aria-label={`Xoá thẻ ${c.term}`} />
-                        </Popconfirm>
-                        </span>
+                      {!c.isShared ? (
+                        <Dropdown
+                          trigger={['click']}
+                          menu={{
+                            items: [
+                              ...(!c.isApproved ? [{ key: 'approve', icon: <CheckOutlined />, label: 'Duyệt' }] : []),
+                              { key: 'edit', icon: <EditOutlined />, label: 'Sửa' },
+                              { key: 'delete', icon: <DeleteOutlined />, danger: true, label: 'Xoá' },
+                            ],
+                            onClick: ({ key }) => {
+                              if (key === 'approve') void run(() => approve.mutateAsync([c.cardId]), 'Đã duyệt thẻ.', 'Không duyệt được thẻ.')
+                              else if (key === 'edit') setForm(fromCard(c))
+                              else
+                                modal.confirm({
+                                  title: 'Xoá thẻ này?',
+                                  okText: 'Xoá',
+                                  okButtonProps: { danger: true },
+                                  cancelText: 'Huỷ',
+                                  zIndex: 1700,
+                                  onOk: () => run(() => remove.mutateAsync(c.cardId), 'Đã xoá thẻ.', 'Không xoá được thẻ.'),
+                                })
+                            },
+                          }}
+                        >
+                          <Button type="text" icon={<MoreOutlined />} disabled={busy} aria-label={`Thao tác với thẻ ${c.term}`} />
+                        </Dropdown>
+                      ) : (
+                        <span />
                       )}
                     </li>
                   ))}
@@ -273,6 +288,7 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
       <Modal
         open={Boolean(form)}
         rootClassName="lp-modal"
+        zIndex={1600}
         title={form?.cardId ? 'Sửa thẻ' : 'Thêm thẻ'}
         okText="Lưu"
         cancelText="Huỷ"
@@ -298,6 +314,6 @@ export function TeacherKnowledgeCards({ open, lessons, onApply, applying, onClos
           </div>
         )}
       </Modal>
-    </Drawer>
+    </Modal>
   )
 }

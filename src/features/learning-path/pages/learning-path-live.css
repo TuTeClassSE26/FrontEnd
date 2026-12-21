@@ -405,13 +405,20 @@
 /* ── Knowledge cards ("Kho thẻ kiến thức") ── */
 .lp-kc { display: flex; flex-direction: column; gap: 12px; }
 .lp-kc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.lp-kc-node { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--lp-line); border-radius: var(--lp-radius); background: var(--lp-surface); }
-.lp-kc-node-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--lp-ink); }
+.lp-kc-node { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.lp-kc-node-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; color: #0f172a; }
 .lp-kc-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.lp-kc-card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--lp-soft); }
-.lp-kc-card.is-draft { box-shadow: inset 3px 0 0 var(--lp-warn); }
+.lp-kc-body { height: min(68vh, 640px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.lp-kc-card { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.6fr) 32px; align-items: start; gap: 12px; padding: 12px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
+.lp-kc-num { font-size: 12px; font-weight: 700; color: #475569; padding-top: 10px; }
+.lp-kc-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lp-kc-box { min-height: 38px; padding: 8px 12px; border-radius: 8px; background: #f4f6fb; color: #0f172a; overflow-wrap: anywhere; }
+.lp-kc-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8a94ad; }
+.lp-kc-extra { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
+.lp-kc-card.is-draft .lp-kc-box { background: #fff8e6; }
+.lp-kc-card.is-draft { box-shadow: inset 3px 0 0 #f59e0b; }
 .lp-kc-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; overflow-wrap: anywhere; }
-.lp-kc-card-body b { color: var(--lp-ink); }
+.lp-kc-card-body b { color: #0f172a; }
 .lp-kc-inline, .lp-kc-inline .assignment-rich-content__mmd, .lp-kc-inline p { display: inline; margin: 0; }
 .lp-kc-form { display: flex; flex-direction: column; gap: 10px; }
 .lp-kc-form .lp-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
