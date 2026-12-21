@@ -698,3 +698,6 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-tpl-stages { display: flex; flex-wrap: wrap; gap: 4px; }
 .lp-tpl-stages .ant-tag { margin: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-tpl-actions { flex: none; display: flex; align-items: center; gap: 4px; }
+.lp-give-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; padding: 10px 12px; border: 1px solid #e2e8f4; border-radius: 12px; background: #fff; }
+.lp-give-list .ant-checkbox-wrapper { margin: 0; }
+.lp-give-all { padding-bottom: 8px; border-bottom: 1px solid #eef2f8; font-weight: 700; }

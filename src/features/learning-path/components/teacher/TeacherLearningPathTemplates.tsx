@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, FileTextOutlined, MoreOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
-import { App, Button, Checkbox, DatePicker, Dropdown, Empty, Input, Modal, Select, Skeleton, Tabs } from 'antd'
+import { CalendarOutlined, ClockCircleOutlined, DeleteOutlined, EditOutlined, FileTextOutlined, MoreOutlined, SearchOutlined, SendOutlined, StarFilled } from '@ant-design/icons'
+import { App, Button, Checkbox, DatePicker, Dropdown, Empty, Input, Modal, Skeleton, Tabs } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getApiErrorMessage } from '@/services/api/getApiErrorMessage'
 import { useClassStudentOptions } from '@/features/classes'
@@ -14,7 +14,7 @@ import {
 } from '../../hooks/useLearningPathQueries'
 import type { LearningActivity, LearningPathTemplate } from '../../types/learningPathApi.types'
 import { assignLiveGames } from '../../utils/liveExtraGames'
-import { tomorrowIso, weekdayOptions, weekdaysText } from '../../utils/learningPathPresentation'
+import { weekdaysText } from '../../utils/learningPathPresentation'
 import { ActivityContentPreview } from '../shared/ActivityContentPreview'
 import { ActivityGamePreview } from './ActivityGamePreview'
 import { TeacherLearningPathPlan } from './TeacherLearningPathPlan'
@@ -238,6 +238,7 @@ function TemplateDetailModal({ template, classId, onGive, onClose }: DetailProps
               <TeacherLearningPathPlan
                 detail={detail.data}
                 mode="track"
+                hideDates
                 onPreview={(activity) => {
                   setPreview(activity)
                   setPreviewTab('game')
@@ -342,33 +343,37 @@ interface GiveProps {
   onClose: () => void
 }
 
-/** Picks the students and the start date, then creates one draft path per student. */
+/** Picks the students and the start date, then creates one draft path per student. The weekdays come from the template. */
 function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
   const { message } = App.useApp()
   const students = useClassStudentOptions(template ? classId : undefined)
   const apply = useApplyTemplate(classId)
   const [studentIds, setStudentIds] = useState<string[]>([])
-  const [startDate, setStartDate] = useState<Dayjs>(dayjs(tomorrowIso()))
-  const [weekdays, setWeekdays] = useState<number[] | null>(null)
-  const days = weekdays ?? template?.weekdays ?? []
+  const [startDate, setStartDate] = useState<Dayjs | null>(null)
+  const [search, setSearch] = useState('')
+  const all = students.data ?? []
+  const shown = all.filter((s) => s.fullName.toLowerCase().includes(search.trim().toLowerCase()))
+  const allShownPicked = shown.length > 0 && shown.every((s) => studentIds.includes(s.studentId))
 
   function close() {
     setStudentIds([])
-    setWeekdays(null)
+    setStartDate(null)
+    setSearch('')
     onClose()
   }
 
+  function toggleShown(checked: boolean) {
+    const shownIds = shown.map((s) => s.studentId)
+    setStudentIds(checked ? [...new Set([...studentIds, ...shownIds])] : studentIds.filter((id) => !shownIds.includes(id)))
+  }
+
   async function submit() {
-    if (!template) return
+    if (!template || !startDate) return
     let done = 0
     const failed: string[] = []
     for (const studentId of studentIds) {
       try {
-        await apply.mutateAsync({
-          templateId: template.templateId,
-          studentId,
-          payload: { startDate: startDate.format('YYYY-MM-DD'), weekdays: [...days].sort((a, b) => a - b) },
-        })
+        await apply.mutateAsync({ templateId: template.templateId, studentId, payload: { startDate: startDate.format('YYYY-MM-DD') } })
         done += 1
       } catch (error) {
         failed.push(getApiErrorMessage(error, 'không tạo được'))
@@ -387,7 +392,7 @@ function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
       title={title('Giao lộ trình')}
       okText={studentIds.length > 1 ? `Tạo ${studentIds.length} lộ trình` : 'Tạo lộ trình'}
       cancelText="Huỷ"
-      okButtonProps={{ disabled: studentIds.length === 0 || days.length === 0 }}
+      okButtonProps={{ disabled: studentIds.length === 0 || !startDate }}
       confirmLoading={apply.isPending}
       onOk={() => void submit()}
       onCancel={close}
@@ -396,35 +401,54 @@ function GiveTemplateModal({ template, classId, onClose }: GiveProps) {
       {template && (
         <div className="lp-live-form-section">
           <p>
-            <b>{template.name}</b> · {template.sessionCount} buổi, {template.activityCount} nhiệm vụ. Lộ trình mới ở trạng thái nháp, bạn xem lại rồi công bố cho học sinh.
+            <b>{template.name}</b> · {template.sessionCount} buổi, {template.activityCount} nhiệm vụ, học vào {weekdaysText(template.weekdays)}. Lộ trình mới ở trạng thái nháp, bạn xem lại rồi công bố cho học sinh.
           </p>
-          <label className="lp-live-field" htmlFor="lp-give-students">
-            <span>Học sinh</span>
-            <Select
-              id="lp-give-students"
-              mode="multiple"
+          <div className="lp-live-field">
+            <span>Học sinh {studentIds.length > 0 && <b>({studentIds.length} đã chọn)</b>}</span>
+            <Input
               allowClear
-              showSearch
-              optionFilterProp="label"
-              loading={students.isLoading}
-              placeholder="Chọn học sinh trong lớp"
-              value={studentIds}
-              onChange={setStudentIds}
-              options={(students.data ?? []).map((s) => ({ value: s.studentId, label: s.fullName }))}
+              prefix={<SearchOutlined />}
+              placeholder="Tìm học sinh"
+              aria-label="Tìm học sinh"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-          </label>
+            <div className="lp-give-list">
+              {students.isLoading ? (
+                <Skeleton active paragraph={{ rows: 3 }} title={false} />
+              ) : shown.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có học sinh" />
+              ) : (
+                <>
+                  <Checkbox className="lp-give-all" checked={allShownPicked} onChange={(e) => toggleShown(e.target.checked)}>
+                    Chọn tất cả ({shown.length})
+                  </Checkbox>
+                  {shown.map((s) => (
+                    <Checkbox
+                      key={s.studentId}
+                      checked={studentIds.includes(s.studentId)}
+                      onChange={(e) =>
+                        setStudentIds(e.target.checked ? [...studentIds, s.studentId] : studentIds.filter((id) => id !== s.studentId))
+                      }
+                    >
+                      {s.fullName}
+                    </Checkbox>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
           <label className="lp-live-field" htmlFor="lp-give-start">
             <span>Ngày bắt đầu</span>
-            <DatePicker id="lp-give-start" value={startDate} format="DD/MM/YYYY" allowClear={false} onChange={(v) => v && setStartDate(v)} />
-          </label>
-          <div className="lp-live-field">
-            <span>Học vào các ngày</span>
-            <Checkbox.Group
-              options={weekdayOptions.map((o) => ({ label: o.label, value: o.value }))}
-              value={days}
-              onChange={(values) => setWeekdays(values as number[])}
+            <DatePicker
+              id="lp-give-start"
+              value={startDate}
+              format="DD/MM/YYYY"
+              placeholder="Chọn ngày bắt đầu"
+              disabledDate={(d) => d.isBefore(dayjs().startOf('day'))}
+              onChange={setStartDate}
             />
-          </div>
+          </label>
         </div>
       )}
     </Modal>
