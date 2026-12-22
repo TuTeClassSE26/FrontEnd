@@ -14,9 +14,9 @@ import type { ReactNode } from 'react'
 import { GAMIFICATION_ASSETS } from '@/shared/components/gamification'
 import type { FlashcardCard, LearningActivity } from '../../types/learningPathApi.types'
 import { matchingFromActivity } from '../../utils/matchingGame'
+import { PreviewMatching } from './PreviewMatching'
 import { ExamPlayer, isTestKind } from '../shared/ExamPlayer'
 import { LearningPathRichText } from '../shared/LearningPathRichText'
-import { MatchingBoard } from '../shared/MatchingBoard'
 import type { StudentGameKey } from '../student/StudentGameSwitcher'
 
 type PreviewGame = 'exam' | 'quiz' | 'matching' | 'flashcard'
@@ -67,7 +67,6 @@ export function ActivityGamePreview({ activity, assignedGame, onClose }: Props) 
     return first && base.includes(first) ? [first, ...base.filter((g) => g !== first)] : base
   }, [activity, assignedGame])
   const [game, setGame] = useState<PreviewGame>(games[0])
-  const matching = game === 'matching' ? matchingFromActivity(activity) : null
   const student = assignedGame ? STUDENT_GAME[assignedGame] : null
 
   return (
@@ -92,18 +91,8 @@ export function ActivityGamePreview({ activity, assignedGame, onClose }: Props) 
       )}
 
       <div className={`lp-pv-stage lp-pv-stage--${game}`}>
-        {game === 'matching' && matching ? (
-          <MatchingBoard
-            key={`m:${activity.activityId}`}
-            preview
-            title={activity.title}
-            instructions={activity.kind === 'MATCHING' ? activity.instructions : 'Nối mỗi câu hỏi với đáp án đúng.'}
-            left={matching.left}
-            right={matching.right}
-            rounds={matching.rounds}
-            check={async (l, r) => matching.key?.[l] === r}
-            onExit={onClose}
-          />
+        {game === 'matching' ? (
+          <PreviewMatching key={`m:${activity.activityId}`} activity={activity} onClose={onClose} />
         ) : game === 'flashcard' ? (
           <PreviewFlashcards key={`f:${activity.activityId}`} cards={activity.content.cards ?? []} />
         ) : (
