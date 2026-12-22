@@ -7029,3 +7029,7 @@
   height: auto; min-height: 38px; border-radius: 12px; padding: 8px 12px;
   font-size: 13.5px; font-weight: 600; line-height: 1.35; text-align: left; justify-content: flex-start; white-space: normal;
 }
+
+/* Very wide screens: keep the matching game in a 1680px column in the middle; only the background spans the whole width. */
+.slp-match-stage--fullscreen { box-sizing: border-box; padding-inline: max(28px, calc((100vw - 1680px) / 2)); }
+.slp-match-stage--fullscreen .slp-match-hero { left: max(12px, calc((100vw - 1680px) / 2)); }
