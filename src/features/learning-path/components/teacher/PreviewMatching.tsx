@@ -7,25 +7,33 @@ import { StudentFormulaMatchingView } from '../student/StudentFormulaMatchingVie
 import '../../pages/student-learning-path.css'
 import '../../pages/student-learning-path-switcher.css'
 
+/** The size the screen is laid out at, whatever the teacher's monitor: a wide one would push the board aside and shrink it all. */
+const DESIGN = { width: 1280, height: 800 }
+
 /**
- * The student's own matching screen with the teacher's pairs, laid out for this window and shrunk to fit the popup.
+ * The student's own matching screen with the teacher's pairs, laid out at a laptop size and scaled to fit the popup.
  * Nothing is recorded: "Kiểm tra kết quả" compares with the key the teacher already has.
  */
 export function PreviewMatching({ activity, onClose }: { activity: LearningActivity; onClose: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState({ width: window.innerWidth, height: window.innerHeight, scale: 0.6 })
+  const [scale, setScale] = useState(0.6)
   const exercise = useMemo(() => toMatchingExercise(activity, ''), [activity])
 
   useLayoutEffect(() => {
     const fit = () => {
-      const { innerWidth: width, innerHeight: height } = window
-      const room = hostRef.current?.clientWidth || width
+      const room = hostRef.current?.clientWidth || DESIGN.width
       // 220px: the popup's own margin, tabs and padding.
-      setView({ width, height, scale: Math.min(1, room / width, Math.max(0.3, (height - 220) / height)) })
+      setScale(Math.min(room / DESIGN.width, Math.max(0.3, (window.innerHeight - 220) / DESIGN.height)))
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    // The popup has no width yet while it opens: fit again once it does.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
+    if (hostRef.current) observer?.observe(hostRef.current)
+    return () => {
+      window.removeEventListener('resize', fit)
+      observer?.disconnect()
+    }
   }, [])
 
   // Only what the matching screen reads from the student flow.
@@ -43,10 +51,10 @@ export function PreviewMatching({ activity, onClose }: { activity: LearningActiv
   } as unknown as StudentLearningPathFlow
 
   return (
-    <div ref={hostRef} className="lp-pv-screen" style={{ height: view.height * view.scale }}>
+    <div ref={hostRef} className="lp-pv-screen" style={{ height: DESIGN.height * scale }}>
       <div
         className="lp-pv-screen-inner"
-        style={{ width: view.width, height: view.height, transform: `translateX(-50%) scale(${view.scale})` }}
+        style={{ ...DESIGN, transform: `translateX(-50%) scale(${scale})` }}
       >
         <StudentFormulaMatchingView flow={flow} preview />
       </div>

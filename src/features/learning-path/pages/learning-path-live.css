@@ -724,3 +724,9 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-pv-screen .slp-match-stage--fullscreen { position: absolute; box-sizing: border-box; width: 100%; height: 100%; z-index: 0; }
 .lp-pv-screen .slp-match-close { position: absolute; top: 14px; left: 0; z-index: 3; padding: 12px 22px; border: 0; border-radius: 999px; background: #fff; color: #0f2952; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18); }
 .lp-pv-screen .slp-match-banner-row { position: relative; }
+.lp-pv-screen .slp-match-stage--fullscreen .slp-match-board-wrap { width: 81%; }
+/* The student rules sized from the window (vw), pinned to the preview's 1280px layout. */
+.lp-pv-screen .slp-match-wood-banner { width: 640px; }
+.lp-pv-screen .slp-match-col-header { min-width: 320px; }
+.lp-pv-screen .slp-match-board__inner { column-gap: 186px; }
+.lp-pv-screen .slp-match-stage--fullscreen .slp-match-footer { width: 81%; }
