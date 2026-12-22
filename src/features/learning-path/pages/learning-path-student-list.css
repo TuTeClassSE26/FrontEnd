@@ -1,53 +1,28 @@
-/* Student: list of learning paths (shown when there is more than one). */
-.slpl { display: flex; flex-direction: column; gap: 24px; max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
-.slpl-head h1 { margin: 0 0 4px; font-size: 26px; color: var(--tc-text, #0f172a); font-family: var(--tc-font-heading, inherit); }
-.slpl-head p { margin: 0; color: #64748b; }
-.slpl section { display: flex; flex-direction: column; gap: 12px; }
-.slpl h2 { margin: 0; font-size: 16px; color: #334155; }
-.slpl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-.slpl-card {
-  display: flex; flex-direction: column; gap: 10px; width: 100%; height: 100%; padding: 18px;
-  text-align: left; font: inherit; color: #334155; cursor: pointer;
-  background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--tc-primary-500, #f97316); border-radius: 14px;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05); transition: box-shadow 0.15s, transform 0.15s;
-}
-.slpl-card:hover { box-shadow: 0 8px 24px rgb(15 23 42 / 0.08); transform: translateY(-2px); }
-.slpl-card:focus-visible { outline: 3px solid #fed7aa; outline-offset: 2px; }
-.slpl-card.is-done { border-top-color: #16a34a; }
-.slpl-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.slpl-subject { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tc-primary-600, #ea580c); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slpl-title { font-size: 17px; line-height: 1.35; color: #0f172a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.slpl-meta { font-size: 13px; color: #64748b; }
-.slpl-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; font-size: 13px; color: #475569; font-variant-numeric: tabular-nums; }
-.slpl-progress .ant-progress { margin: 0; }
-.slpl-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 13px; }
-.slpl-open { font-weight: 700; color: var(--tc-primary-600, #ea580c); }
-.slpl-back { display: flex; align-items: center; gap: 8px; max-width: 1280px; margin: 12px auto 0; padding: 0 16px; }
-@media (prefers-reduced-motion: reduce) { .slpl-card { transition: none; } .slpl-card:hover { transform: none; } }
-
-/* Cùng lề và kiểu chữ tiêu đề với header chuẩn của các tab (danh sách không có bộ chọn lớp). */
-.slpl.slpl {
-  max-width: none;
-  margin: 0;
-  padding-top: 1rem;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+/* Student: tabbed horizontal list of learning paths. */
+.slpl {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
 }
 
-.slpl .slpl-head h1 {
+.slpl-head h1 {
   margin: 0;
-  color: var(--tc-text);
+  color: var(--tc-text, #162b4d);
   font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif);
-  font-size: 26px;
+  font-size: 32px;
   line-height: 1.2;
   font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.slpl .slpl-head p {
-  margin: 4px 0 0;
-  color: #52698b;
+.slpl-head p {
+  margin: 6px 0 0;
+  color: #5b6b82;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .slpl-switcher-head {
@@ -55,9 +30,439 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 4px;
 }
 
 .slp-container > .slpl-switcher-head {
   margin-bottom: 16px;
+}
+
+/* Tabs */
+.slpl-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  border-bottom: 1px solid #ece5db;
+}
+
+.slpl-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px 12px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.slpl-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.slpl-tab:hover {
+  color: #0f172a;
+}
+
+.slpl-tab:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.slpl-tab.is-active {
+  color: #0f172a;
+}
+
+.slpl-tab--running.is-active::after {
+  background: #d9480f;
+}
+
+.slpl-tab--finished.is-active::after {
+  background: #16a34a;
+}
+
+.slpl-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.slpl-tab-count--running {
+  background: #fde7d9;
+  color: #c2410c;
+}
+
+.slpl-tab-count--finished {
+  background: #d7f5e1;
+  color: #15803d;
+}
+
+/* List & horizontal cards */
+.slpl-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.slpl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.slpl-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  padding: 20px 24px;
+  text-align: left;
+  font: inherit;
+  color: #1e293b;
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid #ebe5dc;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.03);
+  transition: box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+}
+
+.slpl-row:hover {
+  border-color: #dfd4c5;
+  box-shadow: 0 10px 24px rgb(15 23 42 / 0.07);
+  transform: translateY(-1px);
+}
+
+.slpl-row:focus-visible {
+  outline: 3px solid #fed7aa;
+  outline-offset: 2px;
+}
+
+.slpl-row--done {
+  padding: 16px 22px;
+  gap: 18px;
+  background: #f8fcf9;
+  border-color: #dceee2;
+}
+
+.slpl-row--done:hover {
+  border-color: #b7e1c6;
+  background: #f3faf5;
+}
+
+.slpl-done-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #16b35c;
+  color: #ffffff;
+  font-size: 16px;
+}
+
+.slpl-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slpl-row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.slpl-subject {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.3;
+}
+
+.slpl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.slpl-badge--lesson {
+  background: #fde8da;
+  color: #c2410c;
+}
+
+.slpl-badge--overdue {
+  background: #fbf0d9;
+  color: #9a5d07;
+  font-weight: 600;
+}
+
+.slpl-badge--upcoming {
+  background: #e0f5f7;
+  color: #0e7490;
+  font-weight: 600;
+}
+
+.slpl-row-title {
+  font-size: 18px;
+  line-height: 1.35;
+  color: #0f172a;
+}
+
+.slpl-row-title strong {
+  font-weight: 800;
+}
+
+.slpl-row-title--done {
+  font-size: 16.5px;
+}
+
+.slpl-row-suffix {
+  font-size: 15px;
+  font-weight: 400;
+  color: #64748b;
+}
+
+.slpl-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Progress zone (running) */
+.slpl-row-progress {
+  flex: 0 0 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slpl-row-progress-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slpl-row-missions {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.slpl-row-xp {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.slpl-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6eef0;
+  overflow: hidden;
+}
+
+.slpl-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #0ea5b7;
+  transition: width 0.25s ease;
+}
+
+/* Stats zone (done) */
+.slpl-done-stats {
+  flex: 0 0 210px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+/* Action buttons */
+.slpl-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 136px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.slpl-cta--primary {
+  background: #d9480f;
+  color: #ffffff;
+  border: 1.5px solid #d9480f;
+}
+
+.slpl-row:hover .slpl-cta--primary {
+  background: #c2410c;
+  border-color: #c2410c;
+}
+
+.slpl-cta--outline {
+  min-width: 126px;
+  padding: 9px 20px;
+  background: #ffffff;
+  color: #1e293b;
+  border: 1.5px solid #cbd5e1;
+}
+
+.slpl-row--done:hover .slpl-cta--outline {
+  border-color: #16a34a;
+  color: #15803d;
+}
+
+/* Show more button */
+.slpl-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.slpl-more-btn {
+  padding: 11px 28px;
+  border-radius: 999px;
+  border: 1.5px solid #e0c3b2;
+  background: transparent;
+  color: #b84a1c;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.slpl-more-btn:hover {
+  background: #fdeee5;
+  border-color: #d99b7b;
+  color: #9a3412;
+}
+
+.slpl-more-btn:focus-visible {
+  outline: 3px solid #fed7aa;
+  outline-offset: 2px;
+}
+
+.slpl-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1280px;
+  margin: 12px auto 0;
+  padding: 0 16px;
+}
+
+/* Responsive */
+@media (max-width: 860px) {
+  .slpl {
+    padding: 14px 16px 40px;
+  }
+
+  .slpl-row {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .slpl-row-main {
+    flex-basis: 100%;
+  }
+
+  .slpl-row--done .slpl-row-main {
+    flex: 1 1 calc(100% - 56px);
+  }
+
+  .slpl-row-progress,
+  .slpl-done-stats {
+    flex: 1 1 180px;
+  }
+
+  .slpl-cta {
+    min-width: 120px;
+    padding: 9px 18px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 520px) {
+  .slpl-row-title {
+    font-size: 16.5px;
+  }
+
+  .slpl-row-progress,
+  .slpl-done-stats {
+    flex-basis: 100%;
+  }
+
+  .slpl-cta {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slpl-row,
+  .slpl-bar-fill,
+  .slpl-cta,
+  .slpl-tab,
+  .slpl-tab::after,
+  .slpl-more-btn {
+    transition: none;
+  }
+
+  .slpl-row:hover {
+    transform: none;
+  }
 }
