@@ -730,3 +730,5 @@ html:has(.lp-modal .ant-modal-wrap:not([style*="display: none"]):not([aria-hidde
 .lp-pv-screen .slp-match-col-header { min-width: 320px; }
 .lp-pv-screen .slp-match-board__inner { column-gap: 186px; }
 .lp-pv-screen .slp-match-stage--fullscreen .slp-match-footer { width: 81%; }
+.lp-pv-screen .slp-match-stage--fullscreen { padding-inline: 28px; }
+.lp-pv-screen .slp-match-stage--fullscreen .slp-match-hero { left: 12px; }
