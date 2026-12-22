@@ -2,11 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { App } from 'antd'
 import { describe, expect, it, vi } from 'vitest'
 import { filterBank } from '@/features/learning-path/components/teacher/TeacherActivityQuestions'
-import { previewGames } from '@/features/learning-path/components/teacher/ActivityGamePreview'
+import { ActivityGamePreview, previewGames } from '@/features/learning-path/components/teacher/ActivityGamePreview'
 import { weakLessons, seriesOfWeakLessons } from '@/features/learning-path/components/teacher/TeacherLearningPathCreateForm'
 import { groupStudentPaths } from '@/features/learning-path/components/student/live/StudentPathList'
 import { ExamPlayer, ExamResult } from '@/features/learning-path/components/shared/ExamPlayer'
-import { MatchingBoard } from '@/features/learning-path/components/shared/MatchingBoard'
 import type { BankQuestionPick, LessonSuggestion, QuizQuestionView } from '@/features/learning-path/types/learningPathApi.types'
 import { emptyPractice, publishGaps } from '@/features/learning-path/utils/learningPathPresentation'
 import { matchingFromActivity, matchingPayload } from '@/features/learning-path/utils/matchingGame'
@@ -119,35 +118,21 @@ describe('matching game data', () => {
   })
 })
 
-describe('MatchingBoard', () => {
-  it('locks right pairs, shakes wrong ones and scores the first choice', async () => {
-    const onFinish = vi.fn()
-    const key: Record<string, string> = { a: 'ra', b: 'rb' }
+describe('teacher preview of a matching task', () => {
+  it("shows the student's matching screen and marks pairs against the teacher's key", async () => {
+    const quiz = activity({ kind: 'QUIZ', content: { questions: [mcq(1), mcq(2)] } })
+    const onClose = vi.fn()
     render(
       <App>
-        <MatchingBoard
-          title="Nối"
-          left={[{ id: 'a', text: 'Trái A' }, { id: 'b', text: 'Trái B' }]}
-          right={[{ id: 'rb', text: 'Phải B' }, { id: 'ra', text: 'Phải A' }]}
-          check={async (l, r) => key[l] === r}
-          onFinish={onFinish}
-          onExit={vi.fn()}
-        />
+        <ActivityGamePreview activity={quiz} assignedGame="matching" onClose={onClose} />
       </App>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Trái A/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Phải B/ }))
-    await waitFor(() => expect(screen.getByRole('button', { name: /Phải B/ })).toHaveClass('is-wrong'))
-    expect(screen.getByText('Chưa đúng, thử ô khác nhé!')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Trái A/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Phải A/ }))
-    await waitFor(() => expect(screen.getByRole('button', { name: /Trái A/ })).toBeDisabled())
-
-    fireEvent.click(screen.getByRole('button', { name: /Phải B/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Trái B/ }))
-    expect(await screen.findByText('Đã nối xong!')).toBeInTheDocument()
-    expect(onFinish).toHaveBeenCalledWith({ a: 'rb', b: 'rb' }, 1)
+    const stage = screen.getByRole('dialog', { name: 'Trò chơi Nối câu' })
+    fireEvent.click(within(stage).getByText('Đáp án 1'))
+    fireEvent.click(within(stage).getByRole('button', { name: /Kiểm tra kết quả/ }))
+    await waitFor(() => expect(within(stage).getByText('Bạn đã nối đúng')).toBeInTheDocument())
+    fireEvent.click(within(stage).getByRole('button', { name: /Đóng/ }))
+    expect(onClose).toHaveBeenCalled()
   })
 })
 

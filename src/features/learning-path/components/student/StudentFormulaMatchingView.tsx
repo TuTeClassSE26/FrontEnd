@@ -7,6 +7,8 @@ import type { MatchingColorThemeKey } from '../../types/studentLearningPath.type
 
 interface StudentFormulaMatchingViewProps {
   flow: StudentLearningPathFlow
+  /** Teacher preview: no top bar (games, progress, stats), only a close button beside the title. */
+  preview?: boolean
 }
 
 interface MatchingColorPalette {
@@ -119,7 +121,10 @@ function formatTimer(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
 
-export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
+/** Screen px per layout px of the board: not 1 when the whole stage is shown scaled down (teacher preview). */
+const zoomOf = (el: HTMLElement, rect: DOMRect) => (el.offsetWidth ? rect.width / el.offsetWidth : 1)
+
+export function StudentFormulaMatchingView({ flow, preview = false }: StudentFormulaMatchingViewProps) {
   const { state, backToStageDetail, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
@@ -223,9 +228,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
     const boardRect = boardEl.getBoundingClientRect()
     if (boardRect.width === 0 || boardRect.height === 0) return
 
+    const zoom = zoomOf(boardEl, boardRect)
     setSvgSize({
-      width: Math.round(boardRect.width),
-      height: Math.round(boardRect.height),
+      width: Math.round(boardRect.width / zoom),
+      height: Math.round(boardRect.height / zoom),
     })
 
     const nextLines: ComputedLine[] = []
@@ -240,10 +246,10 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       const lRect = leftDotEl.getBoundingClientRect()
       const rRect = rightDotEl.getBoundingClientRect()
 
-      const x1 = lRect.left - boardRect.left + lRect.width / 2
-      const y1 = lRect.top - boardRect.top + lRect.height / 2
-      const x2 = rRect.left - boardRect.left + rRect.width / 2
-      const y2 = rRect.top - boardRect.top + rRect.height / 2
+      const x1 = (lRect.left - boardRect.left + lRect.width / 2) / zoom
+      const y1 = (lRect.top - boardRect.top + lRect.height / 2) / zoom
+      const x2 = (rRect.left - boardRect.left + rRect.width / 2) / zoom
+      const y2 = (rRect.top - boardRect.top + rRect.height / 2) / zoom
 
       const themeKey = colorMap[leftItem.id] ?? leftItem.defaultColorKey
       const palette = COLOR_PALETTES[themeKey]
@@ -301,12 +307,13 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       const boardEl = boardInnerRef.current
       if (!boardEl) return
       const rect = boardEl.getBoundingClientRect()
+      const zoom = zoomOf(boardEl, rect)
       setDragLine((prev) =>
         prev
           ? {
               ...prev,
-              currentX: e.clientX - rect.left,
-              currentY: e.clientY - rect.top,
+              currentX: (e.clientX - rect.left) / zoom,
+              currentY: (e.clientY - rect.top) / zoom,
             }
           : null,
       )
@@ -347,8 +354,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
     if (!boardEl || !dotEl) return
     const boardRect = boardEl.getBoundingClientRect()
     const dotRect = dotEl.getBoundingClientRect()
-    const startX = dotRect.left - boardRect.left + dotRect.width / 2
-    const startY = dotRect.top - boardRect.top + dotRect.height / 2
+    const zoom = zoomOf(boardEl, boardRect)
+    const startX = (dotRect.left - boardRect.left + dotRect.width / 2) / zoom
+    const startY = (dotRect.top - boardRect.top + dotRect.height / 2) / zoom
 
     setSelectedLeftId(leftId)
     setSelectedRightId(null)
@@ -370,8 +378,9 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
     if (!boardEl || !dotEl) return
     const boardRect = boardEl.getBoundingClientRect()
     const dotRect = dotEl.getBoundingClientRect()
-    const startX = dotRect.left - boardRect.left + dotRect.width / 2
-    const startY = dotRect.top - boardRect.top + dotRect.height / 2
+    const zoom = zoomOf(boardEl, boardRect)
+    const startX = (dotRect.left - boardRect.left + dotRect.width / 2) / zoom
+    const startY = (dotRect.top - boardRect.top + dotRect.height / 2) / zoom
 
     setDragLine({
       fromSide: 'right',
@@ -503,6 +512,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       />
 
       {/* 1. TOP HEADER BAR */}
+      {!preview && (
       <header className="slp-match-topbar">
         {/* Top-Left: Back Circle + Topic Pill */}
         <div className="slp-match-topbar__left">
@@ -595,9 +605,15 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           </button>
         </div>
       </header>
+      )}
 
       {/* 2. WOODEN TITLE BANNER ("Nối câu") + COUNTDOWN TIMER ("04:32") */}
       <div className="slp-match-banner-row">
+        {preview && (
+          <button type="button" className="slp-match-close" onClick={backToStageDetail}>
+            ← Đóng
+          </button>
+        )}
         <div className="slp-match-wood-banner">
           <img
             src={GAMIFICATION_ASSETS.matchingTitleBanner}
