@@ -7,6 +7,8 @@ import type { MatchingColorThemeKey } from '../../types/studentLearningPath.type
 
 interface StudentFormulaMatchingViewProps {
   flow: StudentLearningPathFlow
+  /** Teacher preview: no top bar (games, progress, stats), only a close button beside the title. */
+  preview?: boolean
 }
 
 interface MatchingColorPalette {
@@ -122,7 +124,7 @@ function formatTimer(seconds: number): string {
 /** Screen px per layout px of the board: not 1 when the whole stage is shown scaled down (teacher preview). */
 const zoomOf = (el: HTMLElement, rect: DOMRect) => (el.offsetWidth ? rect.width / el.offsetWidth : 1)
 
-export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewProps) {
+export function StudentFormulaMatchingView({ flow, preview = false }: StudentFormulaMatchingViewProps) {
   const { state, backToStageDetail, awardCorrectAnswers } = flow
   const exercise = state.matchingExercise
   const pages = exercise.pages
@@ -510,6 +512,7 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
       />
 
       {/* 1. TOP HEADER BAR */}
+      {!preview && (
       <header className="slp-match-topbar">
         {/* Top-Left: Back Circle + Topic Pill */}
         <div className="slp-match-topbar__left">
@@ -602,9 +605,15 @@ export function StudentFormulaMatchingView({ flow }: StudentFormulaMatchingViewP
           </button>
         </div>
       </header>
+      )}
 
       {/* 2. WOODEN TITLE BANNER ("Nối câu") + COUNTDOWN TIMER ("04:32") */}
       <div className="slp-match-banner-row">
+        {preview && (
+          <button type="button" className="slp-match-close" onClick={backToStageDetail}>
+            ← Đóng
+          </button>
+        )}
         <div className="slp-match-wood-banner">
           <img
             src={GAMIFICATION_ASSETS.matchingTitleBanner}

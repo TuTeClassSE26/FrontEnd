@@ -131,7 +131,7 @@ describe('teacher preview of a matching task', () => {
     fireEvent.click(within(stage).getByText('Đáp án 1'))
     fireEvent.click(within(stage).getByRole('button', { name: /Kiểm tra kết quả/ }))
     await waitFor(() => expect(within(stage).getByText('Bạn đã nối đúng')).toBeInTheDocument())
-    fireEvent.click(within(stage).getByRole('button', { name: 'Thoát' }))
+    fireEvent.click(within(stage).getByRole('button', { name: /Đóng/ }))
     expect(onClose).toHaveBeenCalled()
   })
 })

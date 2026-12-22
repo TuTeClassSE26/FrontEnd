@@ -48,7 +48,7 @@ export function PreviewMatching({ activity, onClose }: { activity: LearningActiv
         className="lp-pv-screen-inner"
         style={{ width: view.width, height: view.height, transform: `translateX(-50%) scale(${view.scale})` }}
       >
-        <StudentFormulaMatchingView flow={flow} />
+        <StudentFormulaMatchingView flow={flow} preview />
       </div>
     </div>
   )
