@@ -184,6 +184,7 @@ describe('buildDashboardTasks', () => {
     expect(tasks.map(task => task.kind)).toEqual(['overdue', 'payment', 'review', 'grading', 'approval'])
     expect(tasks[0]).toMatchObject({ severity: 'critical', count: 3, amount: 5_000_000 })
     expect(tasks[0].classes.map(item => `${item.className}:${item.count}`)).toEqual(['Toán 8A:2', 'Toán 9B:1'])
+    expect(tasks[0].classes.map(item => item.amount)).toEqual([4_000_000, 1_000_000])
     expect(tasks[3]).toMatchObject({ count: 8, amount: null })
     expect(tasks[4].classes).toEqual([{ classId: 'c-2', className: 'Toán 8A', count: 3 }])
 

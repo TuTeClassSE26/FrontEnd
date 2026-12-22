@@ -284,6 +284,8 @@ export interface DashboardTaskClass {
   classId: string
   className: string
   count: number
+  /** Tổng tiền của lớp này; chỉ có ở các việc về hóa đơn. */
+  amount?: number
 }
 
 export interface DashboardTask {
@@ -317,8 +319,9 @@ function invoiceTask(kind: DashboardTaskKind, invoices: readonly DashboardInvoic
     if (!match(invoice)) continue
     count += 1
     amount += invoice.amount
-    const entry = byClass.get(invoice.classId) ?? { classId: invoice.classId, className: invoice.className, count: 0 }
+    const entry = byClass.get(invoice.classId) ?? { classId: invoice.classId, className: invoice.className, count: 0, amount: 0 }
     entry.count += 1
+    entry.amount = (entry.amount ?? 0) + invoice.amount
     byClass.set(invoice.classId, entry)
   }
   return { kind, severity: TASK_SEVERITY[kind], count, amount, classes: sortClasses([...byClass.values()]) }

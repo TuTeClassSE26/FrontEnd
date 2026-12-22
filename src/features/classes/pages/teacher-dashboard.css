@@ -132,7 +132,7 @@
 .tdash-session__tag.is-cancelled { color: #475569 !important; background: #eef1f5; }
 .tdash-session__tag.is-next { color: #006b56 !important; background: #e0f7f2; }
 
-.tdash-task-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tdash-task-list { display: flex; flex-direction: column; max-height: 340px; margin: 0; padding: 0 4px 0 0; overflow-y: auto; list-style: none; }
 .tdash-task { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--tc-border); }
 .tdash-task:last-child { border-bottom: 0; }
 .tdash-task__icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; color: #fff; background: #64748b; }

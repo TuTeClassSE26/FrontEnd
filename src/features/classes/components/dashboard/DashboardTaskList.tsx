@@ -3,8 +3,8 @@ import { CheckCircleOutlined, DollarOutlined, EditOutlined, ExclamationOutlined,
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { TeacherDashboardData } from '../../hooks/useTeacherDashboard'
-import { compactMoney, type DashboardTask, type DashboardTaskKind } from '../../utils/teacherDashboard.utils'
-import { taskHints, taskLabels, taskPath } from './dashboardTasks'
+import { compactMoney, type DashboardTask, type DashboardTaskClass, type DashboardTaskKind } from '../../utils/teacherDashboard.utils'
+import { taskLabels, taskPath } from './dashboardTasks'
 import { DashboardWidget, WidgetEmpty } from './DashboardWidget'
 
 const icons: Record<DashboardTaskKind, ReactNode> = {
@@ -15,10 +15,15 @@ const icons: Record<DashboardTaskKind, ReactNode> = {
   approval: <UserAddOutlined />,
 }
 
-function classBreakdown(task: DashboardTask) {
-  const shown = task.classes.slice(0, 3).map(item => `${item.className} (${item.count})`)
-  const rest = task.classes.length - shown.length
-  return rest > 0 ? `${shown.join(' · ')} · +${rest} lớp` : shown.join(' · ')
+interface TaskRow {
+  key: string
+  task: DashboardTask
+  item: DashboardTaskClass
+}
+
+/** Mỗi việc được tách thành từng dòng theo lớp để nút bấm mở thẳng đúng lớp đó. */
+function splitByClass(tasks: readonly DashboardTask[]): TaskRow[] {
+  return tasks.flatMap(task => task.classes.map(item => ({ key: `${task.kind}:${item.classId}`, task, item })))
 }
 
 export function DashboardTaskList({ dashboard, classId }: { dashboard: TeacherDashboardData; classId: string | null }) {
@@ -29,6 +34,7 @@ export function DashboardTaskList({ dashboard, classId }: { dashboard: TeacherDa
     assignments.isError ? 'bài chờ chấm' : null,
   ].filter(Boolean)
   const loading = classes.isLoading || (tuition.isLoading && tasks.length === 0)
+  const rows = splitByClass(tasks)
 
   return (
     <DashboardWidget
@@ -43,20 +49,21 @@ export function DashboardTaskList({ dashboard, classId }: { dashboard: TeacherDa
         <WidgetEmpty><CheckCircleOutlined /> Không có việc tồn đọng. Mọi thứ đang ổn.</WidgetEmpty>
       ) : (
         <ul className="tdash-task-list">
-          {tasks.map(task => (
-            <li key={task.kind} className={`tdash-task is-${task.severity}`}>
+          {rows.map(({ key, task, item }) => (
+            <li key={key} className={`tdash-task is-${task.severity}`}>
               <span className="tdash-task__icon" aria-hidden>{icons[task.kind]}</span>
               <div className="tdash-task__body">
                 <strong>
-                  {task.count} {taskLabels[task.kind].title}
-                  {task.amount != null && task.amount > 0 ? ` · ${compactMoney(task.amount)}` : ''}
+                  {item.count} {taskLabels[task.kind].title}
+                  {item.amount != null && item.amount > 0 ? ` · ${compactMoney(item.amount)}` : ''}
                 </strong>
-                <small>{taskHints[task.kind] && task.classes.length > 2 ? taskHints[task.kind] : classBreakdown(task)}</small>
+                <small>{item.className}</small>
               </div>
               <Button
                 size="small"
                 type="primary"
-                onClick={() => navigate(taskPath(task, classId))}
+                onClick={() => navigate(taskPath({ kind: task.kind, classes: [item] }, classId))}
+                aria-label={`${taskLabels[task.kind].action} – ${item.className}`}
               >
                 {taskLabels[task.kind].action}
               </Button>
