@@ -1,9 +1,9 @@
-import { ArrowLeftOutlined } from '@ant-design/icons'
-import { Button } from 'antd'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { StudentClassSwitcher, useStudentClassSelection } from '@/features/enrollments'
 import { useProfileDetails } from '@/features/profile'
 import { studentAssignmentPath } from '@/shared/constants/routes'
 import { useStudentFocusMode } from '@/shared/layouts/StudentLayout/StudentFocusModeContext'
+import { useOpenJoinClass } from '@/shared/layouts/StudentLayout/StudentJoinClassContext'
 import { StudentLearningPathScreen } from '../components/student/StudentLearningPathScreen'
 import { LiveGameEmptyState, LiveGameOverlays } from '../components/student/live/LiveGameOverlays'
 import { StudentPathList } from '../components/student/live/StudentPathList'
@@ -28,17 +28,18 @@ const PLAYING_MODES = new Set<StudentLearningPathViewMode>(['flashcard', 'matchi
 export default function StudentLearningPathPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const classId = searchParams.get('classId') ?? undefined
+  const classSelection = useStudentClassSelection()
+  const openJoinClass = useOpenJoinClass()
+  const classId = searchParams.get('classId') ?? classSelection.selectedClassId ?? undefined
   const pathParam = searchParams.get('pathId')
   const profile = useProfileDetails()
   // Vietnamese names: the given name is the last word ("Nguyễn Minh Anh" → "Anh").
   const firstName = profile.data?.fullName.trim().split(/\s+/).at(-1)
-  const flow = useLiveStudentLearningPath(classId, firstName || 'bạn', pathParam ?? undefined)
+  const flow = useLiveStudentLearningPath(classId, firstName || 'bạn', pathParam)
   const { live } = flow
   // A game or a test is open full screen: hide the workspace header so the student cannot navigate away mid-task.
   useStudentFocusMode(PLAYING_MODES.has(flow.viewMode) || live.exam !== null)
-  const several = live.paths.length > 1
-  const showList = live.pathsLoaded && several && !live.paths.some((p) => p.learningPathId === pathParam)
+  const showList = live.pathsLoaded && live.paths.length > 0 && !live.paths.some((p) => p.learningPathId === pathParam)
 
   function openPath(id: string | null) {
     const next = new URLSearchParams(searchParams)
@@ -48,10 +49,50 @@ export default function StudentLearningPathPage() {
     flow.backToOverview()
   }
 
+  function selectClass(nextClassId: string) {
+    classSelection.selectClass(nextClassId)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('classId', nextClassId)
+      next.delete('pathId')
+      return next
+    })
+    flow.backToOverview()
+  }
+
+  const switcherHeader =
+    classSelection.selectedClass && classSelection.selectedClassId ? (
+      <header className="slpl-switcher-head">
+        <StudentClassSwitcher
+          heading="Lộ trình"
+          subtitle={
+            showList
+              ? `Em có ${live.paths.length} lộ trình. Chọn một lộ trình để mở bản đồ học tập.`
+              : 'Theo dõi lộ trình học tập các lớp học của bạn'
+          }
+          classes={classSelection.filteredClasses}
+          selected={classSelection.selectedClass}
+          selectedId={classSelection.selectedClassId}
+          filter={classSelection.filter}
+          isOpen={classSelection.isClassDrawerOpen}
+          onOpen={classSelection.openClassDrawer}
+          onClose={classSelection.closeClassDrawer}
+          onSelect={selectClass}
+          onCycleFilter={classSelection.cycleFilter}
+          onJoin={openJoinClass}
+        />
+      </header>
+    ) : undefined
+
   if (showList)
     return (
       <div className="slp-page">
-        <StudentPathList paths={live.paths} studentName={firstName || 'em'} onOpen={openPath} />
+        <StudentPathList
+          paths={live.paths}
+          studentName={firstName || 'em'}
+          onOpen={openPath}
+          header={switcherHeader}
+        />
       </div>
     )
 
@@ -59,6 +100,7 @@ export default function StudentLearningPathPage() {
     return (
       <div className="slp-page">
         <div className="slp-container">
+          {switcherHeader}
           <LiveGameEmptyState live={live} classId={classId} />
         </div>
       </div>
@@ -67,14 +109,11 @@ export default function StudentLearningPathPage() {
 
   return (
     <>
-      {several && flow.viewMode === 'overview' && (
-        <div className="slpl-back">
-          <Button icon={<ArrowLeftOutlined />} onClick={() => openPath(null)}>
-            Tất cả lộ trình ({live.paths.length})
-          </Button>
-        </div>
-      )}
-      <StudentLearningPathScreen flow={flow} onNavigateAssignments={() => navigate(studentAssignmentPath(classId))} />
+      <StudentLearningPathScreen
+        flow={flow}
+        onNavigateAssignments={() => navigate(studentAssignmentPath(classId))}
+        onBack={() => openPath(null)}
+      />
       <LiveGameOverlays
         live={live}
         onResultClosed={() => {

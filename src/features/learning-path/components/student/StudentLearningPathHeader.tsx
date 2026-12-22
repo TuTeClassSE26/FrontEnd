@@ -3,33 +3,51 @@ import type { StudentLearningPathState } from '../../types/studentLearningPath.t
 
 interface StudentLearningPathHeaderProps {
   state: StudentLearningPathState
+  onBack?: () => void
 }
 
-export function StudentLearningPathHeader({ state }: StudentLearningPathHeaderProps) {
+export function StudentLearningPathHeader({ state, onBack }: StudentLearningPathHeaderProps) {
   const ringRadius = 19
   const ringCircumference = 2 * Math.PI * ringRadius
   const ringOffset =
     ringCircumference -
     (Math.min(100, Math.max(0, state.overallProgressPercent)) / 100) * ringCircumference
 
+  const backIcon = (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  )
+
   return (
     <header className="slp-header">
       <div className="slp-header__brand">
-        <div className="slp-header__icon-box" aria-hidden="true">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {onBack ? (
+          <button
+            type="button"
+            className="slp-header__icon-box slp-header__back-btn"
+            onClick={onBack}
+            aria-label="Quay lại danh sách lộ trình"
+            title="Quay lại danh sách lộ trình"
           >
-            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-          </svg>
-        </div>
+            {backIcon}
+          </button>
+        ) : (
+          <div className="slp-header__icon-box" aria-hidden="true">
+            {backIcon}
+          </div>
+        )}
         <div className="slp-header__title-group">
           <h1>{state.title}</h1>
           <div className="slp-header__subtitle">
