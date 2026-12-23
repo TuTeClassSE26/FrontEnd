@@ -1,0 +1,9 @@
+.grade-tree { display: flex; flex-direction: column; gap: 10px; }
+.grade-tree__group { border: 1px solid var(--tc-border, #e5e7eb); border-radius: 14px; background: #fff; overflow: hidden; }
+.grade-tree__head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border: 0; background: transparent; cursor: pointer; text-align: left; font-weight: 700; color: var(--tc-text, #1f2937); }
+.grade-tree__head:hover { background: #f8fafc; }
+.grade-tree__caret { display: inline-block; width: 10px; font-size: 10px; color: #64748b; transition: transform .15s ease; }
+.is-open > .grade-tree__head .grade-tree__caret { transform: rotate(90deg); }
+.grade-tree__name { flex: 1; min-width: 0; }
+.grade-tree__count { font-size: 12px; font-weight: 600; color: #475569; background: #f1f5f9; border-radius: 999px; padding: 1px 8px; }
+.grade-tree__classes { display: flex; flex-direction: column; gap: 10px; padding: 8px 6px 10px; border-top: 1px dashed var(--tc-border, #e5e7eb); }

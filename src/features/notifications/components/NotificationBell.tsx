@@ -1,59 +1,38 @@
-import { Badge, Button, Popover, Spin, message } from 'antd';
-import { BellOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../app/providers/AuthProvider';
-import type { AppNotification, NotificationRecipientRole } from '../types';
-import { getNotificationTarget } from '../notificationTarget';
-import { NotificationList } from './NotificationList';
-import { useMarkNotificationRead, useNotifications, useNotificationStream, useUnreadNotificationCount } from '../hooks/useNotifications';
+import { Badge, Button, Popover } from 'antd'
+import { BellOutlined } from '@ant-design/icons'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ROUTES } from '@/shared/constants/routes'
+import { useNotifications } from '../hooks/useNotifications'
+import { NotificationDetail, NotificationItem } from './NotificationItems'
+import '../notifications.css'
 
-export function NotificationBell() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [messageApi, contextHolder] = message.useMessage();
-  const role = user?.role === 'teacher' || user?.role === 'student' ? user.role : null;
-  const notifications = useNotifications((role ?? 'student') as NotificationRecipientRole);
-  const unread = useUnreadNotificationCount((role ?? 'student') as NotificationRecipientRole);
-  const markRead = useMarkNotificationRead((role ?? 'student') as NotificationRecipientRole);
-  useNotificationStream((role ?? 'student') as NotificationRecipientRole);
-
-  if (!role) return null;
-
-  const openNotification = async (notification: AppNotification) => {
-    try {
-      if (!notification.isRead) await markRead.mutateAsync(notification.id);
-    } catch {
-      messageApi.error('Không thể cập nhật trạng thái thông báo.');
-      return;
-    }
-    const target = getNotificationTarget(notification, role);
-    if (!target) {
-      messageApi.warning('Nội dung liên quan không còn khả dụng hoặc bạn không có quyền truy cập.');
-      return;
-    }
-    navigate(target);
-  };
-
-  const content = notifications.isLoading ? <div className="notification-popover-loading"><Spin /></div> : (
-    <div className="notification-popover">
-      <div className="notification-popover__header">
-        <strong>Thông báo gần đây</strong>
-        <Button type="link" onClick={() => navigate(`/${role}/notifications`)}>Xem tất cả</Button>
-      </div>
-      <NotificationList notifications={(notifications.data ?? []).slice(0, 5)} onOpen={(item) => void openNotification(item)} compact />
-    </div>
-  );
-
-  return (
-    <>
-      {contextHolder}
-      <Popover content={content} trigger="click" placement="bottomRight">
-        <Button type="text" className="notification-bell" aria-label="Mở thông báo">
-          <Badge count={unread.data ?? 0} size="small" overflowCount={99}>
-            <BellOutlined />
-          </Badge>
-        </Button>
-      </Popover>
-    </>
-  );
+export function NotificationBell({ triggerIcon }: { triggerIcon?: ReactNode }) {
+  const state = useNotifications({ page: 1, pageSize: 5 })
+  const [visible, setVisible] = useState(false)
+  // Ids that were unread when the bell opened: they stay highlighted for this opening only.
+  const [freshIds, setFreshIds] = useState<Set<string>>(() => new Set())
+  return <>
+    <Popover open={visible} onOpenChange={open => {
+      setVisible(open)
+      if (open) void state.onBellOpen().then(setFreshIds)
+      else setFreshIds(new Set())
+    }} trigger="click" placement="bottomRight" content={
+      <div className="notification-popover">
+        <div className="notification-popover__header"><strong>Thông báo gần đây</strong></div>
+        {state.errorMessage && <p>{state.errorMessage}</p>}
+        <div className="notification-popover__list">{state.items.map(item =>
+          <NotificationItem key={item.id} item={item} unread={!item.readAt || freshIds.has(item.id)} onOpen={id => { setVisible(false); state.open(id) }} />)}
+          {!state.ready && <p>Đang tải thông tin tài khoản…</p>}
+          {state.ready && !state.items.length && !state.errorMessage && <p>Không có thông báo mới.</p>}</div>
+        <div className="notification-popover__header notification-popover__footer">
+          <Link onClick={() => setVisible(false)} to={state.role === 'Student' ? ROUTES.studentNotifications : ROUTES.teacherNotifications}>Xem tất cả</Link></div>
+      </div>}>
+      <Button type="text" className="notification-bell" aria-label={'Mở thông báo, ' + state.unread + ' chưa đọc'}>
+        <Badge count={state.unread} size="small">{triggerIcon ?? <BellOutlined />}</Badge>
+      </Button>
+    </Popover>
+    <NotificationDetail item={state.selected} onClose={state.close} />
+  </>
 }

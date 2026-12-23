@@ -1,0 +1,212 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  overflow: visible;
+}
+
+body {
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: var(--tc-font-display);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: inherit; text-decoration: none; }
+.public-nav{height:69px;background:var(--tc-bg);border-bottom:1px solid var(--tc-border);position:relative;z-index:20}.public-nav__inner{height:100%;max-width:1200px;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between}.public-brand img{display:block;width:150px;height:52px;object-fit:contain}.public-nav nav,.public-nav__inner>div{display:flex;align-items:center;gap:26px}.public-nav nav a{color:var(--tc-text);font-weight:650}.public-nav__inner>div>a{color:var(--tc-text);font-weight:700}.public-nav .public-nav__cta{padding:11px 18px;color:#fff;background:var(--tc-primary-600);border-radius:12px}.public-nav .public-nav__cta:hover{background:var(--tc-primary-700)}@media(max-width:680px){.public-nav nav{display:none}.public-nav__inner{padding:0 14px}.public-brand img{width:120px}.public-nav__inner>div{gap:12px}.public-nav .public-nav__cta{padding:9px 11px;font-size:.82rem}}
+
+.page-state {
+  min-height: 280px;
+}
+
+.auth-layout {
+  min-height: 100vh;
+}
+
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.app-shell .ant-layout-sider {
+  border-right: 1px solid var(--color-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 24px;
+  gap: 10px;
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 28px;
+}
+
+.app-content h2 {
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+
+.back-link {
+  padding-inline: 0;
+}
+
+@media (max-width: 576px) {
+  .app-content {
+    padding: 20px 16px;
+  }
+}
+
+/* ==========================================================================
+   GLOBAL POPUP & MODAL DESIGN SYSTEM (ALWAYS CENTERED & HIGH-AESTHETICS)
+   ========================================================================== */
+
+/* Always position modals in the exact center of the screen */
+.ant-modal-wrap:not([style*='display: none']):not([aria-hidden='true']) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.ant-modal-wrap[style*='display: none'],
+.ant-modal-wrap[aria-hidden='true'] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.ant-modal-mask[style*='display: none'] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Modal layout & centering overrides */
+.ant-modal-wrap:not(.docx-submission-preview-modal):not(.submission-annotation-root) .ant-modal {
+  top: 0 !important;
+  margin: auto !important;
+  padding-bottom: 0 !important;
+}
+
+/* Enhanced Modal Card Styling */
+.ant-modal-content {
+  border-radius: 20px !important;
+  border: 1px solid var(--tc-border) !important;
+  background: var(--tc-bg) !important;
+  box-shadow: 0 20px 50px rgba(7, 61, 123, 0.16), 0 6px 16px rgba(0, 0, 0, 0.04) !important;
+  padding: 24px 28px !important;
+}
+
+/* Modal Header Accent & Typography */
+.ant-modal-header {
+  background: transparent !important;
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.ant-modal-title {
+  color: var(--tc-text) !important;
+  font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif) !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
+/* Modal Close Button */
+.ant-modal-close {
+  top: 18px !important;
+  right: 18px !important;
+  border-radius: 8px !important;
+  color: #64748b !important;
+  transition: all 0.2s ease !important;
+}
+
+.ant-modal-close:hover {
+  background: #fff0df !important;
+  color: #ea580c !important;
+}
+
+/* Modal Footer Action Buttons */
+.ant-modal-footer {
+  margin-top: 22px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+
+.ant-modal-footer .ant-btn {
+  border-radius: 10px !important;
+  height: 40px !important;
+  padding: 0 20px !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+
+.ant-modal-footer .ant-btn-primary {
+  background-color: #ea580c !important;
+  border-color: #ea580c !important;
+  color: #ffffff !important;
+}
+
+.ant-modal-footer .ant-btn-primary:hover {
+  background-color: #c2410c !important;
+  border-color: #c2410c !important;
+}
+
+/* READMEv1: Ant Design feedback stays centered in the viewport. */
+.ant-message {
+  top: 50% !important;
+  transform: translateY(-50%);
+}
+
+.ant-notification {
+  top: 50% !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -50%);
+  max-width: calc(100vw - 24px);
+}
+
+.public-nav {
+  background: var(--tc-bg);
+  border-bottom-color: var(--tc-border);
+}
+.public-nav nav a,
+.public-nav__inner > div > a { color: var(--tc-text); }
+.public-nav .public-nav__cta { background: var(--tc-primary-600); }
+.public-nav .public-nav__cta:hover { background: var(--tc-primary-700); }
+

@@ -1,0 +1,409 @@
+/* Quiz game: reuses the .slp-fb-* stage, header and footer; only the board content is new. */
+.slp-qz-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: stretch;
+  /* Fixed size: the layout never changes with the number of questions, only the list inside scrolls. */
+  height: min(460px, 100%);
+  min-height: 0;
+}
+
+.slp-qz-question,
+.slp-qz-side {
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px 18px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.slp-qz-question {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Meta row, hint slot and footer of the card keep their size; prompt and options scroll when too long. */
+.slp-qz-question__meta {
+  flex: none;
+}
+
+.slp-qz-side {
+  display: flex;
+  flex-direction: column;
+}
+
+.slp-qz-question__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.slp-qz-chip {
+  background: #e8f1ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.slp-qz-chip--level {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.slp-qz-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  border: 1.5px solid #dbe5f3;
+  background: #fff;
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f2952;
+  cursor: pointer;
+}
+
+.slp-qz-flag.is-on {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.slp-qz-question__prompt {
+  flex: none;
+  max-height: 34%;
+  overflow: auto;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #0f2952;
+}
+
+.slp-qz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(60px, auto);
+  align-content: start;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+
+.slp-qz-option__text {
+  min-width: 0;
+}
+
+.slp-qz-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: #eaf3ff;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f2952;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.slp-qz-option:not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: var(--tc-accent);
+}
+
+.slp-qz-option:disabled {
+  cursor: default;
+}
+
+.slp-qz-option__letter {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tc-accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.slp-qz-option.is-correct {
+  background: #dcfce7;
+  border-color: #16a34a;
+}
+
+.slp-qz-option.is-correct .slp-qz-option__letter {
+  background: #16a34a;
+}
+
+.slp-qz-option.is-wrong {
+  background: #fee2e2;
+  border-color: #dc2626;
+}
+
+.slp-qz-option.is-wrong .slp-qz-option__letter {
+  background: #dc2626;
+}
+
+.slp-qz-explain-slot {
+  flex: none;
+  height: 96px;
+  margin-top: 12px;
+}
+
+.slp-qz-explain {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border-left: 5px solid;
+  color: #0f2952;
+}
+
+.slp-qz-explain.is-correct {
+  background: #ecfdf3;
+  border-color: #16a34a;
+}
+
+.slp-qz-explain__text {
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.slp-qz-explain.is-wrong {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+.slp-qz-explain__icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.slp-qz-explain.is-correct .slp-qz-explain__icon {
+  background: #16a34a;
+}
+
+.slp-qz-explain.is-wrong .slp-qz-explain__icon {
+  background: #dc2626;
+}
+
+.slp-qz-explain strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.slp-qz-explain p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.slp-qz-side h3 {
+  margin: 12px 0 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0f2952;
+}
+
+.slp-qz-record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef3c7;
+  border-radius: 12px;
+  padding: 6px 12px;
+}
+
+.slp-qz-record img {
+  flex: none;
+  object-fit: contain;
+}
+
+.slp-qz-record span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.slp-qz-record strong {
+  margin-left: auto;
+  font-size: 16px;
+  font-weight: 800;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.slp-qz-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-auto-rows: 28px;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 2px 2px;
+}
+
+.slp-qz-grid button {
+  position: relative;
+}
+
+.slp-qz-grid button.is-marked::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 1.5px solid #fff;
+}
+
+.slp-qz-marked-count {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.slp-qz-grid button {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: #eef2f7;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+
+.slp-qz-grid button.is-correct {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.slp-qz-grid button.is-wrong {
+  background: #fecaca;
+  color: #991b1b;
+}
+
+.slp-qz-grid button.is-current {
+  outline: 2px solid var(--tc-accent);
+}
+
+.slp-qz-rewards {
+  flex: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.slp-qz-rewards img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.slp-qz-rewards li:not(.is-reached) img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.slp-qz-record small img {
+  vertical-align: -2px;
+}
+
+.slp-qz-rewards b {
+  display: block;
+  font-size: 11px;
+  color: #0f2952;
+}
+
+.slp-qz-rewards small {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.slp-qz-rewards li.is-reached small {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.slp-qz-result {
+  align-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  color: #0f2952;
+}
+
+.slp-fb-retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .slp-qz-question {
+    overflow: visible;
+  }
+
+  .slp-qz-board {
+    height: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .slp-qz-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Quiz speech bubble: texts vary in length, so it wraps and grows upwards instead of overlapping the boy. */
+.slp-qz-speech {
+  top: auto;
+  bottom: calc(100% - 4px);
+  left: 0;
+  width: max-content;
+  max-width: 250px;
+  min-width: 175px;
+}
+
+.slp-qz-speech span,
+.slp-qz-speech strong {
+  white-space: normal;
+}
+
+.slp-qz-speech span {
+  font-weight: 700;
+}

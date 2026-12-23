@@ -1,0 +1,1369 @@
+/* Page Background - Paper tone (var(--tc-bg) / --color-paper) matching Overview */
+.teacher-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 0.5rem;
+  box-sizing: border-box;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  background: var(--color-paper, var(--tc-bg));
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Split View Mode when "+ Tạo lịch học" Panel is active */
+.teacher-schedule.is-split-view {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+/* Dimmed page overlay when side panel is open.
+   It sits above header/dock, but below calendar wrapper and drawer. */
+.teacher-schedule-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(1px);
+  z-index: 45;
+  pointer-events: auto;
+  animation: fadeInOverlay 0.2s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Edit mode focus: làm mờ header/legend, giữ lưới lịch nổi bật (không panel phải) */
+.teacher-schedule-edit-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(1px);
+  animation: fadeInOverlay 0.2s ease;
+}
+
+.teacher-schedule.is-edit-mode:not(.is-split-view) .teacher-schedule-card-wrapper {
+  z-index: 50;
+}
+
+.teacher-schedule.is-edit-mode:not(.is-split-view) .teacher-schedule-grid-container {
+  box-shadow: 0 4px 28px rgba(255, 92, 0, 0.14);
+}
+
+/* Khung bố cục: title card và calendar card là hai khối độc lập. */
+.teacher-schedule-card-wrapper {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+  z-index: auto;
+  position: relative;
+  max-height: 100%;
+  overflow: hidden;
+  transition: margin-left 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* When a side panel is open, keep the entire calendar area bright above the page overlay. */
+.teacher-schedule.is-split-view .teacher-schedule-card-wrapper {
+  z-index: 50;
+}
+
+/* Push Layout (Split View) for Left Drawer (ClassSwitcher) */
+
+
+.teacher-schedule__main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  flex: 1;
+  min-width: 0;
+  /* Do not block global fixed UI (ClassSwitcher, bottom dock). */
+  z-index: 1;
+  position: relative;
+}
+
+/* Header dùng display:contents để title card tách khỏi calendar card. */
+.teacher-schedule-header {
+  display: contents;
+}
+
+.teacher-schedule-header__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.teacher-schedule-header__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.teacher-schedule-header__subtitle {
+  margin: 4px 0 0;
+  color: #38577c;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.teacher-schedule-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+/* Buttons */
+.teacher-schedule-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.teacher-schedule-btn--primary {
+  background: linear-gradient(135deg, var(--tc-primary-600) 0%, var(--tc-primary-500) 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 92, 0, 0.25);
+}
+
+.teacher-schedule-btn--primary:hover {
+  background: linear-gradient(135deg, var(--tc-primary-700) 0%, var(--tc-primary-600) 100%);
+  transform: translateY(-1px);
+}
+
+.teacher-schedule-btn--outline {
+  background: #ffffff;
+  color: #334155;
+  border: 1.5px solid #e2e8f0;
+}
+
+.teacher-schedule-btn--outline:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+/* Toolbar & Navigation */
+.teacher-schedule-toolbar {
+  display: none;
+}
+
+.teacher-schedule-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.teacher-schedule-segmented {
+  display: inline-flex;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.teacher-schedule-segmented__item {
+  border: none;
+  background: transparent;
+  padding: 0.4rem 1rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.teacher-schedule-segmented__item.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.teacher-schedule-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.teacher-schedule-nav__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.teacher-schedule-nav__arrow:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.teacher-schedule-nav__range {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #1e293b;
+  min-width: 140px;
+  text-align: center;
+}
+
+/* Grid Layout: chỉ cuộn bên trong lịch khi dải giờ vượt chiều cao khả dụng. */
+.teacher-schedule-grid-container {
+  background: #ffffff;
+  padding: 0 1rem 1.25rem;
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  overflow: auto;
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  scrollbar-gutter: stable;
+  position: relative;
+  z-index: 1;
+}
+
+.teacher-schedule-grid-container.is-create-mode {
+  overflow: auto;
+}
+
+.teacher-schedule-grid {
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  position: relative;
+  min-width: 760px;
+}
+
+.teacher-schedule-grid__corner {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.teacher-schedule-grid__gmt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.teacher-schedule-grid__day-headers {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: #ffffff;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1px solid #f1f5f9;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.teacher-schedule-grid__day-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.teacher-schedule-grid__day-name {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.teacher-schedule-grid__day-num {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.teacher-schedule-grid__day-header.is-today .teacher-schedule-grid__day-num {
+  background: var(--tc-primary-600);
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+/* Left Time Axis */
+.teacher-schedule-grid__time-axis {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  user-select: none;
+  cursor: pointer;
+  min-height: 0;
+}
+
+.teacher-schedule-grid__time-label {
+  position: absolute;
+  right: 12px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+}
+
+.teacher-schedule-grid__time-label span {
+  font-size: 0.775rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+/* Real-Time Time Badge Pill on Axis (Orange Pill + Dot) */
+.teacher-schedule-grid__current-badge {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--tc-primary-600);
+  color: #ffffff;
+  font-size: 0.725rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 12px;
+  z-index: 30;
+  box-shadow: 0 2px 8px rgba(255, 92, 0, 0.4);
+  pointer-events: none;
+  transition: transform 0.1s ease;
+}
+
+.teacher-schedule-grid__current-badge-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #ffffff;
+  border-radius: 50%;
+  margin-left: 2px;
+}
+
+/* Grid Body */
+.teacher-schedule-grid__body {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  min-height: 0;
+}
+
+.teacher-schedule-grid__lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.teacher-schedule-grid__row-line {
+  border-top: 1px solid #f1f5f9;
+  box-sizing: border-box;
+  flex: none;
+  width: 100%;
+}
+
+.teacher-schedule-grid__row-line.is-last {
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Full-Width Horizontal Current Time Indicator Line spanning across ALL 7 Columns */
+.teacher-schedule-grid__full-current-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--tc-primary-600);
+  z-index: 25;
+  pointer-events: none;
+  transform: translateY(-50%);
+  box-shadow: 0 1px 4px rgba(255, 92, 0, 0.3);
+}
+
+.teacher-schedule-grid__full-current-line::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  background: var(--tc-primary-600);
+  border-radius: 50%;
+}
+
+.teacher-schedule-grid__columns {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.teacher-schedule-grid__col {
+  position: relative;
+  border-left: 1px solid #f1f5f9;
+  height: 100%;
+}
+
+.teacher-schedule-grid__col:last-child {
+  border-right: 1px solid #f1f5f9;
+}
+
+/* Plus slots inside cells when in Create Mode */
+.teacher-schedule-grid__plus-slots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.teacher-schedule-grid__plus-btn {
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 100%;
+  transition: all 0.15s ease;
+}
+
+.teacher-schedule-grid__plus-btn:hover {
+  color: var(--tc-primary-600);
+  font-weight: 700;
+  background: rgba(255, 92, 0, 0.04);
+}
+
+.teacher-schedule-grid__col.is-past {
+  background-color: rgba(248, 250, 252, 0.5);
+}
+
+.teacher-schedule-grid__plus-btn.is-past {
+  color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+.teacher-schedule-grid__plus-btn.is-past:hover {
+  color: #94a3b8;
+  background: rgba(226, 232, 240, 0.2);
+}
+
+/* Event Cards matching Images 1, 2, & 3 */
+.teacher-schedule-card {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-left-width: 4px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease, filter 0.2s ease;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+  box-sizing: border-box;
+}
+
+.teacher-schedule-card__menu {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 20;
+}
+
+.teacher-schedule-card__menu-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: currentColor;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.teacher-schedule-card__menu-btn:hover,
+.teacher-schedule-card__menu-btn:focus-visible {
+  color: currentColor !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Edit mode banner */
+.teacher-schedule-edit-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.teacher-schedule-edit-banner .anticon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+/* Edit mode: card phải overflow visible để dropdown menu không bị clip */
+.teacher-schedule.is-edit-mode .teacher-schedule-card {
+  padding-top: 14px;
+  overflow: visible;
+  cursor: default;
+}
+
+/* Edit mode: cursor pointer trở lại khi hover vào nút 3 chấm */
+.teacher-schedule.is-edit-mode .teacher-schedule-card__menu-btn {
+  cursor: pointer;
+}
+
+/* Edit mode: tắt hover scale để không confuse người dùng */
+.teacher-schedule.is-edit-mode .teacher-schedule-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.teacher-schedule-card:hover {
+  transform: scale(1.02);
+  z-index: 12;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* Tone variants */
+.teacher-schedule-card--violet {
+  background: #f2e8fe;
+  border-color: #e9d5ff;
+  border-left-color: #9333ea;
+  color: #581c87;
+}
+
+.teacher-schedule-card--amber {
+  background: var(--tc-primary-50);
+  border-color: #fed7aa;
+  border-left-color: var(--tc-primary-600);
+  color: #7c2d12;
+}
+
+.teacher-schedule-card--blue {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  border-left-color: #3b82f6;
+  color: #1e3a8a;
+}
+
+.teacher-schedule-card--rose {
+  background: #ffe4e6;
+  border-color: #fecdd3;
+  border-left-color: #f43f5e;
+  color: #881337;
+}
+
+.teacher-schedule-card--green {
+  background: #e3f6ea;
+  border-color: #bbe6cb;
+  border-left-color: #16a34a;
+  color: #14532d;
+}
+
+.teacher-schedule-card--teal {
+  background: #dcf4f2;
+  border-color: #b0e3df;
+  border-left-color: #0d9488;
+  color: #134e4a;
+}
+
+.teacher-schedule-card--indigo {
+  background: #e4e5fb;
+  border-color: #c3c6f4;
+  border-left-color: #4f46e5;
+  color: #312e81;
+}
+
+.teacher-schedule-card--lime {
+  background: #eef7d6;
+  border-color: #d4e8a0;
+  border-left-color: #65a30d;
+  color: #3f6212;
+}
+
+.teacher-schedule-card--slate {
+  background: #e8edf3;
+  border-color: #cbd5e1;
+  border-left-color: #64748b;
+  color: #334155;
+}
+
+/* Highlighting vs Dimming states */
+.teacher-schedule-card.is-focused {
+  opacity: 1;
+  filter: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.teacher-schedule-card.is-muted {
+  opacity: 0.35;
+  filter: grayscale(40%);
+  border-left-width: 3px;
+}
+
+/* Completed session styling matching Image 2 */
+/* Completed: keeps the class colour; only the green tick badge marks it. */
+.teacher-schedule-card.is-completed {
+  padding-right: 36px;
+}
+
+.teacher-schedule-card.is-completed.is-absent {
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+  border-left: 6px solid #ca8a04 !important;
+  color: #713f12 !important;
+  box-shadow: 0 2px 8px rgba(202, 138, 4, 0.08) !important;
+  padding-right: 12px;
+}
+
+.teacher-schedule-card.is-completed.is-absent:hover {
+  background: #fef3c7 !important;
+  box-shadow: 0 4px 12px rgba(202, 138, 4, 0.14) !important;
+}
+
+.teacher-schedule-card.is-completed.is-absent .teacher-schedule-card__title {
+  color: #713f12;
+}
+
+.teacher-schedule-card.is-completed.is-absent .teacher-schedule-card__time,
+.teacher-schedule-card.is-completed.is-absent .teacher-schedule-card__location {
+  color: #854d0e;
+}
+
+.teacher-schedule-card__status {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Green Circle Checkmark Badge (Image 2) */
+.teacher-schedule-card__completed-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.3);
+  flex: none;
+}
+
+.teacher-schedule-card__completed-circle svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Cancelled: keeps the class colour; only the red-pink X badge marks it. */
+.teacher-schedule-card.is-cancelled {
+  padding-right: 36px;
+}
+
+.teacher-schedule-card__cancelled-circle {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f43f5e;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(244, 63, 94, 0.35);
+  z-index: 10;
+}
+
+.teacher-schedule-card.is-cancelled:has(.teacher-schedule-card__menu) {
+  padding-right: 66px;
+}
+
+.teacher-schedule-card.is-cancelled:has(.teacher-schedule-card__menu) .teacher-schedule-card__cancelled-circle {
+  right: 36px;
+}
+
+.teacher-schedule-card__cancelled-circle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.teacher-schedule-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+
+.teacher-schedule-card__title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
+/* Icons inside card */
+.teacher-schedule-card__icon {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  margin-right: 5px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.teacher-schedule-card__time,
+.teacher-schedule-card__location {
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.teacher-schedule-card__time {
+  opacity: 0.85;
+}
+
+.teacher-schedule-card__location {
+  margin-top: 0;
+}
+
+.teacher-schedule-card__location-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Dashed Border Ghost / Draft Card Style */
+.teacher-schedule-card--draft {
+  border: 2px dashed #2563eb !important;
+  background-color: rgba(37, 99, 235, 0.14) !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25) !important;
+  z-index: 25 !important;
+  transition: all 0.2s ease-in-out;
+}
+
+.teacher-schedule-card--draft .teacher-schedule-card__title {
+  color: #1e40af !important;
+  font-weight: 700;
+}
+
+.teacher-schedule-card--draft .teacher-schedule-card__time,
+.teacher-schedule-card--draft .teacher-schedule-card__location {
+  color: #1d4ed8 !important;
+}
+
+.teacher-schedule-card--draft .teacher-schedule-card__icon {
+  stroke: #1d4ed8 !important;
+}
+
+/* Compact & Extra Compact styles for short duration cards */
+.teacher-schedule-card.is-compact {
+  padding: 4px 8px;
+}
+
+.teacher-schedule-card.is-compact .teacher-schedule-card__content {
+  gap: 2px;
+}
+
+.teacher-schedule-card.is-compact .teacher-schedule-card__title {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.teacher-schedule-card.is-compact .teacher-schedule-card__time,
+.teacher-schedule-card.is-compact .teacher-schedule-card__location {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.teacher-schedule-card.is-compact .teacher-schedule-card__icon {
+  width: 11px;
+  height: 11px;
+  margin-right: 4px;
+}
+
+.teacher-schedule-card.is-extra-compact {
+  padding: 2px 6px;
+}
+
+.teacher-schedule-card.is-extra-compact .teacher-schedule-card__location {
+  display: none;
+}
+
+/* Tooltip Custom Content inside Card Hover */
+.teacher-schedule-tooltip-content {
+  padding: 2px 4px;
+  font-size: 0.825rem;
+  line-height: 1.45;
+}
+
+.teacher-schedule-tooltip-title {
+  font-weight: 700;
+  margin-bottom: 3px;
+  font-size: 0.875rem;
+  color: #ffffff;
+}
+
+.teacher-schedule-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #f1f5f9;
+  font-size: 0.8rem;
+}
+
+.teacher-schedule-tooltip-icon {
+  font-size: 0.85rem;
+}
+
+/* Legend Footer inside Single Card */
+.teacher-schedule-legend {
+  background: #ffffff;
+  border: 1px solid #eef2f7;
+  border-top-color: #f1f5f9;
+  border-radius: 0 0 20px 20px;
+  padding: 0.8rem 1.25rem 0.95rem;
+  border-top: 1px solid #f1f5f9;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
+}
+
+.teacher-schedule-legend__list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.teacher-schedule-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.teacher-schedule-legend__item:hover,
+.teacher-schedule-legend__item.is-selected {
+  background: #f1f5f9;
+}
+
+.teacher-schedule-legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.teacher-schedule-legend__item--violet .teacher-schedule-legend__dot { background: #9333ea; }
+.teacher-schedule-legend__item--amber .teacher-schedule-legend__dot { background: var(--tc-primary-600); }
+.teacher-schedule-legend__item--blue .teacher-schedule-legend__dot { background: #3b82f6; }
+.teacher-schedule-legend__item--rose .teacher-schedule-legend__dot { background: #f43f5e; }
+.teacher-schedule-legend__item--green .teacher-schedule-legend__dot { background: #16a34a; }
+.teacher-schedule-legend__item--teal .teacher-schedule-legend__dot { background: #0d9488; }
+.teacher-schedule-legend__item--indigo .teacher-schedule-legend__dot { background: #4f46e5; }
+.teacher-schedule-legend__item--lime .teacher-schedule-legend__dot { background: #65a30d; }
+.teacher-schedule-legend__item--slate .teacher-schedule-legend__dot { background: #64748b; }
+
+.teacher-schedule-legend__name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+/* Create Schedule Right Panel (Images 3 & 4) */
+.teacher-create-panel {
+  width: 360px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+  border: 1px solid #eef2f7;
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: slideInPanel 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  position: sticky;
+  top: 1.5rem;
+  transition: width 0.25s ease, min-width 0.25s ease !important;
+}
+
+.edit-session-panel {
+  height: 85vh;
+}
+
+/* The edit-mode marker uses a large centered dot while create mode keeps '+'. */
+.teacher-schedule-grid__plus-btn.is-move-slot {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.teacher-schedule-card.is-moving-source {
+  opacity: 0.35;
+  outline: 2px dashed #f97316;
+  outline-offset: 2px;
+}
+
+.teacher-schedule-card--move-preview {
+  z-index: 20;
+  pointer-events: none;
+}
+
+.edit-session-panel__summary,
+.edit-session-panel__conflicts {
+  margin: 0;
+}
+
+@keyframes slideInPanel {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.teacher-create-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.teacher-create-panel__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.teacher-create-panel__close {
+  background: transparent;
+  border: none;
+  font-size: 1rem;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.teacher-create-panel__close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.teacher-create-panel__body {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.teacher-create-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.teacher-create-panel__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.teacher-create-panel__days {
+  display: flex;
+  gap: 6px;
+}
+
+.teacher-create-panel__day-pill {
+  flex: 1;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.teacher-create-panel__day-pill.is-selected {
+  border-color: var(--tc-primary-600);
+  color: var(--tc-primary-600);
+  background: #fff7ed;
+}
+
+.teacher-create-panel__day-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.teacher-create-panel__selected-days {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.teacher-create-panel__slots-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.teacher-create-panel__slots-day {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.teacher-create-panel__slot-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.teacher-create-panel__time-picker {
+  flex: 1;
+}
+
+.teacher-create-panel__arrow {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.teacher-create-panel__remove-slot {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.teacher-create-panel__remove-slot:hover {
+  color: #ef4444;
+  background: #fee2e2;
+}
+
+.teacher-create-panel__add-slot {
+  width: 100%;
+  border: 1px dashed #cbd5e1;
+  background: #ffffff;
+  color: var(--tc-primary-600);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.teacher-create-panel__add-slot:hover {
+  border-color: var(--tc-primary-600);
+  background: #fff7ed;
+}
+
+.teacher-create-panel__radio-group {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 4px;
+}
+
+.teacher-create-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.teacher-create-panel__field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.teacher-create-panel__input {
+  width: 100%;
+}
+
+.teacher-create-panel__occurrences-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 6px;
+}
+
+.teacher-create-panel__number {
+  width: 100px;
+}
+
+.teacher-create-panel__note {
+  margin: 6px 0 0 0;
+  font-size: 0.775rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.session-venue-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.session-venue-fields__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.session-venue-fields__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-venue-fields__option .anticon {
+  color: var(--tc-primary-600);
+}
+
+.session-venue-fields__error {
+  margin: 0;
+  font-size: 0.775rem;
+  color: var(--tc-danger);
+}
+
+.edit-session-panel__reset {
+  align-self: flex-start;
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  height: auto;
+  font-size: 0.8rem;
+}
+
+.teacher-create-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.5rem;
+  border-top: 1px solid #f1f5f9;
+  background: #ffffff;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.edit-session-panel .teacher-create-panel__footer {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.teacher-create-panel__btn {
+  padding: 0.5rem 1.25rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.teacher-create-panel__btn--cancel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.teacher-create-panel__btn--cancel:hover {
+  background: #f8fafc;
+}
+
+.teacher-create-panel__btn--submit {
+  background: var(--tc-primary-600);
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 92, 0, 0.3);
+}
+
+.teacher-create-panel__btn--submit:hover {
+  background: var(--tc-primary-700);
+}
+
+/* State placeholders */
+.teacher-schedule-grid-state,
+.teacher-schedule-modal-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+/* Detail modal formatting */
+.teacher-schedule-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.teacher-schedule-detail__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.teacher-schedule-detail__header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.teacher-schedule-detail__subject {
+  font-size: 0.85rem;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.teacher-schedule-detail__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.teacher-schedule-detail__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+.teacher-schedule-detail__list li span.anticon {
+  font-size: 1.1rem;
+  color: var(--tc-primary-600);
+  margin-top: 2px;
+}
+
+.teacher-schedule-detail__lesson {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+}
+
+.teacher-schedule-detail__lesson h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+/* Trang lịch chiếm đúng vùng nội dung; thanh cuộn chỉ thuộc khung lịch. */
+.teacher-workspace__main:has(> .teacher-schedule),
+.student-workspace__main:has(> .teacher-schedule) {
+  height: calc(100dvh - 62px);
+  min-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}

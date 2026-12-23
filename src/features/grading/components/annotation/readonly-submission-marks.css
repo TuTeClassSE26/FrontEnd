@@ -1,0 +1,68 @@
+.readonly-submission-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.readonly-submission-marks__file {
+  margin: 0;
+}
+
+.readonly-submission-marks__file figcaption {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f6785;
+}
+
+.readonly-submission-marks__page {
+  position: relative;
+  width: min(100%, 720px);
+}
+
+.readonly-submission-marks__page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.readonly-submission-marks__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.readonly-submission-marks__note {
+  position: absolute;
+  max-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid #d7ae26;
+  border-radius: 8px;
+  background: #fff4a8;
+  color: #4a3910;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.readonly-submission-marks__pages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.readonly-submission-marks__status,
+.readonly-submission-marks__link {
+  color: #244570;
+}
+
+.readonly-submission-marks__blocks {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: #4a3910;
+}

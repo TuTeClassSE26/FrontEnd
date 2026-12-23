@@ -1,0 +1,31 @@
+.assignment-prose-shell.has-visual-content { border: 1px solid #dfcfb9; border-radius: 10px; background: #fff; }
+.assignment-prose-shell.has-visual-content .assignment-prose-editor,
+.assignment-prose-shell.has-visual-content .tiptap { border: 0; border-radius: 10px; padding-right: 116px; }
+.assignment-prose-shell.has-visual-content .assignment-rich-editor__tools { top: 6px; bottom: auto; }
+.stem-visual-tool:disabled { opacity: .45; cursor: not-allowed; }
+.stem-visual-inline { min-width: 0; }
+.stem-visual-inline:empty { display: none; }
+.assignment-prose-shell .stem-visual-inline:not(:empty) { margin: 0 10px 10px; padding-top: 10px; border-top: 1px solid #eee7dc; }
+.stem-visual-inline__row { display: flex; align-items: flex-start; justify-content: center; gap: 8px; }
+.stem-visual-inline__row img,
+.stem-visual-inline--preview img { display: block; max-width: min(100%, 560px); max-height: 380px; width: auto; height: auto; margin: 0 auto; object-fit: contain; background: #fff; }
+.stem-visual-inline__actions { display: flex; flex-direction: column; flex: none; }
+.stem-visual-inline__note { color: #64748b; font-size: 13px; }
+.stem-visual-inline .ant-alert { margin-top: 8px; }
+.stem-visual-inline--preview { margin: 12px 0; }
+.stem-visual-inline--preview figcaption { margin-top: 8px; color: #8a5a00; font-size: 13px; text-align: center; }
+@media (max-width: 600px) {
+  .stem-visual-inline__row img { max-width: calc(100% - 36px); }
+}
+
+.stem-visual-inline__placeholder {
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stem-visual-inline .ant-spin-nested-loading,
+.stem-visual-inline .ant-spin-container {
+  width: 100%;
+}

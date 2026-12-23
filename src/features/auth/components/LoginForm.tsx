@@ -1,58 +1,97 @@
-import { Alert, Button, Checkbox, Form, Input, Typography } from 'antd';
-import { GoogleOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { useAuth } from '../../../app/providers/AuthProvider';
-import { dashboardPath } from '../../../app/guards/RouteGuards';
-import { startGoogleAuth, isMockAuthMode } from '../services/authApi';
-import type { LoginInput } from '../types';
+import { Alert, Button, Form, Input } from "antd";
+import { Link } from "react-router-dom";
+import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
+import type { useLogin } from "@/features/auth/hooks/useLogin";
+import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
+import type { LoginRequest } from "@/features/auth/types/auth.types";
 
-function validReturnTo(value: string | null) {
-  return value?.startsWith('/') && !value.startsWith('//') ? value : null;
-}
-
-export function LoginForm() {
-  const [form] = Form.useForm<LoginInput>();
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
-  const returnTo = validReturnTo(new URLSearchParams(location.search).get('returnTo'));
-
-  const onFinish = async (values: LoginInput) => {
-    setError(undefined);
-    setIsPending(true);
-    try {
-      const user = await login({ ...values, email: values.email.trim().toLowerCase() });
-      navigate(returnTo ?? dashboardPath(user.role), { replace: true });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập. Vui lòng thử lại.');
-    } finally {
-      setIsPending(false);
-    }
-  };
+export function LoginForm({ auth }: { auth: ReturnType<typeof useLogin> }) {
+  const google = useGoogleAuth({
+    mode: "login",
+    role: auth.googleRole,
+    disabled: auth.isPending,
+    onError: auth.setExternalError,
+  });
 
   return (
-    <Form form={form} layout="vertical" onFinish={(values) => void onFinish(values)} className="auth-form">
-      {error && <Alert type="error" showIcon message={error} className="auth-form__alert" />}
-      {isMockAuthMode() && <Alert type="info" showIcon message="Demo: dùng teacher@example.com hoặc student@example.com với mật khẩu Password1!." className="auth-form__alert" />}
-      <Form.Item name="email" label="Email" rules={[
-        { required: true, message: 'Email là bắt buộc.' },
-        { type: 'email', message: 'Email không đúng định dạng.' },
-      ]}>
-        <Input prefix={<MailOutlined />} autoComplete="email" placeholder="ban@vidu.com" />
+    <Form<LoginRequest>
+      layout="vertical"
+      onFinish={(values) => void auth.submit(values)}
+      className="auth-form"
+    >
+      {auth.error && (
+        <Alert
+          type="error"
+          showIcon
+          message={auth.error}
+          className="auth-form__alert"
+        />
+      )}
+      <Form.Item
+        name="email"
+        label="Email"
+        rules={[
+          { required: true, message: "Email là bắt buộc." },
+          { type: "email", message: "Email không đúng định dạng." },
+        ]}
+      >
+        <Input autoComplete="email" placeholder="Nhập email của bạn" />
       </Form.Item>
-      <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Mật khẩu là bắt buộc.' }]}>
-        <Input.Password prefix={<LockOutlined />} autoComplete="current-password" placeholder="Nhập mật khẩu" />
+      <Form.Item
+        name="password"
+        label="Mật khẩu"
+        rules={[{ required: true, message: "Mật khẩu là bắt buộc." }]}
+      >
+        <Input.Password
+          autoComplete="current-password"
+          placeholder="Nhập mật khẩu"
+        />
       </Form.Item>
-      <div className="auth-form__row">
-        <Checkbox>Ghi nhớ phiên đăng nhập</Checkbox>
-        <Link to="/forgot-password">Quên mật khẩu?</Link>
+      <div className="auth-form__row-between">
+        <Link to="/forgot-password" className="auth-form__forgot-link">
+          Quên mật khẩu?
+        </Link>
       </div>
-      <Button type="primary" htmlType="submit" block loading={isPending}>Đăng nhập</Button>
-      <Button block icon={<GoogleOutlined />} disabled={isPending} onClick={() => startGoogleAuth('login')}>Tiếp tục với Google</Button>
-      <Typography.Paragraph className="auth-form__footer">Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link></Typography.Paragraph>
+      <Button
+        type="primary"
+        htmlType="submit"
+        block
+        loading={auth.isPending}
+        className="auth-btn-submit"
+      >
+        Đăng nhập
+      </Button>
+      <div className="auth-divider">hoặc</div>
+      <div className="google-login-role">
+        <span className="google-login-role__label">
+          Nếu đăng nhập Google lần đầu
+        </span>
+        <div
+          className="google-login-role__options"
+          role="radiogroup"
+          aria-label="Vai trò Google login lần đầu"
+        >
+          <button
+            type="button"
+            className={`google-login-role__option ${auth.googleRole === "student" ? "google-login-role__option--active" : ""}`}
+            onClick={() => auth.setGoogleRole("student")}
+          >
+            Học sinh
+          </button>
+          <button
+            type="button"
+            className={`google-login-role__option ${auth.googleRole === "teacher" ? "google-login-role__option--active" : ""}`}
+            onClick={() => auth.setGoogleRole("teacher")}
+          >
+            Giáo viên
+          </button>
+        </div>
+      </div>
+      <GoogleAuthButton
+        mode="login"
+        disabled={auth.isPending}
+        google={google}
+      />
     </Form>
   );
 }

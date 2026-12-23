@@ -1,0 +1,63 @@
+.assignment-rich-content {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.assignment-rich-content > :first-child { margin-top: 0; }
+.assignment-rich-content > :last-child { margin-bottom: 0; }
+.assignment-rich-content p { margin: 0 0 10px; }
+.assignment-rich-content ul,
+.assignment-rich-content ol { margin: 8px 0; padding-left: 22px; }
+.assignment-rich-content a { color: #2867c4; text-underline-offset: 2px; }
+.assignment-rich-content img { display: block; width: auto; max-width: 100%; max-height: 320px; margin: 14px auto; object-fit: contain; border-radius: 10px; }
+.assignment-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #dfcfb9;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--tc-text);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.assignment-file-chip:hover { border-color: var(--tc-primary-600); color: var(--tc-primary-600); }
+.assignment-file-chip.is-pdf { border-color: #f2c7c7; }
+.assignment-file-chip.is-docx { border-color: #c7d8f2; }
+.assignment-rich-content table,
+.assignment-rich-content .tabular {
+  width: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin: 10px auto;
+  font-size: 0.95em;
+  table-layout: auto;
+  overflow-wrap: normal;
+}
+.assignment-rich-content svg { max-width: 100%; height: auto; }
+.assignment-rich-content .table_tabular { max-width: 100%; overflow-x: auto; }
+.assignment-rich-content th,
+.assignment-rich-content td,
+.assignment-rich-content .tabular th,
+.assignment-rich-content .tabular td {
+  border: 1px solid #d9e2ec;
+  padding: 6px 8px;
+  text-align: center;
+}
+.assignment-rich-content th,
+.assignment-rich-content .tabular th { background: #f5f8fb; font-weight: 600; }
+.assignment-rich-content mjx-container,
+.assignment-rich-content .MathJax {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.assignment-rich-content .smiles-inline,
+.assignment-rich-content .smiles { max-width: 100%; overflow-x: auto; }

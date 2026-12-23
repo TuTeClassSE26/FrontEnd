@@ -1,0 +1,170 @@
+/* Quiz: previous / next buttons under the board, and the result card shown when the quiz is finished. */
+.slp-qz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 26px;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+}
+.slp-qz-btn:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+.slp-qz-btn--ghost {
+  min-width: 156px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f2952;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+.slp-qz-btn--ghost:hover:not(:disabled) {
+  background: #fff;
+  transform: translateY(-1px);
+}
+.slp-qz-btn--ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.slp-qz-btn--primary {
+  min-width: 200px;
+  border-color: rgba(147, 197, 253, 0.85);
+  background: linear-gradient(180deg, #1d7dfa 0%, #0b63e5 100%);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(11, 99, 229, 0.42);
+}
+.slp-qz-btn--primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(11, 99, 229, 0.52);
+}
+.slp-qz-btn--primary.is-finish {
+  border-color: rgba(134, 239, 172, 0.85);
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 10px 26px rgba(22, 163, 74, 0.42);
+}
+/* once the question is answered the way forward is the thing that catches the eye */
+.slp-qz-btn--primary.is-ready {
+  animation: slp-qz-nudge 1.6s ease-in-out infinite;
+}
+@keyframes slp-qz-nudge {
+  50% {
+    transform: translateX(3px);
+    box-shadow: 0 0 0 6px rgba(29, 125, 250, 0.22), 0 10px 26px rgba(11, 99, 229, 0.42);
+  }
+}
+
+.slp-fb-footer.slp-qz-footer {
+  justify-content: space-between;
+  gap: 16px;
+  /* the buttons line up with the cards inside the board (board padding 12px) */
+  padding: 0 14px;
+  margin-top: 6px;
+}
+.slp-qz-footer__count {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #0f2952;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* ---- result card ---- */
+.slp-qz-result {
+  gap: 6px;
+}
+.slp-qz-result h2 {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: 900;
+  color: #0f2952;
+}
+.slp-qz-result__lead {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #475569;
+}
+.slp-qz-result__lead strong {
+  color: #16a34a;
+  font-size: 20px;
+}
+.slp-qz-result__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: min(620px, 100%);
+  margin: 14px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.slp-qz-result__stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.slp-qz-result__stats b {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.slp-qz-result__stats span {
+  font-size: 12px;
+  font-weight: 700;
+}
+.slp-qz-result__stats .is-ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+.slp-qz-result__stats .is-bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.slp-qz-result__stats .is-skip {
+  background: #fef3c7;
+  color: #b45309;
+}
+.slp-qz-result__stats .is-streak {
+  background: #ffedd5;
+  color: #c2410c;
+}
+.slp-qz-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.slp-qz-result .slp-qz-btn--ghost {
+  border-color: #cbd5e1;
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .slp-qz-footer__count {
+    display: none;
+  }
+  .slp-qz-result__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .slp-qz-btn--primary {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slp-qz-btn--primary.is-ready {
+    animation: none;
+  }
+}

@@ -1,0 +1,108 @@
+.delete-session-dialog {
+  text-align: left;
+}
+
+.delete-session-dialog__intro {
+  margin: 0 0 14px;
+  text-align: center;
+}
+
+.delete-session-dialog__options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.delete-session-dialog__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.delete-session-dialog__option:hover:not(:disabled) {
+  border-color: #fca5a5;
+}
+
+.delete-session-dialog__option:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}
+
+.delete-session-dialog__option--selected {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.delete-session-dialog__option--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.delete-session-dialog__radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+  position: relative;
+}
+
+.delete-session-dialog__option--selected .delete-session-dialog__radio {
+  border-color: #ef4444;
+}
+
+.delete-session-dialog__option--selected .delete-session-dialog__radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.delete-session-dialog__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.delete-session-dialog__label {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.delete-session-dialog__desc {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.delete-session-dialog__kept {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 13px;
+}
+
+.delete-session-dialog__loading,
+.delete-session-dialog__error {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+}
+
+.delete-session-dialog__error {
+  color: #dc2626;
+}

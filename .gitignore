@@ -3,6 +3,7 @@ node_modules/
 dist/
 .vite/
 coverage/
+test-results/
 
 # Environment files (keep the safe template)
 .env
@@ -27,3 +28,20 @@ Thumbs.db
 # Tooling caches
 .eslintcache
 *.tsbuildinfo
+
+# Local Backend reference (maintained in a separate repository)
+BackEnd/
+
+# Local UI/SRS references (maintained outside this frontend repository)
+KietTuteClassFE/
+FrontEnd-develop/
+/Reports.docx
+
+# Local FE-to-BE handoff notes
+docs/fe-be-handoff/
+
+# Local DOCX fixtures (not part of the app bundle)
+/materials/
+
+# Playwright system test
+e2e-report/

@@ -1,0 +1,81 @@
+/* Student overview map: built on the teacher's island map (.lpm-*, learning-path-map.css); only the differences are here. */
+.lpm.lpm--solo.slp-lpm {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  align-self: start;
+  border-radius: 20px;
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+}
+
+/* Pager for stages (island pages) and tasks (trail pages) when there are more than 4. */
+.slp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.slp-pager--map {
+  padding: 10px 0 4px;
+}
+.slp-pager--trail {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+.slp-pager__btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.slp-pager__btn:hover:not(:disabled) {
+  border-color: #ea580c;
+  color: #ea580c;
+}
+.slp-pager__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.slp-pager__label {
+  min-width: 150px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* "Next island" sign at the chest spot on every page but the last. */
+.slp-next-island {
+  position: absolute;
+  left: 77.4%;
+  top: 11.8%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  padding: 8px 14px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ea580c;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+}
+.slp-next-island:hover,
+.slp-next-island:focus-visible {
+  background: #c2410c;
+  outline: none;
+}

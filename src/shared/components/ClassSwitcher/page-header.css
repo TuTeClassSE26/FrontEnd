@@ -1,0 +1,153 @@
+/*
+ * Chuẩn header của các tab (lấy tab Lịch làm gốc).
+ * Dùng chung cho mọi tab của giáo viên và học sinh, trừ tab Trao đổi:
+ * cùng vị trí, khoảng cách, cỡ chữ, màu sắc và kiểu nút.
+ *
+ * Nút không phải antd: thêm class `tc-page-header__btn` (+ `--primary`).
+ *
+ * Markup:
+ *   <header className="tc-page-header">
+ *     <div> <ClassSwitcher ... /> </div>
+ *     <div className="tc-page-header__actions"> ...nút... </div>
+ *   </header>
+ */
+
+/* Khung header */
+.tc-page-header.tc-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  width: auto;
+  max-width: none;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--font-body, 'Inter', sans-serif);
+}
+
+/* Tiêu đề + tiêu đề phụ */
+.tc-page-header .class-switcher__title-block .class-switcher__title-heading,
+.tc-page-header .tc-page-header__title {
+  margin: 0;
+  color: var(--tc-text);
+  font-family: var(--tc-font-heading, "Plus Jakarta Sans", Inter, sans-serif);
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.tc-page-header .class-switcher__title-block .class-switcher__title-heading strong {
+  color: var(--tc-primary-600);
+  font-weight: 800;
+}
+
+.tc-page-header .class-switcher__title-block .class-switcher__subtitle,
+.tc-page-header .tc-page-header__subtitle {
+  margin: 4px 0 0;
+  color: #52698b;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+/* Cụm nút bên phải */
+.tc-page-header .tc-page-header__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-left: auto;
+  width: auto;
+}
+
+.tc-page-header .tc-page-header__actions :is(
+  .ant-btn,
+  .tc-page-header__btn
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  width: auto;
+  padding: 0 1.25rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  color: #334155;
+  background: #ffffff;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tc-page-header .tc-page-header__actions :is(
+  .ant-btn,
+  .tc-page-header__btn
+):hover:not(:disabled):not(.is-disabled) {
+  color: #334155;
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  transform: none;
+}
+
+/* Nút chính: cam, giống "Cài đặt lịch" */
+.tc-page-header .tc-page-header__actions :is(
+  .ant-btn-primary,
+  .tc-page-header__btn--primary
+) {
+  border-color: transparent;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--tc-primary-600) 0%, var(--tc-primary-500) 100%);
+  box-shadow: 0 4px 12px rgba(255, 92, 0, 0.25);
+}
+
+.tc-page-header .tc-page-header__actions :is(
+  .ant-btn-primary,
+  .tc-page-header__btn--primary
+):hover:not(:disabled):not(.is-disabled) {
+  border-color: transparent;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--tc-primary-700) 0%, var(--tc-primary-600) 100%);
+  transform: translateY(-1px);
+}
+
+/* Nút nguy hiểm (Rời lớp) */
+.tc-page-header .tc-page-header__actions .ant-btn-dangerous:not(.ant-btn-primary) {
+  color: #dc2626;
+  border-color: #fecaca;
+  background: #ffffff;
+}
+
+.tc-page-header .tc-page-header__actions .ant-btn-dangerous:not(.ant-btn-primary):hover:not(:disabled) {
+  color: #b91c1c;
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.tc-page-header .tc-page-header__actions .ant-btn:disabled,
+.tc-page-header .tc-page-header__actions .tc-page-header__btn.is-disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .tc-page-header.tc-page-header {
+    align-items: stretch;
+  }
+  .tc-page-header .tc-page-header__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}

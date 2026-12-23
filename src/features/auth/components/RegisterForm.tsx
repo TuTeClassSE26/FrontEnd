@@ -1,95 +1,223 @@
-import { Alert, Button, Checkbox, Form, Input, Radio, Result, Typography } from 'antd';
-import { GoogleOutlined, LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useState } from 'react';
-import { register, startGoogleAuth } from '../services/authApi';
-import type { RegisterInput } from '../types';
+import { UserOutlined } from "@ant-design/icons";
+import { Alert, Button, Checkbox, Form, Input } from "antd";
+import { Link } from "react-router-dom";
+import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton";
+import type {
+  RegisterFormValues,
+  useRegister,
+} from "@/features/auth/hooks/useRegister";
+import { useGoogleAuth } from "@/features/auth/hooks/useGoogleAuth";
+import {
+  normalizeEmail,
+  normalizeFullName,
+  validateEmail,
+  validateFullName,
+} from "@/features/auth/utils/authValidation";
+import {
+  validateConfirmPassword,
+  validatePassword,
+} from "@/shared/utils/passwordValidation";
 
-interface RegisterFormValues extends RegisterInput {
-  confirmPassword: string;
-}
-
-const passwordPolicy = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
-
-export function RegisterForm() {
+export function RegisterForm({
+  auth,
+}: {
+  auth: ReturnType<typeof useRegister>;
+}) {
   const [form] = Form.useForm<RegisterFormValues>();
-  const [searchParams] = useSearchParams();
-  const [submittedEmail, setSubmittedEmail] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [isPending, setIsPending] = useState(false);
-  const selectedRole = Form.useWatch('role', form);
-  const initialRole = searchParams.get('role') === 'student' ? 'student' : searchParams.get('role') === 'teacher' ? 'teacher' : undefined;
-
-  if (submittedEmail) {
-    return <Result status="success" title="Đăng ký thành công" subTitle={`Tài khoản ${submittedEmail} đang chờ xác minh. Hãy kiểm tra email để kích hoạt tài khoản.`} extra={<Link to="/login"><Button type="primary">Đến trang đăng nhập</Button></Link>} />;
-  }
-
-  const onFinish = async (formValues: RegisterFormValues) => {
-    const values: RegisterInput = {
-      role: formValues.role,
-      fullName: formValues.fullName,
-      email: formValues.email,
-      password: formValues.password,
-      termsAccepted: formValues.termsAccepted,
-    };
-    setError(undefined);
-    setIsPending(true);
-    try {
-      const result = await register({ ...values, fullName: values.fullName.trim(), email: values.email.trim().toLowerCase() });
-      setSubmittedEmail(result.email);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Không thể tạo tài khoản. Vui lòng thử lại.');
-    } finally {
-      setIsPending(false);
-    }
-  };
-
+  const googleDisabled = auth.isPending || !auth.termsAccepted;
+  const google = useGoogleAuth({
+    mode: "register",
+    role: auth.selectedRole,
+    disabled: googleDisabled,
+    onError: auth.setExternalError,
+  });
   return (
-    <Form form={form} initialValues={{ role: initialRole, termsAccepted: false }} layout="vertical" onFinish={(values) => void onFinish(values)} className="auth-form">
-      {error && <Alert type="error" showIcon message={error} className="auth-form__alert" />}
-      <Form.Item name="role" label="Bạn là" rules={[{ required: true, message: 'Hãy chọn vai trò.' }]}>
-        <Radio.Group optionType="button" buttonStyle="solid" options={[
-          { value: 'teacher', label: 'Giáo viên' },
-          { value: 'student', label: 'Học sinh' },
-        ]} />
+    <Form<RegisterFormValues>
+      form={form}
+      initialValues={{ termsAccepted: false }}
+      onValuesChange={(changed) => {
+        if ("termsAccepted" in changed)
+          auth.setTermsAccepted(Boolean(changed.termsAccepted));
+      }}
+      layout="vertical"
+      onFinish={(values) => void auth.submit(values)}
+      className="auth-form auth-form--register"
+    >
+      {auth.error && (
+        <Alert
+          type="error"
+          showIcon
+          message={auth.error}
+          className="auth-form__alert"
+        />
+      )}
+      <div
+        className="auth-role-selector"
+        role="radiogroup"
+        aria-label="Vai trò"
+      >
+        {(["teacher", "student"] as const).map((role) => (
+          <div
+            key={role}
+            tabIndex={0}
+            role="radio"
+            aria-checked={auth.selectedRole === role}
+            className={`auth-role-card ${auth.selectedRole === role ? "auth-role-card--active" : ""}`}
+            onClick={() => auth.setSelectedRole(role)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ")
+                auth.setSelectedRole(role);
+            }}
+          >
+            <div className="auth-role-card__left">
+              <UserOutlined className="auth-role-card__icon" />
+              <span>{role === "teacher" ? "Giáo viên" : "Học sinh"}</span>
+            </div>
+            <div className="auth-role-card__radio">
+              {auth.selectedRole === role && (
+                <div className="auth-role-card__radio-inner" />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Form.Item
+        name="fullName"
+        label="Họ và tên"
+        rules={[
+          {
+            validator: (_, value) => {
+              const message = validateFullName(value);
+              return message
+                ? Promise.reject(new Error(message))
+                : Promise.resolve();
+            },
+          },
+        ]}
+      >
+        <Input
+          autoComplete="name"
+          placeholder="Nhập họ và tên đầy đủ"
+          onBlur={(event) =>
+            form.setFieldValue(
+              "fullName",
+              normalizeFullName(event.target.value),
+            )
+          }
+        />
       </Form.Item>
-      <Form.Item name="fullName" label="Họ và tên" rules={[
-        { required: true, whitespace: true, message: 'Họ và tên là bắt buộc.' },
-      ]}>
-        <Input prefix={<UserOutlined />} autoComplete="name" placeholder="Nguyễn Văn A" />
+      <Form.Item
+        name="email"
+        label="Email"
+        rules={[
+          {
+            validator: (_, value) => {
+              const message = validateEmail(value);
+              return message
+                ? Promise.reject(new Error(message))
+                : Promise.resolve();
+            },
+          },
+        ]}
+      >
+        <Input
+          autoComplete="email"
+          placeholder="Nhập email của bạn"
+          onBlur={(event) =>
+            form.setFieldValue("email", normalizeEmail(event.target.value))
+          }
+        />
       </Form.Item>
-      <Form.Item name="email" label="Email" rules={[
-        { required: true, message: 'Email là bắt buộc.' },
-        { type: 'email', message: 'Email không đúng định dạng.' },
-      ]}>
-        <Input prefix={<MailOutlined />} autoComplete="email" placeholder="ban@vidu.com" />
+      <Form.Item
+        name="password"
+        label="Mật khẩu"
+        rules={[
+          {
+            validator: (_, value) => {
+              const message = validatePassword(value);
+              return message
+                ? Promise.reject(new Error(message))
+                : Promise.resolve();
+            },
+          },
+        ]}
+      >
+        <Input.Password
+          autoComplete="new-password"
+          placeholder="Nhập mật khẩu"
+        />
       </Form.Item>
-      <Form.Item name="password" label="Mật khẩu" rules={[
-        { required: true, message: 'Mật khẩu là bắt buộc.' },
-        { validator: (_, value) => !value || passwordPolicy.test(value)
-          ? Promise.resolve()
-          : Promise.reject(new Error('Mật khẩu cần tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.')) },
-      ]}>
-        <Input.Password prefix={<LockOutlined />} autoComplete="new-password" placeholder="Tạo mật khẩu" />
+      <Form.Item
+        name="confirmPassword"
+        label="Xác nhận mật khẩu"
+        dependencies={["password"]}
+        rules={[
+          ({ getFieldValue }) => ({
+            validator: (_, value) => {
+              const message = validateConfirmPassword(
+                getFieldValue("password"),
+                value,
+              );
+              return message
+                ? Promise.reject(new Error(message))
+                : Promise.resolve();
+            },
+          }),
+        ]}
+      >
+        <Input.Password
+          autoComplete="new-password"
+          placeholder="Nhập lại mật khẩu"
+        />
       </Form.Item>
-      <Form.Item name="confirmPassword" label="Xác nhận mật khẩu" dependencies={['password']} rules={[
-        { required: true, message: 'Hãy xác nhận mật khẩu.' },
-        ({ getFieldValue }) => ({ validator: (_, value) => !value || getFieldValue('password') === value
-          ? Promise.resolve()
-          : Promise.reject(new Error('Xác nhận mật khẩu không khớp.')) }),
-      ]}>
-        <Input.Password prefix={<LockOutlined />} autoComplete="new-password" placeholder="Nhập lại mật khẩu" />
+      <p className="auth-form__hint">
+        Mật khẩu 8–100 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt;
+        không dùng khoảng trắng.
+      </p>
+      <Form.Item
+        className="auth-form__terms"
+        name="termsAccepted"
+        valuePropName="checked"
+        rules={[
+          {
+            validator: (_, value) =>
+              value
+                ? Promise.resolve()
+                : Promise.reject(
+                    new Error(
+                      "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.",
+                    ),
+                  ),
+          },
+        ]}
+      >
+        <Checkbox>
+          Tôi đồng ý với{" "}
+          <Link to="/terms" target="_blank" className="terms-link">
+            Điều khoản sử dụng
+          </Link>{" "}
+          và{" "}
+          <Link to="/privacy" target="_blank" className="terms-link">
+            Chính sách bảo mật
+          </Link>{" "}
+          của TuteClass.
+        </Checkbox>
       </Form.Item>
-      <Form.Item name="termsAccepted" valuePropName="checked" rules={[
-        { validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error('Bạn cần đồng ý Điều khoản sử dụng và Chính sách quyền riêng tư.')) },
-      ]}>
-        <Checkbox>Tôi đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.</Checkbox>
-      </Form.Item>
-      <Button type="primary" htmlType="submit" block loading={isPending}>Đăng ký</Button>
-      <Button block icon={<GoogleOutlined />} disabled={!selectedRole || isPending} onClick={() => startGoogleAuth('register', selectedRole)}>
-        Đăng ký với Google
+      <Button
+        type="primary"
+        htmlType="submit"
+        block
+        loading={auth.isPending}
+        className="auth-btn-submit"
+      >
+        Đăng ký
       </Button>
-      <Typography.Paragraph className="auth-form__footer">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></Typography.Paragraph>
+      <div className="auth-divider">hoặc</div>
+      <GoogleAuthButton
+        mode="register"
+        disabled={googleDisabled}
+        google={google}
+      />
     </Form>
   );
 }

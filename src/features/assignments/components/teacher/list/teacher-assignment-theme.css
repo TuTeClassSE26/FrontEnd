@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Unified theme: use the global design tokens (slate neutrals + orange primary)
+   so this page matches the rest of the teacher workspace in light and dark mode.
+   Loaded after teacher-assignment-list.css, overrides its hardcoded colors.
+   ========================================================================== */
+.teacher-assignments {
+  --ta-navy: var(--tc-text);
+  --ta-orange: var(--tc-primary-600);
+  --ta-paper: var(--tc-bg);
+  --ta-surface: var(--tc-surface);
+  --ta-line: var(--tc-border);
+  --ta-muted: var(--tc-muted);
+  --ta-tint: var(--tc-primary-50);
+  --ta-tint-strong: color-mix(in srgb, var(--tc-primary-500) 16%, var(--tc-surface));
+  --ta-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 8px 24px rgb(15 23 42 / 5%);
+}
+
+/* Header */
+.teacher-assignments__heading p { color: var(--ta-muted); }
+.teacher-assignments__create {
+  background: linear-gradient(135deg, var(--tc-primary-500), var(--tc-primary-600));
+  box-shadow: 0 8px 18px rgb(234 88 12 / 26%);
+  font-weight: 700;
+}
+.teacher-assignments__create:hover {
+  color: #fff;
+  background: linear-gradient(135deg, var(--tc-primary-600), var(--tc-primary-700));
+  box-shadow: 0 10px 22px rgb(234 88 12 / 32%);
+}
+.teacher-assignments__create:focus-visible { outline: 3px solid color-mix(in srgb, var(--tc-primary-500) 40%, transparent); outline-offset: 2px; }
+
+/* Panels */
+.teacher-assignments__main-panel,
+.teacher-assignments__sidebar > section {
+  border-color: var(--ta-line);
+  border-radius: 16px;
+  background: var(--ta-surface);
+  box-shadow: var(--ta-shadow);
+}
+.teacher-assignments__toolbar { border-bottom-color: var(--ta-line); }
+.teacher-assignments__toolbar > div:first-child strong { color: var(--tc-text); font-weight: 700; }
+.teacher-assignments__toolbar > div:first-child span {
+  color: var(--tc-primary-700);
+  background: var(--ta-tint);
+  font-weight: 700;
+}
+[data-theme="dark"] .teacher-assignments__toolbar > div:first-child span { color: var(--tc-primary-500); background: var(--ta-tint-strong); }
+
+/* Filters */
+.teacher-assignments__filters .ant-select-selector {
+  border-color: var(--ta-line) !important;
+  border-radius: 10px !important;
+  background: var(--ta-surface) !important;
+  box-shadow: none !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.teacher-assignments__filters .ant-select:hover .ant-select-selector { border-color: var(--tc-primary-500) !important; }
+.teacher-assignments__filters .ant-select-focused .ant-select-selector {
+  border-color: var(--tc-primary-500) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc-primary-500) 18%, transparent) !important;
+}
+
+/* Session cards */
+.teacher-assignments__session,
+.teacher-assignments__session:last-of-type {
+  border: 1px solid var(--ta-line);
+  border-radius: 14px;
+  background: var(--ta-surface);
+  box-shadow: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.teacher-assignments__session:hover { border-color: var(--tc-border-strong); }
+.teacher-assignments__session:has(> header[aria-expanded="true"]) {
+  border-color: color-mix(in srgb, var(--tc-primary-500) 38%, var(--ta-line));
+  box-shadow: 0 4px 14px rgb(234 88 12 / 8%);
+}
+.teacher-assignments__session > header,
+.teacher-assignments__session > header[aria-expanded="false"] { background: var(--ta-surface); }
+.teacher-assignments__session > header[aria-expanded="false"]:hover,
+.teacher-assignments__session > header[role="button"]:hover { background: var(--tc-bg-subtle); }
+.teacher-assignments__session > header[aria-expanded="true"] {
+  background: var(--ta-tint);
+  box-shadow: inset 3px 0 0 var(--tc-primary-500);
+}
+.teacher-assignments__session > header[aria-expanded="true"]:hover { background: var(--ta-tint-strong); }
+.teacher-assignments__session > header[aria-expanded="false"] .teacher-assignments__session-badge { color: var(--ta-muted); }
+.teacher-assignments__session > header[aria-expanded="false"]:hover .teacher-assignments__session-badge,
+.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-badge { color: var(--tc-primary-600); }
+.teacher-assignments__session-toggle strong { color: var(--tc-text); font-weight: 700; }
+.teacher-assignments__session-count,
+.teacher-assignments__session > header > span:last-child { color: var(--ta-muted); }
+.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-count { color: var(--tc-primary-700); font-weight: 600; }
+[data-theme="dark"] .teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-count { color: var(--tc-primary-500); }
+.teacher-assignments__session-chevron { color: var(--ta-muted); }
+
+/* Assignment rows */
+.teacher-assignments__assignment-row,
+.teacher-assignments__assignment-row.is-deleted { background: var(--ta-surface); border-top-color: var(--ta-line); }
+.teacher-assignments__assignment-row:hover,
+.teacher-assignments__assignment-row.is-deleted:hover { background: var(--tc-bg-subtle); }
+.teacher-assignments__file-type,
+.teacher-assignments__file-type.is-exam { color: var(--tc-primary-600); }
+.teacher-assignments__assignment-copy strong { color: var(--tc-text); font-weight: 600; transition: color .15s ease; }
+a.teacher-assignments__assignment-row:hover .teacher-assignments__assignment-copy strong,
+button.teacher-assignments__assignment-row:hover .teacher-assignments__assignment-copy strong { color: var(--tc-primary-600); }
+.teacher-assignments__row-status,
+.teacher-assignments__row-progress,
+.teacher-assignments__assignment-stats,
+.teacher-assignments__assignment-stats .assignment-status-badge { color: var(--ta-muted); }
+.teacher-assignments__empty { color: var(--ta-muted); }
+.teacher-assignments__course-list { border-color: var(--ta-line); border-radius: 14px; }
+
+/* AI grade button: follow the app's AI accent, dark-mode safe */
+.teacher-assignments__ai-grade-btn.ant-btn {
+  border-color: color-mix(in srgb, var(--tc-ai-to) 40%, transparent) !important;
+  background: color-mix(in srgb, var(--tc-ai-to) 10%, var(--tc-surface)) !important;
+  color: var(--tc-ai-to) !important;
+  box-shadow: none !important;
+}
+.teacher-assignments__ai-grade-btn.ant-btn:hover {
+  border-color: var(--tc-ai-to) !important;
+  background: color-mix(in srgb, var(--tc-ai-to) 18%, var(--tc-surface)) !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tc-ai-to) 22%, transparent) !important;
+}
+.teacher-assignments__ai-grade-btn.is-completed.ant-btn {
+  border-color: color-mix(in srgb, var(--tc-success) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--tc-success) 10%, var(--tc-surface)) !important;
+  color: var(--tc-success) !important;
+}
+.teacher-assignments__ai-grade-btn.is-completed.ant-btn:hover {
+  border-color: var(--tc-success) !important;
+  background: color-mix(in srgb, var(--tc-success) 18%, var(--tc-surface)) !important;
+}
+.teacher-assignments__restore {
+  border-color: color-mix(in srgb, var(--tc-success) 40%, transparent);
+  color: var(--tc-success);
+  background: color-mix(in srgb, var(--tc-success) 10%, var(--tc-surface));
+}
+.teacher-assignments__restore:hover { border-color: var(--tc-success); background: color-mix(in srgb, var(--tc-success) 18%, var(--tc-surface)); }
+
+/* Sidebar */
+.teacher-assignments__sidebar p { color: var(--ta-muted); }
+.teacher-assignments__sidebar h2 { color: var(--tc-text); font-weight: 700; }
+.teacher-assignments__class-card { background: var(--ta-surface); }
+.teacher-assignments__class-avatar {
+  background: linear-gradient(135deg, var(--tc-primary-500), var(--tc-primary-600));
+  box-shadow: 0 6px 14px rgb(234 88 12 / 24%);
+}
+.teacher-assignments__class-card span { color: var(--tc-primary-600); }
+.teacher-assignments__sidebar section > header > .anticon,
+.teacher-assignments__overview-card > header .anticon { color: var(--tc-primary-600); }
+.teacher-assignments__overview-card dl > div { border-top-color: var(--ta-line); }
+.teacher-assignments__overview-card dt { color: var(--ta-muted); font-weight: 500; }
+.teacher-assignments__overview-card dd { color: var(--tc-text); font-weight: 700; }
+
+/* Source chooser modal */
+.teacher-assignments__source-card {
+  border-color: var(--ta-line);
+  border-radius: 14px;
+  background: var(--ta-surface);
+  color: var(--tc-text);
+}
+.teacher-assignments__source-card:hover {
+  border-color: var(--tc-primary-500);
+  background: var(--ta-tint);
+  box-shadow: 0 8px 18px rgb(234 88 12 / 10%);
+}
+.teacher-assignments__source-card span { color: var(--ta-muted); }
+
+/* Pagination */
+.teacher-assignments .ant-pagination-item-active { border-color: var(--tc-primary-500); background: var(--ta-surface); }
+.teacher-assignments .ant-pagination-item-active a { color: var(--tc-primary-600); }
+.teacher-assignments .ant-pagination-item:not(.ant-pagination-item-active):hover { background: var(--ta-tint); }
+.teacher-assignments .ant-pagination-item:not(.ant-pagination-item-active):hover a { color: var(--tc-primary-600); }
+
+/* ===== Balance pass: neutrals dominant, navy secondary, orange only for the primary CTA + active state ===== */
+.teacher-assignments { --ta-ink: var(--tc-navy); --ta-ink-soft: color-mix(in srgb, var(--tc-navy) 8%, var(--tc-surface)); }
+[data-theme="dark"] .teacher-assignments { --ta-ink: var(--tc-ai-from); --ta-ink-soft: color-mix(in srgb, var(--tc-ai-from) 14%, var(--tc-surface)); }
+.teacher-assignments__main-panel, .teacher-assignments__sidebar > section { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+.teacher-assignments__toolbar > div:first-child span { color: var(--ta-muted); background: var(--tc-surface-alt); font-weight: 600; }
+[data-theme="dark"] .teacher-assignments__toolbar > div:first-child span { color: var(--ta-muted); background: var(--tc-surface-alt); }
+.teacher-assignments__filters .ant-select:hover .ant-select-selector { border-color: var(--tc-border-strong) !important; }
+.teacher-assignments__filters .ant-select-focused .ant-select-selector { border-color: var(--ta-ink) !important; box-shadow: 0 0 0 3px var(--ta-ink-soft) !important; }
+.teacher-assignments__session:has(> header[aria-expanded="true"]) { border-color: var(--tc-border-strong); box-shadow: none; }
+.teacher-assignments__session > header[aria-expanded="true"] { background: var(--tc-bg-subtle); box-shadow: inset 3px 0 0 var(--tc-primary-500); }
+.teacher-assignments__session > header[aria-expanded="true"]:hover { background: var(--tc-surface-alt); }
+.teacher-assignments__session > header[aria-expanded="false"]:hover .teacher-assignments__session-badge { color: var(--ta-ink); }
+.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-badge { color: var(--ta-ink); }
+.teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-count, [data-theme="dark"] .teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-count { color: var(--ta-muted); font-weight: 500; }
+.teacher-assignments__file-type, .teacher-assignments__file-type.is-exam { color: var(--ta-muted); }
+a.teacher-assignments__assignment-row:hover .teacher-assignments__assignment-copy strong, button.teacher-assignments__assignment-row:hover .teacher-assignments__assignment-copy strong { color: var(--tc-text); }
+a.teacher-assignments__assignment-row:hover .teacher-assignments__file-type, button.teacher-assignments__assignment-row:hover .teacher-assignments__file-type { color: var(--ta-ink); }
+.teacher-assignments__class-avatar { background: var(--ta-ink); box-shadow: none; }
+[data-theme="dark"] .teacher-assignments__class-avatar { color: #0b1220; }
+.teacher-assignments__class-card span { color: var(--ta-muted); }
+.teacher-assignments__sidebar section > header > .anticon, .teacher-assignments__overview-card > header .anticon { color: var(--ta-ink); }
+.teacher-assignments__source-card .anticon { color: var(--ta-ink); }
+.teacher-assignments__source-card:hover { border-color: var(--ta-ink); background: var(--ta-ink-soft); box-shadow: none; }
+.teacher-assignments .ant-pagination-item-active { border-color: var(--ta-ink); }
+.teacher-assignments .ant-pagination-item-active a, .teacher-assignments .ant-pagination-item:not(.ant-pagination-item-active):hover a { color: var(--ta-ink); }
+.teacher-assignments .ant-pagination-item:not(.ant-pagination-item-active):hover { background: var(--tc-surface-alt); }
+
+/* ---- Làm dịu màu: một nền trắng, viền mảnh, màu cam chỉ để nhấn ---- */
+.teacher-assignments .teacher-assignments__controls { margin-bottom: 14px; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--ta-line); border-radius: 0; background: transparent; }
+
+.teacher-assignments .teacher-assignments__session,
+.teacher-assignments .teacher-assignments__session:last-of-type { border-color: var(--ta-line); border-radius: 14px; background: var(--ta-surface); box-shadow: none; }
+.teacher-assignments .teacher-assignments__session:has(> header[aria-expanded="true"]) { border-color: var(--tc-border-strong); box-shadow: none; }
+.teacher-assignments .teacher-assignments__session > header,
+.teacher-assignments .teacher-assignments__session > header[aria-expanded] { min-height: 56px; padding: 0 16px; background: var(--ta-surface); box-shadow: none; }
+.teacher-assignments .teacher-assignments__session > header[aria-expanded="true"] { border-bottom: 1px solid var(--ta-line); }
+.teacher-assignments .teacher-assignments__session > header[role="button"]:hover,
+.teacher-assignments .teacher-assignments__session > header[aria-expanded]:hover { background: var(--tc-bg-subtle); box-shadow: none; }
+.teacher-assignments .teacher-assignments__session-toggle strong { font-size: 15px; font-weight: 650; }
+.teacher-assignments .teacher-assignments__session-count,
+.teacher-assignments .teacher-assignments__session > header > span:last-child { padding: 2px 10px; border-radius: 999px; background: var(--tc-bg-subtle); color: var(--ta-muted); font-size: 12px; font-weight: 600; }
+.teacher-assignments .teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-count { background: var(--ta-tint); color: var(--tc-primary-700); }
+
+.teacher-assignments .teacher-assignments__session .teacher-assignments__assignment-row { grid-template-columns: 20px minmax(0, 1fr) 104px 120px auto; min-height: 56px; padding: 10px 16px; column-gap: 14px; border-top: 1px solid var(--ta-line); }
+.teacher-assignments .teacher-assignments__session .teacher-assignments__assignment-row:first-child { border-top: 0; }
+.teacher-assignments .teacher-assignments__assignment-copy > span { display: block; overflow: hidden; color: var(--ta-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-assignments .teacher-assignments__assignment-copy strong { font-size: 14px; font-weight: 600; }
+.teacher-assignments .teacher-assignments__row-progress { color: var(--ta-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Trạng thái là chip có chấm màu, thẳng một cột */
+.teacher-assignments .teacher-assignments__row-status .assignment-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--tc-bg-subtle); color: var(--ta-muted); font-size: 12px; font-weight: 600; line-height: 20px; }
+.teacher-assignments .teacher-assignments__row-status .assignment-status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.teacher-assignments .teacher-assignments__row-status .assignment-status-badge.is-published { background: color-mix(in srgb, #16a34a 12%, transparent); color: #15803d; }
+.teacher-assignments .teacher-assignments__row-status .assignment-status-badge.is-closed { background: color-mix(in srgb, var(--tc-primary-500) 12%, transparent); color: var(--tc-primary-700); }
+[data-theme="dark"] .teacher-assignments .teacher-assignments__row-status .assignment-status-badge.is-published { color: #4ade80; }
+[data-theme="dark"] .teacher-assignments .teacher-assignments__row-status .assignment-status-badge.is-closed { color: var(--tc-primary-500); }
+
+/* ---- Thứ bậc: nhóm có việc cần làm thì nổi, phần còn lại lùi xuống ---- */
+.teacher-assignments .teacher-assignments__session-lesson { overflow: hidden; color: var(--ta-muted); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-assignments .teacher-assignments__session-flags { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.teacher-assignments .teacher-assignments__flag { padding: 2px 10px; border: 1px solid var(--ta-line); border-radius: 999px; background: transparent; color: var(--ta-muted); font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.teacher-assignments .teacher-assignments__flag.is-alert { border-color: transparent; background: var(--tc-primary-500); color: #fff; }
+.teacher-assignments .teacher-assignments__session-flags + .teacher-assignments__session-count { margin-left: 0; padding: 0; background: transparent; font-weight: 500; }
+.teacher-assignments .teacher-assignments__session > header[aria-expanded="true"] .teacher-assignments__session-flags + .teacher-assignments__session-count { background: transparent; color: var(--ta-muted); }
+.teacher-assignments .teacher-assignments__session.has-alert { border-color: color-mix(in srgb, var(--tc-primary-500) 45%, var(--ta-line)); }
+.teacher-assignments .teacher-assignments__session.has-alert > header { box-shadow: inset 4px 0 0 var(--tc-primary-500); }
+.teacher-assignments .teacher-assignments__session.has-alert .teacher-assignments__session-badge { color: var(--tc-primary-600); }
+.teacher-assignments .teacher-assignments__session:not(.has-alert) .teacher-assignments__session-toggle strong { font-weight: 600; }
+.teacher-assignments .teacher-assignments__session.has-alert .teacher-assignments__session-toggle strong { font-weight: 750; }
+.teacher-assignments .teacher-assignments__sort.ant-select .ant-select-content { font-weight: 500; }
+
+/* Sắp xếp chỉ có 2 chiều nên là một nút bấm đảo chiều, không dùng dropdown */
+.teacher-assignments .teacher-assignments__sort-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--ta-line); border-radius: 10px; background: var(--ta-surface); color: var(--tc-text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.teacher-assignments .teacher-assignments__sort-btn .anticon { color: var(--ta-muted); font-size: 15px; }
+.teacher-assignments .teacher-assignments__sort-btn:hover { border-color: var(--tc-border-strong); background: var(--tc-bg-subtle); }
+.teacher-assignments .teacher-assignments__sort-btn:active { background: var(--ta-tint); }
+.teacher-assignments .teacher-assignments__sort-btn:focus-visible { outline: 2px solid var(--ta-ink); outline-offset: 2px; }
+@media (max-width: 720px) { .teacher-assignments .teacher-assignments__sort-btn { width: 100%; } }

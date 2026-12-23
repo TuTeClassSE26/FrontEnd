@@ -1,0 +1,180 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render as renderBase, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { message } from 'antd'
+import { AssignmentGradingContainer } from '@/features/grading'
+import { RestoredAssignmentEditorContainer } from '@/features/assignments/components/teacher/restored-editor/RestoredAssignmentEditorContainer'
+import { TeacherAssignmentTable } from '@/features/assignments/components/teacher/list/TeacherAssignmentTable'
+import { SessionDetailSidebar } from '@/features/schedules/components/session-detail/SessionDetailSidebar'
+import { resetMockDeletedAssignments, restoreMockAssignment, softDeleteMockAssignment } from '@/mocks/assignments/assignmentSoftDelete.mock-store'
+import type { TeacherAssignmentSummary } from '@/features/assignments/types/assignment.types'
+import { teacherGradingApi } from '@/features/grading/api/teacherGrading.api'
+import { createMockTeacherAssignmentGrading } from '@/mocks/assignments/teacherAssignmentGrading.mock-data'
+
+const confirmDialogMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/shared/components/ConfirmDialog', () => ({
+  confirmDialog: confirmDialogMock,
+}))
+
+vi.mock('@/features/grading/api/teacherGrading.api', () => ({
+  teacherGradingApi: {
+    getGrading: vi.fn(),
+    saveAttemptGrades: vi.fn(),
+    getAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 0, layers: [] })),
+    saveAnnotations: vi.fn(async () => ({ attemptId: '', questionId: '', attachmentId: '', revision: 1, layers: [] })),
+    getDocxPreview: vi.fn(),
+    getAttachmentFile: vi.fn(async () => new Blob()),
+  },
+}))
+
+vi.mock('@/features/assignments/api/assignments.api', () => ({
+  assignmentsApi: {
+    unpublish: vi.fn(),
+  },
+}))
+
+vi.mock('@/features/assignments/components/teacher/editor/AssignmentRichTextEditor', () => ({
+  AssignmentRichTextEditor: ({
+    value,
+    onChange,
+    label,
+  }: {
+    value: string
+    onChange: (value: string) => void
+    label: string
+  }) => (
+    <textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  ),
+}))
+
+const assignment: TeacherAssignmentSummary = {
+  assignmentId: 'published-1',
+  classId: 'class-1',
+  lessonId: null,
+  title: 'Bài tập đã xóa mẫu',
+  assignmentType: 'Exam',
+  isExam: true,
+  deadline: '2026-09-20T10:00:00Z',
+  durationMinutes: 45,
+  allowLateSubmission: false,
+  description: null,
+  sessionId: 'session-1',
+  status: 'PUBLISHED',
+  submittedCount: 0,
+  totalStudentCount: 20,
+  needsGradingCount: 0,
+  session: { sessionId: 'session-1', startDateTime: '2026-09-20T08:00:00Z', endDateTime: '2026-09-20T10:00:00Z', status: 'Scheduled', lesson: null },
+  importJobId: null,
+}
+
+
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  return renderBase(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
+describe('assignment soft-delete mock', () => {
+  beforeEach(() => {
+    resetMockDeletedAssignments()
+    vi.mocked(teacherGradingApi.getGrading).mockResolvedValue({
+      assignmentId: 'published-1',
+      classId: 'class-1',
+      title: 'Khảo sát và vẽ đồ thị hàm số',
+      className: 'Toán 9A',
+      deadline: '2026-09-19T21:00:00.000Z',
+      totalScore: 10,
+      importJobId: 'job-1',
+      questions: createMockTeacherAssignmentGrading('published-1').questions.map((question) => ({
+        questionId: question.questionId,
+        questionType: question.type === 'essay' ? 'ESSAY' : 'MCQ',
+        content: question.content,
+        score: question.score,
+        options: (question.options ?? []).map((option, index) => ({
+          optionId: option.label,
+          label: option.label,
+          content: option.content,
+          isCorrect: option.label === question.correctOptionLabel,
+          orderIndex: index + 1,
+        })),
+        correctOptionLabel: question.correctOptionLabel ?? null,
+      })),
+      students: createMockTeacherAssignmentGrading('published-1').students.map((student) => ({
+        studentId: student.studentId,
+        attemptId: student.studentId,
+        name: student.name,
+        status: student.status === 'graded' ? 'Graded' : student.status === 'late' ? 'Expired' : 'Submitted',
+        submittedAt: '2026-09-19T21:00:00.000Z',
+        generalComment: student.generalComment,
+        answers: student.answers.map((answer) => ({
+          questionId: answer.questionId,
+          selectedOptionLabel: answer.selectedOptionLabel ?? null,
+          answerText: answer.text ?? null,
+          score: answer.score,
+          comment: answer.comment,
+          attachments: [],
+        })),
+      })),
+    })
+    vi.mocked(teacherGradingApi.saveAttemptGrades).mockResolvedValue({
+      attemptId: 'student-1',
+      status: 'Submitted',
+      score: 0,
+      totalScore: 10,
+    })
+  })
+  afterEach(() => {
+    resetMockDeletedAssignments()
+    message.destroy()
+    confirmDialogMock.mockReset()
+  })
+
+  it('disables deletion in real grading until a backend lifecycle contract exists', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={queryClient}><AssignmentGradingContainer assignmentId="published-1" onBack={vi.fn()} onRestoreToEditor={vi.fn()} onUnpublishToEditor={vi.fn()} /></QueryClientProvider>)
+    // The grading header has no settings menu any more, so it offers no way to delete.
+    await screen.findByText('Nguyễn Minh Anh', { selector: '.assignment-grading__student-list strong' })
+    expect(screen.queryByRole('button', { name: 'Cài đặt bài tập' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Xóa/ })).not.toBeInTheDocument()
+    expect(confirmDialogMock).not.toHaveBeenCalled()
+    expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBeNull()
+  })
+
+  it('hides mock-deleted assignments in the session detail sidebar', () => {
+    render(<MemoryRouter><SessionDetailSidebar sessionId="session-1" isTeacher assignments={[{
+      assignmentId: 'published-1', title: 'Bài tập đã xóa mẫu', isExam: true, assignmentType: 'Exam', deadline: null,
+      durationMinutes: null, totalScore: null, status: 'Published', submittedCount: 0, totalStudentCount: 20,
+    }]} /></MemoryRouter>)
+
+    expect(screen.getByText('Bài tập đã xóa mẫu')).toBeInTheDocument()
+    act(() => softDeleteMockAssignment('published-1'))
+    expect(screen.queryByText('Bài tập đã xóa mẫu')).not.toBeInTheDocument()
+    expect(screen.getByText('Chưa có bài tập nào trong buổi học này.')).toBeInTheDocument()
+  })
+
+  it('opens restored drafts in the mock editor and republishes them after confirmation', () => {
+    restoreMockAssignment('published-1')
+    const onPublished = vi.fn()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RestoredAssignmentEditorContainer assignmentId="published-1" onBack={vi.fn()} onPublished={onPublished} />
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Tiếp: Thiết lập bài tập/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Xuất bản lại/i }))
+    expect(confirmDialogMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Xuất bản lại bài tập' }))
+    confirmDialogMock.mock.calls[0][0].onConfirm()
+    expect(window.sessionStorage.getItem('tuteclass.mock.assignment-lifecycle')).toBe('{}')
+    expect(onPublished).toHaveBeenCalledOnce()
+  }, 15_000)
+
+  it('links a restored draft to the mock editor instead of grading', () => {
+    render(<MemoryRouter><TeacherAssignmentTable assignments={[{ ...assignment, status: 'DRAFT', mockLifecycle: 'restored_draft' }]} /></MemoryRouter>)
+    expect(screen.getByRole('button', { expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bài tập đã xóa mẫu/i })).toHaveAttribute('href', '/teacher/assignments/published-1/restore-editor?classId=class-1')
+  })
+})

@@ -4,8 +4,9 @@ services:
       context: .
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
-        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-mock}
-        VITE_NOTIFICATION_MODE: ${VITE_NOTIFICATION_MODE:-mock}
+        VITE_SIGNALR_URL: ${VITE_SIGNALR_URL:-http://localhost:8080}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_EXAM_MAX_UPLOAD_MB: ${VITE_EXAM_MAX_UPLOAD_MB:-50}
     ports:
       - "${FRONTEND_PORT:-8081}:80"
     restart: unless-stopped
